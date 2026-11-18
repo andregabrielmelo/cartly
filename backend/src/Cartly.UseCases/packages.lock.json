@@ -75,9 +75,10 @@
       "cartly.core": {
         "type": "Project",
         "dependencies": {
-          "Cartly.SharedKernel": "[1.0.0, )",
           "Ardalis.GuardClauses": "[5.0.0, )",
           "Ardalis.Result": "[10.1.0, )",
+          "Ardalis.SmartEnum": "[8.2.0, )",
+          "Cartly.SharedKernel": "[1.0.0, )",
           "Vogen": "[8.0.7, )"
         }
       },
