@@ -9,6 +9,7 @@ namespace Cartly.UseCases.ShoppingLists.List;
 /// </summary>
 public record ListShoppingListsQuery(
     ListStatus Status,
+    ListOwnership Ownership = ListOwnership.All,
     int? Page = 1,
     int? PerPage = PaginationConstants.DefaultPageSize
 ) : IQuery<Result<PagedResult<ShoppingListSummaryDto>>>

@@ -19,6 +19,7 @@ public class ListShoppingListsHandler(
         return await query.ListAsync(
             userId,
             request.Status,
+            request.Ownership,
             request.EffectivePage,
             request.EffectivePerPage,
             cancellationToken

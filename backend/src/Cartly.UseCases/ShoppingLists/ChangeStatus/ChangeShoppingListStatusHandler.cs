@@ -5,6 +5,7 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.ChangeStatus;
 
 public class ChangeShoppingListStatusHandler(
+    ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
     IPersistenceSession session,
@@ -28,7 +29,7 @@ public class ChangeShoppingListStatusHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Map(ShoppingListDto.From);
+            return loaded.Failed<ShoppingListDto>();
         }
         var list = loaded.Value;
         if (!ConcurrencyResults.Matches(command.ExpectedVersion, list.Version))
@@ -46,9 +47,9 @@ public class ChangeShoppingListStatusHandler(
         };
         if (!result.IsSuccess)
         {
-            return result.Map(_ => ShoppingListDto.From(list));
+            return result.Failed<ShoppingListDto>();
         }
         await repository.SaveChangesAsync(cancellationToken);
-        return ShoppingListDto.From(list);
+        return await dtos.BuildAsync(list, cancellationToken);
     }
 }

@@ -4,6 +4,7 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.Duplicate;
 
 public class DuplicateShoppingListHandler(
+    ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
     ICurrentUser currentUser,
@@ -23,10 +24,10 @@ public class DuplicateShoppingListHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Map(ShoppingListDto.From);
+            return loaded.Failed<ShoppingListDto>();
         }
         var copy = loaded.Value.Duplicate(currentUser.Id!.Value, time.GetUtcNow());
         await repository.AddAsync(copy, cancellationToken);
-        return ShoppingListDto.From(copy);
+        return await dtos.BuildAsync(copy, cancellationToken);
     }
 }

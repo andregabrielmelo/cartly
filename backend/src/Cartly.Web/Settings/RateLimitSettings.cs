@@ -22,4 +22,7 @@ public sealed class RateLimitSettings
     /// refresh and the account email endpoints): against password guessing and email abuse.
     /// </summary>
     public int AuthenticationPermitLimit { get; set; } = 5;
+
+    /// <summary>Invitations created, previewed or accepted per user and window.</summary>
+    public int InvitationPermitLimit { get; set; } = 20;
 }

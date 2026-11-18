@@ -5,6 +5,7 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.Complete;
 
 public class CompleteShoppingListHandler(
+    ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
     IPersistenceSession session,
@@ -29,10 +30,7 @@ public class CompleteShoppingListHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Map(list => new CompleteShoppingListResult(
-                ShoppingListDto.From(list),
-                null
-            ));
+            return loaded.Failed<CompleteShoppingListResult>();
         }
         var list = loaded.Value;
         if (!ConcurrencyResults.Matches(command.ExpectedVersion, list.Version))
@@ -48,10 +46,7 @@ public class CompleteShoppingListHandler(
         );
         if (!completed.IsSuccess)
         {
-            return completed.Map(_ => new CompleteShoppingListResult(
-                ShoppingListDto.From(list),
-                null
-            ));
+            return completed.Failed<CompleteShoppingListResult>();
         }
 
         // One save: the completed list and its carry-over are written together, or not at all.
@@ -63,6 +58,9 @@ public class CompleteShoppingListHandler(
         {
             await repository.SaveChangesAsync(cancellationToken);
         }
-        return new CompleteShoppingListResult(ShoppingListDto.From(list), completed.Value?.Id);
+        return new CompleteShoppingListResult(
+            await dtos.BuildAsync(list, cancellationToken),
+            completed.Value?.Id
+        );
     }
 }

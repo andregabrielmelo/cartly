@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 namespace Cartly.UseCases.ShoppingLists.Create;
 
 public class CreateShoppingListHandler(
+    ShoppingListDtoBuilder dtos,
     IRepository<ShoppingList> repository,
     ICurrentUser currentUser,
     IOptions<ShoppingListSettings> settings,
@@ -31,9 +32,9 @@ public class CreateShoppingListHandler(
         );
         if (!list.IsSuccess)
         {
-            return list.Map(ShoppingListDto.From);
+            return list.Failed<ShoppingListDto>();
         }
         await repository.AddAsync(list.Value, cancellationToken);
-        return ShoppingListDto.From(list.Value);
+        return await dtos.BuildAsync(list.Value, cancellationToken);
     }
 }

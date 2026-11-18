@@ -1,6 +1,6 @@
 namespace Cartly.UseCases.ShoppingLists.Get;
 
-public class GetShoppingListHandler(ShoppingListAccess access)
+public class GetShoppingListHandler(ShoppingListAccess access, ShoppingListDtoBuilder dtos)
     : IQueryHandler<GetShoppingListQuery, Result<ShoppingListDto>>
 {
     public async ValueTask<Result<ShoppingListDto>> Handle(
@@ -14,6 +14,8 @@ public class GetShoppingListHandler(ShoppingListAccess access)
             cancellationToken,
             readOnly: true
         );
-        return list.Map(ShoppingListDto.From);
+        return list.IsSuccess
+            ? await dtos.BuildAsync(list.Value, cancellationToken)
+            : list.Failed<ShoppingListDto>();
     }
 }

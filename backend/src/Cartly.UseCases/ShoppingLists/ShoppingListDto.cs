@@ -3,7 +3,10 @@ using Cartly.Core.Aggregates.UserAggregate;
 
 namespace Cartly.UseCases.ShoppingLists;
 
-/// <summary>A list with its items and totals, as its readers see it.</summary>
+/// <summary>
+/// A list with its items and totals, as one of its readers sees it: <paramref name="YourRole"/>
+/// is the caller's, and <paramref name="People"/> the owner and members with their names.
+/// </summary>
 public sealed record ShoppingListDto(
     ShoppingListId Id,
     UserId OwnerId,
@@ -19,10 +22,16 @@ public sealed record ShoppingListDto(
     DateOnly? ShoppedOn,
     uint Version,
     ShoppingListTotals Totals,
-    IReadOnlyList<ShoppingListItemDto> Items
+    IReadOnlyList<ShoppingListItemDto> Items,
+    ListRole YourRole,
+    IReadOnlyList<ShoppingListPersonDto> People
 )
 {
-    public static ShoppingListDto From(ShoppingList list) =>
+    public static ShoppingListDto From(
+        ShoppingList list,
+        ListRole yourRole,
+        IReadOnlyList<ShoppingListPersonDto> people
+    ) =>
         new(
             list.Id,
             list.OwnerId,
@@ -38,9 +47,13 @@ public sealed record ShoppingListDto(
             list.ShoppedOn,
             list.Version,
             list.Totals,
-            [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)]
+            [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)],
+            yourRole,
+            people
         );
 }
+
+public sealed record ShoppingListPersonDto(UserId UserId, UserName Name, ListRole Role);
 
 public sealed record ShoppingListItemDto(
     ShoppingListItemId Id,
@@ -97,5 +110,7 @@ public sealed record ShoppingListSummaryDto(
     int PricedItemCount,
     decimal PlannedTotal,
     decimal CartTotal,
-    BudgetStatus BudgetStatus
+    BudgetStatus BudgetStatus,
+    ListRole YourRole,
+    UserName OwnerName
 );

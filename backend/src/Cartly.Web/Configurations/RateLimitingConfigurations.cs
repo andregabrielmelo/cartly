@@ -23,6 +23,9 @@ public static class RateLimitingConfigurations
     /// <summary>The policy of sign-in, registration and the account email endpoints.</summary>
     public const string AuthenticationPolicy = "authentication";
 
+    /// <summary>Creating, previewing and accepting list invitations, per signed-in user (ADR 021).</summary>
+    public const string InvitationsPolicy = "invitations";
+
     /// <summary>The length of the IPv6 prefix a client is counted by.</summary>
     public const int IPv6PrefixLength = 64;
 
@@ -88,6 +91,15 @@ public static class RateLimitingConfigurations
                             FixedWindow(
                                 $"auth:{AddressPartition(context.Connection.RemoteIpAddress)}",
                                 settings.Value.AuthenticationPermitLimit
+                            )
+                    );
+
+                    options.AddPolicy(
+                        InvitationsPolicy,
+                        context =>
+                            FixedWindow(
+                                $"invitations:{context.User.FindFirst(AppClaimTypes.UserId)?.Value ?? AddressPartition(context.Connection.RemoteIpAddress)}",
+                                settings.Value.InvitationPermitLimit
                             )
                     );
 

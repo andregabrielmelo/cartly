@@ -42,7 +42,8 @@ public static class OptionConfigurations
             .Validate(
                 links =>
                     links.ConfirmEmailPath.StartsWith('/')
-                    && links.ResetPasswordPath.StartsWith('/'),
+                    && links.ResetPasswordPath.StartsWith('/')
+                    && links.InvitePath.StartsWith('/'),
                 "AccountLinks paths must start with '/'."
             )
             .ValidateOnStart();
@@ -64,7 +65,8 @@ public static class OptionConfigurations
                     limits.Window > TimeSpan.Zero
                     && limits.AuthenticatedPermitLimit > 0
                     && limits.AnonymousPermitLimit > 0
-                    && limits.AuthenticationPermitLimit > 0,
+                    && limits.AuthenticationPermitLimit > 0
+                    && limits.InvitationPermitLimit > 0,
                 "RateLimiting needs a positive Window and permit limits."
             )
             .ValidateOnStart();

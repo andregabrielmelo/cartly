@@ -8,8 +8,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Cartly.Infrastructure.Data.Queries;
 
 /// <summary>
-/// The lists page and the history: a user's lists in one status with their totals, computed in
-/// the database from the items' stored line totals.
+/// The lists page and the history: the lists a user owns or is a member of, in one status, with
+/// their totals computed in the database from the items' stored line totals.
 /// </summary>
 public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
     : IListShoppingListsQueryService
@@ -19,6 +19,7 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
     public async Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         UserId userId,
         ListStatus status,
+        ListOwnership ownership,
         int page,
         int perPage,
         CancellationToken cancellationToken
@@ -32,12 +33,20 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 SELECT id, owner_id, name, store, currency, budget_amount, status, archived_from,
                        created_at_utc, updated_at_utc, completed_at_utc, completed_by, shopped_on, xmin
                 FROM shopping_lists
-                WHERE owner_id = {0} AND status = {1}
+                WHERE status = {1}
+                  AND (owner_id = {0}
+                       OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0}))
                 """,
                 userId.Value,
                 status.Name
             )
             .AsNoTracking();
+        lists = ownership switch
+        {
+            ListOwnership.Mine => lists.Where(list => list.OwnerId == userId),
+            ListOwnership.Shared => lists.Where(list => list.OwnerId != userId),
+            _ => lists,
+        };
 
         var ordered =
             status == ListStatus.Completed
@@ -60,6 +69,15 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 list.Status,
                 list.UpdatedAtUtc,
                 list.ShoppedOn,
+                list.OwnerId,
+                OwnerName = _db
+                    .UserProfiles.Where(user => user.Id == list.OwnerId)
+                    .Select(user => user.Name)
+                    .First(),
+                MemberRole = list
+                    .Members.Where(member => member.UserId == userId)
+                    .Select(member => member.Role)
+                    .FirstOrDefault(),
                 ItemCount = list.Items.Count(item => item.State != ItemState.NotPurchased),
                 CheckedItemCount = list.Items.Count(item =>
                     item.State == ItemState.InCart || item.State == ItemState.Purchased
@@ -96,7 +114,9 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                     row.BudgetAmount is { } budget ? Money.Rounded(budget, row.Currency) : null,
                     Money.Rounded(row.PlannedTotal, row.Currency),
                     row.PricedItemCount
-                )
+                ),
+                row.OwnerId == userId ? ListRole.Owner : row.MemberRole ?? ListRole.Viewer,
+                row.OwnerName
             ))
             .ToList();
 
