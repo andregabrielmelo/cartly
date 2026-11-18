@@ -1,0 +1,10 @@
+global using Cartly.Core.Aggregates.UserAggregate;
+global using Cartly.Core.ValueObjects;
+global using Cartly.Infrastructure.Data;
+global using Cartly.SharedKernel;
+global using Cartly.Tests;
+global using Microsoft.EntityFrameworkCore;
+global using Microsoft.Extensions.DependencyInjection;
+global using NSubstitute;
+global using Shouldly;
+global using Xunit;

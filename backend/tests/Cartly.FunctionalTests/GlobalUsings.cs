@@ -1,0 +1,12 @@
+global using System.Net;
+global using System.Net.Http.Json;
+global using Ardalis.HttpClientTestExtensions;
+global using Cartly.Core.Aggregates.UserAggregate;
+global using Cartly.Core.Interfaces;
+global using Cartly.Tests;
+global using Cartly.UseCases.Authorization;
+global using Microsoft.AspNetCore.Hosting;
+global using Microsoft.AspNetCore.Mvc.Testing;
+global using Microsoft.Extensions.DependencyInjection;
+global using Shouldly;
+global using Xunit;

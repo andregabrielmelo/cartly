@@ -1,0 +1,168 @@
+using Cartly.Core.Aggregates.UserAggregate.Events;
+using Cartly.UseCases.Authorization;
+using Cartly.UseCases.Caching;
+using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Users.Register;
+using Mediator;
+using Microsoft.Extensions.Caching.Hybrid;
+
+namespace Cartly.UnitTests.UseCases.Users;
+
+public class RegisterUserHandlerHandle
+{
+    private readonly IIdentityService _identity = Substitute.For<IIdentityService>();
+    private readonly IMediator _mediator = Substitute.For<IMediator>();
+    private readonly HybridCache _cache = Substitute.For<HybridCache>();
+
+    private static readonly RegisterUserCommand Command = new(
+        TestUsers.Name,
+        TestUsers.Email,
+        "secret-password"
+    );
+
+    public RegisterUserHandlerHandle() => RoleAdditionReturns(Result.Success());
+
+    private void RoleAdditionReturns(Result result) =>
+        _identity
+            .AddToRolesAsync(UserId.From(1), [], CancellationToken.None)
+            .ReturnsForAnyArgs(result);
+
+    private void CreationReturns(Result<UserId> result) =>
+        _identity
+            .CreateUserAsync(
+                TestUsers.Name,
+                TestUsers.Email,
+                "secret-password",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(result);
+
+    private Task<Result<UserId>> Register() =>
+        new RegisterUserHandler(_identity, _mediator, _cache)
+            .Handle(Command, TestContext.Current.CancellationToken)
+            .AsTask();
+
+    [Fact]
+    public async Task ReturnsTheNewUsersId()
+    {
+        CreationReturns(UserId.From(5));
+
+        var result = await Register();
+
+        result.IsSuccess.ShouldBeTrue();
+        result.Value.ShouldBe(UserId.From(5));
+    }
+
+    [Fact]
+    public async Task PublishesUserRegisteredWithTheIdNameAndEmail()
+    {
+        CreationReturns(UserId.From(5));
+
+        await Register();
+
+        await _mediator
+            .Received(1)
+            .Publish(
+                Arg.Is<UserRegisteredDomainEvent>(raised =>
+                    raised.UserId == UserId.From(5)
+                    && raised.Name == TestUsers.Name
+                    && raised.Email == TestUsers.Email
+                ),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task EmailsTheConfirmationLinkBeforeAnnouncingTheRegistration()
+    {
+        CreationReturns(UserId.From(5));
+
+        await Register();
+
+        Received.InOrder(() =>
+        {
+            _ = _identity.SendEmailConfirmationAsync(UserId.From(5), Arg.Any<CancellationToken>());
+            _ = _mediator
+                .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>())
+                .AsTask();
+        });
+    }
+
+    [Fact]
+    public async Task AddsTheNewAccountToMember()
+    {
+        CreationReturns(UserId.From(5));
+
+        await Register();
+
+        await _identity
+            .Received(1)
+            .AddToRolesAsync(
+                UserId.From(5),
+                Arg.Is<IEnumerable<Role>>(roles => roles.SequenceEqual(new[] { Role.Member })),
+                Arg.Any<CancellationToken>()
+            );
+    }
+
+    [Fact]
+    public async Task PassesOnAFailedRoleAdditionAndSendsAndPublishesNothing()
+    {
+        CreationReturns(UserId.From(5));
+        RoleAdditionReturns(Result.Error());
+
+        var result = await Register();
+
+        result.Status.ShouldBe(ResultStatus.Error);
+        await _identity
+            .DidNotReceiveWithAnyArgs()
+            .SendEmailConfirmationAsync(UserId.From(1), CancellationToken.None);
+        await _mediator
+            .DidNotReceive()
+            .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task PassesOnAConflictAndSendsAndPublishesNothing()
+    {
+        CreationReturns(UserErrors.EmailNotUnique);
+
+        var result = await Register();
+
+        result.Status.ShouldBe(ResultStatus.Conflict);
+        await _identity
+            .DidNotReceiveWithAnyArgs()
+            .AddToRolesAsync(UserId.From(1), [], CancellationToken.None);
+        await _identity
+            .DidNotReceiveWithAnyArgs()
+            .SendEmailConfirmationAsync(UserId.From(1), CancellationToken.None);
+        await _mediator
+            .DidNotReceive()
+            .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task DropsTheCachedUserListAfterPublishing()
+    {
+        CreationReturns(UserId.From(5));
+
+        await Register();
+
+        Received.InOrder(() =>
+        {
+            _ = _mediator
+                .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>())
+                .AsTask();
+            _ = _cache.RemoveByTagAsync(CacheTags.UserList, Arg.Any<CancellationToken>()).AsTask();
+        });
+    }
+
+    [Fact]
+    public async Task LeavesTheCacheAloneWhenRegistrationFails()
+    {
+        CreationReturns(UserErrors.EmailNotUnique);
+
+        await Register();
+
+        _cache.ReceivedCalls().ShouldBeEmpty();
+    }
+}

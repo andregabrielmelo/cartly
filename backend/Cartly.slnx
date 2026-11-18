@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitattributes" />
+    <File Path=".gitignore" />
+    <File Path="Directory.Packages.props" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Cartly.AppHost/Cartly.AppHost.csproj" />
+    <Project Path="src/Cartly.Core/Cartly.Core.csproj" />
+    <Project Path="src/Cartly.Infrastructure/Cartly.Infrastructure.csproj" />
+    <Project Path="src/Cartly.ServiceDefaults/Cartly.ServiceDefaults.csproj" />
+    <Project Path="src/Cartly.SharedKernel/Cartly.SharedKernel.csproj" />
+    <Project Path="src/Cartly.UseCases/Cartly.UseCases.csproj" />
+    <Project Path="src/Cartly.Web/Cartly.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Cartly.ArchitectureTests/Cartly.ArchitectureTests.csproj" />
+    <Project Path="tests/Cartly.AspireTests/Cartly.AspireTests.csproj" />
+    <Project Path="tests/Cartly.FunctionalTests/Cartly.FunctionalTests.csproj" />
+    <Project Path="tests/Cartly.IntegrationTests/Cartly.IntegrationTests.csproj" />
+    <Project Path="tests/Cartly.UnitTests/Cartly.UnitTests.csproj" />
+  </Folder>
+</Solution>

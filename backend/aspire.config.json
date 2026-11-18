@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "src/Cartly.AppHost/Cartly.AppHost.csproj"
+  }
+}
