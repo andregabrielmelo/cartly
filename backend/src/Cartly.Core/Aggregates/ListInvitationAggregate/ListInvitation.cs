@@ -61,7 +61,7 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
         DateTimeOffset now
     )
     {
-        Guard.Against.Null(role);
+        Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
         {
             return Invalid("role", ListInvitationErrors.NotAMemberRole);

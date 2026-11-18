@@ -1,26 +1,19 @@
-using Ardalis.SmartEnum;
-
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
-/// The supermarket section an item is in. The value is the order the sections are listed in,
-/// roughly a store's walking order.
+/// The supermarket section an item is in, listed in roughly a store's walking order: the
+/// numbers are the order the sections are shown in. Stored by name.
 /// </summary>
-public sealed class ItemCategory : SmartEnum<ItemCategory>
+public enum ItemCategory
 {
-    public static readonly ItemCategory Produce = new(nameof(Produce), 1);
-    public static readonly ItemCategory Bakery = new(nameof(Bakery), 2);
-    public static readonly ItemCategory Meat = new(nameof(Meat), 3);
-    public static readonly ItemCategory Dairy = new(nameof(Dairy), 4);
-    public static readonly ItemCategory Frozen = new(nameof(Frozen), 5);
-    public static readonly ItemCategory Pantry = new(nameof(Pantry), 6);
-    public static readonly ItemCategory Beverages = new(nameof(Beverages), 7);
-    public static readonly ItemCategory Household = new(nameof(Household), 8);
-    public static readonly ItemCategory PersonalCare = new(nameof(PersonalCare), 9);
-    public static readonly ItemCategory Other = new(nameof(Other), 10);
-
-    private ItemCategory(string name, int value)
-        : base(name, value) { }
-
-    public int SortOrder => Value;
+    Produce = 1,
+    Bakery = 2,
+    Meat = 3,
+    Dairy = 4,
+    Frozen = 5,
+    Pantry = 6,
+    Beverages = 7,
+    Household = 8,
+    PersonalCare = 9,
+    Other = 10,
 }

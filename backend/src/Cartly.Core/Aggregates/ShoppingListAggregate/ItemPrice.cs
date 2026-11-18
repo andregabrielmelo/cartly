@@ -6,7 +6,7 @@ public sealed class ItemPrice : ValueObject
     public ItemPrice(Money amount, PriceBasis basis)
     {
         Amount = amount ?? throw new ArgumentNullException(nameof(amount));
-        Basis = basis ?? throw new ArgumentNullException(nameof(basis));
+        Basis = basis;
     }
 
     public Money Amount { get; }

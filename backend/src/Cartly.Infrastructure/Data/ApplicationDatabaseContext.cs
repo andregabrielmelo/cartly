@@ -46,11 +46,11 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
     }
 
-    // Domain SmartEnums are stored by name, model-wide (ADR 019).
+    // Domain enums and SmartEnums are stored by name, model-wide (ADR 019).
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         base.ConfigureConventions(configurationBuilder);
-        configurationBuilder.AddSmartEnumConverters();
+        configurationBuilder.AddEnumConverters();
     }
 
     // Override SaveChanges to ensure that all changes are saved asynchronously

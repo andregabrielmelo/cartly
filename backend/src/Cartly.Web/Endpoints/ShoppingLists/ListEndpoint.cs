@@ -9,7 +9,7 @@ public sealed class ListShoppingListsRequest
 {
     /// <summary>Active, Completed (the history) or Archived.</summary>
     [BindFrom("status")]
-    public string Status { get; init; } = ListStatus.Active.Name;
+    public string Status { get; init; } = nameof(ListStatus.Active);
 
     /// <summary>all (default), mine (lists you own) or shared (lists shared with you).</summary>
     [BindFrom("ownership")]
@@ -74,7 +74,7 @@ public class ListEndpoint(IMediator mediator)
     {
         var result = await mediator.Send(
             new ListShoppingListsQuery(
-                ShoppingListRules.Parse<ListStatus>(request.Status)!,
+                ShoppingListRules.ParseEnum<ListStatus>(request.Status)!.Value,
                 Enum.Parse<ListOwnership>(request.Ownership, ignoreCase: true),
                 request.Page,
                 request.PerPage
@@ -106,7 +106,7 @@ public sealed class ListShoppingListsValidator : Validator<ListShoppingListsRequ
 {
     public ListShoppingListsValidator()
     {
-        RuleFor(x => x.Status).NotEmpty().OneOf<ListShoppingListsRequest, ListStatus>();
+        RuleFor(x => x.Status).NotEmpty().OneOfEnum<ListShoppingListsRequest, ListStatus>();
         RuleFor(x => x.Ownership)
             .Must(value =>
                 Enum.TryParse<ListOwnership>(value, ignoreCase: true, out var parsed)

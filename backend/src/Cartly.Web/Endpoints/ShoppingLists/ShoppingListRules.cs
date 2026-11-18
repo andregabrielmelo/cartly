@@ -23,6 +23,34 @@ public static class ShoppingListRules
                 $"Must be one of: {string.Join(", ", SmartEnum<TEnum>.List.Select(value => value.Name))}."
             );
 
+    /// <summary>
+    /// The enum value named <paramref name="name"/> (case-insensitive), or null when none is sent.
+    /// Only names: a number such as "3" isn't a value the API accepts.
+    /// </summary>
+    public static TEnum? ParseEnum<TEnum>(string? name)
+        where TEnum : struct, Enum =>
+        string.IsNullOrWhiteSpace(name) ? null : FindEnum<TEnum>(name);
+
+    public static IRuleBuilderOptions<T, string?> OneOfEnum<T, TEnum>(
+        this IRuleBuilder<T, string?> rule
+    )
+        where TEnum : struct, Enum =>
+        rule.Must(name => string.IsNullOrWhiteSpace(name) || FindEnum<TEnum>(name) is not null)
+            .WithMessage($"Must be one of: {string.Join(", ", Enum.GetNames<TEnum>())}.");
+
+    private static TEnum? FindEnum<TEnum>(string name)
+        where TEnum : struct, Enum
+    {
+        foreach (var value in Enum.GetValues<TEnum>())
+        {
+            if (string.Equals(value.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase))
+            {
+                return value;
+            }
+        }
+        return null;
+    }
+
     public static IRuleBuilderOptions<T, string?> Text<T>(
         this IRuleBuilder<T, string?> rule,
         int maxLength

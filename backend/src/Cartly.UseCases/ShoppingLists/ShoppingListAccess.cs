@@ -30,8 +30,7 @@ public class ShoppingListAccess(IRepository<ShoppingList> repository, ICurrentUs
             new ShoppingListByIdSpecification(id, readOnly),
             cancellationToken
         );
-        var role = list?.RoleOf(_currentUser.Id);
-        if (list is null || role is null)
+        if (list?.RoleOf(_currentUser.Id) is not { } role)
         {
             return Result<ShoppingList>.NotFound();
         }

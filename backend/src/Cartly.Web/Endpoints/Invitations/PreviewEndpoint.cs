@@ -45,7 +45,7 @@ public class PreviewEndpoint(IMediator mediator)
         return result.ToOkResult(preview => new InvitationPreviewResponse(
             preview.ListName.Value,
             preview.InvitedBy?.Value,
-            preview.Role.Name,
+            preview.Role.ToString(),
             preview.ForEmail
         ));
     }

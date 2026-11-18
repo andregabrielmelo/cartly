@@ -16,7 +16,7 @@ public sealed record InvitationRecord(
     public static InvitationRecord From(InvitationDto invitation) =>
         new(
             invitation.Id.Value,
-            invitation.Role.Name,
+            invitation.Role.ToString(),
             invitation.InviteeEmail,
             invitation.CreatedAtUtc,
             invitation.ExpiresAtUtc,

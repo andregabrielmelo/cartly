@@ -74,7 +74,7 @@ public class CreateInvitationHandler(
                     email.Value,
                     inviter?.Name.Value ?? "Someone",
                     list.Name.Value,
-                    invitation.Role.Name,
+                    invitation.Role.ToString(),
                     token,
                     invitation.ExpiresAtUtc,
                     cancellationToken

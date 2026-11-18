@@ -29,7 +29,7 @@ public class ShoppingListDtoBuilder(IRepository<User> users, ICurrentUser curren
         );
         var people = profiles
             .Select(user => new ShoppingListPersonDto(user.Id, user.Name, roles[user.Id]))
-            .OrderBy(person => person.Role.Value)
+            .OrderBy(person => person.Role)
             .ThenBy(person => person.Name.Value, StringComparer.CurrentCulture)
             .ToList();
         return ShoppingListDto.From(list, list.RoleOf(_currentUser.Id) ?? ListRole.Viewer, people);

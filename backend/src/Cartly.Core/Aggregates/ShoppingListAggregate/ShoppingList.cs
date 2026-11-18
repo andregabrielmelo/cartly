@@ -108,7 +108,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// </summary>
     public Result AddMember(UserId userId, ListRole role, DateTimeOffset now)
     {
-        Guard.Against.Null(role);
+        Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
         {
             throw new ArgumentException("A member is an editor or a viewer.", nameof(role));
@@ -128,7 +128,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
 
     public Result ChangeMemberRole(UserId userId, ListRole role, DateTimeOffset now)
     {
-        Guard.Against.Null(role);
+        Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
         {
             return Result.Invalid(new ValidationError("role", ShoppingListErrors.NotAMemberRole));
@@ -267,7 +267,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         DateTimeOffset now
     )
     {
-        Guard.Against.Null(category);
+        Guard.Against.EnumOutOfRange(category);
         if (FindItem(id) is { } existing)
         {
             return existing;

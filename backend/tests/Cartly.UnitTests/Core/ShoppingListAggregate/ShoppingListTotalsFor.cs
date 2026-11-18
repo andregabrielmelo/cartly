@@ -55,7 +55,7 @@ public class ShoppingListTotalsFor
         );
         Add(list, "Cheese", price: 19m);
 
-        list.Totals.BudgetStatus.Name.ShouldBe(expected);
+        list.Totals.BudgetStatus.ToString().ShouldBe(expected);
     }
 
     [Fact]

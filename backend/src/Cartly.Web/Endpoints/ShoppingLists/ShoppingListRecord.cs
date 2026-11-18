@@ -36,8 +36,8 @@ public sealed record ShoppingListRecord(
             list.Store?.Value,
             list.Currency.Name,
             list.Budget,
-            list.Status.Name,
-            list.ArchivedFrom?.Name,
+            list.Status.ToString(),
+            list.ArchivedFrom?.ToString(),
             list.CreatedAtUtc,
             list.UpdatedAtUtc,
             list.CompletedAtUtc,
@@ -48,15 +48,15 @@ public sealed record ShoppingListRecord(
                 list.Totals.CartTotal.Amount,
                 list.Totals.ItemCount,
                 list.Totals.PricedItemCount,
-                list.Totals.BudgetStatus.Name
+                list.Totals.BudgetStatus.ToString()
             ),
             [.. list.Items.Select(ShoppingListItemRecord.From)],
-            list.YourRole.Name,
+            list.YourRole.ToString(),
             [
                 .. list.People.Select(person => new ShoppingListPersonRecord(
                     person.UserId.Value,
                     person.Name.Value,
-                    person.Role.Name
+                    person.Role.ToString()
                 )),
             ]
         );
@@ -111,15 +111,15 @@ public sealed record ShoppingListItemRecord(
         new(
             item.Id.Value,
             item.Name.Value,
-            item.Category.Name,
+            item.Category.ToString(),
             item.Note?.Value,
             item.Quantity,
             item.Unit?.Name,
             item.PriceAmount,
-            item.PriceBasis?.Name,
+            item.PriceBasis?.ToString(),
             item.LineTotal,
             item.PricePerBaseUnit,
-            item.State.Name,
+            item.State.ToString(),
             item.Position,
             item.AddedBy.Value,
             item.AddedAtUtc,
@@ -155,7 +155,7 @@ public sealed record ShoppingListSummaryRecord(
             list.Store?.Value,
             list.Currency.Name,
             list.Budget,
-            list.Status.Name,
+            list.Status.ToString(),
             list.UpdatedAtUtc,
             list.ShoppedOn,
             list.ItemCount,
@@ -163,8 +163,8 @@ public sealed record ShoppingListSummaryRecord(
             list.PricedItemCount,
             list.PlannedTotal,
             list.CartTotal,
-            list.BudgetStatus.Name,
-            list.YourRole.Name,
+            list.BudgetStatus.ToString(),
+            list.YourRole.ToString(),
             list.OwnerName.Value
         );
 }

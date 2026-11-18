@@ -39,7 +39,7 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                        OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0}))
                 """,
                 userId.Value,
-                status.Name
+                status.ToString()
             )
             .AsNoTracking();
         lists = ownership switch
@@ -77,7 +77,7 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                     .First(),
                 MemberRole = list
                     .Members.Where(member => member.UserId == userId)
-                    .Select(member => member.Role)
+                    .Select(member => (ListRole?)member.Role)
                     .FirstOrDefault(),
                 ItemCount = list.Items.Count(item => item.State != ItemState.NotPurchased),
                 CheckedItemCount = list.Items.Count(item =>

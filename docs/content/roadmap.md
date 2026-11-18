@@ -32,13 +32,13 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 ### Primitives
 
 - **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ItemName` (1–100), `StoreName` (≤ 100), `ItemNote` (≤ 500).
-- **SmartEnum** for closed sets with behavior, stored by `Name` (ADR 019): `Currency`, `Unit`, `PriceBasis`, `ListStatus`, `ItemState`, `ItemCategory`, `BudgetStatus`, `ListRole`.
+- **Closed sets, stored by name** (ADR 019): plain enums for `PriceBasis`, `ListStatus`, `ItemState`, `ItemCategory`, `BudgetStatus` and `ListRole`; SmartEnums only where each value carries data, `Currency` and `MeasurementUnit`.
 
 ### Money, quantity and price
 
 - `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. Each list has one currency, chosen when it's created; the default is the `ShoppingLists:DefaultCurrency` setting (BRL). It can change only while no item has a price, so prices are never converted silently. Reports never add different currencies together.
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws. Stored as `numeric(12,2)`; items use the list's currency.
-- `Unit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`, each with a `Dimension` (Count, Mass, Volume), a `ToBaseFactor` (g → kg is 0.001) and `AllowsFraction` (false for Piece and Pack).
+- `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`, each with a `Dimension` (Count, Mass, Volume), a `ToBaseFactor` (g → kg is 0.001) and `AllowsFraction` (false for Piece and Pack).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for units without fractions. Stored as `numeric(12,3)`. Optional on an item; a missing quantity counts as 1 Piece in totals.
 - `ItemPrice(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
 - Line totals are rounded `AwayFromZero` to the currency's minor units, as receipts do. List totals add the rounded line totals. The aggregate keeps each item's `LineTotal` and `PricePerBaseUnit` (per kg, l or piece; null without a quantity) as columns, so later analytics can use plain SQL.
