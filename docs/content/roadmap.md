@@ -111,7 +111,7 @@ Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no ne
 - **Accept:** `POST /invitations/accept { token }`, signed in, never a `GET`. One save increments `Uses` under the invitation's `xmin`, so two people can't both use a single-use token. Idempotent: an existing member gets 200 and keeps their role.
 - **Preview:** `POST /invitations/preview { token }` returns only the list name, the inviter's name and the role.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
-- **Rate limits:** `invitation-create` and `invitation-accept` policies, partitioned by user.
+- **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
 - **Email delivery:** a `ListInvitationCreatedEvent` is dispatched after the save, and its Core handler sends the email through `IEmailSender`. There is no outbox in this base: a failed send is logged, and the owner can still create a link. The token is never logged.
 
 ### Removing a member
@@ -136,7 +136,7 @@ Started from the simple template at `e7d6364`, renamed to Cartly, with this road
 **Phase 1: Personal lists (`feature/shopping-lists`)** — done.
 Sections 1 and 2: the domain, concurrency, persistence, endpoints, and the frontend (lists page with Active, Completed and Archived tabs; list page with quick add, category groups, check-off, item editor, totals and budget bar, the complete-trip dialog, and corrections). The Completed tab is the history, sorted by `ShoppedOn`, with "shop this again".
 
-**Phase 2: Sharing (`feature/list-sharing`)** — planned.
+**Phase 2: Sharing (`feature/list-sharing`)** — done.
 Section 3: members and roles, email and link invitations, accept and preview, revoke, leave and remove; a share dialog, the `/invite` page, and the Mine/Shared filter on the history.
 
 **Phase 3: Real time (`feature/realtime-lists`)** — next.
