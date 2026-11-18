@@ -24,6 +24,7 @@ public static class SmartEnumEfCoreConverters
         Register<ListStatus>(builder);
         Register<ItemState>(builder);
         Register<ItemCategory>(builder);
+        Register<ListRole>(builder);
         return builder;
     }
 

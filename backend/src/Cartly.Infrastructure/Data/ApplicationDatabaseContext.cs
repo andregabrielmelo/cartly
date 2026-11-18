@@ -1,4 +1,5 @@
 using System.Reflection;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Infrastructure.Data.Configurations;
@@ -23,6 +24,8 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
     public DbSet<User> UserProfiles => Set<User>();
 
     public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
+
+    public DbSet<ListInvitation> ListInvitations => Set<ListInvitation>();
 
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
