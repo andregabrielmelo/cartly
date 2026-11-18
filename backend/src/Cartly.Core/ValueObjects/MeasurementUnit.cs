@@ -1,10 +1,10 @@
 using Ardalis.SmartEnum;
 
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.ValueObjects;
 
 /// <summary>
-/// The unit of an item's quantity. <see cref="ToBaseFactor"/> converts to the dimension's base
-/// unit (piece, kilogram or liter), which the price per base unit is expressed in.
+/// The unit of a <see cref="Quantity"/>. <see cref="ToBaseFactor"/> converts to the dimension's
+/// base unit (piece, kilogram or liter), which prices per base unit are expressed in.
 /// </summary>
 public sealed class MeasurementUnit : SmartEnum<MeasurementUnit>
 {

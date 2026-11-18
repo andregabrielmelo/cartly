@@ -1,6 +1,6 @@
 using Ardalis.GuardClauses;
 
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.ValueObjects;
 
 /// <summary>
 /// An amount in a currency. Never negative, and never with more decimals than the currency has:

@@ -8,7 +8,7 @@ public class ItemPriceLineTotal
         new(Money.Create(amount, Currency.BRL).Value, basis);
 
     private static Quantity Quantity(decimal value, MeasurementUnit unit) =>
-        Cartly.Core.Aggregates.ShoppingListAggregate.Quantity.Create(value, unit).Value;
+        Cartly.Core.ValueObjects.Quantity.Create(value, unit).Value;
 
     [Fact]
     public void MultipliesAPerUnitPriceByTheQuantityAndRounds()

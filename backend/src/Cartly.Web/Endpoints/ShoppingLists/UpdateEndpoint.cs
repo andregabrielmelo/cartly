@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.ValueObjects;
 using Cartly.UseCases.ShoppingLists.Update;
 using Cartly.Web.Extensions;
 

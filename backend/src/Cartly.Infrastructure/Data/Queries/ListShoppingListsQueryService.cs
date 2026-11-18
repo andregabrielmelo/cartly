@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.ValueObjects;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.UseCases.ShoppingLists.List;

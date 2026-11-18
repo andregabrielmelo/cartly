@@ -1,6 +1,4 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-
-namespace Cartly.UnitTests.Core.ShoppingListAggregate;
+namespace Cartly.UnitTests.Core.ValueObjects;
 
 public class QuantityCreate
 {

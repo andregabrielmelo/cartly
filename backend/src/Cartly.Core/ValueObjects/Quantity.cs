@@ -1,8 +1,8 @@
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.ValueObjects;
 
 /// <summary>
-/// How much of an item: more than zero, at most 3 decimals, and a whole number for units counted
-/// in pieces or packs.
+/// An amount of something in a <see cref="MeasurementUnit"/>: more than zero, at most 3 decimals,
+/// and a whole number for units counted in pieces or packs.
 /// </summary>
 public sealed class Quantity : ValueObject
 {

@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists;
 
@@ -23,7 +24,7 @@ public static class ShoppingListInput
                 new ValidationError("quantity", "A unit needs a quantity.")
             );
         }
-        var quantity = Core.Aggregates.ShoppingListAggregate.Quantity.Create(
+        var quantity = Core.ValueObjects.Quantity.Create(
             newValue.Value,
             unit ?? current?.Unit ?? MeasurementUnit.Piece
         );

@@ -1,11 +1,11 @@
 using Ardalis.SmartEnum;
 
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.ValueObjects;
 
 /// <summary>
-/// The currency a list's prices and budget are in. Each list has one, so amounts in different
-/// currencies are never added together (ADR 019). Stored by <see cref="SmartEnum{T}.Name"/>, the
-/// ISO 4217 code.
+/// A currency Cartly supports, with how many decimals its amounts have and how they round.
+/// Amounts in different currencies are never added together: a shopping list, for one, has a
+/// single currency (ADR 019). Stored by <see cref="SmartEnum{T}.Name"/>, the ISO 4217 code.
 /// </summary>
 public sealed class Currency : SmartEnum<Currency>
 {
