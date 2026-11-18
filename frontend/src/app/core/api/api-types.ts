@@ -161,7 +161,7 @@ export interface paths {
     };
     /**
      * List your shopping lists
-     * @description A page of your lists in one status, with their totals. Completed lists are the history, newest trip first; the others are sorted by their last change.
+     * @description A page of the lists you own or that are shared with you, in one status, with their totals. Completed lists are the history, newest trip first; the others are sorted by their last change.
      */
     get: operations['CartlyWebEndpointsShoppingListsListEndpoint'];
     put?: never;
@@ -218,6 +218,50 @@ export interface paths {
      * @description Creates a new active list of yours with the same name, store, currency, budget and items, every item to buy again.
      */
     post: operations['CartlyWebEndpointsShoppingListsDuplicateEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/members/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Change a member's role
+     * @description Makes a member an Editor or a Viewer. Owner only.
+     */
+    put: operations['CartlyWebEndpointsShoppingListsChangeMemberRoleEndpoint'];
+    post?: never;
+    /**
+     * Remove a member
+     * @description Takes someone off the list: they lose access at once, history included. Items they added stay. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsRemoveMemberEndpoint'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/leave': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Leave a list shared with you
+     * @description You lose access at once. The owner deletes the list instead.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsLeaveEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -323,6 +367,90 @@ export interface paths {
      */
     post: operations['CartlyWebEndpointsShoppingListsRestoreEndpoint'];
     delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/invitations/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Accept an invitation
+     * @description Joins you to the list with the invitation's role. Accepting a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.
+     */
+    post: operations['CartlyWebEndpointsInvitationsAcceptEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/invitations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List a list's open invitations
+     * @description The invitations that can still be used, without tokens. Owner only.
+     */
+    get: operations['CartlyWebEndpointsInvitationsListEndpoint'];
+    put?: never;
+    /**
+     * Invite someone to a list
+     * @description Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now; share it as /invite#t={token}. Owner only.
+     */
+    post: operations['CartlyWebEndpointsInvitationsCreateEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/invitations/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Preview an invitation
+     * @description The list's name, who invited you and the role, before you accept. A POST, so link previews and prefetching never see it.
+     */
+    post: operations['CartlyWebEndpointsInvitationsPreviewEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/invitations/{invitationId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke an invitation
+     * @description Makes the invitation unusable at once. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsInvitationsRevokeEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
@@ -601,7 +729,11 @@ export interface components {
        */
       phoneExtension?: string | null;
     };
-    /** @description A list with its items and totals. version is also sent as the ETag header. */
+    /**
+     * @description A list with its items and totals. version is also sent as the ETag header;
+     *     yourRole is the caller's (Owner, Editor or Viewer), and people the owner and
+     *     members. An item's addedBy or checkedBy who isn't among them is a former member.
+     */
     ShoppingListRecord: {
       /** Format: guid */
       id: string;
@@ -625,6 +757,8 @@ export interface components {
       version: number;
       totals: components['schemas']['ShoppingListTotalsRecord'];
       items: components['schemas']['ShoppingListItemRecord'][];
+      yourRole: string;
+      people: components['schemas']['ShoppingListPersonRecord'][];
     };
     ShoppingListTotalsRecord: {
       /** Format: decimal */
@@ -664,6 +798,12 @@ export interface components {
       checkedBy?: number | null;
       /** Format: date-time */
       checkedAtUtc?: string | null;
+    };
+    ShoppingListPersonRecord: {
+      /** Format: int32 */
+      userId: number;
+      name: string;
+      role: string;
     };
     /**
      * @example {
@@ -834,8 +974,24 @@ export interface components {
       /** Format: decimal */
       cartTotal: number;
       budgetStatus: string;
+      yourRole: string;
+      ownerName: string;
     };
     ListShoppingListsRequest: Record<string, never>;
+    /**
+     * @example {
+     *       "role": "Editor"
+     *     }
+     */
+    ChangeMemberRoleRequest: {
+      /**
+       * @description Editor or Viewer.
+       * @example Editor
+       */
+      role: string;
+    };
+    MemberRequest: Record<string, never>;
+    LeaveShoppingListRequest: Record<string, never>;
     MoveShoppingListItemRequest: {
       /**
        * Format: guid
@@ -934,6 +1090,79 @@ export interface components {
       /** @example false */
       clearPrice: boolean;
     };
+    AcceptInvitationResponse: {
+      /** Format: guid */
+      listId: string;
+    };
+    /** @description An invitation's token, always in a POST body: never in a URL, and never on a GET. */
+    InvitationTokenRequest: {
+      token: string;
+    };
+    /**
+     * @description A new invitation with its token, returned this once. The app's link is
+     *     /invite#t={token}; the token goes in the fragment so it never reaches a server log.
+     */
+    CreatedInvitationResponse: {
+      invitation: components['schemas']['InvitationRecord'];
+      token: string;
+      emailSent: boolean;
+    };
+    /** @description An open invitation. The token is never listed: it exists only in the link. */
+    InvitationRecord: {
+      /** Format: guid */
+      id: string;
+      role: string;
+      inviteeEmail?: string | null;
+      /** Format: date-time */
+      createdAtUtc: string;
+      /** Format: date-time */
+      expiresAtUtc: string;
+      /** Format: int32 */
+      maxUses: number;
+      /** Format: int32 */
+      uses: number;
+    };
+    /**
+     * @example {
+     *       "role": "Editor",
+     *       "email": "bea@example.com",
+     *       "expiresInDays": null,
+     *       "maxUses": null
+     *     }
+     */
+    CreateInvitationRequest: {
+      /**
+       * @description Editor or Viewer.
+       * @example Editor
+       */
+      role: string;
+      /**
+       * Format: email
+       * @description Invite this address (single use, emailed to it); leave it out for a link.
+       * @example bea@example.com
+       */
+      email?: string | null;
+      /**
+       * Format: int32
+       * @description 1–30 days; 7 by default.
+       * @example null
+       */
+      expiresInDays?: number | null;
+      /**
+       * Format: int32
+       * @description For a link: how many people may use it, 1–20 (default 1).
+       * @example null
+       */
+      maxUses?: number | null;
+    };
+    ListInvitationsRequest: Record<string, never>;
+    InvitationPreviewResponse: {
+      listName: string;
+      invitedBy?: string | null;
+      role: string;
+      forEmail: boolean;
+    };
+    RevokeInvitationRequest: Record<string, never>;
     /**
      * @example {
      *       "currentPassword": "correct horse battery staple",
@@ -1637,6 +1866,8 @@ export interface operations {
       query: {
         /** @description Active (default), Completed or Archived */
         status: string;
+        /** @description all (default), mine or shared */
+        ownership: string;
         /** @description 1-based page index (default 1) */
         page: number;
         per_page: number;
@@ -1945,6 +2176,189 @@ export interface operations {
       };
       /** @description No such list, or not yours */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsChangeMemberRoleEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+        /** @example 0 */
+        userId: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['ChangeMemberRoleRequest'];
+      };
+    };
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid role */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list or member, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsRemoveMemberEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        userId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description That's the owner */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsLeaveEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description You left */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not shared with you */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description You're the owner */
+      409: {
         headers: {
           [name: string]: unknown;
         };
@@ -2339,6 +2753,321 @@ export interface operations {
       };
       /** @description The If-Match version is stale */
       412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsAcceptEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['InvitationTokenRequest'];
+      };
+    };
+    responses: {
+      /** @description You're on the list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AcceptInvitationResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The invitation is for another email address */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The invitation is not valid (unknown, expired, revoked or used up) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsListEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The open invitations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationRecord'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsCreateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['CreateInvitationRequest'];
+      };
+    };
+    responses: {
+      /** @description The invitation and its token */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreatedInvitationResponse'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many open invitations */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many invitations; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsPreviewEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['InvitationTokenRequest'];
+      };
+    };
+    responses: {
+      /** @description The invitation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationPreviewResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The invitation is not valid (unknown, expired, revoked or used up) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsRevokeEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Revoked */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list or invitation, or not yours */
+      404: {
         headers: {
           [name: string]: unknown;
         };
