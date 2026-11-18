@@ -7,6 +7,8 @@ import {
   CURRENCIES,
   LIST_STATUSES,
   ListStatus,
+  OWNERSHIPS,
+  Ownership,
   ShoppingListSummary,
   formatMoney,
 } from '../shopping-lists-model';
@@ -26,9 +28,15 @@ function toStatus(value: unknown): ListStatus {
   return LIST_STATUSES.find((status) => status === value) ?? 'Active';
 }
 
+/** `?ownership=` as a filter, or all lists when it's missing or anything else. */
+function toOwnership(value: unknown): Ownership {
+  return OWNERSHIPS.find((ownership) => ownership.value === value)?.value ?? 'all';
+}
+
 /**
  * The user's lists, one tab per status: the lists being shopped, the history of completed trips
- * (newest first, with "shop again"), and the archived ones. The tab is in the URL.
+ * (newest first, with "shop again"), and the archived ones; each filtered to all, the user's own
+ * or the ones shared with them. The tab and the filter are in the URL.
  */
 @Component({
   selector: 'app-lists-page',
@@ -42,14 +50,17 @@ export class ListsPage {
   private readonly fb = inject(NonNullableFormBuilder);
 
   readonly status = input('Active' as ListStatus, { transform: toStatus });
+  readonly ownership = input('all' as Ownership, { transform: toOwnership });
+
+  protected readonly ownerships = OWNERSHIPS;
 
   protected readonly tabs = LIST_STATUSES.map((status) => ({ status, label: TAB_LABELS[status] }));
   protected readonly currencies = CURRENCIES;
   protected readonly formatMoney = formatMoney;
 
   protected readonly lists = rxResource({
-    params: () => ({ status: this.status() }),
-    stream: ({ params }) => this.service.list(params.status, 1, PAGE_SIZE),
+    params: () => ({ status: this.status(), ownership: this.ownership() }),
+    stream: ({ params }) => this.service.list(params.status, 1, PAGE_SIZE, params.ownership),
   });
 
   /** The history's totals per currency, never added across currencies. */

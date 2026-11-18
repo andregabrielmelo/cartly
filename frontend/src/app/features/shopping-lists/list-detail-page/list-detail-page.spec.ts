@@ -131,4 +131,42 @@ describe('ListDetailPage', () => {
     expect(element.textContent).toContain('Shopped on 2026-11-17');
     expect(element.querySelector('a[href="/lists/list-2"]')).not.toBeNull();
   });
+
+  it('shows a viewer the list read only, with a way to leave', async () => {
+    const { element } = await setup({
+      ...shopping,
+      yourRole: 'Viewer',
+      people: [
+        { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
+        { userId: 2, name: 'Grace Hopper', role: 'Viewer' },
+      ],
+    });
+
+    expect(element.textContent).toContain('Shared by Ada Lovelace');
+    expect(element.querySelector('form[aria-label="Add an item"]')).toBeNull();
+    expect((element.querySelector('#item-apples') as HTMLInputElement).disabled).toBe(true);
+    const buttons = Array.from(element.querySelectorAll('button')).map((b) =>
+      b.textContent?.trim(),
+    );
+    expect(buttons).toContain('Leave list');
+    expect(buttons).not.toContain('Delete');
+    expect(buttons).not.toContain('Share');
+  });
+
+  it('names who checked an item on a shared list, or a former member', async () => {
+    const { element } = await setup({
+      ...shopping,
+      items: [
+        anItem({ id: 'milk', name: 'Milk', state: 'InCart', checkedBy: 2 }),
+        anItem({ id: 'eggs', name: 'Eggs', state: 'InCart', checkedBy: 9, position: 2 }),
+      ],
+      people: [
+        { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
+        { userId: 2, name: 'Grace Hopper', role: 'Editor' },
+      ],
+    });
+
+    expect(element.textContent).toContain('by Grace Hopper');
+    expect(element.textContent).toContain('by a former member');
+  });
 });

@@ -16,6 +16,35 @@ export type UpdateItemRequest = Partial<ApiSchema<'UpdateShoppingListItemRequest
 export type CompleteShoppingListRequest = Omit<ApiSchema<'CompleteShoppingListRequest'>, 'ifMatch'>;
 export type CompleteShoppingListResponse = ApiSchema<'CompleteShoppingListResponse'>;
 
+export type ShoppingListPerson = ApiSchema<'ShoppingListPersonRecord'>;
+export type Invitation = ApiSchema<'InvitationRecord'>;
+export type CreateInvitationRequest = Omit<ApiSchema<'CreateInvitationRequest'>, 'id'>;
+export type CreatedInvitation = ApiSchema<'CreatedInvitationResponse'>;
+export type InvitationPreview = ApiSchema<'InvitationPreviewResponse'>;
+export type AcceptedInvitation = ApiSchema<'AcceptInvitationResponse'>;
+
+export const OWNERSHIPS = [
+  { value: 'all', label: 'All' },
+  { value: 'mine', label: 'Mine' },
+  { value: 'shared', label: 'Shared with me' },
+] as const;
+export type Ownership = (typeof OWNERSHIPS)[number]['value'];
+
+export const MEMBER_ROLES = ['Editor', 'Viewer'] as const;
+
+/** The page that opens an invitation; the token goes in the link's fragment, never to a server. */
+export function invitationLink(token: string, origin: string = window.location.origin): string {
+  return `${origin}/invite#t=${encodeURIComponent(token)}`;
+}
+
+/** Someone's name on a list, or "a former member" when they're no longer on it. */
+export function personName(
+  list: { people: readonly ShoppingListPerson[] },
+  userId: number | null | undefined,
+): string {
+  return list.people.find((person) => person.userId === userId)?.name ?? 'a former member';
+}
+
 export const LIST_STATUSES = ['Active', 'Completed', 'Archived'] as const;
 export type ListStatus = (typeof LIST_STATUSES)[number];
 

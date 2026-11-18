@@ -11,6 +11,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
+import { SharePanel } from '../share-panel/share-panel';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import {
@@ -27,6 +28,7 @@ import {
   isChecked,
   localToday,
   newItemId,
+  personName,
   sortByPosition,
   unitLabel,
 } from '../shopping-lists-model';
@@ -47,7 +49,7 @@ function toNumber(value: string): number | null {
  */
 @Component({
   selector: 'app-list-detail-page',
-  imports: [RouterLink, ReactiveFormsModule, NgTemplateOutlet],
+  imports: [RouterLink, ReactiveFormsModule, NgTemplateOutlet, SharePanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-detail-page.html',
 })
@@ -80,6 +82,16 @@ export class ListDetailPage {
   protected readonly isActive = computed(() => this.list()?.status === 'Active');
   protected readonly isCompleted = computed(() => this.list()?.status === 'Completed');
   protected readonly isArchived = computed(() => this.list()?.status === 'Archived');
+  /** Owners and editors change items; viewers only read. */
+  protected readonly canEdit = computed(() => {
+    const role = this.list()?.yourRole;
+    return role === 'Owner' || role === 'Editor';
+  });
+  protected readonly isOwner = computed(() => this.list()?.yourRole === 'Owner');
+  protected readonly isShared = computed(() => (this.list()?.people.length ?? 0) > 1);
+  protected readonly ownerName = computed(
+    () => this.list()?.people.find((person) => person.role === 'Owner')?.name ?? '',
+  );
   protected readonly groups = computed(() => groupUnchecked(this.list()?.items ?? []));
   protected readonly checkedItems = computed(() =>
     sortByPosition((this.list()?.items ?? []).filter(isChecked)),
@@ -96,6 +108,7 @@ export class ListDetailPage {
   protected readonly editingId = signal<string | null>(null);
   protected readonly showSettings = signal(false);
   protected readonly showComplete = signal(false);
+  protected readonly showShare = signal(false);
   protected readonly confirmDelete = signal(false);
   protected readonly carryOverId = signal<string | null>(null);
 
@@ -128,6 +141,14 @@ export class ListDetailPage {
 
   money(amount: number | null | undefined): string {
     return formatMoney(amount, this.list()?.currency ?? 'BRL');
+  }
+
+  /** Who put a checked item in the cart, on a shared list. */
+  checkedByText(item: ShoppingListItem): string {
+    const list = this.list();
+    return list && this.isShared() && item.checkedBy != null
+      ? personName(list, item.checkedBy)
+      : '';
   }
 
   quantityText(item: ShoppingListItem): string {
@@ -358,6 +379,22 @@ export class ListDetailPage {
     });
   }
 
+  /** Shows a list the share panel got back after a member change. */
+  replaceList(list: ShoppingList): void {
+    this.list.set(list);
+  }
+
+  leave(): void {
+    const list = this.list();
+    if (!list) {
+      return;
+    }
+    this.service.leave(list.id).subscribe({
+      next: () => this.router.navigate(['/lists']),
+      error: (error: HttpErrorResponse) => this.failed(error),
+    });
+  }
+
   deleteList(): void {
     const list = this.list();
     if (!list) {
@@ -400,6 +437,8 @@ export class ListDetailPage {
           ? `${error.error.detail}`
           : CHANGED_MESSAGE,
       );
+    } else if (error.status === 403) {
+      this.message.set("Your role on this list doesn't allow that.");
     } else if (error.status === 404) {
       this.message.set('This list or item no longer exists.');
     } else if (error.status === 400) {

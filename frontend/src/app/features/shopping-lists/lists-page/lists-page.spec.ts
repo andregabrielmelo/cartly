@@ -21,6 +21,8 @@ function aSummary(overrides: Partial<ShoppingListSummary> = {}): ShoppingListSum
     plannedTotal: 95,
     cartTotal: 10,
     budgetStatus: 'Near',
+    yourRole: 'Owner',
+    ownerName: 'Ada Lovelace',
     ...overrides,
   };
 }
@@ -39,7 +41,7 @@ describe('ListsPage', () => {
     TestBed.tick();
     const expected = status === 'Completed' ? 'Completed' : 'Active';
     httpMock
-      .expectOne(`api/lists?status=${expected}&page=1&per_page=${PAGE_SIZE}`)
+      .expectOne(`api/lists?status=${expected}&ownership=all&page=1&per_page=${PAGE_SIZE}`)
       .flush({ items, page: 1, perPage: PAGE_SIZE, totalCount: items.length, totalPages: 1 });
     await fixture.whenStable();
     fixture.detectChanges();
@@ -72,5 +74,13 @@ describe('ListsPage', () => {
     const { element } = await setup('Lost', []);
 
     expect(element.textContent).toContain('No lists yet');
+  });
+
+  it('says who shared a list that is not yours', async () => {
+    const { element } = await setup(undefined, [
+      aSummary({ yourRole: 'Editor', ownerName: 'Grace Hopper' }),
+    ]);
+
+    expect(element.textContent).toContain('Shared by Grace Hopper');
   });
 });

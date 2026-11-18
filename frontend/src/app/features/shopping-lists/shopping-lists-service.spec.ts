@@ -19,7 +19,9 @@ describe('ShoppingListsService', () => {
     const { service, httpMock } = setup();
 
     service.list('Completed', 1, 50).subscribe();
-    const request = httpMock.expectOne('api/lists?status=Completed&page=1&per_page=50');
+    const request = httpMock.expectOne(
+      'api/lists?status=Completed&ownership=all&page=1&per_page=50',
+    );
     request.flush({ items: [], page: 1, perPage: 50, totalCount: 0, totalPages: 0 });
 
     expect(request.request.method).toBe('GET');
@@ -70,6 +72,18 @@ describe('ShoppingListsService', () => {
 
     expect(request.request.method).toBe('PUT');
     expect(request.request.body).toEqual({ afterItemId: null });
+    httpMock.verify();
+  });
+
+  it('sends invitation tokens in a POST body, never in the URL', () => {
+    const { service, httpMock } = setup();
+
+    service.acceptInvitation('secret-token').subscribe();
+    const request = httpMock.expectOne('api/invitations/accept');
+    request.flush({ listId: 'list-1' });
+
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ token: 'secret-token' });
     httpMock.verify();
   });
 });
