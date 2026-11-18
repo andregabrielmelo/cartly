@@ -44,4 +44,29 @@ public static class ShoppingListInput
             ? new ItemPrice(money.Value, basis ?? PriceBasis.PerUnit)
             : Result<ItemPrice?>.Invalid([.. money.ValidationErrors]);
     }
+
+    /// <summary>
+    /// A whole new price from the parts sent, merged with <paramref name="current"/>: an amount
+    /// sent alone keeps the current basis, and a basis sent alone keeps the current amount
+    /// (there must be one). A new basis defaults to <see cref="PriceBasis.PerUnit"/>.
+    /// </summary>
+    public static Result<ItemPrice> MergePrice(
+        decimal? amount,
+        PriceBasis? basis,
+        ItemPrice? current,
+        Currency currency
+    )
+    {
+        var newAmount = amount ?? current?.Amount.Amount;
+        if (newAmount is null)
+        {
+            return Result<ItemPrice>.Invalid(
+                new ValidationError("priceAmount", "A price needs an amount.")
+            );
+        }
+        var money = Money.Create(newAmount.Value, currency, "priceAmount");
+        return money.IsSuccess
+            ? new ItemPrice(money.Value, basis ?? current?.Basis ?? PriceBasis.PerUnit)
+            : Result<ItemPrice>.Invalid([.. money.ValidationErrors]);
+    }
 }

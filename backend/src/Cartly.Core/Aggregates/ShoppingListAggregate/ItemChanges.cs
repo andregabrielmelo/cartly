@@ -1,33 +1,26 @@
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
-/// The fields an item edit changes, like a PATCH: a field left null keeps its value, and the
-/// <c>Clear*</c> flags remove an optional one. Only the fields sent change, so two people
-/// editing different fields of one item don't overwrite each other.
+/// The fields an item edit changes, like a PATCH: a field left unspecified keeps its value, and
+/// an optional one given <c>null</c> is removed. Only the fields given change, so two people
+/// editing different fields of one item don't overwrite each other. The name and category can
+/// be changed but never removed.
 /// </summary>
 public sealed record ItemChanges
 {
-    public ItemName? Name { get; init; }
+    public Optional<ItemName> Name { get; init; }
 
-    public ItemCategory? Category { get; init; }
+    public Optional<ItemCategory> Category { get; init; }
 
-    public ItemNote? Note { get; init; }
+    /// <summary>A new note, or <c>null</c> to remove it.</summary>
+    public Optional<ItemNote?> Note { get; init; }
 
-    public bool ClearNote { get; init; }
+    /// <summary>A new quantity, or <c>null</c> to remove it.</summary>
+    public Optional<Quantity?> Quantity { get; init; }
 
-    public Quantity? Quantity { get; init; }
-
-    public bool ClearQuantity { get; init; }
-
-    /// <summary>The new price amount, in the list's currency, with <see cref="PriceBasis"/>.</summary>
-    public decimal? PriceAmount { get; init; }
-
-    /// <summary>The basis for a new price; when only the basis is sent, the amount is kept.</summary>
-    public PriceBasis? PriceBasis { get; init; }
-
-    public bool ClearPrice { get; init; }
+    /// <summary>A whole new price (amount and basis) in the list's currency, or <c>null</c> to remove it.</summary>
+    public Optional<ItemPrice?> Price { get; init; }
 
     /// <summary>Whether the edit touches what an item is, which only an active list allows.</summary>
-    public bool ChangesDescription =>
-        Name is not null || Category is not null || Note is not null || ClearNote;
+    public bool ChangesDescription => Name.IsSpecified || Category.IsSpecified || Note.IsSpecified;
 }

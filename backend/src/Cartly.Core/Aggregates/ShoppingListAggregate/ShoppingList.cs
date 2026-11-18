@@ -315,30 +315,27 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
             return Result<ShoppingListItem>.Conflict(ShoppingListErrors.CompletedListCorrections);
         }
 
-        var quantity = changes.ClearQuantity ? null : changes.Quantity ?? item.Quantity;
-        var price = NewPrice(item, changes);
-        if (!price.IsSuccess)
+        if (changes.Price.TryGetValue(out var newPrice))
         {
-            return price.Map(_ => item);
+            EnsureCurrency(newPrice);
         }
 
-        if (changes.Name is { } name)
+        if (changes.Name.TryGetValue(out var name))
         {
             item.Rename(name);
         }
-        if (changes.Category is { } category)
+        if (changes.Category.TryGetValue(out var category))
         {
-            item.Categorize(category);
+            item.Categorize(Guard.Against.EnumOutOfRange(category));
         }
-        if (changes.ClearNote)
-        {
-            item.SetNote(null);
-        }
-        else if (changes.Note is { } note)
+        if (changes.Note.TryGetValue(out var note))
         {
             item.SetNote(note);
         }
-        item.SetQuantityAndPrice(quantity, price.Value);
+        item.SetQuantityAndPrice(
+            changes.Quantity.GetValueOr(item.Quantity),
+            changes.Price.GetValueOr(item.PriceIn(Currency))
+        );
         Touch(now);
         return item;
     }
@@ -535,33 +532,6 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
 
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);
-
-    private Result<ItemPrice?> NewPrice(ShoppingListItem item, ItemChanges changes)
-    {
-        if (changes.ClearPrice)
-        {
-            return Result<ItemPrice?>.Success(null);
-        }
-        var current = item.PriceIn(Currency);
-        if (changes.PriceAmount is null && changes.PriceBasis is null)
-        {
-            return current;
-        }
-        var amount = changes.PriceAmount ?? current?.Amount.Amount;
-        if (amount is null)
-        {
-            return Result<ItemPrice?>.Invalid(
-                new ValidationError("priceAmount", "A price needs an amount.")
-            );
-        }
-        var money = Money.Create(amount.Value, Currency, "priceAmount");
-        if (!money.IsSuccess)
-        {
-            return money.Map(_ => (ItemPrice?)null);
-        }
-        var basis = changes.PriceBasis ?? current?.Basis ?? PriceBasis.PerUnit;
-        return new ItemPrice(money.Value, basis);
-    }
 
     private void EnsureCurrency(ItemPrice? price)
     {
