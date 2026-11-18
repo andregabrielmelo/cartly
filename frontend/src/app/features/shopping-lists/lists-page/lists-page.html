@@ -1,0 +1,143 @@
+<div class="mx-auto max-w-2xl p-4 sm:p-6">
+  <div class="mb-4 flex items-center justify-between">
+    <h1 class="text-2xl font-semibold">Shopping lists</h1>
+    <a routerLink="/home" class="text-sm text-blue-600 underline">Home</a>
+  </div>
+
+  <nav aria-label="List status" class="mb-4 flex gap-2 border-b border-gray-200">
+    @for (tab of tabs; track tab.status) {
+      <a
+        [routerLink]="[]"
+        [queryParams]="{ status: tab.status }"
+        [attr.aria-current]="status() === tab.status ? 'page' : null"
+        class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
+        [class.border-blue-600]="status() === tab.status"
+        [class.text-blue-700]="status() === tab.status"
+        [class.border-transparent]="status() !== tab.status"
+        [class.text-gray-600]="status() !== tab.status"
+      >
+        {{ tab.label }}
+      </a>
+    }
+  </nav>
+
+  @if (error(); as message) {
+    <p class="mb-4 text-sm text-red-600" role="alert">{{ message }}</p>
+  }
+
+  @if (status() === 'Active') {
+    <form
+      [formGroup]="createForm"
+      (ngSubmit)="create()"
+      class="mb-6 grid grid-cols-2 gap-2 rounded-md border border-gray-200 p-3 sm:grid-cols-4"
+      aria-label="New list"
+    >
+      <label class="col-span-2 text-sm">
+        <span class="block text-gray-700">New list</span>
+        <input
+          formControlName="name"
+          placeholder="Weekly groceries"
+          class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+        />
+      </label>
+      <label class="text-sm">
+        <span class="block text-gray-700">Store</span>
+        <input
+          formControlName="store"
+          class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+        />
+      </label>
+      <label class="text-sm">
+        <span class="block text-gray-700">Currency</span>
+        <select
+          formControlName="currency"
+          class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+        >
+          @for (currency of currencies; track currency) {
+            <option [value]="currency">{{ currency }}</option>
+          }
+        </select>
+      </label>
+      <label class="text-sm">
+        <span class="block text-gray-700">Budget (optional)</span>
+        <input
+          formControlName="budget"
+          type="number"
+          min="0.01"
+          step="0.01"
+          inputmode="decimal"
+          class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+        />
+      </label>
+      <div class="col-span-2 flex items-end sm:col-span-3">
+        <button
+          type="submit"
+          [disabled]="creating()"
+          class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+        >
+          Create list
+        </button>
+      </div>
+    </form>
+  }
+
+  @if (lists.error()) {
+    <p class="mb-4 text-sm text-red-600" role="alert">Could not load your lists.</p>
+  }
+
+  @for (spent of spentByCurrency(); track spent.currency) {
+    <p class="mb-2 text-sm text-gray-700">
+      Spent in these trips: <strong>{{ formatMoney(spent.total, spent.currency) }}</strong>
+    </p>
+  }
+
+  @if (lists.hasValue()) {
+    <ul class="divide-y divide-gray-200 rounded-md border border-gray-200">
+      @for (list of lists.value().items; track list.id) {
+        <li class="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+          <div class="min-w-0">
+            <a [routerLink]="['/lists', list.id]" class="font-medium text-blue-700 underline">
+              {{ list.name }}
+            </a>
+            <p class="text-gray-600">
+              @if (list.shoppedOn) {
+                {{ list.shoppedOn }} ·
+              }
+              @if (list.store) {
+                {{ list.store }} ·
+              }
+              {{ list.checkedItemCount }}/{{ list.itemCount }} items ·
+              {{ formatMoney(list.plannedTotal, list.currency) }}
+              @if (budgetLabel(list); as label) {
+                · <span class="font-medium text-amber-700">{{ label }}</span>
+              }
+            </p>
+          </div>
+          @if (status() === 'Completed') {
+            <button
+              type="button"
+              (click)="shopAgain(list)"
+              class="shrink-0 rounded-md border border-gray-300 px-3 py-1"
+            >
+              Shop again
+            </button>
+          }
+        </li>
+      } @empty {
+        <li class="px-4 py-3 text-sm text-gray-600">
+          @switch (status()) {
+            @case ('Completed') {
+              No trips yet. Complete a list to see it here.
+            }
+            @case ('Archived') {
+              Nothing archived.
+            }
+            @default {
+              No lists yet. Create one above.
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+</div>
