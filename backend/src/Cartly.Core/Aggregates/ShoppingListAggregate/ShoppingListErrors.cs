@@ -27,4 +27,13 @@ public static class ShoppingListErrors
     public const string TooManyItems = "A list can't have more than 500 items.";
 
     public const string BudgetNotPositive = "A budget must be more than zero.";
+
+    public const string TooManyMembers = "A list can't be shared with more than 50 people.";
+
+    public const string NotAMemberRole = "A member is an Editor or a Viewer.";
+
+    public const string MemberNotFound = "That person isn't a member of this list.";
+
+    public const string OwnerCannotLeave =
+        "The owner can't leave their own list. Delete it instead.";
 }

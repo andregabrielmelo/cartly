@@ -19,10 +19,14 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
 {
     public const int MaxItems = 500;
 
+    public const int MaxMembers = 50;
+
     // Positions closer than this are rebalanced before a move, so midpoints stay distinct.
     private const double MinPositionGap = 1e-9;
 
     private readonly List<ShoppingListItem> _items = [];
+
+    private readonly List<ShoppingListMember> _members = [];
 
     // For EF Core.
     private ShoppingList() { }
@@ -76,11 +80,86 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
 
     public IReadOnlyCollection<ShoppingListItem> Items => _items.AsReadOnly();
 
+    public IReadOnlyCollection<ShoppingListMember> Members => _members.AsReadOnly();
+
     public Money? Budget => BudgetAmount is { } amount ? Money.Rounded(amount, Currency) : null;
 
     public ShoppingListTotals Totals => ShoppingListTotals.For(_items, Currency, Budget);
 
     public bool IsOwnedBy(UserId? userId) => userId is { } id && OwnerId == id;
+
+    /// <summary>The role <paramref name="userId"/> has on the list, or null when they have none.</summary>
+    public ListRole? RoleOf(UserId? userId)
+    {
+        if (userId is not { } id)
+        {
+            return null;
+        }
+        if (OwnerId == id)
+        {
+            return ListRole.Owner;
+        }
+        return _members.FirstOrDefault(member => member.UserId == id)?.Role;
+    }
+
+    /// <summary>
+    /// Shares the list with <paramref name="userId"/>. Idempotent: someone who already has a role
+    /// keeps it, so accepting a second invitation never changes a role.
+    /// </summary>
+    public Result AddMember(UserId userId, ListRole role, DateTimeOffset now)
+    {
+        Guard.Against.Null(role);
+        if (!role.IsMemberRole)
+        {
+            throw new ArgumentException("A member is an editor or a viewer.", nameof(role));
+        }
+        if (RoleOf(userId) is not null)
+        {
+            return Result.Success();
+        }
+        if (_members.Count >= MaxMembers)
+        {
+            return Result.Conflict(ShoppingListErrors.TooManyMembers);
+        }
+        _members.Add(new ShoppingListMember(Id, userId, role, now));
+        Touch(now);
+        return Result.Success();
+    }
+
+    public Result ChangeMemberRole(UserId userId, ListRole role, DateTimeOffset now)
+    {
+        Guard.Against.Null(role);
+        if (!role.IsMemberRole)
+        {
+            return Result.Invalid(new ValidationError("role", ShoppingListErrors.NotAMemberRole));
+        }
+        if (_members.FirstOrDefault(member => member.UserId == userId) is not { } member)
+        {
+            return Result.NotFound(ShoppingListErrors.MemberNotFound);
+        }
+        member.ChangeRole(role);
+        Touch(now);
+        return Result.Success();
+    }
+
+    /// <summary>
+    /// Takes a member off the list, whether the owner removes them or they leave. Removing
+    /// someone who isn't a member succeeds; the owner can't be removed.
+    /// </summary>
+    public Result RemoveMember(UserId userId, DateTimeOffset now)
+    {
+        if (OwnerId == userId)
+        {
+            return Result.Conflict(ShoppingListErrors.OwnerCannotLeave);
+        }
+        if (_members.FirstOrDefault(member => member.UserId == userId) is not { } member)
+        {
+            return Result.Success();
+        }
+        _members.Remove(member);
+        Touch(now);
+        return Result.Success();
+    }
 
     public static Result<ShoppingList> Create(
         UserId ownerId,
