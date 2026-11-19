@@ -1,6 +1,6 @@
 namespace Cartly.UseCases.ShoppingLists.Items.Move;
 
-public class MoveShoppingListItemHandler(ItemWrite write, TimeProvider time)
+public class MoveShoppingListItemHandler(ItemWrite write)
     : ICommandHandler<MoveShoppingListItemCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
@@ -9,7 +9,7 @@ public class MoveShoppingListItemHandler(ItemWrite write, TimeProvider time)
     ) =>
         write.RunAsync(
             command.ListId,
-            list => list.MoveItem(command.ItemId, command.AfterItemId, time.GetUtcNow()),
+            list => list.MoveItem(command.ItemId, command.AfterItemId),
             cancellationToken
         );
 }

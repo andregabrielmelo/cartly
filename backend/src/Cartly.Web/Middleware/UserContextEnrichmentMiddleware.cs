@@ -27,11 +27,12 @@ public sealed class UserContextEnrichmentMiddleware(RequestDelegate next)
         ILogger<UserContextEnrichmentMiddleware> logger
     )
     {
-        if (currentUser.Id is not { } userId)
+        if (currentUser.Id is null)
         {
             await _next(context);
             return;
         }
+        var userId = currentUser.Id.Value;
 
         Activity.Current?.SetTag(UserIdTag, userId.Value);
         using (

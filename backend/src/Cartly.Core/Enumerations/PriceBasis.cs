@@ -1,4 +1,4 @@
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.Enumerations;
 
 /// <summary>What an item's price is the price of. Stored by name.</summary>
 public enum PriceBasis

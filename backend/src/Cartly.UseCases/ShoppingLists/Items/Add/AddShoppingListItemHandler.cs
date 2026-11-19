@@ -36,7 +36,7 @@ public class AddShoppingListItemHandler(
                 return list.AddItem(
                         itemId,
                         command.Name,
-                        command.Category ?? ItemCategory.Other,
+                        command.Category ?? ShoppingListItemCategory.Other,
                         command.Note,
                         quantity.Value,
                         price.Value,

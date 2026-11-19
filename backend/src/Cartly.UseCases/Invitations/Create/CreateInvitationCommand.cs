@@ -9,7 +9,7 @@ namespace Cartly.UseCases.Invitations.Create;
 /// </summary>
 public record CreateInvitationCommand(
     ShoppingListId ListId,
-    ListRole Role,
+    ShoppingListRole Role,
     EmailAddress? InviteeEmail,
     int? ExpiresInDays,
     int? MaxUses

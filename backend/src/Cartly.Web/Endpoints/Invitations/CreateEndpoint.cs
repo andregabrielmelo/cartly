@@ -76,7 +76,7 @@ public class CreateEndpoint(IMediator mediator)
         var result = await mediator.Send(
             new CreateInvitationCommand(
                 ShoppingListId.From(request.Id),
-                ShoppingListRules.ParseEnum<ListRole>(request.Role)!.Value,
+                ShoppingListRules.ParseEnum<ShoppingListRole>(request.Role)!.Value,
                 string.IsNullOrWhiteSpace(request.Email) ? null : new EmailAddress(request.Email),
                 request.ExpiresInDays,
                 request.MaxUses

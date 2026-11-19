@@ -1,4 +1,4 @@
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+namespace Cartly.Core.Enumerations;
 
 /// <summary>How a list's planned total compares with its budget. It only ever warns. Stored by name.</summary>
 public enum BudgetStatus
@@ -12,6 +12,7 @@ public enum BudgetStatus
     Over = 5,
 }
 
+// TODO: Maybe this shoulkd belong to the aggreagate or a service
 public static class BudgetStatusExtensions
 {
     extension(BudgetStatus)

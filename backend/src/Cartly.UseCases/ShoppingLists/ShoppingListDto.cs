@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists;
@@ -15,8 +16,8 @@ public sealed record ShoppingListDto(
     StoreName? Store,
     Currency Currency,
     decimal? Budget,
-    ListStatus Status,
-    ListStatus? ArchivedFrom,
+    ShoppingListStatus Status,
+    ShoppingListStatus? ArchivedFrom,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
     DateTimeOffset? CompletedAtUtc,
@@ -24,13 +25,13 @@ public sealed record ShoppingListDto(
     uint Version,
     ShoppingListTotals Totals,
     IReadOnlyList<ShoppingListItemDto> Items,
-    ListRole YourRole,
+    ShoppingListRole YourRole,
     IReadOnlyList<ShoppingListPersonDto> People
 )
 {
     public static ShoppingListDto From(
         ShoppingList list,
-        ListRole yourRole,
+        ShoppingListRole yourRole,
         IReadOnlyList<ShoppingListPersonDto> people
     ) =>
         new(
@@ -54,20 +55,20 @@ public sealed record ShoppingListDto(
         );
 }
 
-public sealed record ShoppingListPersonDto(UserId UserId, UserName Name, ListRole Role);
+public sealed record ShoppingListPersonDto(UserId UserId, UserName Name, ShoppingListRole Role);
 
 public sealed record ShoppingListItemDto(
     ShoppingListItemId Id,
-    ItemName Name,
-    ItemCategory Category,
-    ItemNote? Note,
+    ShoppingListItemName Name,
+    ShoppingListItemCategory Category,
+    ShoppingListItemNote? Note,
     decimal? Quantity,
     MeasurementUnit? Unit,
     decimal? PriceAmount,
     PriceBasis? PriceBasis,
     decimal? LineTotal,
     decimal? PricePerBaseUnit,
-    ItemState State,
+    ShoppingListItemState State,
     double Position,
     UserId AddedBy,
     DateTimeOffset AddedAtUtc,
@@ -103,7 +104,7 @@ public sealed record ShoppingListSummaryDto(
     StoreName? Store,
     Currency Currency,
     decimal? Budget,
-    ListStatus Status,
+    ShoppingListStatus Status,
     DateTimeOffset UpdatedAtUtc,
     DateOnly? ShoppedOn,
     int ItemCount,
@@ -112,6 +113,6 @@ public sealed record ShoppingListSummaryDto(
     decimal PlannedTotal,
     decimal CartTotal,
     BudgetStatus BudgetStatus,
-    ListRole YourRole,
+    ShoppingListRole YourRole,
     UserName OwnerName
 );

@@ -8,8 +8,7 @@ public class UpdateShoppingListHandler(
     ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
-    IPersistenceSession session,
-    TimeProvider time
+    IPersistenceSession session
 ) : ICommandHandler<UpdateShoppingListCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
@@ -37,23 +36,24 @@ public class UpdateShoppingListHandler(
             return ConcurrencyResults.StaleVersion<ShoppingListDto>();
         }
 
-        var now = time.GetUtcNow();
         var steps = new List<Func<Result>>();
-        if (command.Name is { } name)
+        if (command.Name is not null)
         {
-            steps.Add(() => list.Rename(name, now));
+            var name = command.Name.Value;
+            steps.Add(() => list.Rename(name));
         }
         if (command.ClearStore || command.Store is not null)
         {
-            steps.Add(() => list.SetStore(command.ClearStore ? null : command.Store, now));
+            steps.Add(() => list.SetStore(command.ClearStore ? null : command.Store));
         }
-        if (command.Currency is { } currency)
+        if (command.Currency is not null)
         {
-            steps.Add(() => list.ChangeCurrency(currency, now));
+            var currency = command.Currency;
+            steps.Add(() => list.ChangeCurrency(currency));
         }
         if (command.ClearBudget || command.Budget is not null)
         {
-            steps.Add(() => list.SetBudget(command.ClearBudget ? null : command.Budget, now));
+            steps.Add(() => list.SetBudget(command.ClearBudget ? null : command.Budget));
         }
         foreach (var step in steps)
         {

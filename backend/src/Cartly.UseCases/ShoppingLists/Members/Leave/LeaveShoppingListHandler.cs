@@ -8,8 +8,7 @@ public class LeaveShoppingListHandler(
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
     IPersistenceSession session,
-    ICurrentUser currentUser,
-    TimeProvider time
+    ICurrentUser currentUser
 ) : ICommandHandler<LeaveShoppingListCommand, Result>
 {
     public async ValueTask<Result> Handle(
@@ -26,7 +25,7 @@ public class LeaveShoppingListHandler(
                 {
                     return loaded.Failed<bool>();
                 }
-                var left = loaded.Value.RemoveMember(currentUser.Id!.Value, time.GetUtcNow());
+                var left = loaded.Value.RemoveMember(currentUser.Id!.Value);
                 if (!left.IsSuccess)
                 {
                     return left.Failed<bool>();

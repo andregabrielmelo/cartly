@@ -50,7 +50,8 @@ public class CompleteShoppingListHandler(
         }
 
         // One save: the completed list and its carry-over are written together, or not at all.
-        if (completed.Value is { } carryOver)
+        var carryOver = completed.Value;
+        if (carryOver is not null)
         {
             await repository.AddAsync(carryOver, cancellationToken);
         }

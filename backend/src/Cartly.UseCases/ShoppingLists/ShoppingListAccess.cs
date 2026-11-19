@@ -30,19 +30,20 @@ public class ShoppingListAccess(IRepository<ShoppingList> repository, ICurrentUs
             new ShoppingListByIdSpecification(id, readOnly),
             cancellationToken
         );
-        if (list?.RoleOf(_currentUser.Id) is not { } role)
+        var role = list?.RoleOf(_currentUser.Id);
+        if (list is null || role is null)
         {
             return Result<ShoppingList>.NotFound();
         }
-        return Allows(role, action) ? list : Result<ShoppingList>.Forbidden(Refusal(action));
+        return Allows(role.Value, action) ? list : Result<ShoppingList>.Forbidden(Refusal(action));
     }
 
-    public static bool Allows(ListRole role, ShoppingListAction action) =>
+    public static bool Allows(ShoppingListRole role, ShoppingListAction action) =>
         action switch
         {
             ShoppingListAction.Read => true,
             ShoppingListAction.EditItems => role.CanEditItems,
-            _ => role == ListRole.Owner,
+            _ => role == ShoppingListRole.Owner,
         };
 
     private static string Refusal(ShoppingListAction action) =>

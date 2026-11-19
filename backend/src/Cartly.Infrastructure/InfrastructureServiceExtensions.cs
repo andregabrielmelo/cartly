@@ -2,6 +2,7 @@ using Ardalis.GuardClauses;
 using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
+using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
@@ -48,6 +49,8 @@ public static class InfrastructureServiceExtensions
         // Microsoft.Extensions.Logging's providers.
         builder.Services.AddSingleton(typeof(ILoggerAdapter<>), typeof(LoggerAdapter<>));
 
+        // Before saving: timestamps and the aggregate's row version (ADR 020). After: events.
+        builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
         builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
 

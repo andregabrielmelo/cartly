@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
@@ -13,9 +14,9 @@ namespace Cartly.UseCases.Invitations.Accept;
 /// <c>NotFound</c>. The list's version does the same for two acceptances racing on the list.
 /// </summary>
 public class AcceptInvitationHandler(
-    IRepository<ListInvitation> invitations,
-    IRepository<ShoppingList> lists,
-    IIdentityService identity,
+    IRepository<ListInvitation> listInvitations,
+    IRepository<ShoppingList> shippingLists,
+    IIdentityService identityService,
     IPersistenceSession session,
     ICurrentUser currentUser,
     TimeProvider time
@@ -31,41 +32,48 @@ public class AcceptInvitationHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
+        if (currentUser.Id is null)
         {
             return Result<AcceptedInvitationDto>.Unauthorized();
         }
+        var userId = currentUser.Id.Value;
         var now = time.GetUtcNow();
-        var invitation = await invitations.FirstOrDefaultAsync(
+        var invitation = await listInvitations.FirstOrDefaultAsync(
             new ListInvitationByTokenSpecification(command.Token),
             cancellationToken
         );
-        var list = invitation is null
-            ? null
-            : await lists.FirstOrDefaultAsync(
-                new ShoppingListByIdSpecification(invitation.ShoppingListId),
-                cancellationToken
-            );
-        if (invitation is null || list is null)
+        if (invitation is null)
         {
-            return Result<AcceptedInvitationDto>.NotFound(ListInvitationErrors.NotUsable);
+            return ListInvitationErrors.NotUsable;
         }
+
+        var shippingList = await shippingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(invitation.ShoppingListId),
+            cancellationToken
+        );
+        if (shippingList is null)
+        {
+            return ListInvitationErrors.NotUsable;
+        }
+
         // Already on the list: nothing changes, and the invitation stays for someone else.
-        if (list.RoleOf(userId) is not null)
+        if (shippingList.RoleOf(userId) is not null)
         {
-            return new AcceptedInvitationDto(list.Id);
+            return new AcceptedInvitationDto(shippingList.Id);
         }
+
         if (!invitation.IsOpen(now))
         {
-            return Result<AcceptedInvitationDto>.NotFound(ListInvitationErrors.NotUsable);
+            return ListInvitationErrors.NotUsable;
         }
+
         if (invitation.InviteeEmail is not null)
         {
-            var account = await identity.GetUserAsync(userId, cancellationToken);
+            var account = await identityService.GetUserAsync(userId, cancellationToken);
             var confirmedEmail = account is { EmailConfirmed: true } ? account.Email : null;
             if (!invitation.AllowsEmail(confirmedEmail))
             {
-                return Result<AcceptedInvitationDto>.Forbidden(ListInvitationErrors.WrongEmail);
+                return ListInvitationErrors.WrongEmail;
             }
         }
 
@@ -74,13 +82,15 @@ public class AcceptInvitationHandler(
         {
             return used.Failed<AcceptedInvitationDto>();
         }
-        var added = list.AddMember(userId, invitation.Role, now);
+
+        var added = shippingList.AddMember(userId, invitation.Role, now);
         if (!added.IsSuccess)
         {
             return added.Failed<AcceptedInvitationDto>();
         }
+
         // Both are tracked by the request's one unit of work, so this saves them together.
-        await invitations.SaveChangesAsync(cancellationToken);
-        return new AcceptedInvitationDto(list.Id);
+        await listInvitations.SaveChangesAsync(cancellationToken);
+        return new AcceptedInvitationDto(shippingList.Id);
     }
 }

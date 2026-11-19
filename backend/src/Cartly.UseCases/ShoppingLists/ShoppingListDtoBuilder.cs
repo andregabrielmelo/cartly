@@ -22,7 +22,7 @@ public class ShoppingListDtoBuilder(IRepository<User> users, ICurrentUser curren
     {
         ArgumentNullException.ThrowIfNull(list);
         var roles = list.Members.ToDictionary(member => member.UserId, member => member.Role);
-        roles[list.OwnerId] = ListRole.Owner;
+        roles[list.OwnerId] = ShoppingListRole.Owner;
         var profiles = await _users.ListAsync(
             new UsersByIdsSpecification([.. roles.Keys]),
             cancellationToken
@@ -32,6 +32,10 @@ public class ShoppingListDtoBuilder(IRepository<User> users, ICurrentUser curren
             .OrderBy(person => person.Role)
             .ThenBy(person => person.Name.Value, StringComparer.CurrentCulture)
             .ToList();
-        return ShoppingListDto.From(list, list.RoleOf(_currentUser.Id) ?? ListRole.Viewer, people);
+        return ShoppingListDto.From(
+            list,
+            list.RoleOf(_currentUser.Id) ?? ShoppingListRole.Viewer,
+            people
+        );
     }
 }

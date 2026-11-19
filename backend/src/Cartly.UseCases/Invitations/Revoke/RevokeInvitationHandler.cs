@@ -5,8 +5,8 @@ using Cartly.UseCases.ShoppingLists;
 namespace Cartly.UseCases.Invitations.Revoke;
 
 public class RevokeInvitationHandler(
-    ShoppingListAccess access,
-    IRepository<ListInvitation> invitations,
+    ShoppingListAccess shoppingListAccess,
+    IRepository<ListInvitation> listInvitations,
     TimeProvider time
 ) : ICommandHandler<RevokeInvitationCommand, Result>
 {
@@ -15,7 +15,7 @@ public class RevokeInvitationHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await access.LoadAsync(
+        var loaded = await shoppingListAccess.LoadAsync(
             command.ListId,
             ShoppingListAction.Manage,
             cancellationToken,
@@ -25,7 +25,8 @@ public class RevokeInvitationHandler(
         {
             return loaded.WithoutValue();
         }
-        var invitation = await invitations.FirstOrDefaultAsync(
+
+        var invitation = await listInvitations.FirstOrDefaultAsync(
             new ListInvitationByIdSpecification(command.ListId, command.InvitationId),
             cancellationToken
         );
@@ -33,16 +34,19 @@ public class RevokeInvitationHandler(
         {
             return Result.NotFound();
         }
+
         invitation.Revoke(time.GetUtcNow());
+
         // A revoke racing a use can lose to it; either way the invitation is then spent or revoked.
         try
         {
-            await invitations.SaveChangesAsync(cancellationToken);
+            await listInvitations.SaveChangesAsync(cancellationToken);
         }
         catch (ConcurrencyConflictException)
         {
             return Result.Conflict("The invitation was used at the same time. Check the members.");
         }
+
         return Result.Success();
     }
 }

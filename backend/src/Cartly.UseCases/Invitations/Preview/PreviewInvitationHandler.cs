@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
@@ -6,8 +7,8 @@ using Cartly.Core.Aggregates.UserAggregate;
 namespace Cartly.UseCases.Invitations.Preview;
 
 public class PreviewInvitationHandler(
-    IRepository<ListInvitation> invitations,
-    IRepository<ShoppingList> lists,
+    IRepository<ListInvitation> listInvitations,
+    IRepository<ShoppingList> shoppingLists,
     IRepository<User> users,
     TimeProvider time
 ) : IQueryHandler<PreviewInvitationQuery, Result<InvitationPreviewDto>>
@@ -17,23 +18,33 @@ public class PreviewInvitationHandler(
         CancellationToken cancellationToken
     )
     {
-        var invitation = await invitations.FirstOrDefaultAsync(
+        var invitation = await listInvitations.FirstOrDefaultAsync(
             new ListInvitationByTokenSpecification(query.Token),
             cancellationToken
         );
         if (invitation is null || !invitation.IsOpen(time.GetUtcNow()))
         {
-            return Result<InvitationPreviewDto>.NotFound(ListInvitationErrors.NotUsable);
+            return ListInvitationErrors.NotUsable;
         }
-        var list = await lists.GetByIdAsync(invitation.ShoppingListId, cancellationToken);
-        if (list is null)
+
+        var shippingList = await shoppingLists.GetByIdAsync(
+            invitation.ShoppingListId,
+            cancellationToken
+        );
+        if (shippingList is null)
         {
-            return Result<InvitationPreviewDto>.NotFound(ListInvitationErrors.NotUsable);
+            return ListInvitationErrors.NotUsable;
         }
+
         var inviter = await users.GetByIdAsync(invitation.InvitedBy, cancellationToken);
+        if (inviter is null)
+        {
+            return Result<InvitationPreviewDto>.NotFound("Inviter not found.");
+        }
+
         return new InvitationPreviewDto(
-            list.Name,
-            inviter?.Name,
+            shippingList.Name,
+            inviter.Name,
             invitation.Role,
             invitation.InviteeEmail is not null
         );

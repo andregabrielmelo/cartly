@@ -10,11 +10,11 @@ public class ShoppingListArchive
     {
         var list = Completed(out _, out _);
 
-        list.Archive(Now);
-        list.Status.ShouldBe(ListStatus.Archived);
-        list.Restore(Now);
+        list.Archive();
+        list.Status.ShouldBe(ShoppingListStatus.Archived);
+        list.Restore();
 
-        list.Status.ShouldBe(ListStatus.Completed);
+        list.Status.ShouldBe(ShoppingListStatus.Completed);
         list.ArchivedFrom.ShouldBeNull();
     }
 
@@ -23,10 +23,10 @@ public class ShoppingListArchive
     {
         var list = Active();
         var item = Add(list);
-        list.Archive(Now);
+        list.Archive();
 
         list.SetItemChecked(item.Id, true, Owner, Now).Status.ShouldBe(ResultStatus.Conflict);
-        list.Rename(ShoppingListName.From("New"), Now).Status.ShouldBe(ResultStatus.Conflict);
+        list.Rename(ShoppingListName.From("New")).Status.ShouldBe(ResultStatus.Conflict);
     }
 
     [Fact]
@@ -34,10 +34,10 @@ public class ShoppingListArchive
     {
         var list = Active();
 
-        list.Archive(Now);
-        list.Archive(Now).IsSuccess.ShouldBeTrue();
-        list.Restore(Now);
+        list.Archive();
+        list.Archive().IsSuccess.ShouldBeTrue();
+        list.Restore();
 
-        list.Status.ShouldBe(ListStatus.Active);
+        list.Status.ShouldBe(ShoppingListStatus.Active);
     }
 }

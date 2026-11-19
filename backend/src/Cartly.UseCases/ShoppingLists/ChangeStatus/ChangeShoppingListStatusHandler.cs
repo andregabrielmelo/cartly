@@ -6,7 +6,7 @@ namespace Cartly.UseCases.ShoppingLists.ChangeStatus;
 
 public class ChangeShoppingListStatusHandler(
     ShoppingListDtoBuilder dtos,
-    ShoppingListAccess access,
+    ShoppingListAccess shoppingListAccess,
     IRepository<ShoppingList> repository,
     IPersistenceSession session,
     TimeProvider time
@@ -22,7 +22,7 @@ public class ChangeShoppingListStatusHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await access.LoadAsync(
+        var loaded = await shoppingListAccess.LoadAsync(
             command.Id,
             ShoppingListAction.Manage,
             cancellationToken
@@ -41,8 +41,8 @@ public class ChangeShoppingListStatusHandler(
         var result = command.Transition switch
         {
             ShoppingListTransition.Reopen => list.Reopen(now),
-            ShoppingListTransition.Archive => list.Archive(now),
-            ShoppingListTransition.Restore => list.Restore(now),
+            ShoppingListTransition.Archive => list.Archive(),
+            ShoppingListTransition.Restore => list.Restore(),
             _ => throw new ArgumentOutOfRangeException(nameof(command)),
         };
         if (!result.IsSuccess)

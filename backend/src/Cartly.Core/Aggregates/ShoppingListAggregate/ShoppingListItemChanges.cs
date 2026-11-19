@@ -6,20 +6,20 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// editing different fields of one item don't overwrite each other. The name and category can
 /// be changed but never removed.
 /// </summary>
-public sealed record ItemChanges
+public sealed record ShoppingListItemChanges
 {
-    public Optional<ItemName> Name { get; init; }
+    public Optional<ShoppingListItemName> Name { get; init; }
 
-    public Optional<ItemCategory> Category { get; init; }
+    public Optional<ShoppingListItemCategory> Category { get; init; }
 
     /// <summary>A new note, or <c>null</c> to remove it.</summary>
-    public Optional<ItemNote?> Note { get; init; }
+    public Optional<ShoppingListItemNote?> Note { get; init; }
 
     /// <summary>A new quantity, or <c>null</c> to remove it.</summary>
     public Optional<Quantity?> Quantity { get; init; }
 
     /// <summary>A whole new price (amount and basis) in the list's currency, or <c>null</c> to remove it.</summary>
-    public Optional<ItemPrice?> Price { get; init; }
+    public Optional<Price?> Price { get; init; }
 
     /// <summary>Whether the edit touches what an item is, which only an active list allows.</summary>
     public bool ChangesDescription => Name.IsSpecified || Category.IsSpecified || Note.IsSpecified;

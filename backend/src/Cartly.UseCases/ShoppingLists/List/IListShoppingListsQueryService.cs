@@ -13,7 +13,7 @@ public interface IListShoppingListsQueryService
     /// </summary>
     Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         UserId userId,
-        ListStatus status,
+        ShoppingListStatus status,
         ListOwnership ownership,
         int page,
         int perPage,

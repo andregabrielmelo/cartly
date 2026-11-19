@@ -9,7 +9,9 @@ public class ListInvitationCreate
     private static readonly ShoppingListId ListId = ShoppingListId.New();
 
     private static (ListInvitation Invitation, string Token) Link(int? maxUses = null) =>
-        ListInvitation.Create(ListId, Owner, ListRole.Editor, null, null, maxUses, Now).Value;
+        ListInvitation
+            .Create(ListId, Owner, ShoppingListRole.Editor, null, null, maxUses, Now)
+            .Value;
 
     [Fact]
     public void KeepsOnlyTheTokensHash()
@@ -45,7 +47,7 @@ public class ListInvitationCreate
             .Create(
                 ListId,
                 Owner,
-                ListRole.Viewer,
+                ShoppingListRole.Viewer,
                 new EmailAddress("Bea@Example.com"),
                 null,
                 5,
@@ -61,7 +63,7 @@ public class ListInvitationCreate
     public void RefusesToMakeAnOwner()
     {
         ListInvitation
-            .Create(ListId, Owner, ListRole.Owner, null, null, null, Now)
+            .Create(ListId, Owner, ShoppingListRole.Owner, null, null, null, Now)
             .Status.ShouldBe(ResultStatus.Invalid);
     }
 
@@ -71,7 +73,15 @@ public class ListInvitationCreate
     public void RefusesALifetimeOutsideOneToThirtyDays(int days)
     {
         ListInvitation
-            .Create(ListId, Owner, ListRole.Viewer, null, TimeSpan.FromDays(days), null, Now)
+            .Create(
+                ListId,
+                Owner,
+                ShoppingListRole.Viewer,
+                null,
+                TimeSpan.FromDays(days),
+                null,
+                Now
+            )
             .Status.ShouldBe(ResultStatus.Invalid);
     }
 
@@ -79,7 +89,7 @@ public class ListInvitationCreate
     public void RefusesMoreThanTwentyUses()
     {
         ListInvitation
-            .Create(ListId, Owner, ListRole.Viewer, null, null, 21, Now)
+            .Create(ListId, Owner, ShoppingListRole.Viewer, null, null, 21, Now)
             .Status.ShouldBe(ResultStatus.Invalid);
     }
 }

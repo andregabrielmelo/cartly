@@ -5,7 +5,7 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// members are <see cref="Editor"/>s (change items, complete the trip) or <see cref="Viewer"/>s
 /// (read only). An invitation never makes an owner. Stored by name.
 /// </summary>
-public enum ListRole
+public enum ShoppingListRole
 {
     Owner = 1,
     Editor = 2,
@@ -14,11 +14,11 @@ public enum ListRole
 
 public static class ListRoleExtensions
 {
-    extension(ListRole role)
+    extension(ShoppingListRole role)
     {
         /// <summary>Whether a member can be given this role (by an invitation or a change).</summary>
-        public bool IsMemberRole => role is ListRole.Editor or ListRole.Viewer;
+        public bool IsMemberRole => role is ShoppingListRole.Editor or ShoppingListRole.Viewer;
 
-        public bool CanEditItems => role is ListRole.Owner or ListRole.Editor;
+        public bool CanEditItems => role is ShoppingListRole.Owner or ShoppingListRole.Editor;
     }
 }

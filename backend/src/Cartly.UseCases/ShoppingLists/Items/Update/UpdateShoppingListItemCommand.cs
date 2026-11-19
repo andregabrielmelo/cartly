@@ -1,5 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Update;
 
@@ -11,9 +11,9 @@ namespace Cartly.UseCases.ShoppingLists.Items.Update;
 public record UpdateShoppingListItemCommand(
     ShoppingListId ListId,
     ShoppingListItemId ItemId,
-    ItemName? Name,
-    ItemCategory? Category,
-    ItemNote? Note,
+    ShoppingListItemName? Name,
+    ShoppingListItemCategory? Category,
+    ShoppingListItemNote? Note,
     bool ClearNote,
     decimal? Quantity,
     MeasurementUnit? Unit,

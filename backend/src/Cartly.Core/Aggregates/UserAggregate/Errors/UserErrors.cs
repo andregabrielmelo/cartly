@@ -1,4 +1,4 @@
-﻿namespace Cartly.Core.Aggregates.UserAggregate;
+﻿namespace Cartly.Core.Aggregates.UserAggregate.Errors;
 
 /// <summary>
 /// Provides predefined errors related to users.

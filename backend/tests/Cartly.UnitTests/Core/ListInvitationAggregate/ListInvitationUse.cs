@@ -8,7 +8,7 @@ public class ListInvitationUse
 {
     private static ListInvitation Link(int maxUses = 1) =>
         ListInvitation
-            .Create(ShoppingListId.New(), Owner, ListRole.Editor, null, null, maxUses, Now)
+            .Create(ShoppingListId.New(), Owner, ShoppingListRole.Editor, null, null, maxUses, Now)
             .Value.Invitation;
 
     [Fact]
@@ -45,7 +45,7 @@ public class ListInvitationUse
             .Create(
                 ShoppingListId.New(),
                 Owner,
-                ListRole.Viewer,
+                ShoppingListRole.Viewer,
                 new EmailAddress("bea@example.com"),
                 null,
                 null,

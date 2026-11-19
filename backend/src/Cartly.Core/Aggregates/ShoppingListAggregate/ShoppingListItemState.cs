@@ -5,7 +5,7 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// completing the trip turns them into <see cref="NotPurchased"/> and <see cref="Purchased"/>.
 /// Stored by name.
 /// </summary>
-public enum ItemState
+public enum ShoppingListItemState
 {
     ToBuy = 1,
     InCart = 2,
@@ -15,19 +15,20 @@ public enum ItemState
 
 public static class ItemStateExtensions
 {
-    extension(ItemState state)
+    extension(ShoppingListItemState state)
     {
         /// <summary>Ticked: in the cart, or bought.</summary>
-        public bool IsChecked => state is ItemState.InCart or ItemState.Purchased;
+        public bool IsChecked =>
+            state is ShoppingListItemState.InCart or ShoppingListItemState.Purchased;
 
         /// <summary>The state a check or uncheck sets, which depends on the list's status.</summary>
-        public static ItemState For(bool isChecked, ListStatus status) =>
-            status == ListStatus.Completed
+        public static ShoppingListItemState For(bool isChecked, ShoppingListStatus status) =>
+            status == ShoppingListStatus.Completed
                 ? isChecked
-                    ? ItemState.Purchased
-                    : ItemState.NotPurchased
+                    ? ShoppingListItemState.Purchased
+                    : ShoppingListItemState.NotPurchased
                 : isChecked
-                    ? ItemState.InCart
-                    : ItemState.ToBuy;
+                    ? ShoppingListItemState.InCart
+                    : ShoppingListItemState.ToBuy;
     }
 }

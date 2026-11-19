@@ -15,9 +15,11 @@ public class ShoppingListDuplicate
         copy.Id.ShouldNotBe(list.Id);
         copy.OwnerId.ShouldBe(Other);
         copy.Name.ShouldBe(list.Name);
-        copy.Status.ShouldBe(ListStatus.Active);
+        copy.Status.ShouldBe(ShoppingListStatus.Active);
         copy.Items.Count.ShouldBe(2);
-        copy.Items.ShouldAllBe(item => item.State == ItemState.ToBuy && item.CheckedBy == null);
+        copy.Items.ShouldAllBe(item =>
+            item.State == ShoppingListItemState.ToBuy && item.CheckedBy == null
+        );
         copy.Totals.PlannedTotal.Amount.ShouldBe(20.50m);
     }
 }

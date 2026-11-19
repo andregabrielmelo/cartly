@@ -8,7 +8,7 @@ namespace Cartly.UseCases.ShoppingLists.List;
 /// the answer depends on who is asking.
 /// </summary>
 public record ListShoppingListsQuery(
-    ListStatus Status,
+    ShoppingListStatus Status,
     ListOwnership Ownership = ListOwnership.All,
     int? Page = 1,
     int? PerPage = PaginationConstants.DefaultPageSize

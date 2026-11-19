@@ -1,14 +1,15 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Update;
 
 /// <summary>
-/// Turns the request's fields and <c>Clear*</c> flags into <see cref="ItemChanges"/>: a flag
+/// Turns the request's fields and <c>Clear*</c> flags into <see cref="ShoppingListItemChanges"/>: a flag
 /// removes its field (and wins over a value sent with it), a value sets it, and a field not sent
 /// stays as it is. A quantity or price sent in parts is merged with the item's current one.
 /// </summary>
-public class UpdateShoppingListItemHandler(ItemWrite write, TimeProvider time)
+public class UpdateShoppingListItemHandler(ItemWrite write)
     : ICommandHandler<UpdateShoppingListItemCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
@@ -22,7 +23,7 @@ public class UpdateShoppingListItemHandler(ItemWrite write, TimeProvider time)
                 var current = list.Items.FirstOrDefault(item => item.Id == command.ItemId);
                 if (current is null)
                 {
-                    return Result.NotFound(ShoppingListErrors.ItemNotFound);
+                    return ShoppingListErrors.ItemNotFound;
                 }
 
                 var quantity = QuantityChange(command, current);
@@ -36,28 +37,32 @@ public class UpdateShoppingListItemHandler(ItemWrite write, TimeProvider time)
                     return price.WithoutValue();
                 }
 
-                var changes = new ItemChanges
+                var changes = new ShoppingListItemChanges
                 {
-                    Name = command.Name is { } name ? name : default(Optional<ItemName>),
-                    Category = command.Category is { } category
-                        ? category
-                        : default(Optional<ItemCategory>),
+                    Name = command.Name is not null
+                        ? command.Name.Value
+                        : default(Optional<ShoppingListItemName>),
+                    Category = command.Category is not null
+                        ? command.Category.Value
+                        : default(Optional<ShoppingListItemCategory>),
                     Note = NoteChange(command),
                     Quantity = quantity.Value,
                     Price = price.Value,
                 };
-                return list.UpdateItem(command.ItemId, changes, time.GetUtcNow()).WithoutValue();
+                return list.UpdateItem(command.ItemId, changes).WithoutValue();
             },
             cancellationToken
         );
 
-    private static Optional<ItemNote?> NoteChange(UpdateShoppingListItemCommand command)
+    private static Optional<ShoppingListItemNote?> NoteChange(UpdateShoppingListItemCommand command)
     {
         if (command.ClearNote)
         {
-            return new Optional<ItemNote?>(null);
+            return new Optional<ShoppingListItemNote?>(null);
         }
-        return command.Note is { } note ? new Optional<ItemNote?>(note) : default;
+        return command.Note is not null
+            ? new Optional<ShoppingListItemNote?>(command.Note.Value)
+            : default;
     }
 
     private static Result<Optional<Quantity?>> QuantityChange(
@@ -79,19 +84,19 @@ public class UpdateShoppingListItemHandler(ItemWrite write, TimeProvider time)
             : merged.Failed<Optional<Quantity?>>();
     }
 
-    private static Result<Optional<ItemPrice?>> PriceChange(
+    private static Result<Optional<Price?>> PriceChange(
         UpdateShoppingListItemCommand command,
-        ItemPrice? current,
+        Price? current,
         Currency currency
     )
     {
         if (command.ClearPrice)
         {
-            return new Optional<ItemPrice?>(null);
+            return new Optional<Price?>(null);
         }
         if (command.PriceAmount is null && command.PriceBasis is null)
         {
-            return default(Optional<ItemPrice?>);
+            return default(Optional<Price?>);
         }
         var merged = ShoppingListInput.MergePrice(
             command.PriceAmount,
@@ -100,7 +105,7 @@ public class UpdateShoppingListItemHandler(ItemWrite write, TimeProvider time)
             currency
         );
         return merged.IsSuccess
-            ? new Optional<ItemPrice?>(merged.Value)
-            : merged.Failed<Optional<ItemPrice?>>();
+            ? new Optional<Price?>(merged.Value)
+            : merged.Failed<Optional<Price?>>();
     }
 }

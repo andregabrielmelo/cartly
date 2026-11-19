@@ -12,11 +12,11 @@ public class ShoppingListReopen
 
         list.Reopen(Now).IsSuccess.ShouldBeTrue();
 
-        list.Status.ShouldBe(ListStatus.Active);
+        list.Status.ShouldBe(ShoppingListStatus.Active);
         list.ShoppedOn.ShouldBeNull();
         list.CompletedAtUtc.ShouldBeNull();
-        bought.State.ShouldBe(ItemState.InCart);
-        notBought.State.ShouldBe(ItemState.ToBuy);
+        bought.State.ShouldBe(ShoppingListItemState.InCart);
+        notBought.State.ShouldBe(ShoppingListItemState.ToBuy);
     }
 
     [Fact]

@@ -21,18 +21,20 @@ public sealed class Money : ValueObject
 
     public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 
-    /// <summary>An amount from the outside world: invalid when negative or too precise.</summary>
-    public static Result<Money> Create(decimal amount, Currency currency, string field = "amount")
+    /// <summary>
+    /// An amount from the outside world: invalid when negative or too precise. The failure names
+    /// no field; the caller knows which input the amount came from.
+    /// </summary>
+    public static Result<Money> Create(decimal amount, Currency currency)
     {
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return Invalid(field, "An amount can't be negative.");
+            return Invalid("An amount can't be negative.");
         }
         if (!currency.Fits(amount))
         {
             return Invalid(
-                field,
                 $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places."
             );
         }
@@ -64,6 +66,6 @@ public sealed class Money : ValueObject
         yield return Currency;
     }
 
-    private static Result<Money> Invalid(string field, string message) =>
-        Result<Money>.Invalid(new ValidationError(field, message));
+    private static Result<Money> Invalid(string message) =>
+        Result<Money>.Invalid(new ValidationError { ErrorMessage = message });
 }

@@ -8,8 +8,7 @@ public class ChangeMemberRoleHandler(
     ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
-    IPersistenceSession session,
-    TimeProvider time
+    IPersistenceSession session
 ) : ICommandHandler<ChangeMemberRoleCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
@@ -25,11 +24,7 @@ public class ChangeMemberRoleHandler(
                 {
                     return loaded.Failed<ShoppingListDto>();
                 }
-                var changed = loaded.Value.ChangeMemberRole(
-                    command.UserId,
-                    command.Role,
-                    time.GetUtcNow()
-                );
+                var changed = loaded.Value.ChangeMemberRole(command.UserId, command.Role);
                 if (!changed.IsSuccess)
                 {
                     return changed.Failed<ShoppingListDto>();

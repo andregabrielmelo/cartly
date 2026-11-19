@@ -5,7 +5,7 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// history (<see cref="Completed"/>), or set aside (<see cref="Archived"/>). The transitions are
 /// <see cref="ShoppingList"/>'s methods. Stored by name.
 /// </summary>
-public enum ListStatus
+public enum ShoppingListStatus
 {
     Active = 1,
     Completed = 2,

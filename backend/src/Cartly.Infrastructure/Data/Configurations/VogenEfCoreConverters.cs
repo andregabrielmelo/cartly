@@ -10,8 +10,8 @@ namespace Cartly.Infrastructure.Data.Configurations;
 [EfCoreConverter<ShoppingListId>]
 [EfCoreConverter<ShoppingListItemId>]
 [EfCoreConverter<ShoppingListName>]
-[EfCoreConverter<ItemName>]
+[EfCoreConverter<ShoppingListItemName>]
 [EfCoreConverter<StoreName>]
-[EfCoreConverter<ItemNote>]
+[EfCoreConverter<ShoppingListItemNote>]
 [EfCoreConverter<ListInvitationId>]
 internal sealed partial class VogenEfCoreConverters;

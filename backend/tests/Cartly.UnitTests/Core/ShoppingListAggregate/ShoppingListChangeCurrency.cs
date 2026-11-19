@@ -10,7 +10,7 @@ public class ShoppingListChangeCurrency
         var list = Active(budget: 100m);
         Add(list, "Salt");
 
-        list.ChangeCurrency(Currency.USD, Now).IsSuccess.ShouldBeTrue();
+        list.ChangeCurrency(Currency.USD).IsSuccess.ShouldBeTrue();
 
         list.Currency.ShouldBe(Currency.USD);
         list.Budget.ShouldBeNull();
@@ -22,7 +22,7 @@ public class ShoppingListChangeCurrency
         var list = Active();
         Add(list, "Milk", price: 4.50m);
 
-        list.ChangeCurrency(Currency.USD, Now).Status.ShouldBe(ResultStatus.Conflict);
+        list.ChangeCurrency(Currency.USD).Status.ShouldBe(ResultStatus.Conflict);
         list.Currency.ShouldBe(Currency.BRL);
     }
 }

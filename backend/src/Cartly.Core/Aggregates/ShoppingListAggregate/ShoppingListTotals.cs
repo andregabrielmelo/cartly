@@ -1,9 +1,11 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
 /// A list's running totals, from its items' line totals (each already rounded to the currency).
 /// </summary>
-/// <param name="PlannedTotal">Every item still meant to be bought: all but <see cref="ItemState.NotPurchased"/>.</param>
+/// <param name="PlannedTotal">Every item still meant to be bought: all but <see cref="ShoppingListItemState.NotPurchased"/>.</param>
 /// <param name="CartTotal">Items in the cart, or bought.</param>
 /// <param name="ItemCount">The items counted in <paramref name="PlannedTotal"/>.</param>
 /// <param name="PricedItemCount">Those of them with a price: "the total of 5 of 8 items".</param>
@@ -27,22 +29,23 @@ public sealed record ShoppingListTotals(
         var pricedCount = 0;
         foreach (var item in items)
         {
-            if (item.State == ItemState.NotPurchased)
+            if (item.State == ShoppingListItemState.NotPurchased)
             {
                 continue;
             }
             itemCount++;
-            if (item.LineTotal is not { } lineTotal)
+            if (item.LineTotal is null)
             {
                 continue;
             }
             pricedCount++;
-            planned += lineTotal;
+            planned += item.LineTotal.Value;
             if (item.State.IsChecked)
             {
-                cart += lineTotal;
+                cart += item.LineTotal.Value;
             }
         }
+
         var plannedTotal = Money.Rounded(planned, currency);
         return new ShoppingListTotals(
             plannedTotal,

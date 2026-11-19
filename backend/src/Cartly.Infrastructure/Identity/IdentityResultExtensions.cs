@@ -1,5 +1,5 @@
 using Ardalis.Result;
-using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Microsoft.AspNetCore.Identity;
 
 namespace Cartly.Infrastructure.Identity;

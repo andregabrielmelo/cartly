@@ -8,8 +8,7 @@ public class RemoveMemberHandler(
     ShoppingListDtoBuilder dtos,
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
-    IPersistenceSession session,
-    TimeProvider time
+    IPersistenceSession session
 ) : ICommandHandler<RemoveMemberCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
@@ -25,7 +24,7 @@ public class RemoveMemberHandler(
                 {
                     return loaded.Failed<ShoppingListDto>();
                 }
-                var removed = loaded.Value.RemoveMember(command.UserId, time.GetUtcNow());
+                var removed = loaded.Value.RemoveMember(command.UserId);
                 if (!removed.IsSuccess)
                 {
                     return removed.Failed<ShoppingListDto>();

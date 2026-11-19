@@ -25,10 +25,13 @@ public class ListInvitationsHandler(
         {
             return loaded.Failed<IReadOnlyList<InvitationDto>>();
         }
-        var open = await invitations.ListAsync(
+
+        var openInvitations = await invitations.ListAsync(
             new OpenInvitationsForListSpecification(query.ListId, time.GetUtcNow()),
             cancellationToken
         );
-        return Result<IReadOnlyList<InvitationDto>>.Success([.. open.Select(InvitationDto.From)]);
+        return Result<IReadOnlyList<InvitationDto>>.Success([
+            .. openInvitations.Select(InvitationDto.From),
+        ]);
     }
 }

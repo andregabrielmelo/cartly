@@ -1,22 +1,20 @@
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 [ValueObject<string>(conversions: Conversions.SystemTextJson)]
-public readonly partial struct ItemName
+public readonly partial struct ShoppingListItemNote
 {
-    public const int MaxLength = 100;
+    public const int MaxLength = 500;
 
     private static Validation Validate(in string value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
-            return Validation.Invalid("An item name cannot be empty.");
+            return Validation.Invalid("A note cannot be empty.");
         }
 
         if (value.Length > MaxLength)
         {
-            return Validation.Invalid(
-                $"An item name cannot be longer than {MaxLength} characters."
-            );
+            return Validation.Invalid($"A note cannot be longer than {MaxLength} characters.");
         }
 
         return Validation.Ok;

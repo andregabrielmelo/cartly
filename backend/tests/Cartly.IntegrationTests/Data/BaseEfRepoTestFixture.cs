@@ -43,9 +43,11 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
     }
 
     /// <summary>The Infrastructure services on a database: one per instance of the app.</summary>
+    /// <param name="configure">Last changes to the services, such as replacing the clock.</param>
     public static Task<ServiceProvider> ServicesForAsync(
         string connectionString,
-        RecordingEmailSender emails
+        RecordingEmailSender emails,
+        Action<IServiceCollection>? configure = null
     )
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
@@ -65,6 +67,7 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
         services.Configure<JwtSettings>(jwt => jwt.SigningKey = JwtSigningKey);
         services.AddAuthentication();
         services.AddHttpContextAccessor();
+        configure?.Invoke(services);
         return Task.FromResult(services.BuildServiceProvider());
     }
 

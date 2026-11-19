@@ -1,5 +1,6 @@
 using Ardalis.SmartEnum;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -23,10 +24,10 @@ public static class EnumEfCoreConverters
         RegisterSmartEnum<Currency>(builder);
         RegisterSmartEnum<MeasurementUnit>(builder);
         RegisterEnum<PriceBasis>(builder);
-        RegisterEnum<ListStatus>(builder);
-        RegisterEnum<ItemState>(builder);
-        RegisterEnum<ItemCategory>(builder);
-        RegisterEnum<ListRole>(builder);
+        RegisterEnum<ShoppingListStatus>(builder);
+        RegisterEnum<ShoppingListItemState>(builder);
+        RegisterEnum<ShoppingListItemCategory>(builder);
+        RegisterEnum<ShoppingListRole>(builder);
         return builder;
     }
 

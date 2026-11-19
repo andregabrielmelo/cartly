@@ -12,10 +12,11 @@ public class ListShoppingListsHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
+        if (currentUser.Id is null)
         {
             return Result<PagedResult<ShoppingListSummaryDto>>.Unauthorized();
         }
+        var userId = currentUser.Id.Value;
         return await query.ListAsync(
             userId,
             request.Status,

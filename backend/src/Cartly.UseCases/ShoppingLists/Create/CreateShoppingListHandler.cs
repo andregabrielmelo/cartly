@@ -9,8 +9,7 @@ public class CreateShoppingListHandler(
     ShoppingListDtoBuilder dtos,
     IRepository<ShoppingList> repository,
     ICurrentUser currentUser,
-    IOptions<ShoppingListSettings> settings,
-    TimeProvider time
+    IOptions<ShoppingListSettings> settings
 ) : ICommandHandler<CreateShoppingListCommand, Result<ShoppingListDto>>
 {
     public async ValueTask<Result<ShoppingListDto>> Handle(
@@ -18,18 +17,18 @@ public class CreateShoppingListHandler(
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } ownerId)
+        if (currentUser.Id is null)
         {
             return Result<ShoppingListDto>.Unauthorized();
         }
+        var ownerId = currentUser.Id.Value;
         var currency = command.Currency ?? Currency.FromName(settings.Value.DefaultCurrency);
         var list = ShoppingList.Create(
             ownerId,
             command.Name,
             currency,
             command.Store,
-            command.Budget,
-            time.GetUtcNow()
+            command.Budget
         );
         if (!list.IsSuccess)
         {

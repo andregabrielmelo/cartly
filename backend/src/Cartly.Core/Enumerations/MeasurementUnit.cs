@@ -1,6 +1,6 @@
 using Ardalis.SmartEnum;
 
-namespace Cartly.Core.ValueObjects;
+namespace Cartly.Core.Enumerations;
 
 /// <summary>
 /// The unit of a <see cref="Quantity"/>. <see cref="ToBaseFactor"/> converts to the dimension's

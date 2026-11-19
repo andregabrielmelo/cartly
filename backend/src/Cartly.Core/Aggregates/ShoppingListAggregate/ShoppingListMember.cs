@@ -11,7 +11,7 @@ public class ShoppingListMember
     internal ShoppingListMember(
         ShoppingListId listId,
         UserId userId,
-        ListRole role,
+        ShoppingListRole role,
         DateTimeOffset now
     )
     {
@@ -25,9 +25,9 @@ public class ShoppingListMember
 
     public UserId UserId { get; private set; }
 
-    public ListRole Role { get; private set; } = ListRole.Viewer;
+    public ShoppingListRole Role { get; private set; } = ShoppingListRole.Viewer;
 
     public DateTimeOffset JoinedAtUtc { get; private set; }
 
-    internal void ChangeRole(ListRole role) => Role = role;
+    internal void ChangeRole(ShoppingListRole role) => Role = role;
 }

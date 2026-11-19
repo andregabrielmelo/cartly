@@ -54,10 +54,11 @@ public class ChangePasswordEndpoint(IMediator mediator, ICurrentUser currentUser
         CancellationToken cancellationToken
     )
     {
-        if (currentUser.Id is not { } userId)
+        if (currentUser.Id is null)
         {
             return Result.Unauthorized().ToProblem();
         }
+        var userId = currentUser.Id.Value;
 
         var result = await mediator.Send(
             new ChangePasswordCommand(userId, request.CurrentPassword, request.NewPassword),

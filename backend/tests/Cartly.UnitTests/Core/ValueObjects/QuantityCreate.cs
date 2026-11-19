@@ -1,3 +1,5 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.UnitTests.Core.ValueObjects;
 
 public class QuantityCreate

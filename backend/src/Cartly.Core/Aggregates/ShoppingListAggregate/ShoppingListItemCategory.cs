@@ -4,7 +4,7 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// The supermarket section an item is in, listed in roughly a store's walking order: the
 /// numbers are the order the sections are shown in. Stored by name.
 /// </summary>
-public enum ItemCategory
+public enum ShoppingListItemCategory
 {
     Produce = 1,
     Bakery = 2,

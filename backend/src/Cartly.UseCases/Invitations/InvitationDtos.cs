@@ -7,7 +7,7 @@ namespace Cartly.UseCases.Invitations;
 /// <summary>An open invitation, as its list's owner sees it. Never carries the token.</summary>
 public sealed record InvitationDto(
     ListInvitationId Id,
-    ListRole Role,
+    ShoppingListRole Role,
     string? InviteeEmail,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset ExpiresAtUtc,
@@ -35,6 +35,6 @@ public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token
 public sealed record InvitationPreviewDto(
     ShoppingListName ListName,
     UserName? InvitedBy,
-    ListRole Role,
+    ShoppingListRole Role,
     bool ForEmail
 );

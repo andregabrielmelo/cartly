@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
-namespace Cartly.Infrastructure.Data;
+namespace Cartly.Infrastructure.Data.Interceptors;
 
 /// <summary>
 /// Dispatches in-process domain events once <c>SaveChanges</c> has succeeded. The changes are

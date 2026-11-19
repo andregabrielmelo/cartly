@@ -1,5 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Add;
 
@@ -10,9 +10,9 @@ namespace Cartly.UseCases.ShoppingLists.Items.Add;
 public record AddShoppingListItemCommand(
     ShoppingListId ListId,
     ShoppingListItemId? ItemId,
-    ItemName Name,
-    ItemCategory? Category,
-    ItemNote? Note,
+    ShoppingListItemName Name,
+    ShoppingListItemCategory? Category,
+    ShoppingListItemNote? Note,
     decimal? Quantity,
     MeasurementUnit? Unit,
     decimal? PriceAmount,

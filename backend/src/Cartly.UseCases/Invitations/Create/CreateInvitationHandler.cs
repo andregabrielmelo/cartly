@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Interfaces;
@@ -13,11 +14,11 @@ namespace Cartly.UseCases.Invitations.Create;
 /// <c>EmailSent = false</c>, and the owner still gets the link to share another way.
 /// </summary>
 public class CreateInvitationHandler(
-    ShoppingListAccess access,
-    IRepository<ListInvitation> invitations,
+    ShoppingListAccess shoppingListAccess,
+    IRepository<ListInvitation> listInvitations,
     IRepository<User> users,
     ICurrentUser currentUser,
-    IInvitationEmailSender emailSender,
+    IInvitationEmailSender invitationEmailSender,
     ILoggerAdapter<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
@@ -27,7 +28,12 @@ public class CreateInvitationHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await access.LoadAsync(
+        if (currentUser.Id is null)
+        {
+            return Result<CreatedInvitationDto>.Unauthorized();
+        }
+
+        var loaded = await shoppingListAccess.LoadAsync(
             command.ListId,
             ShoppingListAction.Manage,
             cancellationToken,
@@ -37,23 +43,26 @@ public class CreateInvitationHandler(
         {
             return loaded.Failed<CreatedInvitationDto>();
         }
+
         var list = loaded.Value;
         var now = time.GetUtcNow();
-        var open = await invitations.CountAsync(
+        var openInvitationsCount = await listInvitations.CountAsync(
             new OpenInvitationsForListSpecification(list.Id, now),
             cancellationToken
         );
-        if (open >= ListInvitation.MaxOpenPerList)
+        if (openInvitationsCount >= ListInvitation.MaxOpenPerList)
         {
-            return Result<CreatedInvitationDto>.Conflict(ListInvitationErrors.TooManyOpen);
+            return ListInvitationErrors.TooManyOpen;
         }
 
         var created = ListInvitation.Create(
             list.Id,
-            currentUser.Id!.Value,
+            currentUser.Id.Value,
             command.Role,
             command.InviteeEmail,
-            command.ExpiresInDays is { } days ? TimeSpan.FromDays(days) : null,
+            command.ExpiresInDays is not null
+                ? TimeSpan.FromDays(command.ExpiresInDays.Value)
+                : null,
             command.MaxUses,
             now
         );
@@ -61,18 +70,25 @@ public class CreateInvitationHandler(
         {
             return created.Failed<CreatedInvitationDto>();
         }
+
         var (invitation, token) = created.Value;
-        await invitations.AddAsync(invitation, cancellationToken);
+        await listInvitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
-        if (command.InviteeEmail is { } email)
+        if (command.InviteeEmail is not null)
         {
-            var inviter = await users.GetByIdAsync(currentUser.Id!.Value, cancellationToken);
+            var email = command.InviteeEmail;
+            var inviter = await users.GetByIdAsync(currentUser.Id.Value, cancellationToken);
+            if (inviter is null)
+            {
+                return Result<CreatedInvitationDto>.NotFound("Inviter not found.");
+            }
+
             try
             {
-                await emailSender.SendAsync(
+                await invitationEmailSender.SendAsync(
                     email.Value,
-                    inviter?.Name.Value ?? "Someone",
+                    inviter.Name.Value ?? "Someone",
                     list.Name.Value,
                     invitation.Role.ToString(),
                     token,

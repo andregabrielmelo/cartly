@@ -75,7 +75,7 @@ public class ProjectReferenceTests
             .Select(Path.GetFileNameWithoutExtension)
             .OfType<string>();
 
-    private static string FindBackendDirectory()
+    internal static string FindBackendDirectory()
     {
         for (
             var directory = new DirectoryInfo(AppContext.BaseDirectory);

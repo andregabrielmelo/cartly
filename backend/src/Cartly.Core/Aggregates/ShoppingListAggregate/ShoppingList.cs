@@ -1,21 +1,23 @@
 using Ardalis.GuardClauses;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate;
 
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
 /// A shopping list and its items: the aggregate root, and the unit of consistency. Every change
-/// goes through a method here, and every method touches <see cref="UpdatedAtUtc"/>, so any change
-/// (even to one item) updates the list's row and its <see cref="Version"/>. That version stands
-/// for the whole aggregate, and two writes that race are always detected (ADR 020).
+/// goes through a method here. When any part of it changes (even one item), Infrastructure's
+/// <c>TimestampInterceptor</c> moves the list's <c>UpdatedAtUtc</c> forward, so the list's row and
+/// its <see cref="Version"/> change in the same save. That version stands for the whole
+/// aggregate, and two writes that race are always detected (ADR 020).
 /// </summary>
 /// <remarks>
-/// Lifecycle: <see cref="ListStatus.Active"/> → <see cref="Complete"/> →
-/// <see cref="ListStatus.Completed"/> (the history), with <see cref="Reopen"/> back;
+/// Lifecycle: <see cref="ShoppingListStatus.Active"/> → <see cref="Complete"/> →
+/// <see cref="ShoppingListStatus.Completed"/> (the history), with <see cref="Reopen"/> back;
 /// <see cref="Archive"/> and <see cref="Restore"/> set a list aside and bring it back. Check and
 /// uncheck are absolute, never toggles, so repeating one is harmless.
 /// </remarks>
-public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregateRoot
+public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimestamps, IAggregateRoot
 {
     public const int MaxItems = 500;
 
@@ -24,10 +26,6 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     // Positions closer than this are rebalanced before a move, so midpoints stay distinct.
     private const double MinPositionGap = 1e-9;
 
-    private readonly List<ShoppingListItem> _items = [];
-
-    private readonly List<ShoppingListMember> _members = [];
-
     // For EF Core.
     private ShoppingList() { }
 
@@ -35,17 +33,14 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         ShoppingListId id,
         UserId ownerId,
         ShoppingListName name,
-        Currency currency,
-        DateTimeOffset now
+        Currency currency
     )
     {
         Id = id;
         OwnerId = ownerId;
         Name = name;
         Currency = currency;
-        Status = ListStatus.Active;
-        CreatedAtUtc = now;
-        UpdatedAtUtc = now;
+        Status = ShoppingListStatus.Active;
     }
 
     public UserId OwnerId { get; private set; }
@@ -59,13 +54,18 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// <summary>The budget's amount in <see cref="Currency"/>; see <see cref="Budget"/>.</summary>
     public decimal? BudgetAmount { get; private set; }
 
-    public ListStatus Status { get; private set; } = ListStatus.Active;
+    public ShoppingListStatus Status { get; private set; } = ShoppingListStatus.Active;
 
     /// <summary>The status an archived list returns to when restored.</summary>
-    public ListStatus? ArchivedFrom { get; private set; }
+    public ShoppingListStatus? ArchivedFrom { get; private set; }
 
+    /// <summary>Set by Infrastructure's <c>TimestampInterceptor</c> when the list is added.</summary>
     public DateTimeOffset CreatedAtUtc { get; private set; }
 
+    /// <summary>
+    /// Moved forward by Infrastructure's <c>TimestampInterceptor</c> on every save that changes
+    /// the list or anything in it, which also changes <see cref="Version"/> (ADR 020).
+    /// </summary>
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
     public DateTimeOffset? CompletedAtUtc { get; private set; }
@@ -78,26 +78,32 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// <summary>The row version (Postgres <c>xmin</c>), sent to clients as the list's ETag.</summary>
     public uint Version { get; private set; }
 
+    private readonly List<ShoppingListItem> _items = [];
+
+    private readonly List<ShoppingListMember> _members = [];
+
     public IReadOnlyCollection<ShoppingListItem> Items => _items.AsReadOnly();
 
     public IReadOnlyCollection<ShoppingListMember> Members => _members.AsReadOnly();
 
-    public Money? Budget => BudgetAmount is { } amount ? Money.Rounded(amount, Currency) : null;
+    public Money? Budget =>
+        BudgetAmount is not null ? Money.Rounded(BudgetAmount.Value, Currency) : null;
 
     public ShoppingListTotals Totals => ShoppingListTotals.For(_items, Currency, Budget);
 
-    public bool IsOwnedBy(UserId? userId) => userId is { } id && OwnerId == id;
+    public bool IsOwnedBy(UserId? userId) => userId is not null && OwnerId == userId.Value;
 
     /// <summary>The role <paramref name="userId"/> has on the list, or null when they have none.</summary>
-    public ListRole? RoleOf(UserId? userId)
+    public ShoppingListRole? RoleOf(UserId? userId)
     {
-        if (userId is not { } id)
+        if (userId is null)
         {
             return null;
         }
+        var id = userId.Value;
         if (OwnerId == id)
         {
-            return ListRole.Owner;
+            return ShoppingListRole.Owner;
         }
         return _members.FirstOrDefault(member => member.UserId == id)?.Role;
     }
@@ -106,7 +112,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// Shares the list with <paramref name="userId"/>. Idempotent: someone who already has a role
     /// keeps it, so accepting a second invitation never changes a role.
     /// </summary>
-    public Result AddMember(UserId userId, ListRole role, DateTimeOffset now)
+    public Result AddMember(UserId userId, ShoppingListRole role, DateTimeOffset now)
     {
         Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
@@ -119,26 +125,25 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         }
         if (_members.Count >= MaxMembers)
         {
-            return Result.Conflict(ShoppingListErrors.TooManyMembers);
+            return ShoppingListErrors.TooManyMembers;
         }
         _members.Add(new ShoppingListMember(Id, userId, role, now));
-        Touch(now);
         return Result.Success();
     }
 
-    public Result ChangeMemberRole(UserId userId, ListRole role, DateTimeOffset now)
+    public Result ChangeMemberRole(UserId userId, ShoppingListRole role)
     {
         Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
         {
-            return Result.Invalid(new ValidationError("role", ShoppingListErrors.NotAMemberRole));
+            return ShoppingListErrors.NotAMemberRole;
         }
-        if (_members.FirstOrDefault(member => member.UserId == userId) is not { } member)
+        var member = _members.FirstOrDefault(member => member.UserId == userId);
+        if (member is null)
         {
-            return Result.NotFound(ShoppingListErrors.MemberNotFound);
+            return ShoppingListErrors.MemberNotFound;
         }
         member.ChangeRole(role);
-        Touch(now);
         return Result.Success();
     }
 
@@ -146,18 +151,18 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// Takes a member off the list, whether the owner removes them or they leave. Removing
     /// someone who isn't a member succeeds; the owner can't be removed.
     /// </summary>
-    public Result RemoveMember(UserId userId, DateTimeOffset now)
+    public Result RemoveMember(UserId userId)
     {
         if (OwnerId == userId)
         {
-            return Result.Conflict(ShoppingListErrors.OwnerCannotLeave);
+            return ShoppingListErrors.OwnerCannotLeave;
         }
-        if (_members.FirstOrDefault(member => member.UserId == userId) is not { } member)
+        var member = _members.FirstOrDefault(member => member.UserId == userId);
+        if (member is null)
         {
             return Result.Success();
         }
         _members.Remove(member);
-        Touch(now);
         return Result.Success();
     }
 
@@ -166,64 +171,59 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         ShoppingListName name,
         Currency currency,
         StoreName? store,
-        decimal? budget,
-        DateTimeOffset now
+        decimal? budget
     )
     {
         Guard.Against.Null(currency);
-        var list = new ShoppingList(ShoppingListId.New(), ownerId, name, currency, now)
+        var list = new ShoppingList(ShoppingListId.New(), ownerId, name, currency)
         {
             Store = store,
         };
-        var budgetResult = list.SetBudget(budget, now);
+        var budgetResult = list.SetBudget(budget);
         return budgetResult.IsSuccess ? list : budgetResult.Map(_ => list);
     }
 
-    public Result Rename(ShoppingListName name, DateTimeOffset now)
+    public Result Rename(ShoppingListName name)
     {
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
         Name = name;
-        Touch(now);
         return Result.Success();
     }
 
-    public Result SetStore(StoreName? store, DateTimeOffset now)
+    public Result SetStore(StoreName? store)
     {
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
         Store = store;
-        Touch(now);
         return Result.Success();
     }
 
     /// <summary>Sets the budget, in the list's currency, or removes it with <c>null</c>.</summary>
-    public Result SetBudget(decimal? amount, DateTimeOffset now)
+    public Result SetBudget(decimal? amount)
     {
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
-        if (amount is { } value)
+        if (amount is not null)
         {
+            var value = amount.Value;
             if (value <= 0)
             {
-                return Result.Invalid(
-                    new ValidationError("budget", ShoppingListErrors.BudgetNotPositive)
-                );
+                return ShoppingListErrors.BudgetNotPositive;
             }
-            var money = Money.Create(value, Currency, "budget");
+            var money = Money.Create(value, Currency);
             if (!money.IsSuccess)
             {
                 return Result.Invalid([.. money.ValidationErrors]);
             }
         }
         BudgetAmount = amount;
-        Touch(now);
         return Result.Success();
     }
 
@@ -231,12 +231,12 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// Changes the currency while no item has a price, so no amount is ever converted silently.
     /// A budget is removed too, for the same reason; set a new one in the new currency.
     /// </summary>
-    public Result ChangeCurrency(Currency currency, DateTimeOffset now)
+    public Result ChangeCurrency(Currency currency)
     {
         Guard.Against.Null(currency);
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
         if (currency == Currency)
         {
@@ -244,11 +244,10 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         }
         if (_items.Any(item => item.HasPrice))
         {
-            return Result.Conflict(ShoppingListErrors.CurrencyLocked);
+            return ShoppingListErrors.CurrencyLocked;
         }
         Currency = currency;
         BudgetAmount = null;
-        Touch(now);
         return Result.Success();
     }
 
@@ -258,27 +257,28 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// </summary>
     public Result<ShoppingListItem> AddItem(
         ShoppingListItemId id,
-        ItemName name,
-        ItemCategory category,
-        ItemNote? note,
+        ShoppingListItemName name,
+        ShoppingListItemCategory category,
+        ShoppingListItemNote? note,
         Quantity? quantity,
-        ItemPrice? price,
+        Price? price,
         UserId addedBy,
         DateTimeOffset now
     )
     {
         Guard.Against.EnumOutOfRange(category);
-        if (FindItem(id) is { } existing)
+        var existing = FindItem(id);
+        if (existing is not null)
         {
             return existing;
         }
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result<ShoppingListItem>.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
         if (_items.Count >= MaxItems)
         {
-            return Result<ShoppingListItem>.Conflict(ShoppingListErrors.TooManyItems);
+            return ShoppingListErrors.TooManyItems;
         }
         EnsureCurrency(price);
 
@@ -287,7 +287,6 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         item.SetNote(note);
         item.SetQuantityAndPrice(quantity, price);
         _items.Add(item);
-        Touch(now);
         return item;
     }
 
@@ -297,22 +296,22 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// </summary>
     public Result<ShoppingListItem> UpdateItem(
         ShoppingListItemId id,
-        ItemChanges changes,
-        DateTimeOffset now
+        ShoppingListItemChanges changes
     )
     {
         Guard.Against.Null(changes);
-        if (Status == ListStatus.Archived)
+        if (Status == ShoppingListStatus.Archived)
         {
-            return Result<ShoppingListItem>.Conflict(ShoppingListErrors.Archived);
+            return ShoppingListErrors.Archived;
         }
-        if (FindItem(id) is not { } item)
+        var item = FindItem(id);
+        if (item is null)
         {
-            return Result<ShoppingListItem>.NotFound(ShoppingListErrors.ItemNotFound);
+            return ShoppingListErrors.ItemNotFound;
         }
-        if (Status == ListStatus.Completed && changes.ChangesDescription)
+        if (Status == ShoppingListStatus.Completed && changes.ChangesDescription)
         {
-            return Result<ShoppingListItem>.Conflict(ShoppingListErrors.CompletedListCorrections);
+            return ShoppingListErrors.CompletedListCorrections;
         }
 
         if (changes.Price.TryGetValue(out var newPrice))
@@ -332,27 +331,29 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         {
             item.SetNote(note);
         }
-        item.SetQuantityAndPrice(
-            changes.Quantity.GetValueOr(item.Quantity),
-            changes.Price.GetValueOr(item.PriceIn(Currency))
-        );
-        Touch(now);
+        if (changes.Quantity.IsSpecified || changes.Price.IsSpecified)
+        {
+            item.SetQuantityAndPrice(
+                changes.Quantity.GetValueOr(item.Quantity),
+                changes.Price.GetValueOr(item.PriceIn(Currency))
+            );
+        }
         return item;
     }
 
     /// <summary>Removes an item. Removing one that's already gone succeeds, so a retry is harmless.</summary>
-    public Result RemoveItem(ShoppingListItemId id, DateTimeOffset now)
+    public Result RemoveItem(ShoppingListItemId id)
     {
-        if (FindItem(id) is not { } item)
+        var item = FindItem(id);
+        if (item is null)
         {
             return Result.Success();
         }
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
         _items.Remove(item);
-        Touch(now);
         return Result.Success();
     }
 
@@ -367,16 +368,16 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         DateTimeOffset now
     )
     {
-        if (Status == ListStatus.Archived)
+        if (Status == ShoppingListStatus.Archived)
         {
-            return Result<ShoppingListItem>.Conflict(ShoppingListErrors.Archived);
+            return ShoppingListErrors.Archived;
         }
-        if (FindItem(id) is not { } item)
+        var item = FindItem(id);
+        if (item is null)
         {
-            return Result<ShoppingListItem>.NotFound(ShoppingListErrors.ItemNotFound);
+            return ShoppingListErrors.ItemNotFound;
         }
-        item.SetState(ItemState.For(isChecked, Status), actor, now);
-        Touch(now);
+        item.SetState(ShoppingListItemState.For(isChecked, Status), actor, now);
         return item;
     }
 
@@ -385,24 +386,25 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// item takes the midpoint of its new neighbors' positions, so no other item changes, unless
     /// they're too close and the list is renumbered first.
     /// </summary>
-    public Result MoveItem(ShoppingListItemId id, ShoppingListItemId? afterId, DateTimeOffset now)
+    public Result MoveItem(ShoppingListItemId id, ShoppingListItemId? afterId)
     {
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
-        if (FindItem(id) is not { } item)
+        var item = FindItem(id);
+        if (item is null)
         {
-            return Result.NotFound(ShoppingListErrors.ItemNotFound);
+            return ShoppingListErrors.ItemNotFound;
         }
         if (afterId == id)
         {
             return Result.Success();
         }
-        var after = afterId is { } afterItemId ? FindItem(afterItemId) : null;
+        var after = afterId is not null ? FindItem(afterId.Value) : null;
         if (afterId is not null && after is null)
         {
-            return Result.NotFound(ShoppingListErrors.ItemNotFound);
+            return ShoppingListErrors.ItemNotFound;
         }
 
         var position = PositionAfter(item, after);
@@ -412,7 +414,6 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
             position = PositionAfter(item, after);
         }
         item.MoveTo(position!.Value);
-        Touch(now);
         return Result.Success();
     }
 
@@ -428,26 +429,31 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         DateTimeOffset now
     )
     {
-        if (Status != ListStatus.Active)
+        if (Status != ShoppingListStatus.Active)
         {
-            return Result<ShoppingList?>.Conflict(ShoppingListErrors.NotActive);
+            return ShoppingListErrors.NotActive;
         }
-        if (!_items.Any(item => item.State == ItemState.InCart))
+        if (!_items.Any(item => item.State == ShoppingListItemState.InCart))
         {
-            return Result<ShoppingList?>.Conflict(ShoppingListErrors.NothingInCart);
+            return ShoppingListErrors.NothingInCart;
         }
 
         foreach (var item in _items)
         {
-            item.SetState(ItemState.For(item.State.IsChecked, ListStatus.Completed), actor, now);
+            item.SetState(
+                ShoppingListItemState.For(item.State.IsChecked, ShoppingListStatus.Completed),
+                actor,
+                now
+            );
         }
-        Status = ListStatus.Completed;
+        Status = ShoppingListStatus.Completed;
         ShoppedOn = shoppedOn;
         CompletedAtUtc = now;
         CompletedBy = actor;
-        Touch(now);
 
-        var notBought = _items.Where(item => item.State == ItemState.NotPurchased).ToList();
+        var notBought = _items
+            .Where(item => item.State == ShoppingListItemState.NotPurchased)
+            .ToList();
         if (!carryOver || notBought.Count == 0)
         {
             return Result<ShoppingList?>.Success(null);
@@ -458,49 +464,46 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     /// <summary>Takes a completed list out of the history and back to shopping.</summary>
     public Result Reopen(DateTimeOffset now)
     {
-        if (Status != ListStatus.Completed)
+        if (Status != ShoppingListStatus.Completed)
         {
-            return Result.Conflict(ShoppingListErrors.NotCompleted);
+            return ShoppingListErrors.NotCompleted;
         }
         foreach (var item in _items)
         {
             item.SetState(
-                ItemState.For(item.State.IsChecked, ListStatus.Active),
+                ShoppingListItemState.For(item.State.IsChecked, ShoppingListStatus.Active),
                 item.CheckedBy ?? OwnerId,
                 now
             );
         }
-        Status = ListStatus.Active;
+        Status = ShoppingListStatus.Active;
         ShoppedOn = null;
         CompletedAtUtc = null;
         CompletedBy = null;
-        Touch(now);
         return Result.Success();
     }
 
     /// <summary>Sets the list aside, out of the active lists and the history. Idempotent.</summary>
-    public Result Archive(DateTimeOffset now)
+    public Result Archive()
     {
-        if (Status == ListStatus.Archived)
+        if (Status == ShoppingListStatus.Archived)
         {
             return Result.Success();
         }
         ArchivedFrom = Status;
-        Status = ListStatus.Archived;
-        Touch(now);
+        Status = ShoppingListStatus.Archived;
         return Result.Success();
     }
 
     /// <summary>Brings an archived list back to where it was. Idempotent.</summary>
-    public Result Restore(DateTimeOffset now)
+    public Result Restore()
     {
-        if (Status != ListStatus.Archived)
+        if (Status != ShoppingListStatus.Archived)
         {
             return Result.Success();
         }
-        Status = ArchivedFrom ?? ListStatus.Active;
+        Status = ArchivedFrom ?? ShoppingListStatus.Active;
         ArchivedFrom = null;
-        Touch(now);
         return Result.Success();
     }
 
@@ -518,7 +521,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
         DateTimeOffset now
     )
     {
-        var copy = new ShoppingList(ShoppingListId.New(), owner, Name, Currency, now)
+        var copy = new ShoppingList(ShoppingListId.New(), owner, Name, Currency)
         {
             Store = Store,
             BudgetAmount = BudgetAmount,
@@ -533,7 +536,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);
 
-    private void EnsureCurrency(ItemPrice? price)
+    private void EnsureCurrency(Price? price)
     {
         if (price is not null && price.Amount.Currency != Currency)
         {
@@ -571,9 +574,4 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IAggregate
             item.MoveTo(position++);
         }
     }
-
-    // Strictly increasing, so every change updates the list's row (and its version) even when
-    // the clock hasn't moved since the last one. A microsecond is the smallest step Postgres keeps.
-    private void Touch(DateTimeOffset now) =>
-        UpdatedAtUtc = now > UpdatedAtUtc ? now : UpdatedAtUtc.AddMicroseconds(1);
 }

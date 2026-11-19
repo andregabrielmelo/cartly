@@ -3,6 +3,7 @@ using System.Text;
 using Ardalis.GuardClauses;
 using Ardalis.Result;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
 using Cartly.UseCases.Authentication;

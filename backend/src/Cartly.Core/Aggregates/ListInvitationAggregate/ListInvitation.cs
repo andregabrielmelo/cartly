@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Ardalis.GuardClauses;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 
@@ -28,7 +29,7 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
 
     public UserId InvitedBy { get; private set; }
 
-    public ListRole Role { get; private set; } = ListRole.Viewer;
+    public ShoppingListRole Role { get; private set; } = ShoppingListRole.Viewer;
 
     /// <summary>For an email invitation, the only address that may accept it (lower-cased).</summary>
     public string? InviteeEmail { get; private set; }
@@ -54,7 +55,7 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
     public static Result<(ListInvitation Invitation, string Token)> Create(
         ShoppingListId listId,
         UserId invitedBy,
-        ListRole role,
+        ShoppingListRole role,
         EmailAddress? inviteeEmail,
         TimeSpan? lifetime,
         int? maxUses,
@@ -64,7 +65,7 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
         Guard.Against.EnumOutOfRange(role);
         if (!role.IsMemberRole)
         {
-            return Invalid("role", ListInvitationErrors.NotAMemberRole);
+            return ListInvitationErrors.NotAMemberRole;
         }
         var validFor = lifetime ?? DefaultLifetime;
         if (validFor <= TimeSpan.Zero || validFor > MaxLifetime)
@@ -111,7 +112,7 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
     {
         if (!IsOpen(now))
         {
-            return Result.NotFound(ListInvitationErrors.NotUsable);
+            return ListInvitationErrors.NotUsable;
         }
         Uses++;
         return Result.Success();

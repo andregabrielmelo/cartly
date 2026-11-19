@@ -1,9 +1,11 @@
-namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
+
+namespace Cartly.Core.ValueObjects;
 
 /// <summary>An item's price, and what it is the price of (<see cref="PriceBasis"/>).</summary>
-public sealed class ItemPrice : ValueObject
+public sealed class Price : ValueObject
 {
-    public ItemPrice(Money amount, PriceBasis basis)
+    public Price(Money amount, PriceBasis basis)
     {
         Amount = amount ?? throw new ArgumentNullException(nameof(amount));
         Basis = basis;

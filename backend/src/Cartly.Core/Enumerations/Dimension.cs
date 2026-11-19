@@ -1,4 +1,4 @@
-namespace Cartly.Core.ValueObjects;
+namespace Cartly.Core.Enumerations;
 
 /// <summary>What a <see cref="MeasurementUnit"/> measures. Prices are only compared within one.</summary>
 public enum Dimension

@@ -63,7 +63,7 @@ public class ChangeMemberRoleEndpoint(IMediator mediator)
             new ChangeMemberRoleCommand(
                 ShoppingListId.From(request.Id),
                 UserId.From(request.UserId),
-                ShoppingListRules.ParseEnum<ListRole>(request.Role)!.Value
+                ShoppingListRules.ParseEnum<ShoppingListRole>(request.Role)!.Value
             ),
             cancellationToken
         );

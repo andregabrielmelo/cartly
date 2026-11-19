@@ -1,5 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
+using Cartly.Core.Enumerations;
 using Cartly.UseCases.ShoppingLists.Items.Update;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
@@ -74,9 +74,11 @@ public class UpdateItemEndpoint(IMediator mediator)
             new UpdateShoppingListItemCommand(
                 ShoppingListId.From(request.Id),
                 ShoppingListItemId.From(request.ItemId),
-                request.Name is null ? null : ItemName.From(request.Name),
-                ShoppingListRules.ParseEnum<ItemCategory>(request.Category),
-                string.IsNullOrWhiteSpace(request.Note) ? null : ItemNote.From(request.Note),
+                request.Name is null ? null : ShoppingListItemName.From(request.Name),
+                ShoppingListRules.ParseEnum<ShoppingListItemCategory>(request.Category),
+                string.IsNullOrWhiteSpace(request.Note)
+                    ? null
+                    : ShoppingListItemNote.From(request.Note),
                 request.ClearNote,
                 request.Quantity,
                 ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
@@ -97,9 +99,10 @@ public sealed class UpdateShoppingListItemValidator : Validator<UpdateShoppingLi
     {
         RuleFor(x => x.Id).NotEmpty();
         RuleFor(x => x.ItemId).NotEmpty();
-        RuleFor(x => x.Name).Text(ItemName.MaxLength);
-        RuleFor(x => x.Category).OneOfEnum<UpdateShoppingListItemRequest, ItemCategory>();
-        RuleFor(x => x.Note).MaximumLength(ItemNote.MaxLength);
+        RuleFor(x => x.Name).Text(ShoppingListItemName.MaxLength);
+        RuleFor(x => x.Category)
+            .OneOfEnum<UpdateShoppingListItemRequest, ShoppingListItemCategory>();
+        RuleFor(x => x.Note).MaximumLength(ShoppingListItemNote.MaxLength);
         RuleFor(x => x.Quantity).QuantityValue();
         RuleFor(x => x.Unit).OneOf<UpdateShoppingListItemRequest, MeasurementUnit>();
         RuleFor(x => x.PriceAmount).Amount();
