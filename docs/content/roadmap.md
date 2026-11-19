@@ -31,8 +31,8 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 
 ### Primitives
 
-- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ItemName` (1–100), `StoreName` (≤ 100), `ItemNote` (≤ 500).
-- **Closed sets, stored by name** (ADR 019): plain enums for `PriceBasis`, `ListStatus`, `ItemState`, `ItemCategory`, `BudgetStatus` and `ListRole`; SmartEnums only where each value carries data, `Currency` and `MeasurementUnit`.
+- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100), `ShoppingListItemNote` (≤ 500).
+- **Closed sets, stored by name** (ADR 019): plain enums for `PriceBasis`, `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus` and `ShoppingListRole`; SmartEnums only where each value carries data, `Currency` and `MeasurementUnit`.
 
 ### Money, quantity and price
 
@@ -40,7 +40,7 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws. Stored as `numeric(12,2)`; items use the list's currency.
 - `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`, each with a `Dimension` (Count, Mass, Volume), a `ToBaseFactor` (g → kg is 0.001) and `AllowsFraction` (false for Piece and Pack).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for units without fractions. Stored as `numeric(12,3)`. Optional on an item; a missing quantity counts as 1 Piece in totals.
-- `ItemPrice(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
+- `Price(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
 - Line totals are rounded `AwayFromZero` to the currency's minor units, as receipts do. List totals add the rounded line totals. The aggregate keeps each item's `LineTotal` and `PricePerBaseUnit` (per kg, l or piece; null without a quantity) as columns, so later analytics can use plain SQL.
 
 ### Budget and totals
@@ -63,7 +63,7 @@ The budget is an optional `Money` > 0 in the list's currency. It only warns. The
 | any → deleted | `Delete` | owner | Hard delete, cascading to items, members and invitations. |
 | any → new Active | `Duplicate` | any member | "Shop this again": copies the items as `ToBuy`, without check data. |
 
-`ItemState`: `ToBuy` and `InCart` on Active lists, `Purchased` and `NotPurchased` on Completed ones. Check and uncheck are absolute operations, never toggles, so they're idempotent.
+`ShoppingListItemState`: `ToBuy` and `InCart` on Active lists, `Purchased` and `NotPurchased` on Completed ones. Check and uncheck are absolute operations, never toggles, so they're idempotent.
 
 **Completed lists can be corrected**, because prices are often entered later from the receipt: price, quantity and unit, and Purchased ↔ NotPurchased. Adding, removing, reordering or renaming needs a reopen. The history only uses Completed lists and their `ShoppedOn`.
 
@@ -75,7 +75,7 @@ The budget is an optional `Money` > 0 in the list's currency. It only warns. The
 
 ## 2. Concurrency (ADR 020)
 
-The aggregate's version is the list root's Postgres `xmin`, and every change to the aggregate touches the root row (`UpdatedAtUtc`), so the version covers the items too.
+The aggregate's version is the list root's Postgres `xmin`, and every change to the aggregate updates the root row (`TimestampInterceptor` moves its `UpdatedAtUtc` forward), so the version covers the items too.
 
 | Operation | Examples | If-Match | On a race |
 |---|---|---|---|
