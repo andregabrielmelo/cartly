@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Cartly.FunctionalTests.User;
-using Cartly.Infrastructure;
 using Cartly.Infrastructure.Data;
 using Cartly.Web.Endpoints.Users;
 using Microsoft.EntityFrameworkCore;
@@ -64,7 +63,7 @@ public class RedisOutage(RedisOutage.RedisFactory factory) : IClassFixture<Redis
         return user.Name.Value;
     }
 
-    /// <summary>The usual factory, with a real Redis as HybridCache's L2.</summary>
+    /// <summary>The usual factory, with a Redis of its own, which the tests stop.</summary>
     public sealed class RedisFactory : CustomWebApplicationFactory<Program>
     {
         public RedisContainer Redis { get; } = new RedisBuilder("redis:8.6").Build();
@@ -72,16 +71,8 @@ public class RedisOutage(RedisOutage.RedisFactory factory) : IClassFixture<Redis
         public override async ValueTask InitializeAsync()
         {
             await Redis.StartAsync();
+            RedisConnectionString = Redis.GetConnectionString();
             await base.InitializeAsync();
-        }
-
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
-        {
-            base.ConfigureWebHost(builder);
-            builder.UseSetting(
-                $"ConnectionStrings:{InfrastructureServiceExtensions.RedisConnectionName}",
-                Redis.GetConnectionString()
-            );
         }
 
         public override async ValueTask DisposeAsync()
