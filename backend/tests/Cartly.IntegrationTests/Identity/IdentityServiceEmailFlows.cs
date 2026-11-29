@@ -2,6 +2,7 @@ using System.Globalization;
 using Ardalis.Result;
 using Cartly.Infrastructure.Identity;
 using Cartly.IntegrationTests.Data;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
@@ -76,7 +77,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
         var result = await Identity.ConfirmEmailAsync(id, "bm90LWEtY29kZQ", Cancellation);
 
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe("code");
+        result.ValidationErrors.Single().ErrorCode.ShouldBe(AccountErrors.InvalidCode);
     }
 
     [Fact]

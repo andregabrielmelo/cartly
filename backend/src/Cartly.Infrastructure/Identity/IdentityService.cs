@@ -63,9 +63,7 @@ public sealed class IdentityService(
         try
         {
             var created = await _userManager.CreateAsync(account, password);
-            return created.Succeeded
-                ? profile.Id
-                : created.ToApplicationResult(passwordField: "password");
+            return created.Succeeded ? profile.Id : created.ToApplicationResult();
         }
         catch (DbUpdateException exception)
             when (exception.InnerException
@@ -227,12 +225,12 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         if (codeBytes is null)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
@@ -242,11 +240,11 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         var confirmed = await _userManager.ConfirmEmailAsync(account, token);
-        return confirmed.Succeeded ? Result.Success() : IdentityErrors.InvalidCodeResult;
+        return confirmed.Succeeded ? Result.Success() : AccountErrors.InvalidCodeResult;
     }
 
     public async Task SendPasswordResetAsync(
@@ -285,25 +283,25 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         if (codeBytes is null)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
         var account = await _userManager.FindByEmailAsync(email.Value);
         if (account is null)
         {
-            return IdentityErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCodeResult;
         }
 
         var reset = await _userManager.ResetPasswordAsync(account, token, newPassword);
         if (!reset.Succeeded)
         {
-            return reset.ToApplicationResult(passwordField: "newPassword");
+            return reset.ToApplicationResult();
         }
 
         // Whoever can read the account's email may sign in again at once.
@@ -329,7 +327,7 @@ public sealed class IdentityService(
         }
 
         var changed = await _userManager.ChangePasswordAsync(account, currentPassword, newPassword);
-        return changed.ToApplicationResult(passwordField: "newPassword");
+        return changed.ToApplicationResult();
     }
 
     private async Task SendEmailConfirmationAsync(ApplicationUser? account)

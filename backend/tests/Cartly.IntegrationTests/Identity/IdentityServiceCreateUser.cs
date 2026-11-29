@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Cartly.IntegrationTests.Data;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 
@@ -67,7 +68,9 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
         );
 
         created.Status.ShouldBe(ResultStatus.Invalid);
-        created.ValidationErrors.ShouldAllBe(error => error.Identifier == "password");
+        created.ValidationErrors.ShouldAllBe(error =>
+            error.ErrorCode == AccountErrors.PasswordRejected
+        );
         (await DbContext.UserProfiles.CountAsync(cancellationToken)).ShouldBe(profiles);
     }
 
