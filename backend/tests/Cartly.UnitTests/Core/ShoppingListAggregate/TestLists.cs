@@ -18,14 +18,12 @@ public static class TestLists
             StoreName.From("Market")
         );
 
-    public static Price Price(decimal amount, PriceBasis basis = PriceBasis.PerUnit) =>
-        new(Money.Create(amount, Currency.BRL).Value, basis);
+    public static Money UnitPrice(decimal amount) => Money.Create(amount, Currency.BRL).Value;
 
     public static ShoppingListItem Add(
         ShoppingList list,
         string name = "Milk",
         decimal? price = null,
-        PriceBasis? basis = null,
         decimal? quantity = null,
         MeasurementUnit? unit = null,
         ShoppingListItemId? id = null
@@ -39,7 +37,7 @@ public static class TestLists
                 quantity is not null
                     ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece).Value
                     : null,
-                price is not null ? Price(price.Value, basis ?? PriceBasis.PerUnit) : null,
+                price is not null ? UnitPrice(price.Value) : null,
                 Owner,
                 Now
             )

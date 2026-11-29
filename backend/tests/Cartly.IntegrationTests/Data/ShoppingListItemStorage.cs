@@ -5,7 +5,7 @@ using Cartly.Core.Enumerations;
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
-/// An item's <see cref="Quantity"/> and <see cref="Price"/> are stored whole, as optional complex
+/// An item's <see cref="Quantity"/> and unit price are stored whole, as optional complex
 /// types in the item's row, and come back as the same value objects.
 /// </summary>
 public class ShoppingListItemStorage(PostgresDatabaseFixture database)
@@ -14,17 +14,17 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task RoundTripsAQuantityAndAPrice()
+    public async Task RoundTripsAQuantityAndAUnitPrice()
     {
         var quantity = Quantity.Create(1.5m, MeasurementUnit.Kilogram).Value;
-        var price = new Price(Money.Create(12.99m, Currency.BRL).Value, PriceBasis.PerUnit);
+        var price = Money.Create(12.99m, Currency.BRL).Value;
 
         var listId = await SavedListWithItemAsync(quantity, price);
 
         var item = (await ReloadAsync(listId)).Items.ShouldHaveSingleItem();
         item.Quantity.ShouldBe(quantity);
-        item.Price.ShouldBe(price);
-        item.Price!.Amount.Currency.ShouldBe(Currency.BRL);
+        item.UnitPrice.ShouldBe(price);
+        item.UnitPrice!.Currency.ShouldBe(Currency.BRL);
         item.LineTotal.ShouldBe(19.49m);
     }
 
@@ -35,14 +35,14 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
 
         var item = (await ReloadAsync(listId)).Items.ShouldHaveSingleItem();
         item.Quantity.ShouldBeNull();
-        item.Price.ShouldBeNull();
+        item.UnitPrice.ShouldBeNull();
         item.LineTotal.ShouldBeNull();
     }
 
     [Fact]
     public async Task KeepsAStoredPriceWhenTheListIsSavedAgain()
     {
-        var price = new Price(Money.Create(4.50m, Currency.BRL).Value, PriceBasis.PerUnit);
+        var price = Money.Create(4.50m, Currency.BRL).Value;
         var listId = await SavedListWithItemAsync(null, price);
 
         using (var scope = NewScope())
@@ -58,7 +58,7 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
                     ShoppingListItemName.From("Eggs"),
                     null,
                     null,
-                    new Price(Money.Create(12m, Currency.BRL).Value, PriceBasis.PerUnit),
+                    Money.Create(12m, Currency.BRL).Value,
                     list.OwnerId,
                     DateTimeOffset.UtcNow
                 )
@@ -68,11 +68,11 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
 
         var reloaded = await ReloadAsync(listId);
         reloaded
-            .Items.Select(item => item.Price!.Amount.Amount)
+            .Items.Select(item => item.UnitPrice!.Amount)
             .ShouldBe([4.50m, 12m], ignoreOrder: true);
     }
 
-    private async Task<ShoppingListId> SavedListWithItemAsync(Quantity? quantity, Price? price)
+    private async Task<ShoppingListId> SavedListWithItemAsync(Quantity? quantity, Money? price)
     {
         var owner = NewUser();
         await GetRepository<User>().AddAsync(owner, CancellationToken);

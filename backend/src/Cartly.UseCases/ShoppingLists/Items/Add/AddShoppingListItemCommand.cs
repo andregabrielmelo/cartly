@@ -14,6 +14,5 @@ public record AddShoppingListItemCommand(
     ShoppingListItemNote? Note,
     decimal? Quantity,
     MeasurementUnit? Unit,
-    decimal? PriceAmount,
-    PriceBasis? PriceBasis
+    decimal? UnitPrice
 ) : ICommand<Result<ShoppingListDto>>;

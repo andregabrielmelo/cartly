@@ -19,7 +19,7 @@ public class ShoppingListUpdateItem
             .IsSuccess.ShouldBeTrue();
 
         item.Name.Value.ShouldBe("Oat milk");
-        item.Price!.Amount.Amount.ShouldBe(4.50m);
+        item.UnitPrice!.Amount.ShouldBe(4.50m);
         item.Quantity!.Value.ShouldBe(2m);
     }
 
@@ -73,14 +73,14 @@ public class ShoppingListUpdateItem
     }
 
     [Fact]
-    public void RemovesThePriceGivenNull()
+    public void RemovesTheUnitPriceGivenNull()
     {
         var list = New();
         var item = Add(list, "Milk", price: 4.50m);
 
-        list.UpdateItem(item.Id, new ShoppingListItemChanges { Price = null });
+        list.UpdateItem(item.Id, new ShoppingListItemChanges { UnitPrice = null });
 
-        item.Price.ShouldBeNull();
+        item.UnitPrice.ShouldBeNull();
         item.LineTotal.ShouldBeNull();
     }
 
@@ -105,10 +105,7 @@ public class ShoppingListUpdateItem
         Should.Throw<InvalidOperationException>(() =>
             list.UpdateItem(
                 item.Id,
-                new ShoppingListItemChanges
-                {
-                    Price = new Price(Money.Create(1m, Currency.USD).Value, PriceBasis.PerUnit),
-                }
+                new ShoppingListItemChanges { UnitPrice = Money.Create(1m, Currency.USD).Value }
             )
         );
     }

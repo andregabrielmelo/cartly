@@ -17,7 +17,6 @@ public sealed class UpdateShoppingListItemValidator : Validator<UpdateShoppingLi
             .Must((request, quantity) => ShoppingListRules.FitsUnit(quantity, request.Unit, null))
             .WithMessage("Must be a whole number for pieces and packs.");
         RuleFor(x => x.Unit).OneOf<UpdateShoppingListItemRequest, MeasurementUnit>();
-        RuleFor(x => x.PriceAmount).Amount();
-        RuleFor(x => x.PriceBasis).OneOfEnum<UpdateShoppingListItemRequest, PriceBasis>();
+        RuleFor(x => x.UnitPrice).Amount();
     }
 }

@@ -376,7 +376,7 @@
           "Shopping-Lists"
         ],
         "summary": "Change an item",
-        "description": "Changes only the fields sent; the Clear flags remove the note, quantity or price, and checked puts the item in the cart or takes it out.",
+        "description": "Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.",
         "operationId": "CartlyWebEndpointsShoppingListsUpdateItemUpdateItemEndpoint",
         "parameters": [
           {
@@ -2363,7 +2363,7 @@
       },
       "ShoppingListItemRecord": {
         "type": "object",
-        "description": "An item; isChecked means it's in the cart.",
+        "description": "An item; isChecked means it's in the cart. unitPrice is the price of one unit of\nunit, and lineTotal is it times the quantity, rounded to the currency.",
         "additionalProperties": false,
         "required": [
           "id",
@@ -2393,13 +2393,9 @@
             "type": "string",
             "nullable": true
           },
-          "priceAmount": {
+          "unitPrice": {
             "type": "number",
             "format": "decimal",
-            "nullable": true
-          },
-          "priceBasis": {
-            "type": "string",
             "nullable": true
           },
           "lineTotal": {
@@ -2460,16 +2456,15 @@
           "quantity": null,
           "unit": null,
           "clearQuantity": false,
-          "priceAmount": 10.49,
-          "priceBasis": null,
-          "clearPrice": false,
+          "unitPrice": 10.49,
+          "clearUnitPrice": false,
           "checked": true
         },
         "additionalProperties": false,
         "required": [
           "clearNote",
           "clearQuantity",
-          "clearPrice"
+          "clearUnitPrice"
         ],
         "properties": {
           "name": {
@@ -2511,8 +2506,9 @@
             "type": "boolean",
             "example": false
           },
-          "priceAmount": {
+          "unitPrice": {
             "type": "number",
+            "description": "The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the\nlist's currency, as on a receipt; the line total is this times the quantity.",
             "format": "decimal",
             "maximum": 10000000000.0,
             "minimum": 0.0,
@@ -2520,13 +2516,9 @@
             "example": 10.49,
             "exclusiveMaximum": true
           },
-          "priceBasis": {
-            "type": "string",
-            "nullable": true,
-            "example": null
-          },
-          "clearPrice": {
+          "clearUnitPrice": {
             "type": "boolean",
+            "description": "Removes the unit price.",
             "example": false
           },
           "checked": {
@@ -2831,8 +2823,7 @@
           "note": null,
           "quantity": 1.5,
           "unit": "Kilogram",
-          "priceAmount": 9.99,
-          "priceBasis": "PerUnit"
+          "unitPrice": 9.99
         },
         "additionalProperties": false,
         "required": [
@@ -2876,21 +2867,15 @@
             "nullable": true,
             "example": "Kilogram"
           },
-          "priceAmount": {
+          "unitPrice": {
             "type": "number",
-            "description": "The price, in the list's currency.",
+            "description": "The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the\nlist's currency, as on a receipt; the line total is this times the quantity.",
             "format": "decimal",
             "maximum": 10000000000.0,
             "minimum": 0.0,
             "nullable": true,
             "example": 9.99,
             "exclusiveMaximum": true
-          },
-          "priceBasis": {
-            "type": "string",
-            "description": "PerUnit (default: the price of one unit) or LineTotal (the price of the whole line).",
-            "nullable": true,
-            "example": "PerUnit"
           }
         }
       },

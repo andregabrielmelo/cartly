@@ -20,11 +20,14 @@ public sealed class UpdateShoppingListItemRequest
 
     public bool ClearQuantity { get; set; }
 
-    public decimal? PriceAmount { get; set; }
+    /// <summary>
+    /// The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+    /// list's currency, as on a receipt; the line total is this times the quantity.
+    /// </summary>
+    public decimal? UnitPrice { get; set; }
 
-    public string? PriceBasis { get; set; }
-
-    public bool ClearPrice { get; set; }
+    /// <summary>Removes the unit price.</summary>
+    public bool ClearUnitPrice { get; set; }
 
     /// <summary>
     /// True puts the item in the cart, false takes it out. Absolute, so sending it twice changes

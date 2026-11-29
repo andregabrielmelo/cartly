@@ -19,7 +19,6 @@ public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItem
             )
             .WithMessage("Must be a whole number for pieces and packs.");
         RuleFor(x => x.Unit).OneOf<AddShoppingListItemRequest, MeasurementUnit>();
-        RuleFor(x => x.PriceAmount).Amount();
-        RuleFor(x => x.PriceBasis).OneOfEnum<AddShoppingListItemRequest, PriceBasis>();
+        RuleFor(x => x.UnitPrice).Amount();
     }
 }

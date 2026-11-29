@@ -63,12 +63,18 @@ public static class ShoppingListRules
     // The domain checks these too (Money and Quantity): checking here as well gives the common
     // case a 400 under the request's own field, before the use case runs.
 
-    /// <summary>An amount of money: not negative, and at most 2 decimals, as every currency has.</summary>
+    // The most decimals any supported currency has (ISO 4217 minor units). The list's own
+    // currency may allow fewer; the domain checks that (Money.Create).
+    private static readonly int MaxMinorUnits = Core.ValueObjects.Currency.List.Max(currency =>
+        currency.MinorUnits
+    );
+
+    /// <summary>An amount of money: not negative, and no more decimals than a currency can have.</summary>
     public static IRuleBuilderOptions<T, decimal?> Amount<T>(this IRuleBuilder<T, decimal?> rule) =>
         rule.GreaterThanOrEqualTo(0)
             .LessThan(10_000_000_000m)
-            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
-            .WithMessage("Must have at most 2 decimal places.");
+            .PrecisionScale(12, MaxMinorUnits, ignoreTrailingZeros: true)
+            .WithMessage($"Must have at most {MaxMinorUnits} decimal places.");
 
     /// <summary>A quantity: more than zero, at most 3 decimals.</summary>
     public static IRuleBuilderOptions<T, decimal?> QuantityValue<T>(

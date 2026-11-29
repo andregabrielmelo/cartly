@@ -16,6 +16,6 @@ public sealed record ShoppingListItemChanges
     /// <summary>A new quantity, or <c>null</c> to remove it.</summary>
     public Optional<Quantity?> Quantity { get; init; }
 
-    /// <summary>A whole new price (amount and basis) in the list's currency, or <c>null</c> to remove it.</summary>
-    public Optional<Price?> Price { get; init; }
+    /// <summary>A new unit price in the list's currency, or <c>null</c> to remove it.</summary>
+    public Optional<Money?> UnitPrice { get; init; }
 }

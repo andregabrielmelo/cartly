@@ -20,9 +20,9 @@ public sealed class AddShoppingListItemRequest
     /// <summary>Piece (default), Pack, Kilogram, Gram, Liter or Milliliter.</summary>
     public string? Unit { get; set; }
 
-    /// <summary>The price, in the list's currency.</summary>
-    public decimal? PriceAmount { get; set; }
-
-    /// <summary>PerUnit (default: the price of one unit) or LineTotal (the price of the whole line).</summary>
-    public string? PriceBasis { get; set; }
+    /// <summary>
+    /// The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+    /// list's currency, as on a receipt; the line total is this times the quantity.
+    /// </summary>
+    public decimal? UnitPrice { get; set; }
 }

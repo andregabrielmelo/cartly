@@ -22,7 +22,6 @@ public static class EnumEfCoreConverters
     {
         RegisterSmartEnum<Currency>(builder);
         RegisterSmartEnum<MeasurementUnit>(builder);
-        RegisterEnum<PriceBasis>(builder);
         return builder;
     }
 

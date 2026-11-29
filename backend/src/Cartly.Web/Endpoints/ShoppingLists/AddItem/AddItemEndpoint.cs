@@ -20,8 +20,7 @@ public class AddItemEndpoint(IMediator mediator)
                 Name = "Apples",
                 Quantity = 1.5m,
                 Unit = "Kilogram",
-                PriceAmount = 9.99m,
-                PriceBasis = "PerUnit",
+                UnitPrice = 9.99m,
             };
             s.Responses[200] = "The list with the item";
             s.Responses[400] = "Invalid request data";
@@ -56,8 +55,7 @@ public class AddItemEndpoint(IMediator mediator)
                     : ShoppingListItemNote.From(request.Note),
                 request.Quantity,
                 ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
-                request.PriceAmount,
-                ShoppingListRules.ParseEnum<PriceBasis>(request.PriceBasis)
+                request.UnitPrice
             ),
             cancellationToken
         );

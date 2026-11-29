@@ -24,11 +24,7 @@ public class AddShoppingListItemHandler(
                 {
                     return quantity.Map();
                 }
-                var price = ShoppingListInput.Price(
-                    command.PriceAmount,
-                    command.PriceBasis,
-                    list.Currency
-                );
+                var price = ShoppingListInput.UnitPrice(command.UnitPrice, list.Currency);
                 if (!price.IsSuccess)
                 {
                     return price.Map();
