@@ -14,13 +14,12 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
         var list = await CreateAsync(session, extra: new { name = "Weekly", store = "Market" });
 
         var changed = await session.Client.PatchAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{list.Id}",
-            Body(new { name = "Party", budget = 120.50m })
+            $"/shopping-lists/{list.Id}",
+            Body(new { name = "Party" })
         );
 
         changed.Name.ShouldBe("Party");
         changed.Store.ShouldBe("Market");
-        changed.Budget.ShouldBe(120.50m);
         changed.Version.ShouldNotBe(list.Version);
     }
 
@@ -33,7 +32,7 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
         var response = await session.Client.SendAsync(
             WithIfMatch(
                 HttpMethod.Patch,
-                $"/lists/{list.Id}",
+                $"/shopping-lists/{list.Id}",
                 $"\"{list.Version}\"",
                 new { name = "New" }
             ),
@@ -53,7 +52,7 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
         var response = await session.Client.SendAsync(
             WithIfMatch(
                 HttpMethod.Patch,
-                $"/lists/{list.Id}",
+                $"/shopping-lists/{list.Id}",
                 $"\"{list.Version}\"",
                 new { name = "New" }
             ),
@@ -65,22 +64,6 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task ReturnsConflictChangingTheCurrencyOfAPricedList()
-    {
-        var (_, session) = await factory.CreateSignedInSessionAsync();
-        var list = await CreateAsync(session);
-        await AddItemAsync(session, list.Id, new { name = "Milk", priceAmount = 4.50m });
-
-        var response = await session.Client.PatchAsync(
-            $"/lists/{list.Id}",
-            Body(new { currency = "USD" }),
-            TestContext.Current.CancellationToken
-        );
-
-        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
-    }
-
-    [Fact]
     public async Task ReturnsNotFoundForSomeoneElsesList()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
@@ -88,11 +71,38 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
         var list = await CreateAsync(owner);
 
         var response = await stranger.Client.PatchAsync(
-            $"/lists/{list.Id}",
+            $"/shopping-lists/{list.Id}",
             Body(new { name = "Mine now" }),
             TestContext.Current.CancellationToken
         );
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task AnswersOnlyOkOrConflictWhenWritesRaceWithoutIfMatch()
+    {
+        // Without If-Match there's no precondition, so a write that loses the race is a 409,
+        // never a 412 (and never a 500).
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(session);
+
+        var responses = await Task.WhenAll(
+            Enumerable
+                .Range(1, 6)
+                .Select(i =>
+                    session.Client.PatchAsync(
+                        $"/shopping-lists/{list.Id}",
+                        Body(new { name = $"Name {i}" }),
+                        TestContext.Current.CancellationToken
+                    )
+                )
+        );
+
+        responses.ShouldAllBe(response =>
+            response.StatusCode == HttpStatusCode.OK
+            || response.StatusCode == HttpStatusCode.Conflict
+        );
+        responses.ShouldContain(response => response.StatusCode == HttpStatusCode.OK);
     }
 }

@@ -19,7 +19,7 @@ public class PreviewInvitationHandler(
     )
     {
         var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByTokenSpecification(query.Token),
+            new ListInvitationByTokenHashSpecification(InvitationTokens.Hash(query.Token)),
             cancellationToken
         );
         if (invitation is null || !invitation.IsOpen(time.GetUtcNow()))
@@ -27,11 +27,11 @@ public class PreviewInvitationHandler(
             return ListInvitationErrors.NotUsable;
         }
 
-        var shippingList = await shoppingLists.GetByIdAsync(
+        var shoppingList = await shoppingLists.GetByIdAsync(
             invitation.ShoppingListId,
             cancellationToken
         );
-        if (shippingList is null)
+        if (shoppingList is null)
         {
             return ListInvitationErrors.NotUsable;
         }
@@ -43,9 +43,9 @@ public class PreviewInvitationHandler(
         }
 
         return new InvitationPreviewDto(
-            shippingList.Name,
+            shoppingList.Id,
+            shoppingList.Name,
             inviter.Name,
-            invitation.Role,
             invitation.InviteeEmail is not null
         );
     }

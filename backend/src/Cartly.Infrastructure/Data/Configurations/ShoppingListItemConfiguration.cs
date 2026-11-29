@@ -20,29 +20,44 @@ public class ShoppingListItemConfiguration : IEntityTypeConfiguration<ShoppingLi
             .HasMaxLength(ShoppingListItemName.MaxLength)
             .IsRequired();
         builder
-            .Property(item => item.NormalizedName)
-            .HasMaxLength(ShoppingListItemName.MaxLength)
-            .IsRequired();
-        builder.Property(item => item.Category).IsRequired();
-        builder
             .Property(item => item.Note)
             .HasConversion<VogenEfCoreConverters.ShoppingListItemNoteEfCoreValueConverter>()
             .HasMaxLength(ShoppingListItemNote.MaxLength);
 
-        builder.Property(item => item.QuantityValue).HasPrecision(12, 3);
-        builder.Property(item => item.PriceAmount).HasPrecision(12, 2);
+        // The value objects are stored whole, as optional complex types, in the item's row.
+        builder.ComplexProperty(
+            item => item.Quantity,
+            quantity =>
+            {
+                quantity.Property(q => q.Value).HasColumnName("quantity_value").HasPrecision(12, 3);
+                quantity.Property(q => q.Unit).HasColumnName("quantity_unit");
+            }
+        );
+        builder.ComplexProperty(
+            item => item.Price,
+            price =>
+            {
+                price.ComplexProperty(
+                    p => p.Amount,
+                    money =>
+                    {
+                        money
+                            .Property(m => m.Amount)
+                            .HasColumnName("price_amount")
+                            .HasPrecision(12, 2);
+                        money.Property(m => m.Currency).HasColumnName("price_currency");
+                    }
+                );
+                price.Property(p => p.Basis).HasColumnName("price_basis");
+            }
+        );
         builder.Property(item => item.LineTotal).HasPrecision(12, 2);
-        builder.Property(item => item.PricePerBaseUnit).HasPrecision(14, 4);
-        builder.Property(item => item.State).IsRequired();
 
         // Who added or checked an item is kept as a plain id: the item stays when that user leaves.
         builder.Property(item => item.AddedBy).HasVogenConversion().IsRequired();
         builder
             .Property(item => item.CheckedBy)
             .HasConversion<VogenEfCoreConverters.UserIdEfCoreValueConverter>();
-
-        builder.Ignore(item => item.Quantity);
-        builder.Ignore(item => item.HasPrice);
 
         builder.HasIndex(item => new { item.ShoppingListId, item.Position });
     }

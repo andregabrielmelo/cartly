@@ -22,8 +22,4 @@ public static class ListInvitationErrors
     public static readonly Result TooManyOpen = Result.Conflict(
         "A list can't have more than 20 open invitations. Revoke some first."
     );
-
-    public static readonly Result NotAMemberRole = Result.Invalid(
-        new ValidationError("role", "An invitation makes an Editor or a Viewer.")
-    );
 }

@@ -6,5 +6,14 @@ public class RemoveShoppingListItemHandler(ItemWrite write)
     public ValueTask<Result<ShoppingListDto>> Handle(
         RemoveShoppingListItemCommand command,
         CancellationToken cancellationToken
-    ) => write.RunAsync(command.ListId, list => list.RemoveItem(command.ItemId), cancellationToken);
+    ) =>
+        write.RunAsync(
+            command.ListId,
+            list =>
+            {
+                list.RemoveItem(command.ItemId);
+                return Result.Success();
+            },
+            cancellationToken
+        );
 }

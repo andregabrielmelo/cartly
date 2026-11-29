@@ -4,6 +4,7 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.UseCases.Caching;
+using Cartly.UseCases.Settings;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Settings;
 using Microsoft.Extensions.Options;
@@ -31,22 +32,18 @@ public static class OptionConfigurations
             .ValidateOnStart();
 
         services
-            .AddOptions<AccountLinkSettings>()
-            .Bind(configuration.GetSection(AccountLinkSettings.SectionName))
+            .AddOptions<WebAppSettings>()
+            .Bind(configuration.GetSection(WebAppSettings.SectionName))
             .Validate(
-                links =>
-                    Uri.TryCreate(links.ClientUrl, UriKind.Absolute, out var url)
-                    && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
-                "AccountLinks:ClientUrl must be the web app's absolute http(s) URL."
-            )
-            .Validate(
-                links =>
-                    links.ConfirmEmailPath.StartsWith('/')
-                    && links.ResetPasswordPath.StartsWith('/')
-                    && links.InvitePath.StartsWith('/'),
-                "AccountLinks paths must start with '/'."
+                WebAppSettings.IsValid,
+                "WebApp:Url must be the web app's absolute http(s) URL."
             )
             .ValidateOnStart();
+
+        // UseCases' view of the From address; MailserverConfiguration above validates it.
+        services
+            .AddOptions<EmailSettings>()
+            .Bind(configuration.GetSection(EmailSettings.SectionName));
 
         services
             .AddOptions<ShoppingListSettings>()

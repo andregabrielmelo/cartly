@@ -2,9 +2,12 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Email.Templates;
 using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Settings;
 using Cartly.UseCases.ShoppingLists;
+using Microsoft.Extensions.Options;
 
 namespace Cartly.UseCases.Invitations.Create;
 
@@ -18,7 +21,9 @@ public class CreateInvitationHandler(
     IRepository<ListInvitation> listInvitations,
     IRepository<User> users,
     ICurrentUser currentUser,
-    IInvitationEmailSender invitationEmailSender,
+    IEmailSender emailSender,
+    IOptions<WebAppSettings> webApp,
+    IOptions<EmailSettings> emailSettings,
     ILoggerAdapter<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
@@ -41,7 +46,7 @@ public class CreateInvitationHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Failed<CreatedInvitationDto>();
+            return loaded.Map();
         }
 
         var list = loaded.Value;
@@ -55,10 +60,11 @@ public class CreateInvitationHandler(
             return ListInvitationErrors.TooManyOpen;
         }
 
+        var (token, tokenHash) = InvitationTokens.New();
         var created = ListInvitation.Create(
+            tokenHash,
             list.Id,
             currentUser.Id.Value,
-            command.Role,
             command.InviteeEmail,
             command.ExpiresInDays is not null
                 ? TimeSpan.FromDays(command.ExpiresInDays.Value)
@@ -68,10 +74,10 @@ public class CreateInvitationHandler(
         );
         if (!created.IsSuccess)
         {
-            return created.Failed<CreatedInvitationDto>();
+            return created.Map();
         }
 
-        var (invitation, token) = created.Value;
+        var invitation = created.Value;
         await listInvitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
@@ -86,13 +92,19 @@ public class CreateInvitationHandler(
 
             try
             {
-                await invitationEmailSender.SendAsync(
+                // The token goes in the link's fragment, which browsers never send to a server.
+                var link = webApp.Value.Link($"/invite#t={Uri.EscapeDataString(token)}");
+                var inviterName = inviter.Name.Value ?? "Someone";
+                await emailSender.SendAsync(
                     email.Value,
-                    inviter.Name.Value ?? "Someone",
-                    list.Name.Value,
-                    invitation.Role.ToString(),
-                    token,
-                    invitation.ExpiresAtUtc,
+                    emailSettings.Value.FromAddress,
+                    InvitationEmail.Subject(inviterName, list.Name.Value),
+                    InvitationEmail.Body(
+                        inviterName,
+                        list.Name.Value,
+                        link,
+                        invitation.ExpiresAtUtc
+                    ),
                     cancellationToken
                 );
                 emailSent = true;

@@ -1,5 +1,6 @@
 using Ardalis.SmartEnum;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
 
@@ -59,12 +60,46 @@ public static class ShoppingListRules
             .WithMessage("Must not be blank.")
             .MaximumLength(maxLength);
 
-    public static IRuleBuilderOptions<T, decimal?> Amount<T>(this IRuleBuilder<T, decimal?> rule) =>
-        rule.GreaterThanOrEqualTo(0).LessThan(10_000_000_000m);
+    // The domain checks these too (Money and Quantity): checking here as well gives the common
+    // case a 400 under the request's own field, before the use case runs.
 
+    /// <summary>An amount of money: not negative, and at most 2 decimals, as every currency has.</summary>
+    public static IRuleBuilderOptions<T, decimal?> Amount<T>(this IRuleBuilder<T, decimal?> rule) =>
+        rule.GreaterThanOrEqualTo(0)
+            .LessThan(10_000_000_000m)
+            .PrecisionScale(12, 2, ignoreTrailingZeros: true)
+            .WithMessage("Must have at most 2 decimal places.");
+
+    /// <summary>A quantity: more than zero, at most 3 decimals.</summary>
     public static IRuleBuilderOptions<T, decimal?> QuantityValue<T>(
         this IRuleBuilder<T, decimal?> rule
-    ) => rule.GreaterThan(0).LessThan(1_000_000_000m);
+    ) =>
+        rule.GreaterThan(0)
+            .LessThan(1_000_000_000m)
+            .PrecisionScale(12, Core.ValueObjects.Quantity.MaxDecimals, ignoreTrailingZeros: true)
+            .WithMessage(
+                $"Must have at most {Core.ValueObjects.Quantity.MaxDecimals} decimal places."
+            );
+
+    /// <summary>
+    /// Whether <paramref name="quantity"/> fits <paramref name="unitName"/>: a whole number for
+    /// units counted in pieces or packs. A unit that isn't sent counts as <paramref name="fallback"/>.
+    /// </summary>
+    public static bool FitsUnit(decimal? quantity, string? unitName, MeasurementUnit? fallback)
+    {
+        if (quantity is null)
+        {
+            return true;
+        }
+        var unit = SmartEnum<MeasurementUnit>.TryFromName(
+            unitName ?? string.Empty,
+            ignoreCase: true,
+            out var named
+        )
+            ? named
+            : fallback;
+        return unit is null || unit.AllowsFraction || decimal.Truncate(quantity.Value) == quantity;
+    }
 
     public static readonly int NameMaxLength = ShoppingListName.MaxLength;
 }

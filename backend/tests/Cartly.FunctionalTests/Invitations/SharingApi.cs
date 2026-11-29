@@ -1,5 +1,5 @@
 using Cartly.FunctionalTests.ShoppingLists;
-using Cartly.Web.Endpoints.Invitations;
+using Cartly.Web.Endpoints.Invitations.Create;
 
 namespace Cartly.FunctionalTests.Invitations;
 
@@ -12,28 +12,32 @@ public static class SharingApi
         object invitation
     ) =>
         owner.Client.PostAndDeserializeAsync<CreatedInvitationResponse>(
-            $"/lists/{listId}/invitations",
+            $"/shopping-lists/{listId}/invitations",
             ShoppingListApi.Body(invitation)
         );
 
-    public static Task<HttpResponseMessage> AcceptAsync(TestSession session, string token) =>
+    /// <summary>Accepts an invitation: joins the list, which creates the caller's membership.</summary>
+    public static Task<HttpResponseMessage> AcceptAsync(
+        TestSession session,
+        Guid listId,
+        string token
+    ) =>
         session.Client.PostAsync(
-            "/invitations/accept",
-            ShoppingListApi.Body(new { token }),
+            $"/shopping-lists/{listId}/members",
+            ShoppingListApi.Body(new { invitationToken = token }),
             TestContext.Current.CancellationToken
         );
 
-    /// <summary>A list owned by <c>owner</c>, shared with a new user with <paramref name="role"/>.</summary>
+    /// <summary>A list owned by <c>owner</c>, shared with a new member.</summary>
     public static async Task<(Guid ListId, TestUser Member, TestSession MemberSession)> SharedAsync(
         CustomWebApplicationFactory<Program> factory,
-        TestSession owner,
-        string role
+        TestSession owner
     )
     {
         var list = await ShoppingListApi.WithCheckedItemAsync(owner);
-        var invitation = await InviteAsync(owner, list.Id, new { role });
+        var invitation = await InviteAsync(owner, list.Id, new { });
         var (member, session) = await factory.CreateSignedInSessionAsync();
-        (await AcceptAsync(session, invitation.Token)).EnsureSuccessStatusCode();
+        (await AcceptAsync(session, list.Id, invitation.Token)).EnsureSuccessStatusCode();
         return (list.Id, member, session);
     }
 

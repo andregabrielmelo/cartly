@@ -31,26 +31,4 @@ public class ItemPriceLineTotal
             .LineTotal(Quantity(3m, MeasurementUnit.Piece))
             .Amount.ShouldBe(10m);
     }
-
-    [Fact]
-    public void ExpressesAPerGramPriceAsAPricePerKilogram()
-    {
-        Price(0.02m, PriceBasis.PerUnit)
-            .PricePerBaseUnit(Quantity(500m, MeasurementUnit.Gram))
-            .ShouldBe(20m);
-    }
-
-    [Fact]
-    public void DividesALineTotalByTheQuantityInBaseUnits()
-    {
-        Price(10m, PriceBasis.LineTotal)
-            .PricePerBaseUnit(Quantity(500m, MeasurementUnit.Milliliter))
-            .ShouldBe(20m);
-    }
-
-    [Fact]
-    public void HasNoPricePerBaseUnitWithoutAQuantity()
-    {
-        Price(10m, PriceBasis.LineTotal).PricePerBaseUnit(null).ShouldBeNull();
-    }
 }

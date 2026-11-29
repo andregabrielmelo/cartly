@@ -13,7 +13,7 @@ public static class ShoppingListApi
         object? extra = null
     ) =>
         session.Client.PostAndDeserializeAsync<ShoppingListRecord>(
-            "/lists",
+            "/shopping-lists",
             Body(extra ?? new { name })
         );
 
@@ -23,22 +23,23 @@ public static class ShoppingListApi
         object item
     ) =>
         session.Client.PostAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{listId}/items",
+            $"/shopping-lists/{listId}/items",
             Body(item)
         );
 
     public static Task<ShoppingListRecord> CheckAsync(
         TestSession session,
         Guid listId,
-        Guid itemId
+        Guid itemId,
+        bool isChecked = true
     ) =>
-        session.Client.PostAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{listId}/items/{itemId}/check",
-            null
+        session.Client.PatchAndDeserializeAsync<ShoppingListRecord>(
+            $"/shopping-lists/{listId}/items/{itemId}",
+            Body(new { @checked = isChecked })
         );
 
     public static Task<ShoppingListRecord> GetAsync(TestSession session, Guid listId) =>
-        session.Client.GetAndDeserializeAsync<ShoppingListRecord>($"/lists/{listId}");
+        session.Client.GetAndDeserializeAsync<ShoppingListRecord>($"/shopping-lists/{listId}");
 
     /// <summary>A list with a bought item (milk, 4.50) and an item still to buy (eggs, 12.00).</summary>
     public static async Task<ShoppingListRecord> WithCheckedItemAsync(TestSession session)

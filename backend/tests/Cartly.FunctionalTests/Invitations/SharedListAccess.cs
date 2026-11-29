@@ -1,4 +1,5 @@
 using Cartly.Web.Endpoints.ShoppingLists;
+using Cartly.Web.Endpoints.ShoppingLists.List;
 using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
@@ -10,111 +11,72 @@ public class SharedListAccess(CustomWebApplicationFactory<Program> factory)
     : IClassFixture<CustomWebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task LetsAnEditorChangeItemsButNotTheList()
+    public async Task LetsAMemberChangeItemsButNotTheList()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, editorUser, editor) = await SharedAsync(factory, owner, "Editor");
-        var list = await GetAsync(editor, listId);
+        var (listId, memberUser, member) = await SharedAsync(factory, owner);
+        var list = await GetAsync(member, listId);
 
-        var checkedList = await CheckAsync(editor, listId, list.Items[1].Id);
-        checkedList.Items[1].CheckedBy.ShouldBe(editorUser.Id.Value);
-        await AddItemAsync(editor, listId, new { name = "Juice" });
+        list.YourRole.ShouldBe("Member");
+        list.People.Select(person => person.Role).ShouldBe(["Owner", "Member"]);
+
+        var checkedList = await CheckAsync(member, listId, list.Items[1].Id);
+        checkedList.Items[1].CheckedBy.ShouldBe(memberUser.Id.Value);
+        await AddItemAsync(member, listId, new { name = "Juice" });
 
         (
-            await editor.Client.PatchAsync(
-                $"/lists/{listId}",
+            await member.Client.PatchAsync(
+                $"/shopping-lists/{listId}",
                 Body(new { name = "Mine" }),
                 TestContext.Current.CancellationToken
             )
         ).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        await editor.Client.DeleteAndEnsureForbiddenAsync($"/lists/{listId}");
+        await member.Client.DeleteAndEnsureForbiddenAsync($"/shopping-lists/{listId}");
     }
 
     [Fact]
-    public async Task LetsAViewerReadButNotChange()
-    {
-        var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, _, viewer) = await SharedAsync(factory, owner, "Viewer");
-        var list = await GetAsync(viewer, listId);
-
-        list.YourRole.ShouldBe("Viewer");
-        list.People.Select(person => person.Role).ShouldBe(["Owner", "Viewer"]);
-        await viewer.Client.PostAndEnsureForbiddenAsync(
-            $"/lists/{listId}/items/{list.Items[0].Id}/check",
-            null
-        );
-        // Shopping it again makes the viewer's own copy.
-        var copy = await viewer.Client.PostAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{listId}/duplicate",
-            null
-        );
-        copy.YourRole.ShouldBe("Owner");
-    }
-
-    [Fact]
-    public async Task ListsSharedListsWithTheirOwner()
+    public async Task ListsSharedListsNextToTheirOwnWithTheirOwner()
     {
         var (owner, ownerSession) = await factory.CreateSignedInSessionAsync();
-        var (listId, _, member) = await SharedAsync(factory, ownerSession, "Editor");
+        var (listId, _, member) = await SharedAsync(factory, ownerSession);
         await CreateAsync(member, "My own");
 
-        var shared = await member.Client.GetAndDeserializeAsync<ShoppingListListResponse>(
-            "/lists?ownership=shared"
-        );
-        var mine = await member.Client.GetAndDeserializeAsync<ShoppingListListResponse>(
-            "/lists?ownership=mine"
+        var page = await member.Client.GetAndDeserializeAsync<ShoppingListListResponse>(
+            "/shopping-lists"
         );
 
-        var summary = shared.Items.ShouldHaveSingleItem();
-        summary.Id.ShouldBe(listId);
-        summary.YourRole.ShouldBe("Editor");
-        summary.OwnerName.ShouldBe(owner.Name.Value);
-        mine.Items.ShouldHaveSingleItem().Name.ShouldBe("My own");
+        page.Items.Select(list => list.Name).ShouldBe(["My own", "Groceries"], ignoreOrder: true);
+        var shared = page.Items.Single(list => list.Id == listId);
+        shared.YourRole.ShouldBe("Member");
+        shared.OwnerName.ShouldBe(owner.Name.Value);
+        page.Items.Single(list => list.Name == "My own").YourRole.ShouldBe("Owner");
     }
 
     [Fact]
     public async Task CutsARemovedMemberOffAtOnce()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, member, memberSession) = await SharedAsync(factory, owner, "Editor");
+        var (listId, member, memberSession) = await SharedAsync(factory, owner);
 
         await owner.Client.DeleteAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{listId}/members/{member.Id.Value}"
+            $"/shopping-lists/{listId}/members/{member.Id.Value}"
         );
 
-        await memberSession.Client.GetAndEnsureNotFoundAsync($"/lists/{listId}");
+        await memberSession.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{listId}");
     }
 
     [Fact]
     public async Task LetsAMemberLeave()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, _, memberSession) = await SharedAsync(factory, owner, "Viewer");
+        var (listId, _, memberSession) = await SharedAsync(factory, owner);
 
-        (
-            await memberSession.Client.PostAsync(
-                $"/lists/{listId}/leave",
-                null,
-                TestContext.Current.CancellationToken
-            )
-        ).StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-        await memberSession.Client.GetAndEnsureNotFoundAsync($"/lists/{listId}");
-        (await GetAsync(owner, listId)).People.ShouldHaveSingleItem().Role.ShouldBe("Owner");
-    }
-
-    [Fact]
-    public async Task ChangesAMembersRole()
-    {
-        var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, member, memberSession) = await SharedAsync(factory, owner, "Viewer");
-
-        await owner.Client.PutAndDeserializeAsync<ShoppingListRecord>(
-            $"/lists/{listId}/members/{member.Id.Value}",
-            Body(new { role = "Editor" })
+        await memberSession.Client.DeleteAndEnsureNoContentAsync(
+            $"/shopping-lists/{listId}/members/me"
         );
 
-        (await GetAsync(memberSession, listId)).YourRole.ShouldBe("Editor");
+        await memberSession.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{listId}");
+        (await GetAsync(owner, listId)).People.ShouldHaveSingleItem().Role.ShouldBe("Owner");
     }
 
     [Fact]
@@ -123,9 +85,8 @@ public class SharedListAccess(CustomWebApplicationFactory<Program> factory)
         var (_, owner) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(owner);
 
-        var response = await owner.Client.PostAsync(
-            $"/lists/{list.Id}/leave",
-            null,
+        var response = await owner.Client.DeleteAsync(
+            $"/shopping-lists/{list.Id}/members/me",
             TestContext.Current.CancellationToken
         );
 

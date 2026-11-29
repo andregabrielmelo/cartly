@@ -2,6 +2,7 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
+using Cartly.UseCases.Settings;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
@@ -24,7 +25,7 @@ public class OptionsRegistration(CustomWebApplicationFactory<Program> factory)
     public static TheoryData<Type> WebOptions() =>
         [
             typeof(MailserverConfiguration),
-            typeof(AccountLinkSettings),
+            typeof(WebAppSettings),
             typeof(RateLimitSettings),
             typeof(ForwardedHeadersSettings),
             typeof(CachingSettings),
@@ -56,8 +57,8 @@ public class OptionsValidationAtStartup
 {
     [Theory]
     [InlineData("Mailserver:FromAddress", "", "FromAddress")]
-    [InlineData("AccountLinks:ClientUrl", "", "AccountLinks:ClientUrl")]
-    [InlineData("AccountLinks:ClientUrl", "/relative", "AccountLinks:ClientUrl")]
+    [InlineData("WebApp:Url", "", "WebApp:Url")]
+    [InlineData("WebApp:Url", "/relative", "WebApp:Url")]
     [InlineData("RateLimiting:AuthenticationPermitLimit", "0", "RateLimiting")]
     [InlineData("ForwardedHeaders:KnownProxies:0", "not-an-address", "KnownProxies")]
     [InlineData("Caching:LocalExpiration", "00:00:00", "Caching")]
@@ -75,7 +76,7 @@ public class OptionsValidationAtStartup
                 {
                     // Valid values for the required settings, so only the one under test fails.
                     ["Mailserver:FromAddress"] = "noreply@app.test",
-                    ["AccountLinks:ClientUrl"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
                     [key] = value,
@@ -99,7 +100,7 @@ public class OptionsValidationAtStartup
                 new Dictionary<string, string?>
                 {
                     ["Mailserver:FromAddress"] = "noreply@app.test",
-                    ["AccountLinks:ClientUrl"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
                 }
@@ -118,7 +119,7 @@ public class OptionsValidationAtStartup
                 new Dictionary<string, string?>
                 {
                     ["Mailserver:FromAddress"] = "noreply@app.test",
-                    ["AccountLinks:ClientUrl"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                 }
             )
             .Build();

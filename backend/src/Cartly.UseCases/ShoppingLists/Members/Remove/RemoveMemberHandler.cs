@@ -22,12 +22,12 @@ public class RemoveMemberHandler(
                 var loaded = await access.LoadAsync(command.ListId, ShoppingListAction.Manage, ct);
                 if (!loaded.IsSuccess)
                 {
-                    return loaded.Failed<ShoppingListDto>();
+                    return loaded.Map();
                 }
                 var removed = loaded.Value.RemoveMember(command.UserId);
                 if (!removed.IsSuccess)
                 {
-                    return removed.Failed<ShoppingListDto>();
+                    return removed;
                 }
                 await repository.SaveChangesAsync(ct);
                 return await dtos.BuildAsync(loaded.Value, ct);

@@ -21,7 +21,10 @@ public class ShoppingListDtoBuilder(IRepository<User> users, ICurrentUser curren
     )
     {
         ArgumentNullException.ThrowIfNull(list);
-        var roles = list.Members.ToDictionary(member => member.UserId, member => member.Role);
+        var roles = list.Members.ToDictionary(
+            member => member.UserId,
+            _ => ShoppingListRole.Member
+        );
         roles[list.OwnerId] = ShoppingListRole.Owner;
         var profiles = await _users.ListAsync(
             new UsersByIdsSpecification([.. roles.Keys]),
@@ -34,7 +37,7 @@ public class ShoppingListDtoBuilder(IRepository<User> users, ICurrentUser curren
             .ToList();
         return ShoppingListDto.From(
             list,
-            list.RoleOf(_currentUser.Id) ?? ShoppingListRole.Viewer,
+            list.RoleOf(_currentUser.Id) ?? ShoppingListRole.Member,
             people
         );
     }

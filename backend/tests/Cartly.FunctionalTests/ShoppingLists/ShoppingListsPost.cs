@@ -7,20 +7,13 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
     : IClassFixture<CustomWebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task CreatesAnActiveListInTheDefaultCurrency()
+    public async Task CreatesAListInTheDefaultCurrency()
     {
         var (me, session) = await factory.CreateSignedInSessionAsync();
 
         var response = await session.Client.PostAsync(
-            "/lists",
-            Body(
-                new
-                {
-                    name = "Weekly",
-                    store = "Market",
-                    budget = 300m,
-                }
-            ),
+            "/shopping-lists",
+            Body(new { name = "Weekly", store = "Market" }),
             TestContext.Current.CancellationToken
         );
 
@@ -34,22 +27,22 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
         list.Name.ShouldBe("Weekly");
         list.OwnerId.ShouldBe(me.Id.Value);
         list.Currency.ShouldBe("BRL");
-        list.Status.ShouldBe("Active");
+        list.Store.ShouldBe("Market");
+        list.YourRole.ShouldBe("Owner");
         list.Version.ShouldNotBe(0u);
-        list.Totals.BudgetStatus.ShouldBe("Unknown");
-        response.Headers.Location!.ToString().ShouldBe($"/lists/{list.Id}");
+        list.Totals.Total.ShouldBe(0m);
+        response.Headers.Location!.ToString().ShouldBe($"/shopping-lists/{list.Id}");
     }
 
     [Theory]
     [InlineData("""{ "name": "" }""")]
-    [InlineData("""{ "name": "Ok", "currency": "JPY" }""")]
-    [InlineData("""{ "name": "Ok", "budget": 0 }""")]
+    [InlineData("""{ "name": "   " }""")]
     public async Task ReturnsBadRequestGivenInvalidData(string json)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
 
         await session.Client.PostAndEnsureBadRequestAsync(
-            "/lists",
+            "/shopping-lists",
             new StringContent(json, System.Text.Encoding.UTF8, "application/json")
         );
     }
@@ -59,6 +52,6 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
     {
         var client = factory.CreateClient();
 
-        await client.PostAndEnsureUnauthorizedAsync("/lists", Body(new { name = "Nope" }));
+        await client.PostAndEnsureUnauthorizedAsync("/shopping-lists", Body(new { name = "Nope" }));
     }
 }

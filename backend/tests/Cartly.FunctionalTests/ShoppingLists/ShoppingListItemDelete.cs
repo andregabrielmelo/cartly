@@ -13,7 +13,7 @@ public class ShoppingListItemDelete(CustomWebApplicationFactory<Program> factory
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
         list = await AddItemAsync(session, list.Id, new { name = "Milk" });
-        var url = $"/lists/{list.Id}/items/{list.Items[0].Id}";
+        var url = $"/shopping-lists/{list.Id}/items/{list.Items[0].Id}";
 
         (
             await session.Client.DeleteAndDeserializeAsync<ShoppingListRecord>(url)

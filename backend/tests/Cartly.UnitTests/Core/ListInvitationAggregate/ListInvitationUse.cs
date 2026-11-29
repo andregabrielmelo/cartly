@@ -6,10 +6,12 @@ namespace Cartly.UnitTests.Core.ListInvitationAggregate;
 
 public class ListInvitationUse
 {
+    private static readonly byte[] TokenHash = [1, 2, 3];
+
     private static ListInvitation Link(int maxUses = 1) =>
         ListInvitation
-            .Create(ShoppingListId.New(), Owner, ShoppingListRole.Editor, null, null, maxUses, Now)
-            .Value.Invitation;
+            .Create(TokenHash, ShoppingListId.New(), Owner, null, null, maxUses, Now)
+            .Value;
 
     [Fact]
     public void CanBeUsedUpToItsMaximum()
@@ -43,15 +45,15 @@ public class ListInvitationUse
     {
         var invitation = ListInvitation
             .Create(
+                TokenHash,
                 ShoppingListId.New(),
                 Owner,
-                ShoppingListRole.Viewer,
                 new EmailAddress("bea@example.com"),
                 null,
                 null,
                 Now
             )
-            .Value.Invitation;
+            .Value;
 
         invitation.AllowsEmail(new EmailAddress("BEA@example.com")).ShouldBeTrue();
         invitation.AllowsEmail(new EmailAddress("eve@example.com")).ShouldBeFalse();

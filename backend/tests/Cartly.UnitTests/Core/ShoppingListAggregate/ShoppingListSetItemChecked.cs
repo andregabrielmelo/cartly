@@ -6,60 +6,49 @@ namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 public class ShoppingListSetItemChecked
 {
     [Fact]
-    public void PutsTheItemInTheCartAndRecordsWho()
+    public void PutsAnItemInTheCartAndRemembersWho()
     {
-        var list = Active();
+        var list = New();
         var item = Add(list);
 
-        list.SetItemChecked(item.Id, true, Other, Now);
+        list.SetItemChecked(item.Id, true, Other, Now).IsSuccess.ShouldBeTrue();
 
-        item.State.ShouldBe(ShoppingListItemState.InCart);
+        item.IsChecked.ShouldBeTrue();
         item.CheckedBy.ShouldBe(Other);
         item.CheckedAtUtc.ShouldBe(Now);
     }
 
     [Fact]
-    public void IsAbsoluteSoCheckingTwiceKeepsItChecked()
+    public void KeepsWhoCheckedItFirstWhenCheckedAgain()
     {
-        var list = Active();
+        var list = New();
         var item = Add(list);
+        list.SetItemChecked(item.Id, true, Other, Now);
 
-        list.SetItemChecked(item.Id, true, Owner, Now);
-        list.SetItemChecked(item.Id, true, Other, Now.AddMinutes(1));
+        list.SetItemChecked(item.Id, true, Owner, Now.AddMinutes(1));
 
-        item.State.ShouldBe(ShoppingListItemState.InCart);
-        item.CheckedBy.ShouldBe(Owner);
+        item.CheckedBy.ShouldBe(Other);
+        item.CheckedAtUtc.ShouldBe(Now);
     }
 
     [Fact]
-    public void UncheckingClearsWhoChecked()
+    public void TakesAnItemOutOfTheCart()
     {
-        var list = Active();
+        var list = New();
         var item = Add(list);
         list.SetItemChecked(item.Id, true, Owner, Now);
 
         list.SetItemChecked(item.Id, false, Owner, Now);
 
-        item.State.ShouldBe(ShoppingListItemState.ToBuy);
+        item.IsChecked.ShouldBeFalse();
         item.CheckedBy.ShouldBeNull();
+        item.CheckedAtUtc.ShouldBeNull();
     }
 
     [Fact]
-    public void CorrectsWhatWasBoughtOnACompletedList()
+    public void ReturnsNotFoundForAnUnknownItem()
     {
-        var list = Completed(out var bought, out var notBought);
-
-        list.SetItemChecked(notBought.Id, true, Owner, Now);
-        list.SetItemChecked(bought.Id, false, Owner, Now);
-
-        notBought.State.ShouldBe(ShoppingListItemState.Purchased);
-        bought.State.ShouldBe(ShoppingListItemState.NotPurchased);
-    }
-
-    [Fact]
-    public void IsNotFoundForAnItemNotOnTheList()
-    {
-        Active()
+        New()
             .SetItemChecked(ShoppingListItemId.New(), true, Owner, Now)
             .Status.ShouldBe(ResultStatus.NotFound);
     }

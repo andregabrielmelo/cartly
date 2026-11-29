@@ -15,7 +15,7 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         var list = await CreateAsync(owner, "Party");
         var email = $"bea-{Guid.NewGuid():N}@example.com";
 
-        var created = await InviteAsync(owner, list.Id, new { role = "Editor", email });
+        var created = await InviteAsync(owner, list.Id, new { email });
 
         created.EmailSent.ShouldBeTrue();
         created.Invitation.MaxUses.ShouldBe(1);
@@ -33,11 +33,7 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         factory.EmailSender.FailWith = new InvalidOperationException("SMTP down");
         try
         {
-            var created = await InviteAsync(
-                owner,
-                list.Id,
-                new { role = "Viewer", email = "nobody@example.com" }
-            );
+            var created = await InviteAsync(owner, list.Id, new { email = "nobody@example.com" });
 
             created.EmailSent.ShouldBeFalse();
             created.Token.ShouldNotBeNullOrEmpty();
@@ -53,46 +49,36 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(owner);
-        var created = await InviteAsync(owner, list.Id, new { role = "Viewer", maxUses = 3 });
+        var created = await InviteAsync(owner, list.Id, new { maxUses = 3 });
 
         var open = await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
-            $"/lists/{list.Id}/invitations"
+            $"/shopping-lists/{list.Id}/invitations"
         );
         open.ShouldHaveSingleItem().MaxUses.ShouldBe(3);
         await owner.Client.DeleteAndEnsureNoContentAsync(
-            $"/lists/{list.Id}/invitations/{created.Invitation.Id}"
+            $"/shopping-lists/{list.Id}/invitations/{created.Invitation.Id}"
         );
 
         (
             await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
-                $"/lists/{list.Id}/invitations"
+                $"/shopping-lists/{list.Id}/invitations"
             )
         ).ShouldBeEmpty();
         var (_, someone) = await factory.CreateSignedInSessionAsync();
-        (await AcceptAsync(someone, created.Token)).StatusCode.ShouldBe(HttpStatusCode.NotFound);
-    }
-
-    [Fact]
-    public async Task ReturnsForbiddenForAnEditor()
-    {
-        var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var (listId, _, editor) = await SharedAsync(factory, owner, "Editor");
-
-        await editor.Client.PostAndEnsureForbiddenAsync(
-            $"/lists/{listId}/invitations",
-            Body(new { role = "Viewer" })
+        (await AcceptAsync(someone, list.Id, created.Token)).StatusCode.ShouldBe(
+            HttpStatusCode.NotFound
         );
     }
 
     [Fact]
-    public async Task ReturnsBadRequestForTheOwnerRole()
+    public async Task ReturnsForbiddenForAMember()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
-        var list = await CreateAsync(owner);
+        var (listId, _, member) = await SharedAsync(factory, owner);
 
-        await owner.Client.PostAndEnsureBadRequestAsync(
-            $"/lists/{list.Id}/invitations",
-            Body(new { role = "Owner" })
+        await member.Client.PostAndEnsureForbiddenAsync(
+            $"/shopping-lists/{listId}/invitations",
+            Body(new { })
         );
     }
 }

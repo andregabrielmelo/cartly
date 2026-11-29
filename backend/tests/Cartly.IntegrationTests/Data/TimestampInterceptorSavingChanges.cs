@@ -2,7 +2,7 @@ using Ardalis.Result;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
-using Cartly.UseCases;
+using Cartly.UseCases.Invitations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cartly.IntegrationTests.Data;
@@ -35,7 +35,14 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var list = await SavedListAsync();
         var original = await ReloadAsync(list.Id);
 
-        await ChangeAsync(list.Id, loaded => loaded.Rename(ShoppingListName.From("Party")));
+        await ChangeAsync(
+            list.Id,
+            loaded =>
+            {
+                loaded.Rename(ShoppingListName.From("Party"));
+                return Result.Success();
+            }
+        );
 
         var renamed = await ReloadAsync(list.Id);
         renamed.CreatedAtUtc.ShouldBe(original.CreatedAtUtc);
@@ -67,13 +74,17 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
 
         await ChangeAsync(
             list.Id,
-            loaded =>
-                loaded
-                    .SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
-                    .WithoutValue()
+            loaded => loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
         );
         var checkedItem = await ReloadAsync(list.Id);
-        await ChangeAsync(list.Id, loaded => loaded.RemoveItem(itemId));
+        await ChangeAsync(
+            list.Id,
+            loaded =>
+            {
+                loaded.RemoveItem(itemId);
+                return Result.Success();
+            }
+        );
         var removed = await ReloadAsync(list.Id);
 
         checkedItem.Version.ShouldNotBe(withItem.Version);
@@ -89,10 +100,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var member = NewUser();
         await GetRepository<User>().AddAsync(member, CancellationToken);
 
-        await ChangeAsync(
-            list.Id,
-            loaded => loaded.AddMember(member.Id, ShoppingListRole.Editor, DateTimeOffset.UtcNow)
-        );
+        await ChangeAsync(list.Id, loaded => loaded.AddMember(member.Id, DateTimeOffset.UtcNow));
 
         (await ReloadAsync(list.Id)).Version.ShouldNotBe(original.Version);
     }
@@ -101,11 +109,11 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     public async Task LeavesTheListAloneWhenItsInvitationChanges()
     {
         var list = await SavedListAsync();
-        var (invitation, _) = ListInvitation
+        var invitation = ListInvitation
             .Create(
+                InvitationTokens.New().Hash,
                 list.Id,
                 list.OwnerId,
-                ShoppingListRole.Viewer,
                 null,
                 null,
                 null,
@@ -162,24 +170,25 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
 
     private static Result AddMilk(ShoppingList list) =>
         list.AddItem(
-                ShoppingListItemId.New(),
-                ShoppingListItemName.From("Milk"),
-                ShoppingListItemCategory.Dairy,
-                null,
-                null,
-                null,
-                list.OwnerId,
-                DateTimeOffset.UtcNow
-            )
-            .WithoutValue();
+            ShoppingListItemId.New(),
+            ShoppingListItemName.From("Milk"),
+            null,
+            null,
+            null,
+            list.OwnerId,
+            DateTimeOffset.UtcNow
+        );
 
     private async Task<ShoppingList> SavedListAsync()
     {
         var owner = NewUser();
         await GetRepository<User>().AddAsync(owner, CancellationToken);
-        var list = ShoppingList
-            .Create(owner.Id, ShoppingListName.From("Groceries"), Currency.BRL, null, null)
-            .Value;
+        var list = ShoppingList.Create(
+            owner.Id,
+            ShoppingListName.From("Groceries"),
+            Currency.BRL,
+            null
+        );
         await GetRepository<ShoppingList>().AddAsync(list, CancellationToken);
         return list;
     }

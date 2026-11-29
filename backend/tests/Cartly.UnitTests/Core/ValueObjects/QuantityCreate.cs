@@ -29,10 +29,4 @@ public class QuantityCreate
             )
             .Status.ShouldBe(ResultStatus.Invalid);
     }
-
-    [Fact]
-    public void ConvertsToBaseUnits()
-    {
-        Quantity.Create(500m, MeasurementUnit.Gram).Value.InBaseUnits.ShouldBe(0.5m);
-    }
 }
