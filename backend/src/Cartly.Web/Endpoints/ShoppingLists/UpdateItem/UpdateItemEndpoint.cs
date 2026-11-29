@@ -55,7 +55,9 @@ public class UpdateItemEndpoint(IMediator mediator)
                     : ShoppingListItemNote.From(request.Note),
                 request.ClearNote,
                 request.Quantity,
-                ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
+                string.IsNullOrWhiteSpace(request.Unit)
+                    ? null
+                    : MeasurementUnit.FromName(request.Unit.Trim(), ignoreCase: true),
                 request.ClearQuantity,
                 request.UnitPrice,
                 request.ClearUnitPrice,

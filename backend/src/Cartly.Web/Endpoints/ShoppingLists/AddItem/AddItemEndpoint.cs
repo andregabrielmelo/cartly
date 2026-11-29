@@ -54,7 +54,9 @@ public class AddItemEndpoint(IMediator mediator)
                     ? null
                     : ShoppingListItemNote.From(request.Note),
                 request.Quantity,
-                ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
+                string.IsNullOrWhiteSpace(request.Unit)
+                    ? null
+                    : MeasurementUnit.FromName(request.Unit.Trim(), ignoreCase: true),
                 request.UnitPrice
             ),
             cancellationToken

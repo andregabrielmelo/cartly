@@ -6,7 +6,11 @@ public sealed class CreateShoppingListValidator : Validator<CreateShoppingListRe
 {
     public CreateShoppingListValidator()
     {
-        RuleFor(x => x.Name).NotEmpty().Text(ShoppingListName.MaxLength);
+        RuleFor(x => x.Name)
+            .NotEmpty()
+            .Must(text => text is null || !string.IsNullOrWhiteSpace(text))
+            .WithMessage("Must not be blank.")
+            .MaximumLength(ShoppingListName.MaxLength);
         RuleFor(x => x.Store).MaximumLength(StoreName.MaxLength);
     }
 }
