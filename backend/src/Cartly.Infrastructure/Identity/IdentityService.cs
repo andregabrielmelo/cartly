@@ -84,6 +84,12 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     )
     {
+        var roleList = roles.ToList();
+        if (roleList.Distinct().Count() != roleList.Count)
+        {
+            return Result.Error("Duplicate roles are not allowed.");
+        }
+
         var account = await _userManager.Users.SingleOrDefaultAsync(
             candidate => candidate.ProfileId == userId,
             cancellationToken
@@ -94,13 +100,13 @@ public sealed class IdentityService(
         }
 
         var current = await _userManager.GetRolesAsync(account);
-        var missing = roles.Select(role => role.Name).Distinct().Except(current).ToList();
-        if (missing.Count == 0)
+        var missingRoles = roleList.Select(role => role.Name).Except(current).ToList();
+        if (missingRoles.Count == 0)
         {
             return Result.Success();
         }
 
-        var added = await _userManager.AddToRolesAsync(account, missing);
+        var added = await _userManager.AddToRolesAsync(account, missingRoles);
         return added.ToApplicationResult();
     }
 
