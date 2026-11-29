@@ -33,9 +33,9 @@ public class ShoppingListConfiguration : IEntityTypeConfiguration<ShoppingList>
             .HasMaxLength(StoreName.MaxLength);
         builder.Property(list => list.Currency).IsRequired();
 
-        // Postgres' xmin: the version of the whole aggregate, because every change touches this
-        // row (ADR 020). EF checks it on every update and reads the new one back.
-        builder.Property(list => list.Version).IsRowVersion();
+        // The version of the whole aggregate, which the list increases on every change, even to
+        // one item (ADR 024): EF checks it in every UPDATE and DELETE of this row.
+        builder.Property(list => list.Version).IsConcurrencyToken();
 
         builder.Ignore(list => list.Totals);
 

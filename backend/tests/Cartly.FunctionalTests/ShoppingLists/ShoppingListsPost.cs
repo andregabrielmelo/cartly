@@ -29,7 +29,7 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
         list.Currency.ShouldBe("BRL");
         list.Store.ShouldBe("Market");
         list.YourRole.ShouldBe("Owner");
-        list.Version.ShouldNotBe(0u);
+        list.Version.ShouldBe(1);
         list.Totals.Total.ShouldBe(0m);
         response.Headers.Location!.ToString().ShouldBe($"/shopping-lists/{list.Id}");
     }

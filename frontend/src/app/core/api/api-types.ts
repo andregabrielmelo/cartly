@@ -582,6 +582,7 @@ export interface components {
       createdAtUtc: string;
       /** Format: date-time */
       updatedAtUtc: string;
+      /** Format: int32 */
       version: number;
       totals: components['schemas']['ShoppingListTotalsRecord'];
       items: components['schemas']['ShoppingListItemRecord'][];

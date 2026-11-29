@@ -16,7 +16,7 @@ public sealed record ShoppingListRecord(
     string Currency,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
-    uint Version,
+    int Version,
     ShoppingListTotalsRecord Totals,
     IReadOnlyList<ShoppingListItemRecord> Items,
     string YourRole,

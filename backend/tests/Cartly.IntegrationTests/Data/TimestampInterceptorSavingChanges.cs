@@ -8,9 +8,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
-/// <c>TimestampInterceptor</c> sets <see cref="IHasTimestamps"/> before each save, and updates an
-/// aggregate root's row when only an entity inside it changed, so the root's version covers the
-/// whole aggregate (ADR 020).
+/// <c>TimestampInterceptor</c> sets <see cref="IHasTimestamps"/> before each save, and moves an
+/// aggregate root's <c>UpdatedAtUtc</c> when only an entity inside it changed. The version checks
+/// here only confirm the root's row was written; the version itself is the aggregate's
+/// (<c>AggregateVersionSave</c>, ADR 024).
 /// </summary>
 public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)
