@@ -45,6 +45,25 @@ public class ShoppingListsGet(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task CountsOnlyTheCallersListsAcrossPages()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var (_, other) = await factory.CreateSignedInSessionAsync();
+        await CreateAsync(other, "Not mine");
+        await CreateAsync(session, "First");
+        await CreateAsync(session, "Second");
+        await CreateAsync(session, "Third");
+
+        var page = await session.Client.GetAndDeserializeAsync<ShoppingListListResponse>(
+            "/shopping-lists?per_page=2"
+        );
+
+        page.Items.Count.ShouldBe(2);
+        page.TotalCount.ShouldBe(3);
+        page.TotalPages.ShouldBe(2);
+    }
+
+    [Fact]
     public async Task ReturnsBadRequestGivenAnInvalidPage()
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();

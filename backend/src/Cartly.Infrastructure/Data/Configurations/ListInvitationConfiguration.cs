@@ -14,7 +14,9 @@ public class ListInvitationConfiguration : IEntityTypeConfiguration<ListInvitati
         builder.Property(invitation => invitation.Id).ValueGeneratedNever().HasVogenConversion();
         builder.Property(invitation => invitation.ShoppingListId).HasVogenConversion().IsRequired();
         builder.Property(invitation => invitation.InvitedBy).HasVogenConversion().IsRequired();
-        builder.Property(invitation => invitation.InviteeEmail).HasMaxLength(320);
+        builder
+            .Property(invitation => invitation.InviteeEmail)
+            .HasMaxLength(DataSchemaConstants.EmailMaxLength);
 
         // Only the token's SHA-256 hash is stored; it's how an invitation is found.
         builder.Property(invitation => invitation.TokenHash).HasMaxLength(32).IsRequired();

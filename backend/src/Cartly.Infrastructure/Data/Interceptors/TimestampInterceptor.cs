@@ -1,17 +1,16 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Cartly.Infrastructure.Data.Interceptors;
 
 /// <summary>
-/// Sets <see cref="IHasTimestamps"/> before each save: both timestamps on an added entity, and a
-/// later <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an aggregate (a list's
-/// item or member) also moves its root's <c>UpdatedAtUtc</c>, so it says when the aggregate last
-/// changed. <c>UpdatedAtUtc</c> always moves forward, by at least a microsecond (the smallest step
-/// Postgres keeps), even when the clock hasn't. Concurrency isn't this interceptor's job: the
-/// aggregate increases its own <see cref="IVersioned.Version"/> (ADR 024).
+/// Sets <see cref="IHasTimestamps"/> before each save, to the save's time: both timestamps on an
+/// added entity, and <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an
+/// aggregate (a list's item or member) also sets its root's <c>UpdatedAtUtc</c>, so it says when the
+/// aggregate last changed. Concurrency isn't this interceptor's job: the aggregate increases its
+/// own <see cref="IVersioned.Version"/> (ADR 024), which writes the root's row even when the clock
+/// hasn't moved.
 /// </summary>
 internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInterceptor
 {
@@ -63,9 +62,7 @@ internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInter
             }
             else if (entry.State == EntityState.Modified || touchedRoots.Contains(entry))
             {
-                var updated = entry.Property(nameof(IHasTimestamps.UpdatedAtUtc));
-                var current = (DateTimeOffset)updated.CurrentValue!;
-                updated.CurrentValue = now > current ? now : current.AddMicroseconds(1);
+                entry.Property(nameof(IHasTimestamps.UpdatedAtUtc)).CurrentValue = now;
             }
         }
     }
@@ -94,7 +91,11 @@ internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInter
                 .ToArray();
             var root = entries.FirstOrDefault(entry =>
                 entry.Metadata == foreignKey.PrincipalEntityType
-                && KeyMatches(entry, foreignKey.PrincipalKey, keyValues)
+                && foreignKey
+                    .PrincipalKey.Properties.Select(property =>
+                        entry.Property(property.Name).CurrentValue
+                    )
+                    .SequenceEqual(keyValues)
             );
             if (root is not null)
             {
@@ -102,9 +103,4 @@ internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInter
             }
         }
     }
-
-    private static bool KeyMatches(EntityEntry entry, IKey key, object?[] values) =>
-        key
-            .Properties.Select(property => entry.Property(property.Name).CurrentValue)
-            .SequenceEqual(values);
 }

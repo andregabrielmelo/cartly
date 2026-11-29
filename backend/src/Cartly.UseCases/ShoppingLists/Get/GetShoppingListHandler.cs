@@ -8,12 +8,7 @@ public class GetShoppingListHandler(ShoppingListAccess access, ShoppingListDtoBu
         CancellationToken cancellationToken
     )
     {
-        var list = await access.LoadAsync(
-            request.Id,
-            ShoppingListAction.Read,
-            cancellationToken,
-            readOnly: true
-        );
+        var list = await access.LoadAsync(request.Id, ShoppingListAction.Read, cancellationToken);
         return list.IsSuccess ? await dtos.BuildAsync(list.Value, cancellationToken) : list.Map();
     }
 }

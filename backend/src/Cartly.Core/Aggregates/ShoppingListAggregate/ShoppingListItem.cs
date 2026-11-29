@@ -83,18 +83,19 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     }
 
     /// <summary>Puts the item in the cart or takes it out. Absolute, so repeating it changes nothing.</summary>
-    internal void SetChecked(bool isChecked, UserId actor, DateTimeOffset now)
+    internal void SetChecked(bool check, UserId actor, DateTimeOffset now)
     {
-        if (isChecked && !IsChecked)
+        if (check && !IsChecked)
         {
             CheckedBy = actor;
             CheckedAtUtc = now;
         }
-        else if (!isChecked)
+        else if (!check)
         {
             CheckedBy = null;
             CheckedAtUtc = null;
         }
-        IsChecked = isChecked;
+
+        IsChecked = check;
     }
 }
