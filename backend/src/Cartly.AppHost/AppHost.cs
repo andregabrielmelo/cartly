@@ -82,6 +82,15 @@ if (builder.Environment.IsDevelopment())
     api.WithEnvironment("Mailserver__Hostname", smtp.Property(EndpointProperty.Host))
         .WithEnvironment("Mailserver__Port", smtp.Property(EndpointProperty.Port))
         .WaitFor(mailpit);
+
+    // The key that signs the bearer tokens (ADR 018): a random one per run, so there is no
+    // development key to leak into production; tokens don't survive a restart.
+    var developmentJwtSigningKey = builder.AddParameter(
+        "jwt-signing-key",
+        new GenerateParameterDefault { MinLength = 44, Special = false },
+        secret: true
+    );
+    api.WithEnvironment("Authentication__Jwt__SigningKey", developmentJwtSigningKey);
 }
 else
 {
@@ -96,8 +105,7 @@ else
         .WithEnvironment("Mailserver__Port", mailserverPort)
         .WithEnvironment("Mailserver__FromAddress", mailserverFromAddress);
 
-    // The key that signs the bearer tokens (ADR 018), a secret. In Development the API makes up
-    // its own.
+    // The key that signs the bearer tokens (ADR 018), a secret.
     var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
     api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey);
 }

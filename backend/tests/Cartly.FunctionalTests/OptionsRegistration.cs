@@ -111,8 +111,9 @@ public class OptionsValidationAtStartup
     }
 
     [Fact]
-    public void MakesUpASigningKeyInDevelopmentWhenNoneIsSet()
+    public void RequiresASigningKeyInDevelopmentToo()
     {
+        // The API makes up no key of its own: in Development the AppHost passes a random one.
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
                 new Dictionary<string, string?>
@@ -124,10 +125,11 @@ public class OptionsValidationAtStartup
             .Build();
         using var provider = Register(configuration, Environments.Development);
 
-        Should.NotThrow(() => provider.GetRequiredService<IStartupValidator>().Validate());
-        provider
-            .GetRequiredService<IOptions<JwtSettings>>()
-            .Value.SigningKey.Length.ShouldBeGreaterThanOrEqualTo(JwtSettings.MinimumKeyBytes);
+        Should
+            .Throw<OptionsValidationException>(() =>
+                provider.GetRequiredService<IStartupValidator>().Validate()
+            )
+            .Message.ShouldContain("Authentication:Jwt:SigningKey");
     }
 
     /// <summary>The Web host's option registrations, in <paramref name="environment"/>.</summary>

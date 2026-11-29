@@ -93,14 +93,13 @@ public static class OptionConfigurations
             )
             .ValidateOnStart();
 
-        // Bearer tokens (ADR 018): the key is required outside Development, where a random one is
-        // made up per process when none is set.
+        // Bearer tokens (ADR 018): the key is always required. The AppHost passes it (a random one
+        // per run in Development); running the API alone, set it in user secrets.
         services
             .AddOptions<JwtSettings>()
             .Bind(configuration.GetSection(JwtSettings.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
-        services.AddSingleton<IPostConfigureOptions<JwtSettings>, DevelopmentJwtSigningKey>();
 
         logger.LogInformation("{Project} were configured", "Options");
 

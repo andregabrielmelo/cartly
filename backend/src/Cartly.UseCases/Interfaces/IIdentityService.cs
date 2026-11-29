@@ -32,7 +32,8 @@ public interface IIdentityService
     );
 
     /// <summary>
-    /// Adds the account to <paramref name="roles"/>, skipping those it already has.
+    /// Adds the account to <paramref name="roles"/>, skipping those it already has. A role listed
+    /// twice is a caller's mistake, refused with <c>Error</c> before anything changes;
     /// <c>NotFound</c> for an unknown user. The other sessions get the new permissions at their
     /// next security stamp check.
     /// </summary>

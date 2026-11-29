@@ -154,7 +154,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
 
         var added = await Identity.AddToRolesAsync(
             id,
-            [Role.Member, Role.Admin, Role.Admin],
+            [Role.Member, Role.Admin],
             cancellationToken
         );
 
@@ -163,6 +163,22 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             [Role.Admin.Name, Role.Member.Name],
             ignoreOrder: true
         );
+    }
+
+    [Fact]
+    public async Task AddToRolesRefusesARoleListedTwiceAndChangesNothing()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var id = await CreateAsync(cancellationToken);
+
+        var added = await Identity.AddToRolesAsync(
+            id,
+            [Role.Member, Role.Admin, Role.Admin],
+            cancellationToken
+        );
+
+        added.Status.ShouldBe(ResultStatus.Error);
+        (await Identity.GetUserAsync(id, cancellationToken))!.Roles.ShouldBeEmpty();
     }
 
     [Fact]
