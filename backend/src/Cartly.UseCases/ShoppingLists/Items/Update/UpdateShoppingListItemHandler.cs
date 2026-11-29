@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
+using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Interfaces;
 
@@ -90,7 +91,17 @@ public class UpdateShoppingListItemHandler(
         {
             return default(Optional<Quantity?>);
         }
-        var merged = ShoppingListInput.Quantity(command.Quantity, command.Unit, current.Quantity);
+        // A part not sent is kept from the item's quantity (a piece when it had none).
+        var value = command.Quantity ?? current.Quantity?.Value;
+        if (value is null)
+        {
+            return Result<Optional<Quantity?>>.Invalid(
+                new ValidationError("quantity", "A unit needs a quantity.")
+            );
+        }
+        var merged = Quantity
+            .Create(value.Value, command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece)
+            .ForField("quantity");
         return merged.IsSuccess ? new Optional<Quantity?>(merged.Value) : merged.Map();
     }
 
@@ -107,7 +118,8 @@ public class UpdateShoppingListItemHandler(
         {
             return default(Optional<Money?>);
         }
-        var unitPrice = ShoppingListInput.UnitPrice(command.UnitPrice, currency);
+        // Always in the list's currency.
+        var unitPrice = Money.Create(command.UnitPrice.Value, currency).ForField("unitPrice");
         return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.Value) : unitPrice.Map();
     }
 }

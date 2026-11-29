@@ -1,4 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
+using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Add;
@@ -19,22 +21,46 @@ public class AddShoppingListItemHandler(
             command.ListId,
             list =>
             {
-                var quantity = ShoppingListInput.Quantity(command.Quantity, command.Unit);
-                if (!quantity.IsSuccess)
+                // A quantity is sent as a value and an optional unit (a piece when none is sent).
+                Quantity? quantity = null;
+                if (command.Quantity is not null || command.Unit is not null)
                 {
-                    return quantity.Map();
+                    if (command.Quantity is null)
+                    {
+                        return Result.Invalid(
+                            new ValidationError("quantity", "A unit needs a quantity.")
+                        );
+                    }
+                    var created = Quantity
+                        .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
+                        .ForField("quantity");
+                    if (!created.IsSuccess)
+                    {
+                        return created.Map();
+                    }
+                    quantity = created.Value;
                 }
-                var price = ShoppingListInput.UnitPrice(command.UnitPrice, list.Currency);
-                if (!price.IsSuccess)
+
+                // The unit price is always in the list's currency.
+                Money? unitPrice = null;
+                if (command.UnitPrice is not null)
                 {
-                    return price.Map();
+                    var created = Money
+                        .Create(command.UnitPrice.Value, list.Currency)
+                        .ForField("unitPrice");
+                    if (!created.IsSuccess)
+                    {
+                        return created.Map();
+                    }
+                    unitPrice = created.Value;
                 }
+
                 return list.AddItem(
                     itemId,
                     command.Name,
                     command.Note,
-                    quantity.Value,
-                    price.Value,
+                    quantity,
+                    unitPrice,
                     currentUser.Id!.Value,
                     time.GetUtcNow()
                 );
