@@ -34,22 +34,66 @@ export function personName(
   return list.people.find((person) => person.userId === userId)?.name ?? 'a former member';
 }
 
+/** The units a quantity is measured in; a unit price is the price of one of them. */
 export const UNITS = [
-  { name: 'Piece', label: 'pc' },
-  { name: 'Pack', label: 'pack' },
-  { name: 'Kilogram', label: 'kg' },
-  { name: 'Gram', label: 'g' },
-  { name: 'Liter', label: 'l' },
-  { name: 'Milliliter', label: 'ml' },
-] as const;
-
-export const PRICE_BASES = [
-  { name: 'PerUnit', label: 'per unit' },
-  { name: 'LineTotal', label: 'for the line' },
+  { name: 'Piece', label: 'pc', one: 'piece' },
+  { name: 'Pack', label: 'pack', one: 'pack' },
+  { name: 'Kilogram', label: 'kg', one: 'kg' },
+  { name: 'Gram', label: 'g', one: 'g' },
+  { name: 'Liter', label: 'l', one: 'liter' },
+  { name: 'Milliliter', label: 'ml', one: 'ml' },
 ] as const;
 
 export function unitLabel(name: string | null | undefined): string {
   return UNITS.find((unit) => unit.name === name)?.label ?? '';
+}
+
+/** What one unit is called, for "Price per kg"; a missing unit is a piece. */
+export function oneUnitLabel(name: string | null | undefined): string {
+  return UNITS.find((unit) => unit.name === name)?.one ?? 'piece';
+}
+
+/** The currency's minor units (ISO 4217): 2 for BRL, 0 for JPY. Never assumed to be 2. */
+export function currencyDigits(currency: string): number {
+  return (
+    new Intl.NumberFormat(undefined, { style: 'currency', currency }).resolvedOptions()
+      .maximumFractionDigits ?? 2
+  );
+}
+
+/** Rounds as receipts and the API do: to the currency's minor units, halves away from zero. */
+function roundToCurrency(amount: number, currency: string): number {
+  const factor = 10 ** currencyDigits(currency);
+  // toPrecision trims binary noise first, so 1.005 × 100 rounds up as 100.5 should.
+  const scaled = Number((Math.abs(amount) * factor).toPrecision(15));
+  return (Math.sign(amount) * Math.round(scaled)) / factor;
+}
+
+/** A missing or non-positive quantity counts as one, as the API counts it. */
+function units(quantity: number | null | undefined): number {
+  return quantity !== null && quantity !== undefined && quantity > 0 ? quantity : 1;
+}
+
+/** A line's total: the unit price times the quantity (2.083 kg at 5.99 is 12.48). */
+export function lineTotalFor(
+  unitPrice: number,
+  quantity: number | null | undefined,
+  currency: string,
+): number {
+  return roundToCurrency(unitPrice * units(quantity), currency);
+}
+
+/**
+ * The unit price for a typed total: the total over the quantity (15 for 3 is 5). It's rounded to
+ * the currency, so the line total recomputed from it can differ by a minor unit (10 for 3 is 3.33,
+ * and 9.99 for the line).
+ */
+export function unitPriceFor(
+  total: number,
+  quantity: number | null | undefined,
+  currency: string,
+): number {
+  return roundToCurrency(total / units(quantity), currency);
 }
 
 /** The items still to buy, then the ones in the cart; each in the order they were added. */

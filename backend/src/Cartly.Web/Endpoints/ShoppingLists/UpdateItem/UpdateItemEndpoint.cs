@@ -16,10 +16,10 @@ public class UpdateItemEndpoint(IMediator mediator)
             s.Summary = "Change an item";
             s.Description =
                 "Changes only the fields sent; the Clear flags remove the note, quantity or "
-                + "price, and checked puts the item in the cart or takes it out.";
+                + "unit price, and checked puts the item in the cart or takes it out.";
             s.ExampleRequest = new UpdateShoppingListItemRequest
             {
-                PriceAmount = 10.49m,
+                UnitPrice = 10.49m,
                 Checked = true,
             };
             s.Responses[200] = "The list with the changed item";
@@ -57,9 +57,8 @@ public class UpdateItemEndpoint(IMediator mediator)
                 request.Quantity,
                 ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
                 request.ClearQuantity,
-                request.PriceAmount,
-                ShoppingListRules.ParseEnum<PriceBasis>(request.PriceBasis),
-                request.ClearPrice,
+                request.UnitPrice,
+                request.ClearUnitPrice,
                 request.Checked
             ),
             cancellationToken

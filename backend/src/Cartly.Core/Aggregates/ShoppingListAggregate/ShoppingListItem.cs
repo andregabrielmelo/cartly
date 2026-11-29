@@ -5,9 +5,9 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 /// <summary>
 /// An item on a <see cref="ShoppingList"/>, changed only through the list, which keeps the rules
 /// that depend on the whole list (its currency, how many items it has). The
-/// <see cref="Quantity"/> and <see cref="Price"/> are value objects, stored whole (EF Core complex
-/// types); the derived <see cref="LineTotal"/> is stored too, so list summaries can add it up in
-/// SQL. Items keep the order they were added in (<see cref="Position"/>).
+/// <see cref="Quantity"/> and <see cref="UnitPrice"/> are value objects, stored whole (EF Core
+/// complex types); the line total, the unit price times the quantity, is computed and stored too,
+/// so list summaries can add it up in SQL. Items keep the order they were added in (<see cref="Position"/>).
 /// </summary>
 public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
 {
@@ -39,10 +39,16 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
 
     public Quantity? Quantity { get; private set; }
 
-    /// <summary>The price, always in the list's currency (the list makes sure of it).</summary>
-    public Price? Price { get; private set; }
+    /// <summary>
+    /// The price of one unit of the quantity's unit (a piece, a pack, a kilogram, a liter), as a
+    /// receipt's unit price; always in the list's currency (the list makes sure of it).
+    /// </summary>
+    public Money? UnitPrice { get; private set; }
 
-    /// <summary>The line's total in the list's currency; null without a price.</summary>
+    /// <summary>
+    /// The unit price times the quantity (a missing quantity counts as one), rounded to the
+    /// currency; null without a price.
+    /// </summary>
     public decimal? LineTotal { get; private set; }
 
     /// <summary>Whether the item is in the cart.</summary>
@@ -63,11 +69,11 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
 
     internal void SetNote(ShoppingListItemNote? note) => Note = note;
 
-    internal void SetQuantityAndPrice(Quantity? quantity, Price? price)
+    internal void SetQuantityAndUnitPrice(Quantity? quantity, Money? unitPrice)
     {
         Quantity = quantity;
-        Price = price;
-        LineTotal = price?.LineTotal(quantity).Amount;
+        UnitPrice = unitPrice;
+        LineTotal = unitPrice?.Times(quantity?.Value ?? 1m).Amount;
     }
 
     /// <summary>Puts the item in the cart or takes it out. Absolute, so repeating it changes nothing.</summary>

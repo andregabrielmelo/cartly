@@ -34,7 +34,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 ### Primitives
 
 - **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100, plain text until stores become an aggregate, see `TODO.md`), `ShoppingListItemNote` (≤ 500).
-- **Closed sets, stored by name** (ADR 019): the `PriceBasis` enum, and SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
+- **Closed sets, stored by name** (ADR 019): SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
 
 ### Money, quantity and price
 
@@ -42,12 +42,22 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws.
 - `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals.
-- `Price(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
-- An item stores its `Quantity` and `Price` whole (EF Core complex types), and its derived `LineTotal`, rounded `AwayFromZero` to the currency as receipts are, so list summaries add it up in SQL.
+- **Prices follow a fiscal receipt** (NFC-e: QTD, UN, VL UNIT, VL TOTAL).
+  - An item's optional `UnitPrice` is a plain `Money`: the price of one unit of its measurement unit ("Milk 2 pc × R$ 5.99 = R$ 11.98", "Potato 2.083 kg × R$ 5.99/kg = R$ 12.48").
+  - The line total is always calculated, never entered on its own: unit price × quantity, rounded to the currency's minor units, halves away from zero (`Money.Times`).
+- **Rounding when a total is typed:**
+  - the editor shows a unit price and a total, each filled in from the other;
+  - only the unit price is stored, as the total ÷ quantity rounded to the currency (`Money.PerUnit`);
+  - so R$ 10.00 for 3 is 3.33 each and 9.99 for the line. This is a deliberate simplification: NF-e allows unit prices up to 10 decimals, and more precision is in the backlog.
+- **Currency-aware domain, locale-aware presentation, nothing country-specific.**
+  - Precision and rounding come from the currency (ISO 4217 minor units), never a fixed 2.
+  - Formatting is `Intl.NumberFormat` in the reader's locale.
+  - A kilogram means the same everywhere.
+- An item stores its `Quantity` and `UnitPrice` whole (EF Core complex types), and its `LineTotal`, so list summaries add it up in SQL.
 
 ### Items and totals
 
-- **Item fields:** `Id` (may come from the client, which makes adding idempotent), `Name`, `Note?`, `Quantity?`, `Price?`, `LineTotal?`, `IsChecked`, `Position` (the order it was added in), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
+- **Item fields:** `Id` (may come from the client, which makes adding idempotent), `Name`, `Note?`, `Quantity?`, `UnitPrice?`, `LineTotal?`, `IsChecked`, `Position` (the order it was added in), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
 - **Like a paper list:** add an item at the end, edit it at any time, check it when it goes in the cart (absolute, never a toggle, so repeating it is harmless), and remove it. Checked items show at the bottom.
 - **Totals:** `Total` (every priced item), `CartTotal` (the checked ones), and `PricedItemCount` of `ItemCount` ("total of 5 of 8 items").
 

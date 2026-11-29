@@ -8,30 +8,41 @@ import {
   signal,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { rxResource } from '@angular/core/rxjs-interop';
+import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { NgTemplateOutlet } from '@angular/common';
 import { SharePanel } from '../share-panel/share-panel';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import {
-  PRICE_BASES,
   ShoppingList,
   ShoppingListItem,
   UNITS,
   UpdateItemRequest,
   formatMoney,
+  lineTotalFor,
+  oneUnitLabel,
   newItemId,
   personName,
   splitByChecked,
   unitLabel,
+  unitPriceFor,
 } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
 
 const CHANGED_MESSAGE = 'The list changed while you were editing. It has been reloaded.';
 
-/** A form field as a number, or null when it's blank. */
-function toNumber(value: string): number | null {
+/**
+ * A form field as a number, or null when it's blank. A `type="number"` input gives the form a
+ * number (or null) once someone types in it, and a string before that.
+ */
+function toNumber(value: string | number | null | undefined): number | null {
+  if (value === null || value === undefined) {
+    return null;
+  }
+  if (typeof value === 'number') {
+    return Number.isNaN(value) ? null : value;
+  }
   return value.trim() === '' ? null : Number(value);
 }
 
@@ -55,7 +66,7 @@ export class ListDetailPage {
   readonly id = input.required<string>();
 
   protected readonly units = UNITS;
-  protected readonly priceBases = PRICE_BASES;
+  protected readonly oneUnitLabel = oneUnitLabel;
 
   private readonly loaded = rxResource({
     params: () => ({ id: this.id() }),
@@ -91,9 +102,16 @@ export class ListDetailPage {
     note: ['', Validators.maxLength(500)],
     quantity: [''],
     unit: ['Piece'],
-    priceAmount: [''],
-    priceBasis: ['PerUnit'],
+    unitPrice: [''],
+    total: [''],
   });
+
+  constructor() {
+    const { unitPrice, total, quantity } = this.itemForm.controls;
+    unitPrice.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillTotal());
+    quantity.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillTotal());
+    total.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillUnitPrice());
+  }
 
   protected readonly settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
@@ -118,6 +136,43 @@ export class ListDetailPage {
       : `${item.quantity} ${unitLabel(item.unit)}`;
   }
 
+  /** The item as a receipt line: "2.083 kg × R$ 5.99/kg = R$ 12.48". */
+  lineText(item: ShoppingListItem): string {
+    const quantity = this.quantityText(item);
+    if (item.unitPrice === null || item.unitPrice === undefined) {
+      return quantity;
+    }
+    const per = item.unit && item.unit !== 'Piece' ? `/${unitLabel(item.unit)}` : '';
+    const unitPrice = `${this.money(item.unitPrice)}${per}`;
+    return quantity ? `${quantity} × ${unitPrice} = ${this.money(item.lineTotal)}` : unitPrice;
+  }
+
+  // The editor's unit price and total fill each other in; only the unit price is saved.
+
+  /** A new unit price, or a new quantity: the total follows from the unit price. */
+  private fillTotal(): void {
+    const { unitPrice, quantity } = this.itemForm.getRawValue();
+    const price = toNumber(unitPrice);
+    this.itemForm.controls.total.setValue(
+      price === null ? '' : lineTotalFor(price, toNumber(quantity), this.currency()).toString(),
+      { emitEvent: false },
+    );
+  }
+
+  /** A typed total: the unit price is the total over the quantity. */
+  private fillUnitPrice(): void {
+    const { total, quantity } = this.itemForm.getRawValue();
+    const amount = toNumber(total);
+    this.itemForm.controls.unitPrice.setValue(
+      amount === null ? '' : unitPriceFor(amount, toNumber(quantity), this.currency()).toString(),
+      { emitEvent: false },
+    );
+  }
+
+  private currency(): string {
+    return this.list()?.currency ?? 'BRL';
+  }
+
   // Items
 
   addItem(): void {
@@ -134,8 +189,7 @@ export class ListDetailPage {
       note: null,
       quantity: null,
       unit: null,
-      priceAmount: null,
-      priceBasis: null,
+      unitPrice: null,
       lineTotal: null,
       isChecked: false,
       addedBy: list.ownerId,
@@ -174,14 +228,17 @@ export class ListDetailPage {
 
   edit(item: ShoppingListItem): void {
     this.editingId.set(item.id);
-    this.itemForm.reset({
-      name: item.name,
-      note: item.note ?? '',
-      quantity: item.quantity?.toString() ?? '',
-      unit: item.unit ?? 'Piece',
-      priceAmount: item.priceAmount?.toString() ?? '',
-      priceBasis: item.priceBasis ?? 'PerUnit',
-    });
+    this.itemForm.reset(
+      {
+        name: item.name,
+        note: item.note ?? '',
+        quantity: item.quantity?.toString() ?? '',
+        unit: item.unit ?? 'Piece',
+        unitPrice: item.unitPrice?.toString() ?? '',
+        total: item.lineTotal?.toString() ?? '',
+      },
+      { emitEvent: false },
+    );
   }
 
   saveItem(item: ShoppingListItem): void {
@@ -216,15 +273,11 @@ export class ListDetailPage {
       request.quantity = quantity;
       request.unit = form.unit;
     }
-    const price = toNumber(form.priceAmount);
-    if (price === null && item.priceAmount != null) {
-      request.clearPrice = true;
-    } else if (
-      price !== null &&
-      (price !== item.priceAmount || form.priceBasis !== item.priceBasis)
-    ) {
-      request.priceAmount = price;
-      request.priceBasis = form.priceBasis;
+    const unitPrice = toNumber(form.unitPrice);
+    if (unitPrice === null && item.unitPrice != null) {
+      request.clearUnitPrice = true;
+    } else if (unitPrice !== null && unitPrice !== item.unitPrice) {
+      request.unitPrice = unitPrice;
     }
     return request;
   }

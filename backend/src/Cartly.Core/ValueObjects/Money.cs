@@ -3,9 +3,11 @@ using Ardalis.GuardClauses;
 namespace Cartly.Core.ValueObjects;
 
 /// <summary>
-/// An amount in a currency. Never negative, and never with more decimals than the currency has:
-/// too many is rejected, not rounded. Adding amounts in different currencies is a programming
-/// error, so it throws.
+/// An amount in a currency. Never negative, and never with more decimals than the currency has
+/// (its ISO 4217 minor units, <see cref="Currency.MinorUnits"/>): an amount from outside that has
+/// too many is rejected, not rounded. Amounts this computes (<see cref="Times"/>,
+/// <see cref="PerUnit"/>) are rounded as receipts are: to the currency's minor units, halves away
+/// from zero. Adding amounts in different currencies is a programming error, so it throws.
 /// </summary>
 public sealed class Money : ValueObject
 {
@@ -44,6 +46,22 @@ public sealed class Money : ValueObject
     /// <summary>An amount computed from valid amounts, rounded to the currency as receipts are.</summary>
     public static Money Rounded(decimal amount, Currency currency) =>
         new(Guard.Against.Negative(currency.Round(amount)), currency);
+
+    /// <summary>
+    /// This amount times <paramref name="factor"/>, rounded to the currency: a unit price times a
+    /// quantity is a line total (2.083 kg at 5.99 is 12.48).
+    /// </summary>
+    public Money Times(decimal factor) => Rounded(Amount * factor, Currency);
+
+    /// <summary>
+    /// The price of one unit when <paramref name="quantity"/> units cost <paramref name="total"/>,
+    /// rounded to the currency (10.00 for 3 is 3.33, whose line total is then 9.99).
+    /// </summary>
+    public static Money PerUnit(decimal total, decimal quantity, Currency currency)
+    {
+        Guard.Against.NegativeOrZero(quantity);
+        return Rounded(total / quantity, Guard.Against.Null(currency));
+    }
 
     public Money Add(Money other)
     {

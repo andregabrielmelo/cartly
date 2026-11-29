@@ -34,21 +34,14 @@ public class ShoppingListItemConfiguration : IEntityTypeConfiguration<ShoppingLi
             }
         );
         builder.ComplexProperty(
-            item => item.Price,
-            price =>
+            item => item.UnitPrice,
+            unitPrice =>
             {
-                price.ComplexProperty(
-                    p => p.Amount,
-                    money =>
-                    {
-                        money
-                            .Property(m => m.Amount)
-                            .HasColumnName("price_amount")
-                            .HasPrecision(12, 2);
-                        money.Property(m => m.Currency).HasColumnName("price_currency");
-                    }
-                );
-                price.Property(p => p.Basis).HasColumnName("price_basis");
+                unitPrice
+                    .Property(money => money.Amount)
+                    .HasColumnName("unit_price_amount")
+                    .HasPrecision(12, 2);
+                unitPrice.Property(money => money.Currency).HasColumnName("unit_price_currency");
             }
         );
         builder.Property(item => item.LineTotal).HasPrecision(12, 2);

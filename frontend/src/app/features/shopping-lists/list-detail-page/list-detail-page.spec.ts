@@ -144,4 +144,92 @@ describe('ListDetailPage', () => {
     expect(element.textContent).toContain('by Grace Hopper');
     expect(element.textContent).toContain('by a former member');
   });
+
+  describe('the item editor', () => {
+    const priced = aList({
+      items: [anItem({ id: 'eggs', name: 'Eggs', quantity: 3, unit: 'Piece' })],
+    });
+
+    async function openEditor() {
+      const page = await setup(priced);
+      (page.element.querySelector('[aria-label="Edit Eggs"]') as HTMLButtonElement).click();
+      await page.render();
+      const field = (name: string) =>
+        page.element.querySelector(
+          `form[aria-label="Edit Eggs"] [formControlName="${name}"]`,
+        ) as HTMLInputElement;
+      const type = async (name: string, value: string) => {
+        field(name).value = value;
+        field(name).dispatchEvent(new Event('input'));
+        await page.render();
+      };
+      return { ...page, field, type };
+    }
+
+    it('fills the total from the unit price and the quantity', async () => {
+      const { field, type } = await openEditor();
+
+      await type('unitPrice', '5');
+
+      expect(field('total').value).toBe('15');
+    });
+
+    it('fills the unit price from a total', async () => {
+      const { field, type } = await openEditor();
+
+      await type('total', '15');
+
+      expect(field('unitPrice').value).toBe('5');
+    });
+
+    it('rounds a unit price that does not divide evenly to the currency', async () => {
+      const { field, type } = await openEditor();
+
+      await type('total', '10');
+
+      expect(field('unitPrice').value).toBe('3.33');
+    });
+
+    it('updates the total when the quantity changes', async () => {
+      const { field, type } = await openEditor();
+      await type('unitPrice', '5');
+
+      await type('quantity', '4');
+
+      expect(field('total').value).toBe('20');
+    });
+
+    it('saves only the unit price', async () => {
+      const { element, httpMock, type } = await openEditor();
+      await type('total', '15');
+
+      (element.querySelector('form[aria-label="Edit Eggs"]') as HTMLFormElement).dispatchEvent(
+        new Event('submit'),
+      );
+
+      const request = httpMock.expectOne('api/shopping-lists/list-1/items/eggs');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ unitPrice: 5 });
+    });
+
+    it('shows a priced item as a receipt line', async () => {
+      const { element } = await setup(
+        aList({
+          items: [
+            anItem({
+              id: 'potatoes',
+              name: 'Potatoes',
+              quantity: 2.083,
+              unit: 'Kilogram',
+              unitPrice: 5.99,
+              lineTotal: 12.48,
+            }),
+          ],
+        }),
+      );
+
+      const text = element.querySelector('section[aria-label="To buy"]')?.textContent ?? '';
+      expect(text).toMatch(/2\.083 kg × R\$\s?5[.,]99\/kg = R\$\s?12[.,]48/);
+    });
+  });
 });

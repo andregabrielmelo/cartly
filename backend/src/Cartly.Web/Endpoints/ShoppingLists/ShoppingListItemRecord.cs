@@ -2,15 +2,17 @@ using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
 
-/// <summary>An item; <c>isChecked</c> means it's in the cart.</summary>
+/// <summary>
+/// An item; <c>isChecked</c> means it's in the cart. <c>unitPrice</c> is the price of one unit of
+/// <c>unit</c>, and <c>lineTotal</c> is it times the quantity, rounded to the currency.
+/// </summary>
 public sealed record ShoppingListItemRecord(
     Guid Id,
     string Name,
     string? Note,
     decimal? Quantity,
     string? Unit,
-    decimal? PriceAmount,
-    string? PriceBasis,
+    decimal? UnitPrice,
     decimal? LineTotal,
     bool IsChecked,
     int AddedBy,
@@ -26,8 +28,7 @@ public sealed record ShoppingListItemRecord(
             item.Note?.Value,
             item.Quantity,
             item.Unit?.Name,
-            item.PriceAmount,
-            item.PriceBasis?.ToString(),
+            item.UnitPrice,
             item.LineTotal,
             item.IsChecked,
             item.AddedBy.Value,

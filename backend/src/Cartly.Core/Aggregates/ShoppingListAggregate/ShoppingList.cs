@@ -149,7 +149,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         ShoppingListItemName name,
         ShoppingListItemNote? note,
         Quantity? quantity,
-        Price? price,
+        Money? unitPrice,
         UserId addedBy,
         DateTimeOffset now
     )
@@ -162,12 +162,12 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             return ShoppingListErrors.TooManyItems;
         }
-        EnsureCurrency(price);
+        EnsureCurrency(unitPrice);
 
         var position = _items.Count == 0 ? 1d : _items.Max(item => item.Position) + 1d;
         var item = new ShoppingListItem(id, Id, name, position, addedBy, now);
         item.SetNote(note);
-        item.SetQuantityAndPrice(quantity, price);
+        item.SetQuantityAndUnitPrice(quantity, unitPrice);
         _items.Add(item);
         return Result.Success();
     }
@@ -181,9 +181,9 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             return ShoppingListErrors.ItemNotFound;
         }
-        if (changes.Price.TryGetValue(out var newPrice))
+        if (changes.UnitPrice.TryGetValue(out var newUnitPrice))
         {
-            EnsureCurrency(newPrice);
+            EnsureCurrency(newUnitPrice);
         }
 
         if (changes.Name.TryGetValue(out var name))
@@ -194,11 +194,11 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             item.SetNote(note);
         }
-        if (changes.Quantity.IsSpecified || changes.Price.IsSpecified)
+        if (changes.Quantity.IsSpecified || changes.UnitPrice.IsSpecified)
         {
-            item.SetQuantityAndPrice(
+            item.SetQuantityAndUnitPrice(
                 changes.Quantity.GetValueOr(item.Quantity),
-                changes.Price.GetValueOr(item.Price)
+                changes.UnitPrice.GetValueOr(item.UnitPrice)
             );
         }
         return Result.Success();
@@ -234,9 +234,9 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);
 
-    private void EnsureCurrency(Price? price)
+    private void EnsureCurrency(Money? unitPrice)
     {
-        if (price is not null && price.Amount.Currency != Currency)
+        if (unitPrice is not null && unitPrice.Currency != Currency)
         {
             throw new InvalidOperationException(
                 $"An item's price must be in the list's currency, {Currency.Code}."

@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Enumerations;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -57,7 +56,7 @@ public class ShoppingListAddItem
     public void ThrowsGivenAPriceInAnotherCurrency()
     {
         var list = New();
-        var dollars = new Price(Money.Create(1m, Currency.USD).Value, PriceBasis.PerUnit);
+        var dollars = Money.Create(1m, Currency.USD).Value;
 
         Should.Throw<InvalidOperationException>(() =>
             list.AddItem(

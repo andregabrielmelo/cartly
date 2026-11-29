@@ -91,7 +91,7 @@ export interface paths {
     head?: never;
     /**
      * Change an item
-     * @description Changes only the fields sent; the Clear flags remove the note, quantity or price, and checked puts the item in the cart or takes it out.
+     * @description Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.
      */
     patch: operations['CartlyWebEndpointsShoppingListsUpdateItemUpdateItemEndpoint'];
     trace?: never;
@@ -602,7 +602,10 @@ export interface components {
       /** Format: int32 */
       pricedItemCount: number;
     };
-    /** @description An item; isChecked means it's in the cart. */
+    /**
+     * @description An item; isChecked means it's in the cart. unitPrice is the price of one unit of
+     *     unit, and lineTotal is it times the quantity, rounded to the currency.
+     */
     ShoppingListItemRecord: {
       /** Format: guid */
       id: string;
@@ -612,8 +615,7 @@ export interface components {
       quantity?: number | null;
       unit?: string | null;
       /** Format: decimal */
-      priceAmount?: number | null;
-      priceBasis?: string | null;
+      unitPrice?: number | null;
       /** Format: decimal */
       lineTotal?: number | null;
       isChecked: boolean;
@@ -640,9 +642,8 @@ export interface components {
      *       "quantity": null,
      *       "unit": null,
      *       "clearQuantity": false,
-     *       "priceAmount": 10.49,
-     *       "priceBasis": null,
-     *       "clearPrice": false,
+     *       "unitPrice": 10.49,
+     *       "clearUnitPrice": false,
      *       "checked": true
      *     }
      */
@@ -668,13 +669,16 @@ export interface components {
       clearQuantity: boolean;
       /**
        * Format: decimal
+       * @description The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+       *     list's currency, as on a receipt; the line total is this times the quantity.
        * @example 10.49
        */
-      priceAmount?: number | null;
-      /** @example null */
-      priceBasis?: string | null;
-      /** @example false */
-      clearPrice: boolean;
+      unitPrice?: number | null;
+      /**
+       * @description Removes the unit price.
+       * @example false
+       */
+      clearUnitPrice: boolean;
       /**
        * @description True puts the item in the cart, false takes it out. Absolute, so sending it twice changes
        *     nothing.
@@ -811,8 +815,7 @@ export interface components {
      *       "note": null,
      *       "quantity": 1.5,
      *       "unit": "Kilogram",
-     *       "priceAmount": 9.99,
-     *       "priceBasis": "PerUnit"
+     *       "unitPrice": 9.99
      *     }
      */
     AddShoppingListItemRequest: {
@@ -839,15 +842,11 @@ export interface components {
       unit?: string | null;
       /**
        * Format: decimal
-       * @description The price, in the list's currency.
+       * @description The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+       *     list's currency, as on a receipt; the line total is this times the quantity.
        * @example 9.99
        */
-      priceAmount?: number | null;
-      /**
-       * @description PerUnit (default: the price of one unit) or LineTotal (the price of the whole line).
-       * @example PerUnit
-       */
-      priceBasis?: string | null;
+      unitPrice?: number | null;
     };
     RevokeInvitationRequest: Record<string, never>;
     /** @description What an invitation is for. listId is where to join: POST /shopping-lists/{listId}/members. */

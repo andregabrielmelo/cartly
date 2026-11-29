@@ -79,10 +79,7 @@
               {{ item.name }}
             </span>
             <span class="block text-xs text-gray-600">
-              {{ quantityText(item) }}
-              @if (item.lineTotal !== null && item.lineTotal !== undefined) {
-                · {{ money(item.lineTotal) }}
-              }
+              {{ lineText(item) }}
               @if (item.note) {
                 · {{ item.note }}
               }
@@ -155,26 +152,30 @@
               </select>
             </label>
             <label>
-              <span class="block text-gray-700">Price ({{ list.currency }})</span>
+              <span class="block text-gray-700"
+                >Price per {{ oneUnitLabel(itemForm.controls.unit.value) }} ({{
+                  list.currency
+                }})</span
+              >
               <input
-                formControlName="priceAmount"
+                formControlName="unitPrice"
                 type="number"
                 min="0"
-                step="0.01"
+                step="any"
                 inputmode="decimal"
                 class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
               />
             </label>
             <label>
-              <span class="block text-gray-700">Price is</span>
-              <select
-                formControlName="priceBasis"
+              <span class="block text-gray-700">Total ({{ list.currency }})</span>
+              <input
+                formControlName="total"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
                 class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              >
-                @for (basis of priceBases; track basis.name) {
-                  <option [value]="basis.name">{{ basis.label }}</option>
-                }
-              </select>
+              />
             </label>
             <div class="col-span-2 flex gap-2">
               <button type="submit" class="rounded-md bg-blue-600 px-3 py-1 font-medium text-white">

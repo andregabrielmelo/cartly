@@ -8,7 +8,7 @@ namespace Cartly.UseCases.ShoppingLists.Items.Update;
 /// <summary>
 /// Turns the request's fields and <c>Clear*</c> flags into <see cref="ShoppingListItemChanges"/>: a flag
 /// removes its field (and wins over a value sent with it), a value sets it, and a field not sent
-/// stays as it is. A quantity or price sent in parts is merged with the item's current one.
+/// stays as it is. A quantity sent in parts is merged with the item's current one.
 /// <c>Checked</c>, when sent, is applied after the field changes, in the same save.
 /// </summary>
 public class UpdateShoppingListItemHandler(
@@ -36,7 +36,7 @@ public class UpdateShoppingListItemHandler(
                 {
                     return quantity.Map();
                 }
-                var price = PriceChange(command, current.Price, list.Currency);
+                var price = UnitPriceChange(command, list.Currency);
                 if (!price.IsSuccess)
                 {
                     return price.Map();
@@ -49,7 +49,7 @@ public class UpdateShoppingListItemHandler(
                         : default(Optional<ShoppingListItemName>),
                     Note = NoteChange(command),
                     Quantity = quantity.Value,
-                    Price = price.Value,
+                    UnitPrice = price.Value,
                 };
                 var updated = list.UpdateItem(command.ItemId, changes);
                 if (!updated.IsSuccess || command.Checked is null)
@@ -94,26 +94,20 @@ public class UpdateShoppingListItemHandler(
         return merged.IsSuccess ? new Optional<Quantity?>(merged.Value) : merged.Map();
     }
 
-    private static Result<Optional<Price?>> PriceChange(
+    private static Result<Optional<Money?>> UnitPriceChange(
         UpdateShoppingListItemCommand command,
-        Price? current,
         Currency currency
     )
     {
-        if (command.ClearPrice)
+        if (command.ClearUnitPrice)
         {
-            return new Optional<Price?>(null);
+            return new Optional<Money?>(null);
         }
-        if (command.PriceAmount is null && command.PriceBasis is null)
+        if (command.UnitPrice is null)
         {
-            return default(Optional<Price?>);
+            return default(Optional<Money?>);
         }
-        var merged = ShoppingListInput.MergePrice(
-            command.PriceAmount,
-            command.PriceBasis,
-            current,
-            currency
-        );
-        return merged.IsSuccess ? new Optional<Price?>(merged.Value) : merged.Map();
+        var unitPrice = ShoppingListInput.UnitPrice(command.UnitPrice, currency);
+        return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.Value) : unitPrice.Map();
     }
 }

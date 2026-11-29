@@ -20,7 +20,7 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
                 name = "Milk",
                 note = "Lactose free",
                 quantity = 2m,
-                priceAmount = 4.50m,
+                unitPrice = 4.50m,
             }
         );
 
@@ -66,11 +66,11 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
 
         var changed = await session.Client.PatchAndDeserializeAsync<ShoppingListRecord>(
             $"/shopping-lists/{list.Id}/items/{list.Items[0].Id}",
-            Body(new { priceAmount = 4.50m, @checked = true })
+            Body(new { unitPrice = 4.50m, @checked = true })
         );
 
         var item = changed.Items.ShouldHaveSingleItem();
-        item.PriceAmount.ShouldBe(4.50m);
+        item.UnitPrice.ShouldBe(4.50m);
         item.IsChecked.ShouldBeTrue();
     }
 
