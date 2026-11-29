@@ -1,7 +1,7 @@
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
-/// A list's running totals, from its items' line totals (each already rounded to the currency).
+/// A list's running totals: its items' line totals, added up as <see cref="Money"/>.
 /// </summary>
 /// <param name="Total">Every priced item.</param>
 /// <param name="CartTotal">The priced items already in the cart (checked).</param>
@@ -22,13 +22,15 @@ public sealed record ShoppingListTotals(
         ArgumentNullException.ThrowIfNull(items);
         var priced = items.Where(item => item.LineTotal is not null).ToList();
         return new ShoppingListTotals(
-            Money.Rounded(priced.Sum(item => item.LineTotal!.Value), currency),
-            Money.Rounded(
-                priced.Where(item => item.IsChecked).Sum(item => item.LineTotal!.Value),
-                currency
-            ),
+            Sum(priced, currency),
+            Sum(priced.Where(item => item.IsChecked), currency),
             items.Count,
             priced.Count
         );
     }
+
+    // Each line total is already exact to the currency, so the sum is too. Money.Add throws for
+    // a line in another currency instead of adding it.
+    private static Money Sum(IEnumerable<ShoppingListItem> priced, Currency currency) =>
+        priced.Aggregate(Money.Zero(currency), (total, item) => total.Add(item.LineTotal!));
 }

@@ -25,7 +25,8 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
         item.Quantity.ShouldBe(quantity);
         item.UnitPrice.ShouldBe(price);
         item.UnitPrice!.Currency.ShouldBe(Currency.BRL);
-        item.LineTotal.ShouldBe(19.49m);
+        item.LineTotalAmount.ShouldBe(19.49m);
+        item.LineTotal.ShouldBe(Money.Create(19.49m, Currency.BRL).Value);
     }
 
     [Fact]
@@ -37,6 +38,7 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
         item.Quantity.ShouldBeNull();
         item.UnitPrice.ShouldBeNull();
         item.LineTotal.ShouldBeNull();
+        item.LineTotalAmount.ShouldBeNull();
     }
 
     [Fact]

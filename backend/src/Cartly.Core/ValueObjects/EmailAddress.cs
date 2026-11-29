@@ -11,7 +11,7 @@ namespace Cartly.Core.ValueObjects;
 /// </remarks>
 public partial class EmailAddress : ValueObject
 {
-    public string Value { get; private set; }
+    public string Value { get; }
 
     public EmailAddress(string value)
     {

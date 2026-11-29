@@ -46,10 +46,16 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     public Money? UnitPrice { get; private set; }
 
     /// <summary>
-    /// The unit price times the quantity (a missing quantity counts as one), rounded to the
-    /// currency; null without a price.
+    /// The line's total: the unit price times the quantity (a missing quantity counts as one),
+    /// rounded to the currency as on a receipt; null without a price.
     /// </summary>
-    public decimal? LineTotal { get; private set; }
+    public Money? LineTotal => UnitPrice?.Times(Quantity?.Value ?? 1m);
+
+    /// <summary>
+    /// <see cref="LineTotal"/>'s amount, stored only so list summaries can add it up in SQL. The
+    /// domain works with <see cref="LineTotal"/>, never with this.
+    /// </summary>
+    public decimal? LineTotalAmount { get; private set; }
 
     /// <summary>Whether the item is in the cart.</summary>
     public bool IsChecked { get; private set; }
@@ -73,7 +79,7 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     {
         Quantity = quantity;
         UnitPrice = unitPrice;
-        LineTotal = unitPrice?.Times(quantity?.Value ?? 1m).Amount;
+        LineTotalAmount = LineTotal?.Amount;
     }
 
     /// <summary>Puts the item in the cart or takes it out. Absolute, so repeating it changes nothing.</summary>

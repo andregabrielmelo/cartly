@@ -38,6 +38,7 @@ By Milan Jovanović:
 - [NF-e/NFC-e technical layout](https://www.nfe.fazenda.gov.br/portal/principal.aspx) (SEFAZ): Brazil's fiscal receipt, the model for an item's quantity (`qCom`), unit price (`vUnCom`) and line total (`vProd`).
 - [ISO 4217 at SIX](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html): currency codes and their minor units, which decide `Money`'s precision and rounding.
 - [UNECE Recommendation 20](https://unece.org/trade/uncefact/cl-recommendations): standard codes for units of measure, for when `MeasurementUnit` grows.
+- [Money](https://martinfowler.com/eaaCatalog/money.html), [Quantity](https://martinfowler.com/eaaDev/quantity.html) and [Value Object](https://martinfowler.com/bliki/ValueObject.html) (Martin Fowler): `Money` and `Quantity` as immutable values with their currency or unit, arithmetic that refuses to mix them, and allocation that keeps every cent. `TODO.md` lists what of them Cartly leaves out on purpose.
 - [Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) (MDN): locale-aware money formatting in the frontend, and the currency's digits (`currencyDigits`).
 
 ## Blogs worth checking when in doubt

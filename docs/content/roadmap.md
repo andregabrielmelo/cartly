@@ -53,7 +53,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
   - Precision and rounding come from the currency (ISO 4217 minor units), never a fixed 2.
   - Formatting is `Intl.NumberFormat` in the reader's locale.
   - A kilogram means the same everywhere.
-- An item stores its `Quantity` and `UnitPrice` whole (EF Core complex types), and its `LineTotal`, so list summaries add it up in SQL.
+- An item stores its `Quantity` and `UnitPrice` whole (EF Core complex types), and its `LineTotal`'s amount (`LineTotalAmount`, column `line_total`), so list summaries add it up in SQL. In the domain, `LineTotal` is a `Money` and the totals add it with `Money.Add`.
 
 ### Items and totals
 

@@ -37,7 +37,7 @@ public class ShoppingListUpdateItem
 
         item.Name.Value.ShouldBe("Milk");
         item.Note.ShouldBe(ShoppingListItemNote.From("Lactose free"));
-        item.LineTotal.ShouldBe(9.00m);
+        item.LineTotal!.Amount.ShouldBe(9.00m);
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class ShoppingListUpdateItem
             }
         );
 
-        item.LineTotal.ShouldBe(13.50m);
+        item.LineTotal!.Amount.ShouldBe(13.50m);
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public class ShoppingListUpdateItem
         list.UpdateItem(item.Id, new ShoppingListItemChanges { Quantity = null });
 
         item.Quantity.ShouldBeNull();
-        item.LineTotal.ShouldBe(4.50m);
+        item.LineTotal!.Amount.ShouldBe(4.50m);
     }
 
     [Fact]

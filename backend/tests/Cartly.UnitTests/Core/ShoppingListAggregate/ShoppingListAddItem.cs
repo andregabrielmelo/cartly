@@ -15,7 +15,7 @@ public class ShoppingListAddItem
 
         second.IsChecked.ShouldBeFalse();
         second.Position.ShouldBeGreaterThan(first.Position);
-        second.LineTotal.ShouldBe(17m);
+        second.LineTotal!.Amount.ShouldBe(17m);
         second.AddedBy.ShouldBe(Owner);
     }
 
