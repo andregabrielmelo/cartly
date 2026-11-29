@@ -2,7 +2,6 @@ using Ardalis.GuardClauses;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
-using Mediator;
 
 namespace Cartly.Core.Aggregates.ListInvitationAggregate;
 
@@ -64,13 +63,20 @@ public class ListInvitation : EntityBase<ListInvitation, ListInvitationId>, IAgg
         var validFor = lifetime ?? DefaultLifetime;
         if (validFor <= TimeSpan.Zero || validFor > MaxLifetime)
         {
-            return Result<ListInvitation>.Invalid(new ValidationError("expiresInDays", "An invitation lasts from 1 to 30 days."));
+            return Result<ListInvitation>.Invalid(
+                new ValidationError("expiresInDays", "An invitation lasts from 1 to 30 days.")
+            );
         }
 
         var uses = inviteeEmail is null ? maxUses ?? 1 : 1;
         if (uses is < 1 or > MaxUsesLimit)
         {
-            return Result<ListInvitation>.Invalid(new ValidationError("maxUses", $"An invitation can be used from 1 to {MaxUsesLimit} times."));
+            return Result<ListInvitation>.Invalid(
+                new ValidationError(
+                    "maxUses",
+                    $"An invitation can be used from 1 to {MaxUsesLimit} times."
+                )
+            );
         }
 
         return new ListInvitation
