@@ -16,7 +16,7 @@ namespace Cartly.Infrastructure.Identity;
 /// The claims come from the session's own factory (<see cref="ApplicationClaimsPrincipalFactory"/>),
 /// so a token authorizes exactly what the cookie does, minus the security stamp, which nothing
 /// checks in a token and which a readable token shouldn't reveal. Times come from
-/// <see cref="TimeProvider"/>, which <see cref="TokenAuthentication"/> also checks them with.
+/// <see cref="TimeProvider"/>, which the JwtBearer options in <c>AddInfrastructureServices</c> also check them with.
 /// </summary>
 public sealed class IdentityTokenClaimService(
     UserManager<ApplicationUser> userManager,

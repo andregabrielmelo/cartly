@@ -1,6 +1,6 @@
 using Cartly.Core.Interfaces;
-using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Cartly.Web.Configurations;
 
@@ -63,8 +63,11 @@ public static class AntiforgeryConfigurations
                 // A bearer token is sent deliberately by the client, never attached by a browser
                 // on its own, so it needs no CSRF defense (ADR 018).
                 if (
-                    context.User.Identity?.IsAuthenticated == true
-                    && !context.User.IsBearerAuthenticated()
+                    context.User.Identity is
+                    {
+                        IsAuthenticated: true,
+                        AuthenticationType: not JwtBearerDefaults.AuthenticationScheme
+                    }
                 )
                 {
                     var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();
