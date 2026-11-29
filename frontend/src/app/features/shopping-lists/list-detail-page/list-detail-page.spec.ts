@@ -16,7 +16,7 @@ describe('ListDetailPage', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     fixture.componentRef.setInput('id', list.id);
     TestBed.tick();
-    httpMock.expectOne(`api/lists/${list.id}`).flush(list);
+    httpMock.expectOne(`api/shopping-lists/${list.id}`).flush(list);
     await fixture.whenStable();
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
@@ -28,29 +28,23 @@ describe('ListDetailPage', () => {
   }
 
   const shopping = aList({
-    budget: 50,
-    totals: {
-      plannedTotal: 48,
-      cartTotal: 4.5,
-      itemCount: 2,
-      pricedItemCount: 2,
-      budgetStatus: 'Near',
-    },
+    totals: { total: 48, cartTotal: 4.5, itemCount: 2, pricedItemCount: 2 },
     items: [
-      anItem({ id: 'milk', name: 'Milk', category: 'Dairy', lineTotal: 4.5, state: 'InCart' }),
-      anItem({ id: 'apples', name: 'Apples', category: 'Produce', position: 2, lineTotal: 43.5 }),
+      anItem({ id: 'milk', name: 'Milk', lineTotal: 4.5, isChecked: true }),
+      anItem({ id: 'apples', name: 'Apples', lineTotal: 43.5 }),
     ],
   });
 
-  it('groups the items to buy by category and puts the cart at the bottom', async () => {
+  it('shows the items to buy, the cart at the bottom, and the totals', async () => {
     const { element } = await setup(shopping);
 
-    const headings = Array.from(element.querySelectorAll('h2, h3')).map((h) =>
-      h.textContent?.trim(),
+    expect(element.querySelector('section[aria-label="To buy"]')?.textContent).toContain('Apples');
+    expect(element.querySelector('section[aria-label="In the cart"]')?.textContent).toContain(
+      'Milk',
     );
-    expect(headings).toEqual(['Produce', 'In the cart']);
-    expect(element.textContent).toContain('Near budget');
-    expect(element.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('96');
+    const totals = element.querySelector('section[aria-label="Totals"]')?.textContent ?? '';
+    expect(totals).toMatch(/48[.,]00/);
+    expect(totals).toMatch(/4[.,]50/);
   });
 
   it('checks an item at once and keeps the server answer', async () => {
@@ -62,13 +56,15 @@ describe('ListDetailPage', () => {
       'Apples',
     );
 
-    httpMock.expectOne('api/lists/list-1/items/apples/check').flush({
+    const check = httpMock.expectOne('api/shopping-lists/list-1/items/apples');
+    expect(check.request.body).toEqual({ checked: true });
+    check.flush({
       ...shopping,
       version: 8,
-      items: shopping.items.map((item) => ({ ...item, state: 'InCart' })),
+      items: shopping.items.map((item) => ({ ...item, isChecked: true })),
     });
     await render();
-    expect(element.querySelector('section[aria-label="Produce"]')).toBeNull();
+    expect(element.querySelector('section[aria-label="To buy"]')).toBeNull();
     httpMock.verify();
   });
 
@@ -78,14 +74,19 @@ describe('ListDetailPage', () => {
     (element.querySelector('#item-apples') as HTMLInputElement).click();
     await render();
     httpMock
-      .expectOne('api/lists/list-1/items/apples/check')
-      .flush({ detail: 'The list is archived.' }, { status: 409, statusText: 'Conflict' });
+      .expectOne('api/shopping-lists/list-1/items/apples')
+      .flush(
+        { detail: 'The list changed at the same time.' },
+        { status: 409, statusText: 'Conflict' },
+      );
     TestBed.tick();
-    httpMock.expectOne('api/lists/list-1').flush(shopping);
+    httpMock.expectOne('api/shopping-lists/list-1').flush(shopping);
     await render();
 
-    expect(element.querySelector('[role="alert"]')?.textContent).toContain('The list is archived.');
-    expect(element.querySelector('section[aria-label="Produce"]')?.textContent).toContain('Apples');
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+      'The list changed at the same time.',
+    );
+    expect(element.querySelector('section[aria-label="To buy"]')?.textContent).toContain('Apples');
     httpMock.verify();
   });
 
@@ -101,50 +102,24 @@ describe('ListDetailPage', () => {
     await render();
 
     expect(fixture.nativeElement.textContent).toContain('Bread');
-    const request = httpMock.expectOne('api/lists/list-1/items');
+    const request = httpMock.expectOne('api/shopping-lists/list-1/items');
     expect(request.request.body.name).toBe('Bread');
     expect(request.request.body.itemId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
-  it('completes the trip against the version it shows', async () => {
-    const { element, httpMock, render } = await setup(shopping);
-
-    (
-      Array.from(element.querySelectorAll('button')).find((b) =>
-        b.textContent?.includes('Finish shopping'),
-      ) as HTMLButtonElement
-    ).click();
-    await render();
-    (
-      element.querySelector('form[aria-label="Complete the trip"]') as HTMLFormElement
-    ).dispatchEvent(new Event('submit'));
-
-    const request = httpMock.expectOne('api/lists/list-1/complete');
-    expect(request.request.headers.get('If-Match')).toBe('"7"');
-    expect(request.request.body.carryOver).toBe(true);
-    request.flush({
-      list: { ...shopping, status: 'Completed', shoppedOn: '2026-11-17' },
-      carryOverListId: 'list-2',
-    });
-    await render();
-
-    expect(element.textContent).toContain('Shopped on 2026-11-17');
-    expect(element.querySelector('a[href="/lists/list-2"]')).not.toBeNull();
-  });
-
-  it('shows a viewer the list read only, with a way to leave', async () => {
+  it('lets a member change items and leave, but not manage the list', async () => {
     const { element } = await setup({
       ...shopping,
-      yourRole: 'Viewer',
+      yourRole: 'Member',
       people: [
         { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-        { userId: 2, name: 'Grace Hopper', role: 'Viewer' },
+        { userId: 2, name: 'Grace Hopper', role: 'Member' },
       ],
     });
 
     expect(element.textContent).toContain('Shared by Ada Lovelace');
-    expect(element.querySelector('form[aria-label="Add an item"]')).toBeNull();
-    expect((element.querySelector('#item-apples') as HTMLInputElement).disabled).toBe(true);
+    expect(element.querySelector('form[aria-label="Add an item"]')).not.toBeNull();
+    expect((element.querySelector('#item-apples') as HTMLInputElement).disabled).toBe(false);
     const buttons = Array.from(element.querySelectorAll('button')).map((b) =>
       b.textContent?.trim(),
     );
@@ -157,12 +132,12 @@ describe('ListDetailPage', () => {
     const { element } = await setup({
       ...shopping,
       items: [
-        anItem({ id: 'milk', name: 'Milk', state: 'InCart', checkedBy: 2 }),
-        anItem({ id: 'eggs', name: 'Eggs', state: 'InCart', checkedBy: 9, position: 2 }),
+        anItem({ id: 'milk', name: 'Milk', isChecked: true, checkedBy: 2 }),
+        anItem({ id: 'eggs', name: 'Eggs', isChecked: true, checkedBy: 9 }),
       ],
       people: [
         { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-        { userId: 2, name: 'Grace Hopper', role: 'Editor' },
+        { userId: 2, name: 'Grace Hopper', role: 'Member' },
       ],
     });
 

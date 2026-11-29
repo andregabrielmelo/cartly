@@ -9,16 +9,10 @@
   @if (preview(); as invitation) {
     <p class="mb-2">
       {{ invitation.invitedBy ?? 'Someone' }} invited you to the shopping list
-      <strong>{{ invitation.listName }}</strong>
-      as {{ invitation.role === 'Editor' ? 'an editor' : 'a viewer' }}.
+      <strong>{{ invitation.listName }}</strong
+      >.
     </p>
-    <p class="mb-6 text-sm text-gray-600">
-      @if (invitation.role === 'Editor') {
-        You'll be able to add and check items, and complete the trip.
-      } @else {
-        You'll be able to see the list and its history.
-      }
-    </p>
+    <p class="mb-6 text-sm text-gray-600">You'll be able to add, change and check items.</p>
     <div class="flex gap-3">
       <button
         type="button"

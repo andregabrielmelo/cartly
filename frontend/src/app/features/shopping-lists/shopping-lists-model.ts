@@ -1,6 +1,6 @@
 import { ApiSchema } from '../../core/api/api-schema';
 
-// Shapes returned by the Web API's /lists endpoints, generated from its OpenAPI document.
+// Shapes returned by the Web API's /shopping-lists endpoints, generated from its OpenAPI document.
 export type ShoppingList = ApiSchema<'ShoppingListRecord'>;
 export type ShoppingListItem = ApiSchema<'ShoppingListItemRecord'>;
 export type ShoppingListSummary = ApiSchema<'ShoppingListSummaryRecord'>;
@@ -13,24 +13,13 @@ export type UpdateShoppingListRequest = Partial<
 >;
 export type AddItemRequest = ApiSchema<'AddShoppingListItemRequest'>;
 export type UpdateItemRequest = Partial<ApiSchema<'UpdateShoppingListItemRequest'>>;
-export type CompleteShoppingListRequest = Omit<ApiSchema<'CompleteShoppingListRequest'>, 'ifMatch'>;
-export type CompleteShoppingListResponse = ApiSchema<'CompleteShoppingListResponse'>;
 
 export type ShoppingListPerson = ApiSchema<'ShoppingListPersonRecord'>;
 export type Invitation = ApiSchema<'InvitationRecord'>;
 export type CreateInvitationRequest = Omit<ApiSchema<'CreateInvitationRequest'>, 'id'>;
 export type CreatedInvitation = ApiSchema<'CreatedInvitationResponse'>;
 export type InvitationPreview = ApiSchema<'InvitationPreviewResponse'>;
-export type AcceptedInvitation = ApiSchema<'AcceptInvitationResponse'>;
-
-export const OWNERSHIPS = [
-  { value: 'all', label: 'All' },
-  { value: 'mine', label: 'Mine' },
-  { value: 'shared', label: 'Shared with me' },
-] as const;
-export type Ownership = (typeof OWNERSHIPS)[number]['value'];
-
-export const MEMBER_ROLES = ['Editor', 'Viewer'] as const;
+export type AcceptedInvitation = ApiSchema<'AddMemberResponse'>;
 
 /** The page that opens an invitation; the token goes in the link's fragment, never to a server. */
 export function invitationLink(token: string, origin: string = window.location.origin): string {
@@ -44,25 +33,6 @@ export function personName(
 ): string {
   return list.people.find((person) => person.userId === userId)?.name ?? 'a former member';
 }
-
-export const LIST_STATUSES = ['Active', 'Completed', 'Archived'] as const;
-export type ListStatus = (typeof LIST_STATUSES)[number];
-
-export const CURRENCIES = ['BRL', 'USD', 'EUR'] as const;
-
-/** Categories in the order the store's sections are listed. */
-export const CATEGORIES = [
-  { name: 'Produce', label: 'Produce' },
-  { name: 'Bakery', label: 'Bakery' },
-  { name: 'Meat', label: 'Meat & fish' },
-  { name: 'Dairy', label: 'Dairy & eggs' },
-  { name: 'Frozen', label: 'Frozen' },
-  { name: 'Pantry', label: 'Pantry' },
-  { name: 'Beverages', label: 'Beverages' },
-  { name: 'Household', label: 'Household' },
-  { name: 'PersonalCare', label: 'Personal care' },
-  { name: 'Other', label: 'Other' },
-] as const;
 
 export const UNITS = [
   { name: 'Piece', label: 'pc' },
@@ -78,41 +48,19 @@ export const PRICE_BASES = [
   { name: 'LineTotal', label: 'for the line' },
 ] as const;
 
-/** Checked items: in the cart while shopping, bought once the trip is done. */
-export function isChecked(item: ShoppingListItem): boolean {
-  return item.state === 'InCart' || item.state === 'Purchased';
-}
-
-export function categoryLabel(name: string): string {
-  return CATEGORIES.find((category) => category.name === name)?.label ?? name;
-}
-
 export function unitLabel(name: string | null | undefined): string {
   return UNITS.find((unit) => unit.name === name)?.label ?? '';
 }
 
-export interface ItemGroup {
-  category: string;
-  label: string;
-  items: ShoppingListItem[];
-}
-
-/**
- * Items still to buy, grouped by category in store order, each group in list order. The
- * checked ones are left out: they go to the bottom of the page.
- */
-export function groupUnchecked(items: readonly ShoppingListItem[]): ItemGroup[] {
-  return CATEGORIES.map((category) => ({
-    category: category.name,
-    label: category.label,
-    items: sortByPosition(
-      items.filter((item) => item.category === category.name && !isChecked(item)),
-    ),
-  })).filter((group) => group.items.length > 0);
-}
-
-export function sortByPosition(items: readonly ShoppingListItem[]): ShoppingListItem[] {
-  return [...items].sort((a, b) => a.position - b.position);
+/** The items still to buy, then the ones in the cart; each in the order they were added. */
+export function splitByChecked(items: readonly ShoppingListItem[]): {
+  toBuy: ShoppingListItem[];
+  inCart: ShoppingListItem[];
+} {
+  return {
+    toBuy: items.filter((item) => !item.isChecked),
+    inCart: items.filter((item) => item.isChecked),
+  };
 }
 
 /** Formats an amount in a list's currency, in the reader's locale. */
@@ -121,13 +69,6 @@ export function formatMoney(amount: number | null | undefined, currency: string)
     return '';
   }
   return new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
-}
-
-/** Today in the reader's own calendar, as the API's date format (yyyy-mm-dd). */
-export function localToday(now: Date = new Date()): string {
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${now.getFullYear()}-${month}-${day}`;
 }
 
 /**
