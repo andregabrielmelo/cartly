@@ -20,7 +20,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 
 - [ ] **Review the concurrency handling (ADR 020).**
   - **Today:**
-    - EF detects a lost race (`xmin`, `IsRowVersion`), and the repository turns it into `ConcurrencyConflictException`;
+    - each versioned aggregate (`IVersioned`) increases its own `int` version on every real change, and EF checks it as a concurrency token (ADR 024); the repository turns a lost race into `ConcurrencyConflictException`;
     - `Web/Middleware/ConcurrencyConflictMiddleware` answers it with 409;
     - a stale `If-Match` is checked by the use case before changing anything, and is 412;
     - item intents retry through `ItemWrite` and `ConcurrencyRetry` (three attempts, discarding what was loaded, then the exception goes on to the middleware).

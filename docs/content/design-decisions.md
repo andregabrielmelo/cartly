@@ -68,7 +68,7 @@ A template should *support* a capability without *requiring* every application t
 - an audit log
 - output caching (this variant has HybridCache with Redis, ADR 017)
 - file storage (S3, with Garage locally) and image processing
-- ETags and optimistic concurrency
+- ETags and optimistic concurrency for every resource (this variant has them for shopping lists, ADRs 020 and 024)
 - URL-versioned endpoints
 - Keycloak (OpenID Connect) with a backend for frontend and third-party sign-in
 - log redaction and a global request timeout

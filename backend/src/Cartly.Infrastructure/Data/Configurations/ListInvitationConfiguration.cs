@@ -20,8 +20,9 @@ public class ListInvitationConfiguration : IEntityTypeConfiguration<ListInvitati
         builder.Property(invitation => invitation.TokenHash).HasMaxLength(32).IsRequired();
         builder.HasIndex(invitation => invitation.TokenHash).IsUnique();
 
-        // xmin: two people racing for the last use of a token conflict (ADR 021).
-        builder.Property(invitation => invitation.Version).IsRowVersion();
+        // The invitation's version: two people racing for the last use of a token conflict
+        // (ADRs 021 and 024).
+        builder.Property(invitation => invitation.Version).IsConcurrencyToken();
 
         // Deleting the list makes its invitations useless at once.
         builder

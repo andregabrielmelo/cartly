@@ -2310,7 +2310,8 @@
             "format": "date-time"
           },
           "version": {
-            "type": "integer"
+            "type": "integer",
+            "format": "int32"
           },
           "totals": {
             "$ref": "#/components/schemas/ShoppingListTotalsRecord"

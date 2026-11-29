@@ -8,10 +8,10 @@ namespace Cartly.Infrastructure.Data.Interceptors;
 /// <summary>
 /// Sets <see cref="IHasTimestamps"/> before each save: both timestamps on an added entity, and a
 /// later <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an aggregate (a list's
-/// item or member) also moves its root's <c>UpdatedAtUtc</c>, so the root's row is updated in the
-/// same save and its row version (<c>xmin</c>) covers the whole aggregate: two writes that race on
-/// any part of it conflict (ADR 020). <c>UpdatedAtUtc</c> always moves forward, by at least a
-/// microsecond (the smallest step Postgres keeps), so the row changes even when the clock hasn't.
+/// item or member) also moves its root's <c>UpdatedAtUtc</c>, so it says when the aggregate last
+/// changed. <c>UpdatedAtUtc</c> always moves forward, by at least a microsecond (the smallest step
+/// Postgres keeps), even when the clock hasn't. Concurrency isn't this interceptor's job: the
+/// aggregate increases its own <see cref="IVersioned.Version"/> (ADR 024).
 /// </summary>
 internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInterceptor
 {

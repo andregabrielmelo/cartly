@@ -9,7 +9,7 @@ namespace Cartly.UseCases.ShoppingLists.Update;
 /// <param name="ExpectedVersion">From <c>If-Match</c>: when sent and stale, nothing changes (412).</param>
 public record UpdateShoppingListCommand(
     ShoppingListId Id,
-    uint? ExpectedVersion,
+    int? ExpectedVersion,
     ShoppingListName? Name,
     StoreName? Store,
     bool ClearStore

@@ -68,11 +68,10 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("uses");
 
-                    b.Property<uint>("Version")
+                    b.Property<int>("Version")
                         .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_list_invitations");
@@ -122,11 +121,10 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<uint>("Version")
+                    b.Property<int>("Version")
                         .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_shopping_lists");
@@ -163,7 +161,7 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_checked");
 
-                    b.Property<decimal?>("LineTotal")
+                    b.Property<decimal?>("LineTotalAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("line_total");

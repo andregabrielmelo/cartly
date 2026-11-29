@@ -17,7 +17,7 @@ public sealed record ShoppingListDto(
     Currency Currency,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
-    uint Version,
+    int Version,
     ShoppingListTotals Totals,
     IReadOnlyList<ShoppingListItemDto> Items,
     ShoppingListRole YourRole,

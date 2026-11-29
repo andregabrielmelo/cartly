@@ -24,7 +24,7 @@ public class UpdateShoppingListHandler(
             return loaded.Map();
         }
         var list = loaded.Value;
-        if (!ConcurrencyResults.Matches(command.ExpectedVersion, list.Version))
+        if (!ConcurrencyResults.Matches(command.ExpectedVersion, list))
         {
             return ConcurrencyResults.StaleVersion<ShoppingListDto>();
         }

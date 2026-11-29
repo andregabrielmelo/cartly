@@ -26,7 +26,7 @@ public class DeleteShoppingListHandler(
         {
             return loaded.Map();
         }
-        if (!ConcurrencyResults.Matches(command.ExpectedVersion, loaded.Value.Version))
+        if (!ConcurrencyResults.Matches(command.ExpectedVersion, loaded.Value))
         {
             return ConcurrencyResults.StaleVersion();
         }

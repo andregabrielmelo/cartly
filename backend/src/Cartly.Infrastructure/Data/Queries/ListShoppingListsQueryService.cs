@@ -24,11 +24,11 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
     )
     {
         // EF Core materializes ShoppingList from this SQL, so it returns every mapped column
-        // (snake_case, xmin included); the totals and paging are composed in LINQ on top.
+        // (snake_case); the totals and paging are composed in LINQ on top.
         var lists = _db
             .ShoppingLists.FromSqlRaw(
                 """
-                SELECT id, owner_id, name, store, currency, created_at_utc, updated_at_utc, xmin
+                SELECT id, owner_id, name, store, currency, created_at_utc, updated_at_utc, version
                 FROM shopping_lists
                 WHERE owner_id = {0}
                    OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0})
