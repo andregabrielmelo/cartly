@@ -22,7 +22,9 @@ public class ChangePasswordHandler(IIdentityService identity)
         );
         if (!changed.IsSuccess)
         {
-            return changed;
+            return changed
+                .ForField("currentPassword", AccountErrors.CurrentPasswordIncorrect)
+                .ForField("newPassword", AccountErrors.PasswordRejected);
         }
 
         await identity.RefreshSignInAsync(command.UserId, cancellationToken);

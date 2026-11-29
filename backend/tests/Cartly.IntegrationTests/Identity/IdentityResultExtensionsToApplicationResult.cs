@@ -1,24 +1,26 @@
 using Ardalis.Result;
 using Cartly.Infrastructure.Identity;
+using Cartly.UseCases.Authentication;
 using Microsoft.AspNetCore.Identity;
 
 namespace Cartly.IntegrationTests.Identity;
 
 /// <summary>
-/// The refusals a client can act on become 409 or 400 results; anything else stays a generic
-/// error. No database involved.
+/// Identity's refusals a client can act on become semantic results (409, or an
+/// <see cref="AccountErrors"/> code with no field: the use case names it); anything else stays a
+/// generic error. No database involved.
 /// </summary>
 public class IdentityResultExtensionsToApplicationResult
 {
     private static readonly IdentityErrorDescriber Describer = new();
 
     private static Result Map(params IdentityError[] errors) =>
-        IdentityResult.Failed(errors).ToApplicationResult(passwordField: "newPassword");
+        IdentityResult.Failed(errors).ToApplicationResult();
 
     [Fact]
     public void IsSuccessForASuccess()
     {
-        IdentityResult.Success.ToApplicationResult("newPassword").IsSuccess.ShouldBeTrue();
+        IdentityResult.Success.ToApplicationResult().IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -29,30 +31,33 @@ public class IdentityResultExtensionsToApplicationResult
     }
 
     [Fact]
-    public void IsTheInvalidCodeResultForAWrongCode()
+    public void IsInvalidCodeForAWrongCode()
     {
-        Map(Describer.InvalidToken()).ShouldBe(IdentityErrors.InvalidCodeResult);
+        ShouldBeOnlyCode(Map(Describer.InvalidToken()), AccountErrors.InvalidCode);
     }
 
     [Fact]
-    public void IsInvalidOnCurrentPasswordForAWrongOne()
+    public void IsCurrentPasswordIncorrectForAWrongOne()
     {
-        var result = Map(Describer.PasswordMismatch());
-
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe("currentPassword");
+        ShouldBeOnlyCode(Map(Describer.PasswordMismatch()), AccountErrors.CurrentPasswordIncorrect);
     }
 
     [Fact]
-    public void IsInvalidOnThePasswordFieldForARefusedPassword()
+    public void IsPasswordRejectedWithEachRulesDescriptionForARefusedPassword()
     {
-        var result = Map(Describer.PasswordTooShort(8), Describer.PasswordRequiresDigit());
+        var tooShort = Describer.PasswordTooShort(8);
+        var noDigit = Describer.PasswordRequiresDigit();
+
+        var result = Map(tooShort, noDigit);
 
         result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ValidationErrors.ShouldAllBe(error =>
+            error.ErrorCode == AccountErrors.PasswordRejected
+            && string.IsNullOrEmpty(error.Identifier)
+        );
         result
-            .ValidationErrors.Select(error => error.Identifier)
-            .ShouldAllBe(id => id == "newPassword");
-        result.ValidationErrors.Count().ShouldBe(2);
+            .ValidationErrors.Select(error => error.ErrorMessage)
+            .ShouldBe([tooShort.Description, noDigit.Description]);
     }
 
     [Fact]
@@ -60,5 +65,14 @@ public class IdentityResultExtensionsToApplicationResult
     {
         Map(Describer.DefaultError(), Describer.PasswordTooShort(8))
             .Status.ShouldBe(ResultStatus.Error);
+        Map(Describer.InvalidUserName("a b")).Status.ShouldBe(ResultStatus.Error);
+    }
+
+    private static void ShouldBeOnlyCode(Result result, string code)
+    {
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var error = result.ValidationErrors.ShouldHaveSingleItem();
+        error.ErrorCode.ShouldBe(code);
+        error.Identifier.ShouldBeNullOrEmpty();
     }
 }

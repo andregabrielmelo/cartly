@@ -10,10 +10,14 @@ public class ResetPasswordHandler(IIdentityService identity)
         ResetPasswordCommand command,
         CancellationToken cancellationToken
     ) =>
-        await identity.ResetPasswordAsync(
-            command.Email,
-            command.Code,
-            command.NewPassword,
-            cancellationToken
-        );
+        (
+            await identity.ResetPasswordAsync(
+                command.Email,
+                command.Code,
+                command.NewPassword,
+                cancellationToken
+            )
+        )
+            .ForField("code", AccountErrors.InvalidCode)
+            .ForField("newPassword", AccountErrors.PasswordRejected);
 }

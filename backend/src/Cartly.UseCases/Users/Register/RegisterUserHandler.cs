@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Events;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Interfaces;
@@ -34,7 +35,7 @@ public class RegisterUserHandler(IIdentityService identity, IMediator mediator, 
         );
         if (!created.IsSuccess)
         {
-            return created;
+            return created.ForField("password", AccountErrors.PasswordRejected);
         }
 
         var inRole = await identity.AddToRolesAsync(
