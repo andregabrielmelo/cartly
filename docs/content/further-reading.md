@@ -22,6 +22,16 @@ By Milan Jovanović:
 - [HybridCache in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid?view=aspnetcore-10.0) and [Milan Jovanović's introduction to it](https://milanjovanovic.tech/blog/hybrid-cache-in-aspnetcore-new-caching-library): HybridCache with Redis as L2 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})).
 - The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), lists the articles behind its outbox, inbox, background jobs, audit log and caching, for when a project adds them.
 
+## Design principles
+
+- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "principles" >}})).
+- [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
+
+## API design
+
+- [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/): the detailed rules behind [Designing the API]({{< relref "guides/api-design" >}}), such as resource names, methods, status codes and query parameters.
+- [Best practices for a pragmatic RESTful API](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) (Vinay Sahni): how to weigh those rules, especially for operations that aren't CRUD. It's the source of the order the guide follows: a field, a sub-resource, a related collection, and only then an action route ([ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}})).
+
 ## Blogs worth checking when in doubt
 
 - [Milan Jovanović](https://milanjovanovic.tech/blog): practical .NET architecture, EF Core and messaging patterns.

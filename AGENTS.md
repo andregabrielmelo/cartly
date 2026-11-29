@@ -15,6 +15,19 @@ Commands, project layout and the full architecture overview are in [`CLAUDE.md`]
 - Look at the related tests, DI registrations (`Web/Configurations/`, `Infrastructure/InfrastructureServiceExtensions.cs`) and configuration before creating something new.
 - Keep changes small and focused. Don't refactor unrelated code while implementing a feature.
 
+## Design principles ([Principles](docs/content/principles.md))
+
+Follow these in every change; when two designs both work, choose the simpler one and say which principle decided it.
+
+- **KISS:** the simplest design that meets today's requirement. Plain code over a pattern, and a loop over a library, until the simple version actually hurts.
+- **YAGNI:** no speculative columns, ports, options, extension points or generic helpers. Build them when a real requirement or a second case arrives; the roadmap isn't a requirement until its phase starts.
+- **DRY:** one home for each piece of *knowledge* (a rule, a limit, a message), not for each look-alike line. Tolerate a second copy and extract on the third, or on the second when the copies must change together.
+- **SOLID, as Clean Architecture applies it:** one reason to change per class; ports only at real boundaries (database, email, clock, identity); small interfaces; no inheritance between endpoints or handlers.
+- **CQS:** a method either changes state or answers a question. Aggregate actions return `Result` or `void`, never `this`.
+- **Fail fast:** throw (`Guard.Against`) for programming errors no input can cause; return a `Result` for refusals a user can cause.
+- **Protect invariants where they live:** the domain enforces its own rules even when a request validator repeats them. This is the one place duplication is expected.
+- **When principles collide:** correctness and security first; then KISS and YAGNI; DRY yields to KISS when removing a duplicate needs flags or parameters, and to YAGNI when the second case is only predicted; OCP yields to YAGNI. Explain a deliberate exception in a comment, an ADR or the relevant guide.
+
 ## 2. Architecture boundaries ([ADR 001](docs/content/architecture-decisions/adr-001-clean-architecture-layering.md))
 
 Dependencies point inward:
@@ -38,7 +51,9 @@ Dependencies point inward:
 ## 3. API endpoints ([ADR 003](docs/content/architecture-decisions/adr-003-fastendpoints-mediator.md))
 
 - FastEndpoints with the REPR pattern only. No MVC controllers and no Minimal API handlers for feature endpoints.
-- One endpoint class per HTTP operation, under `Web/Endpoints/<Feature>/`, in the namespace `Cartly.Web.Endpoints.<Feature>`. The request DTO, the FluentValidation `Validator<T>` and the `Mapper` live in the same file as the endpoint (see `GetByIdEndpoint.cs`).
+- Design routes by [Designing the API](docs/content/guides/api-design.md), which follows the Zalando RESTful API guidelines and Vinay Sahni's pragmatic guide ([ADR 022](docs/content/architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints.md)). Prefer resources and HTTP methods, and avoid action routes: for an operation that isn't CRUD, try a field changed with PATCH, then a sub-resource with PUT/DELETE, then a new resource in a related collection. Add an action route only when none fits, and record it with its reason in the guide's Exceptions table. Never put a secret in a URL.
+- One endpoint class per HTTP operation, in its own folder `Web/Endpoints/<Feature>/<Endpoint>/`, in the namespace `Cartly.Web.Endpoints.<Feature>.<Endpoint>` ([ADR 023](docs/content/architecture-decisions/adr-023-a-folder-per-endpoint.md)). The folder holds the endpoint's own request DTO and FluentValidation `Validator<T>`, and any response or `Mapper` only it uses (see `Users/GetById/`). Never share a request or validator between endpoints, and never make endpoints inherit from each other. Response records that several endpoints return live at `Web/Endpoints/<Feature>/`.
+- Avoid putting more than one type in a file, and name the file after its type. A second type is fine only when it can't be used on its own (a nested or file-local type).
 - Endpoints are thin: translate the request into a command or query, `await mediator.Send(..., cancellationToken)`, and map the `Result` with `Web/Extensions/ResultExtensions.cs` (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`). The return type is `Results<Ok<T>, ProblemHttpResult>` (or `Created`, `NoContent`, `Accepted`). No business logic, EF Core or external SDKs in endpoints.
 - Use case failures become RFC 9457 problem details through `ResultExtensions`; request validation failures are FastEndpoints' `ErrorResponse`, with the same `errors` field map ([ADR 009](docs/content/architecture-decisions/adr-009-problem-details-error-contract.md)). Never build an error response by hand or `switch` on `ResultStatus` in an endpoint.
 - Request and response types are dedicated DTOs. Never expose an entity, aggregate or value object.
@@ -158,6 +173,7 @@ Or run all of it, as CI does, with `dotnet scripts/BuildTestFormat.cs` from the 
 If you changed an endpoint, request or response, also run `scripts/export-openapi.sh` and `npm run api:generate`, and commit `backend/openapi/v1.json` and `frontend/src/app/core/api/api-types.ts`. CI fails when either is stale.
 
 Then:
+- Check the change against the design principles above: it adds nothing speculative, and any duplication or abstraction it adds is one they justify.
 - Read the diff for unrelated changes, secrets and generated artifacts.
 - Update the docs: CLAUDE.md, this file, `docs/content/`, and an ADR for any significant decision.
 - Report what changed, the trade-offs, and the commands you ran with their results.

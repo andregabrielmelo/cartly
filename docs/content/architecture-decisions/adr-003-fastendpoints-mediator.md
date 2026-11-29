@@ -15,7 +15,7 @@ The Web layer needs a way to expose HTTP endpoints, and UseCases needs a way to 
 Use [FastEndpoints](https://fast-endpoints.com/) for HTTP endpoints (one class per endpoint, following the REPR pattern: Request-Endpoint-Response) with built-in FluentValidation support, and [Mediator](https://github.com/martinothamar/Mediator) (not MediatR) for in-process CQRS dispatch, using its source-generated `Mediator.SourceGenerator` package.
 
 ## Consequences
-- One file per endpoint keeps request/response types and handling logic colocated and easy to find, instead of several actions sharing a controller class.
+- One class per endpoint keeps request/response types and handling logic colocated and easy to find, instead of several actions sharing a controller class. [ADR 023]({{< relref "adr-023-a-folder-per-endpoint" >}}) gives each endpoint a folder, with one type per file.
 - FastEndpoints' built-in FluentValidation integration means request validation doesn't need a separate MVC filter pipeline.
 - Mediator's source-generated dispatch avoids the reflection-based registration and runtime overhead of MediatR, at the cost of a build-time source generator step (`Mediator.SourceGenerator`, referenced as a private analyzer asset in `Web.csproj`).
 - Both libraries are smaller and less ubiquitous than Controllers + MediatR, so the learning curve is slightly steeper for contributors coming from a typical ASP.NET Core background.
