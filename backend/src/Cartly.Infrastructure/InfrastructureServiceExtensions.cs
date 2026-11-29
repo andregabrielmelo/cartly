@@ -30,8 +30,6 @@ namespace Cartly.Infrastructure;
 
 public static class InfrastructureServiceExtensions
 {
-    public const string RedisConnectionName = "cache";
-
     // The default authentication scheme, which picks the session cookie or a bearer token per
     // request (ADR 018).
     private const string SessionOrBearerScheme = "SessionOrBearer";
@@ -89,23 +87,17 @@ public static class InfrastructureServiceExtensions
             .AddScoped<IListUsersQueryService, ListUsersQueryService>()
             .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
 
-        // HybridCache, with Redis as L2 when the AppHost provides it (ADR 017).
-        var useRedis = !string.IsNullOrEmpty(
-            builder.Configuration.GetConnectionString(RedisConnectionName)
+        // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017). Redis is
+        // required, but an outage never fails a read: HybridCache logs and skips a failing L2,
+        // falling back to L1 and the handler. While the client knows it's disconnected, FailFast
+        // fails each command at once instead of queueing it until the timeout; the client
+        // reconnects by itself. Aspire's own Redis health check is off, so an outage doesn't fail
+        // /health either. Removing entries by tag does fail while Redis is down (a 500).
+        builder.AddRedisDistributedCache(
+            "cache",
+            settings => settings.DisableHealthChecks = true,
+            options => options.BacklogPolicy = BacklogPolicy.FailFast
         );
-        if (useRedis)
-        {
-            // HybridCache logs and skips a failing L2 (falling back to L1 and the handler), so
-            // Redis being down is never an error. While the client knows it's disconnected,
-            // FailFast fails each command at once instead of queueing it until the timeout;
-            // the client reconnects by itself. Aspire's own Redis health check is off: it would
-            // fail /health for an optional dependency.
-            builder.AddRedisDistributedCache(
-                RedisConnectionName,
-                settings => settings.DisableHealthChecks = true,
-                options => options.BacklogPolicy = BacklogPolicy.FailFast
-            );
-        }
 
         builder.Services.AddHybridCache(options =>
         {
@@ -123,10 +115,7 @@ public static class InfrastructureServiceExtensions
                     }
             );
 
-        logger.LogInformation(
-            "{Project} were configured",
-            useRedis ? "HybridCache with Redis" : "HybridCache in memory"
-        );
+        logger.LogInformation("{Project} were configured", "HybridCache with Redis");
 
         // Confirmation and reset codes are protected with Data Protection's keys; keeping them in
         // Postgres makes links survive restarts and work on every instance.
