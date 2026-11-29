@@ -18,8 +18,7 @@ public class RevokeInvitationHandler(
         var loaded = await shoppingListAccess.LoadAsync(
             command.ListId,
             ShoppingListAction.Manage,
-            cancellationToken,
-            readOnly: true
+            cancellationToken
         );
         if (!loaded.IsSuccess)
         {

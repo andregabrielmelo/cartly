@@ -214,7 +214,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var lists = scope.ServiceProvider.GetRequiredService<IRepository<ShoppingList>>();
         return (
             await lists.FirstOrDefaultAsync(
-                new ShoppingListByIdSpecification(id, readOnly: true),
+                new ShoppingListByIdSpecification(id),
                 CancellationToken
             )
         )!;

@@ -18,8 +18,7 @@ public class ListInvitationsHandler(
         var loaded = await access.LoadAsync(
             query.ListId,
             ShoppingListAction.Manage,
-            cancellationToken,
-            readOnly: true
+            cancellationToken
         );
         if (!loaded.IsSuccess)
         {

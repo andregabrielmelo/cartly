@@ -18,8 +18,7 @@ public class ShoppingListAccess(IRepository<ShoppingList> repository, ICurrentUs
     public async Task<Result<ShoppingList>> LoadAsync(
         ShoppingListId id,
         ShoppingListAction action,
-        CancellationToken cancellationToken,
-        bool readOnly = false
+        CancellationToken cancellationToken
     )
     {
         if (_currentUser.Id is null)
@@ -27,7 +26,7 @@ public class ShoppingListAccess(IRepository<ShoppingList> repository, ICurrentUs
             return Result<ShoppingList>.Unauthorized();
         }
         var list = await _repository.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(id, readOnly),
+            new ShoppingListByIdSpecification(id),
             cancellationToken
         );
         var role = list?.RoleOf(_currentUser.Id);
