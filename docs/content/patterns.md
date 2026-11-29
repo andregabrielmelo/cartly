@@ -47,7 +47,7 @@ An aggregate records what happened (`RegisterDomainEvent`), and handlers react a
 
 Core and UseCases declare what they need from the outside world as interfaces (**ports**), and Infrastructure implements them (**adapters**):
 
-- `Core/Interfaces/IEmailSender` → `Infrastructure/Email/MimeKitEmailSender`
+- `UseCases/Interfaces/IEmailNotificationService` → `Infrastructure/Email/EmailNotificationService`, which renders the email's template and delivers it through `Infrastructure/Email/IEmailSender` (`MimeKitEmailSender`)
 - `Core/Interfaces/ILoggerAdapter<T>` → `Infrastructure/Logging/LoggerAdapter<T>`, eShopOnWeb's logger adapter: no layer depends on `Microsoft.Extensions.Logging`
 - `UseCases/Interfaces/IIdentityService` → `Infrastructure/Identity/IdentityService`, over ASP.NET Core Identity ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}))
 - `UseCases/Interfaces/ITokenClaimsService` → `Infrastructure/Identity/IdentityTokenClaimService`, eShopOnWeb's token service ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}}))

@@ -25,7 +25,7 @@ Dependencies point inward: each project may use the ones listed above it, never 
 | Project | Holds | Example |
 |---|---|---|
 | `Cartly.SharedKernel` | Base types every layer uses: `EntityBase`, `IRepository<T>`, domain event plumbing, the persistence exceptions use cases catch | `IRepository.cs` |
-| `Cartly.Core` | The domain: aggregates, value objects, specifications, domain events, and interfaces ("ports") for things outside the process | `Aggregates/UserAggregate/User.cs`, `Interfaces/IEmailSender.cs` |
+| `Cartly.Core` | The domain: aggregates, value objects, specifications, domain events, and interfaces ("ports") for things outside the process | `Aggregates/UserAggregate/User.cs`, `Interfaces/ILoggerAdapter.cs` |
 | `Cartly.UseCases` | What the application does: one folder per command or query, with its handler. Also list query-service interfaces, the `Role` and `Permission` smart enums and the accounts port `IIdentityService` | `Users/Update/UpdateUserHandler.cs` |
 | `Cartly.Infrastructure` | How it's done: EF Core and Postgres, repository and query-service implementations, ASP.NET Core Identity for accounts, email over SMTP | `Data/Queries/ListUsersQueryService.cs` |
 | `Cartly.Web` | The HTTP API: endpoints, validation, authentication, error responses, and the composition root (`Program.cs`, `Configurations/`) | `Endpoints/Users/Update/UpdateEndpoint.cs` |
@@ -86,7 +86,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **`PagedResult<T>`** | A page of items plus the page number, page size, total count and total pages | `ListUsersHandler` |
 | **Domain event** | Something that happened in the domain, published in-process after the save | `UserRegisteredDomainEvent` |
 | **Profile / account** | A person is a profile, the domain `User` (name, phone), and an ASP.NET Core Identity account, `ApplicationUser` (email, password, roles, lockout), linked by the profile's `UserId` | `User`, `IIdentityService` |
-| **Port** | An interface in `Core/Interfaces` for something outside the process. Infrastructure implements it | `IEmailSender` |
+| **Port** | An interface in `Core/Interfaces` or `UseCases/Interfaces` for something outside the process. Infrastructure implements it | `IEmailNotificationService` |
 | **Permission** | Something a role grants, such as `users:read`, carried in the session's `permissions` claims and checked by FastEndpoints | `Permissions(Permission.UsersRead)` |
 | **`ICurrentUser`** | The caller: their `Id` (the session's `user_id`) and permissions. Use it for "only the owner may..." rules | `UpdateUserHandler` |
 | **Feature service** | The Angular class that makes a feature's HTTP calls. Components never use `HttpClient` directly | `UsersService` |
@@ -97,7 +97,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 |---|---|
 | The sign-in and registration pages, and the account pages (confirm email, forgot and reset password) | `frontend/src/app/features/auth/`: `login-page/`, `register-page/`, the account pages, `resend-confirmation/` (shared by both), `auth-messages.ts` (error messages, safe `returnUrl`) and `account-service.ts` for the account flows; the change-password form in `features/profile/` |
 | Sign-in, registration and sign-out | `Web/Endpoints/Authentication/`, `UseCases/Authentication/`, `UseCases/Users/Register/` |
-| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Core/Email/Templates/`, `UseCases/Settings/WebAppSettings`, `UseCases/Users/Register/RegisterUserHandler.cs` |
+| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Infrastructure/Email/` (`AccountEmailSender`, `Templates/`, `WebAppSettings`), `UseCases/Users/Register/RegisterUserHandler.cs` |
 | Rate limits | `Web/Configurations/RateLimitingConfigurations.cs` (the `authentication` policy, forwarded headers), the `RateLimiting` and `ForwardedHeaders` settings (`Web/Settings/`), ADR 014 |
 | Accounts: passwords, lockout, roles, the security stamp | `Infrastructure/Identity/` (`IdentityService`, `ApplicationUser`), the Identity options in `InfrastructureServiceExtensions`, `UseCases/Interfaces/IIdentityService.cs`, `UseCases/Constants/PasswordConstants.cs` |
 | The roles, their permissions and their seeding | `UseCases/Authorization/Role.cs` (a smart enum), `Infrastructure/Data/Configurations/IdentityRoleConfiguration.cs` |

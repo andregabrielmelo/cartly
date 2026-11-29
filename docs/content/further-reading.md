@@ -24,6 +24,7 @@ By Milan Jovanović:
 
 ## Design principles
 
+- [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Alistair Cockburn): ports and adapters, the idea behind `IEmailNotificationService`: the use case owns the port, and Infrastructure's adapter decides how the email looks and is sent.
 - [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "principles" >}})).
 - [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
 
