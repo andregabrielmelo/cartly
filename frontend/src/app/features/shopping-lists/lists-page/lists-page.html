@@ -9,6 +9,7 @@
       <a
         [routerLink]="[]"
         [queryParams]="{ status: tab.status }"
+        queryParamsHandling="merge"
         [attr.aria-current]="status() === tab.status ? 'page' : null"
         class="-mb-px border-b-2 px-3 py-2 text-sm font-medium"
         [class.border-blue-600]="status() === tab.status"
@@ -17,6 +18,23 @@
         [class.text-gray-600]="status() !== tab.status"
       >
         {{ tab.label }}
+      </a>
+    }
+  </nav>
+
+  <nav aria-label="Whose lists" class="mb-4 flex gap-2 text-sm">
+    @for (filter of ownerships; track filter.value) {
+      <a
+        [routerLink]="[]"
+        [queryParams]="{ ownership: filter.value }"
+        queryParamsHandling="merge"
+        [attr.aria-current]="ownership() === filter.value ? 'page' : null"
+        class="rounded-full border px-3 py-1"
+        [class.border-blue-600]="ownership() === filter.value"
+        [class.bg-blue-50]="ownership() === filter.value"
+        [class.border-gray-300]="ownership() !== filter.value"
+      >
+        {{ filter.label }}
       </a>
     }
   </nav>
@@ -100,6 +118,9 @@
               {{ list.name }}
             </a>
             <p class="text-gray-600">
+              @if (list.yourRole !== 'Owner') {
+                Shared by {{ list.ownerName }} ·
+              }
               @if (list.shoppedOn) {
                 {{ list.shoppedOn }} ·
               }

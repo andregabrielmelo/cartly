@@ -17,14 +17,17 @@ public class ShoppingListItemConfiguration : IEntityTypeConfiguration<ShoppingLi
         builder
             .Property(item => item.Name)
             .HasVogenConversion()
-            .HasMaxLength(ItemName.MaxLength)
+            .HasMaxLength(ShoppingListItemName.MaxLength)
             .IsRequired();
-        builder.Property(item => item.NormalizedName).HasMaxLength(ItemName.MaxLength).IsRequired();
+        builder
+            .Property(item => item.NormalizedName)
+            .HasMaxLength(ShoppingListItemName.MaxLength)
+            .IsRequired();
         builder.Property(item => item.Category).IsRequired();
         builder
             .Property(item => item.Note)
-            .HasConversion<VogenEfCoreConverters.ItemNoteEfCoreValueConverter>()
-            .HasMaxLength(ItemNote.MaxLength);
+            .HasConversion<VogenEfCoreConverters.ShoppingListItemNoteEfCoreValueConverter>()
+            .HasMaxLength(ShoppingListItemNote.MaxLength);
 
         builder.Property(item => item.QuantityValue).HasPrecision(12, 3);
         builder.Property(item => item.PriceAmount).HasPrecision(12, 2);

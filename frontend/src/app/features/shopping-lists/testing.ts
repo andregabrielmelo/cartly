@@ -24,6 +24,8 @@ export function aList(overrides: Partial<ShoppingList> = {}): ShoppingList {
       budgetStatus: 'NoBudget',
     },
     items: [],
+    yourRole: 'Owner',
+    people: [{ userId: 1, name: 'Ada Lovelace', role: 'Owner' }],
     ...overrides,
   };
 }

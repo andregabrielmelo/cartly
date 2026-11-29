@@ -1,0 +1,61 @@
+using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
+
+namespace Cartly.UnitTests.Core.ListInvitationAggregate;
+
+public class ListInvitationUse
+{
+    private static ListInvitation Link(int maxUses = 1) =>
+        ListInvitation
+            .Create(ShoppingListId.New(), Owner, ShoppingListRole.Editor, null, null, maxUses, Now)
+            .Value.Invitation;
+
+    [Fact]
+    public void CanBeUsedUpToItsMaximum()
+    {
+        var invitation = Link(maxUses: 2);
+
+        invitation.Use(Now).IsSuccess.ShouldBeTrue();
+        invitation.Use(Now).IsSuccess.ShouldBeTrue();
+
+        invitation.Use(Now).Status.ShouldBe(ResultStatus.NotFound);
+    }
+
+    [Fact]
+    public void IsNotUsableOnceExpired()
+    {
+        Link().Use(Now.AddDays(7)).Status.ShouldBe(ResultStatus.NotFound);
+    }
+
+    [Fact]
+    public void IsNotUsableOnceRevoked()
+    {
+        var invitation = Link();
+
+        invitation.Revoke(Now);
+
+        invitation.Use(Now).Status.ShouldBe(ResultStatus.NotFound);
+    }
+
+    [Fact]
+    public void AllowsOnlyTheInviteesEmail()
+    {
+        var invitation = ListInvitation
+            .Create(
+                ShoppingListId.New(),
+                Owner,
+                ShoppingListRole.Viewer,
+                new EmailAddress("bea@example.com"),
+                null,
+                null,
+                Now
+            )
+            .Value.Invitation;
+
+        invitation.AllowsEmail(new EmailAddress("BEA@example.com")).ShouldBeTrue();
+        invitation.AllowsEmail(new EmailAddress("eve@example.com")).ShouldBeFalse();
+        invitation.AllowsEmail(null).ShouldBeFalse();
+        Link().AllowsEmail(new EmailAddress("anyone@example.com")).ShouldBeTrue();
+    }
+}

@@ -51,7 +51,9 @@ public class MoveItemEndpoint(IMediator mediator)
             new MoveShoppingListItemCommand(
                 ShoppingListId.From(request.Id),
                 ShoppingListItemId.From(request.ItemId),
-                request.AfterItemId is { } after ? ShoppingListItemId.From(after) : null
+                request.AfterItemId is not null
+                    ? ShoppingListItemId.From(request.AfterItemId.Value)
+                    : null
             ),
             cancellationToken
         );

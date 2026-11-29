@@ -3,7 +3,11 @@ using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
 
-/// <summary>A list with its items and totals. <c>version</c> is also sent as the <c>ETag</c> header.</summary>
+/// <summary>
+/// A list with its items and totals. <c>version</c> is also sent as the <c>ETag</c> header;
+/// <c>yourRole</c> is the caller's (Owner, Editor or Viewer), and <c>people</c> the owner and
+/// members. An item's <c>addedBy</c> or <c>checkedBy</c> who isn't among them is a former member.
+/// </summary>
 public sealed record ShoppingListRecord(
     Guid Id,
     int OwnerId,
@@ -19,7 +23,9 @@ public sealed record ShoppingListRecord(
     DateOnly? ShoppedOn,
     uint Version,
     ShoppingListTotalsRecord Totals,
-    IReadOnlyList<ShoppingListItemRecord> Items
+    IReadOnlyList<ShoppingListItemRecord> Items,
+    string YourRole,
+    IReadOnlyList<ShoppingListPersonRecord> People
 )
 {
     public static ShoppingListRecord From(ShoppingListDto list) =>
@@ -30,8 +36,8 @@ public sealed record ShoppingListRecord(
             list.Store?.Value,
             list.Currency.Name,
             list.Budget,
-            list.Status.Name,
-            list.ArchivedFrom?.Name,
+            list.Status.ToString(),
+            list.ArchivedFrom?.ToString(),
             list.CreatedAtUtc,
             list.UpdatedAtUtc,
             list.CompletedAtUtc,
@@ -42,9 +48,17 @@ public sealed record ShoppingListRecord(
                 list.Totals.CartTotal.Amount,
                 list.Totals.ItemCount,
                 list.Totals.PricedItemCount,
-                list.Totals.BudgetStatus.Name
+                list.Totals.BudgetStatus.ToString()
             ),
-            [.. list.Items.Select(ShoppingListItemRecord.From)]
+            [.. list.Items.Select(ShoppingListItemRecord.From)],
+            list.YourRole.ToString(),
+            [
+                .. list.People.Select(person => new ShoppingListPersonRecord(
+                    person.UserId.Value,
+                    person.Name.Value,
+                    person.Role.ToString()
+                )),
+            ]
         );
 
     /// <summary>
@@ -63,6 +77,8 @@ public sealed record ShoppingListRecord(
         return result.ToOkResult(From);
     }
 }
+
+public sealed record ShoppingListPersonRecord(int UserId, string Name, string Role);
 
 public sealed record ShoppingListTotalsRecord(
     decimal PlannedTotal,
@@ -95,15 +111,15 @@ public sealed record ShoppingListItemRecord(
         new(
             item.Id.Value,
             item.Name.Value,
-            item.Category.Name,
+            item.Category.ToString(),
             item.Note?.Value,
             item.Quantity,
             item.Unit?.Name,
             item.PriceAmount,
-            item.PriceBasis?.Name,
+            item.PriceBasis?.ToString(),
             item.LineTotal,
             item.PricePerBaseUnit,
-            item.State.Name,
+            item.State.ToString(),
             item.Position,
             item.AddedBy.Value,
             item.AddedAtUtc,
@@ -127,7 +143,9 @@ public sealed record ShoppingListSummaryRecord(
     int PricedItemCount,
     decimal PlannedTotal,
     decimal CartTotal,
-    string BudgetStatus
+    string BudgetStatus,
+    string YourRole,
+    string OwnerName
 )
 {
     public static ShoppingListSummaryRecord From(ShoppingListSummaryDto list) =>
@@ -137,7 +155,7 @@ public sealed record ShoppingListSummaryRecord(
             list.Store?.Value,
             list.Currency.Name,
             list.Budget,
-            list.Status.Name,
+            list.Status.ToString(),
             list.UpdatedAtUtc,
             list.ShoppedOn,
             list.ItemCount,
@@ -145,6 +163,8 @@ public sealed record ShoppingListSummaryRecord(
             list.PricedItemCount,
             list.PlannedTotal,
             list.CartTotal,
-            list.BudgetStatus.Name
+            list.BudgetStatus.ToString(),
+            list.YourRole.ToString(),
+            list.OwnerName.Value
         );
 }

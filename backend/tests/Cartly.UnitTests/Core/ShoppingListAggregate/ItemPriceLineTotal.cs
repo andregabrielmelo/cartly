@@ -1,14 +1,14 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 
 public class ItemPriceLineTotal
 {
-    private static ItemPrice Price(decimal amount, PriceBasis basis) =>
+    private static Price Price(decimal amount, PriceBasis basis) =>
         new(Money.Create(amount, Currency.BRL).Value, basis);
 
     private static Quantity Quantity(decimal value, MeasurementUnit unit) =>
-        Cartly.Core.Aggregates.ShoppingListAggregate.Quantity.Create(value, unit).Value;
+        Cartly.Core.ValueObjects.Quantity.Create(value, unit).Value;
 
     [Fact]
     public void MultipliesAPerUnitPriceByTheQuantityAndRounds()

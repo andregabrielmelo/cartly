@@ -777,7 +777,7 @@
           "Lists"
         ],
         "summary": "List your shopping lists",
-        "description": "A page of your lists in one status, with their totals. Completed lists are the history, newest trip first; the others are sorted by their last change.",
+        "description": "A page of the lists you own or that are shared with you, in one status, with their totals. Completed lists are the history, newest trip first; the others are sorted by their last change.",
         "operationId": "CartlyWebEndpointsShoppingListsListEndpoint",
         "parameters": [
           {
@@ -785,6 +785,15 @@
             "in": "query",
             "required": true,
             "description": "Active (default), Completed or Archived",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "ownership",
+            "in": "query",
+            "required": true,
+            "description": "all (default), mine or shared",
             "schema": {
               "type": "string"
             }
@@ -1144,6 +1153,253 @@
           },
           "404": {
             "description": "No such list, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/lists/{id}/members/{userId}": {
+      "put": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Change a member's role",
+        "description": "Makes a member an Editor or a Viewer. Owner only.",
+        "operationId": "CartlyWebEndpointsShoppingListsChangeMemberRoleEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "example": "00000000-0000-0000-0000-000000000000"
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            },
+            "example": 0
+          }
+        ],
+        "requestBody": {
+          "x-name": "ChangeMemberRoleRequest",
+          "description": "",
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMemberRoleRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "The list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid role",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You aren't the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list or member, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Remove a member",
+        "description": "Takes someone off the list: they lose access at once, history included. Items they added stay. Owner only.",
+        "operationId": "CartlyWebEndpointsShoppingListsRemoveMemberEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "You aren't the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "That's the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/lists/{id}/leave": {
+      "post": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Leave a list shared with you",
+        "description": "You lose access at once. The owner deletes the list instead.",
+        "operationId": "CartlyWebEndpointsShoppingListsLeaveEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "You left"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "No such list, or not shared with you",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "You're the owner",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1716,6 +1972,412 @@
           },
           "412": {
             "description": "The If-Match version is stale",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/invitations/accept": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Accept an invitation",
+        "description": "Joins you to the list with the invitation's role. Accepting a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.",
+        "operationId": "CartlyWebEndpointsInvitationsAcceptEndpoint",
+        "requestBody": {
+          "x-name": "InvitationTokenRequest",
+          "description": "",
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "You're on the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInvitationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The invitation is for another email address",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation is not valid (unknown, expired, revoked or used up)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts; try again later",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/lists/{id}/invitations": {
+      "post": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Invite someone to a list",
+        "description": "Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now; share it as /invite#t={token}. Owner only.",
+        "operationId": "CartlyWebEndpointsInvitationsCreateEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "example": "00000000-0000-0000-0000-000000000000"
+          }
+        ],
+        "requestBody": {
+          "x-name": "CreateInvitationRequest",
+          "description": "",
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "201": {
+            "description": "The invitation and its token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedInvitationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "You aren't the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Too many open invitations",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many invitations; try again later",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "List a list's open invitations",
+        "description": "The invitations that can still be used, without tokens. Owner only.",
+        "operationId": "CartlyWebEndpointsInvitationsListEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The open invitations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InvitationRecord"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "You aren't the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/invitations/preview": {
+      "post": {
+        "tags": [
+          "Invitations"
+        ],
+        "summary": "Preview an invitation",
+        "description": "The list's name, who invited you and the role, before you accept. A POST, so link previews and prefetching never see it.",
+        "operationId": "CartlyWebEndpointsInvitationsPreviewEndpoint",
+        "requestBody": {
+          "x-name": "InvitationTokenRequest",
+          "description": "",
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationTokenRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "200": {
+            "description": "The invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreviewResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "The invitation is not valid (unknown, expired, revoked or used up)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts; try again later",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/lists/{id}/invitations/{invitationId}": {
+      "delete": {
+        "tags": [
+          "Lists"
+        ],
+        "summary": "Revoke an invitation",
+        "description": "Makes the invitation unusable at once. Owner only.",
+        "operationId": "CartlyWebEndpointsInvitationsRevokeEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          },
+          {
+            "name": "invitationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "You aren't the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list or invitation, or not yours",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2417,7 +3079,7 @@
       },
       "ShoppingListRecord": {
         "type": "object",
-        "description": "A list with its items and totals. version is also sent as the ETag header.",
+        "description": "A list with its items and totals. version is also sent as the ETag header;\nyourRole is the caller's (Owner, Editor or Viewer), and people the owner and\nmembers. An item's addedBy or checkedBy who isn't among them is a former member.",
         "additionalProperties": false,
         "required": [
           "id",
@@ -2429,7 +3091,9 @@
           "updatedAtUtc",
           "version",
           "totals",
-          "items"
+          "items",
+          "yourRole",
+          "people"
         ],
         "properties": {
           "id": {
@@ -2490,6 +3154,15 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ShoppingListItemRecord"
+            }
+          },
+          "yourRole": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShoppingListPersonRecord"
             }
           }
         }
@@ -2605,6 +3278,27 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          }
+        }
+      },
+      "ShoppingListPersonRecord": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "userId",
+          "name",
+          "role"
+        ],
+        "properties": {
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
           }
         }
       },
@@ -2900,7 +3594,9 @@
           "pricedItemCount",
           "plannedTotal",
           "cartTotal",
-          "budgetStatus"
+          "budgetStatus",
+          "yourRole",
+          "ownerName"
         ],
         "properties": {
           "id": {
@@ -2956,10 +3652,43 @@
           },
           "budgetStatus": {
             "type": "string"
+          },
+          "yourRole": {
+            "type": "string"
+          },
+          "ownerName": {
+            "type": "string"
           }
         }
       },
       "ListShoppingListsRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "ChangeMemberRoleRequest": {
+        "type": "object",
+        "example": {
+          "role": "Editor"
+        },
+        "additionalProperties": false,
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "Editor or Viewer.",
+            "minLength": 1,
+            "nullable": false,
+            "example": "Editor"
+          }
+        }
+      },
+      "MemberRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "LeaveShoppingListRequest": {
         "type": "object",
         "additionalProperties": false
       },
@@ -3134,6 +3863,180 @@
             "example": false
           }
         }
+      },
+      "AcceptInvitationResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "listId"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "guid"
+          }
+        }
+      },
+      "InvitationTokenRequest": {
+        "type": "object",
+        "description": "An invitation's token, always in a POST body: never in a URL, and never on a GET.",
+        "additionalProperties": false,
+        "required": [
+          "token"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false
+          }
+        }
+      },
+      "CreatedInvitationResponse": {
+        "type": "object",
+        "description": "A new invitation with its token, returned this once. The app's link is\n/invite#t={token}; the token goes in the fragment so it never reaches a server log.",
+        "additionalProperties": false,
+        "required": [
+          "invitation",
+          "token",
+          "emailSent"
+        ],
+        "properties": {
+          "invitation": {
+            "$ref": "#/components/schemas/InvitationRecord"
+          },
+          "token": {
+            "type": "string"
+          },
+          "emailSent": {
+            "type": "boolean"
+          }
+        }
+      },
+      "InvitationRecord": {
+        "type": "object",
+        "description": "An open invitation. The token is never listed: it exists only in the link.",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "createdAtUtc",
+          "expiresAtUtc",
+          "maxUses",
+          "uses"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "guid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "inviteeEmail": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxUses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreateInvitationRequest": {
+        "type": "object",
+        "example": {
+          "role": "Editor",
+          "email": "bea@example.com",
+          "expiresInDays": null,
+          "maxUses": null
+        },
+        "additionalProperties": false,
+        "required": [
+          "role"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "description": "Editor or Viewer.",
+            "minLength": 1,
+            "nullable": false,
+            "example": "Editor"
+          },
+          "email": {
+            "type": "string",
+            "description": "Invite this address (single use, emailed to it); leave it out for a link.",
+            "format": "email",
+            "maxLength": 320,
+            "minLength": 0,
+            "pattern": "^[^@]+@[^@]+$",
+            "nullable": true,
+            "example": "bea@example.com"
+          },
+          "expiresInDays": {
+            "type": "integer",
+            "description": "1–30 days; 7 by default.",
+            "format": "int32",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "nullable": true,
+            "example": null
+          },
+          "maxUses": {
+            "type": "integer",
+            "description": "For a link: how many people may use it, 1–20 (default 1).",
+            "format": "int32",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "nullable": true,
+            "example": null
+          }
+        }
+      },
+      "ListInvitationsRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "InvitationPreviewResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "listName",
+          "role",
+          "forEmail"
+        ],
+        "properties": {
+          "listName": {
+            "type": "string"
+          },
+          "invitedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "role": {
+            "type": "string"
+          },
+          "forEmail": {
+            "type": "boolean"
+          }
+        }
+      },
+      "RevokeInvitationRequest": {
+        "type": "object",
+        "additionalProperties": false
       },
       "ChangePasswordRequest": {
         "type": "object",

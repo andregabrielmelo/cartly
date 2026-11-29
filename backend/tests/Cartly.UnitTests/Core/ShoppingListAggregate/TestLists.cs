@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 
@@ -17,8 +18,7 @@ public static class TestLists
                 ShoppingListName.From("Groceries"),
                 currency ?? Currency.BRL,
                 StoreName.From("Market"),
-                budget,
-                Now
+                budget
             )
             .Value;
 
@@ -33,12 +33,17 @@ public static class TestLists
     ) =>
         list.AddItem(
             id ?? ShoppingListItemId.New(),
-            ItemName.From(name),
-            ItemCategory.Dairy,
+            ShoppingListItemName.From(name),
+            ShoppingListItemCategory.Dairy,
             null,
-            quantity is { } q ? Quantity.Create(q, unit ?? MeasurementUnit.Piece).Value : null,
-            price is { } p
-                ? new ItemPrice(Money.Create(p, list.Currency).Value, basis ?? PriceBasis.PerUnit)
+            quantity is not null
+                ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece).Value
+                : null,
+            price is not null
+                ? new Price(
+                    Money.Create(price.Value, list.Currency).Value,
+                    basis ?? PriceBasis.PerUnit
+                )
                 : null,
             Owner,
             Now

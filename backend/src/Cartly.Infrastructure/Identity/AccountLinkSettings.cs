@@ -14,4 +14,7 @@ public class AccountLinkSettings
     public string ConfirmEmailPath { get; set; } = "/auth/confirm-email";
 
     public string ResetPasswordPath { get; set; } = "/auth/reset-password";
+
+    /// <summary>The web app's page that opens a list invitation; the token goes in its fragment.</summary>
+    public string InvitePath { get; set; } = "/invite";
 }

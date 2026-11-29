@@ -13,7 +13,7 @@ public class ShoppingListSetItemChecked
 
         list.SetItemChecked(item.Id, true, Other, Now);
 
-        item.State.ShouldBe(ItemState.InCart);
+        item.State.ShouldBe(ShoppingListItemState.InCart);
         item.CheckedBy.ShouldBe(Other);
         item.CheckedAtUtc.ShouldBe(Now);
     }
@@ -27,7 +27,7 @@ public class ShoppingListSetItemChecked
         list.SetItemChecked(item.Id, true, Owner, Now);
         list.SetItemChecked(item.Id, true, Other, Now.AddMinutes(1));
 
-        item.State.ShouldBe(ItemState.InCart);
+        item.State.ShouldBe(ShoppingListItemState.InCart);
         item.CheckedBy.ShouldBe(Owner);
     }
 
@@ -40,7 +40,7 @@ public class ShoppingListSetItemChecked
 
         list.SetItemChecked(item.Id, false, Owner, Now);
 
-        item.State.ShouldBe(ItemState.ToBuy);
+        item.State.ShouldBe(ShoppingListItemState.ToBuy);
         item.CheckedBy.ShouldBeNull();
     }
 
@@ -52,8 +52,8 @@ public class ShoppingListSetItemChecked
         list.SetItemChecked(notBought.Id, true, Owner, Now);
         list.SetItemChecked(bought.Id, false, Owner, Now);
 
-        notBought.State.ShouldBe(ItemState.Purchased);
-        bought.State.ShouldBe(ItemState.NotPurchased);
+        notBought.State.ShouldBe(ShoppingListItemState.Purchased);
+        bought.State.ShouldBe(ShoppingListItemState.NotPurchased);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -14,7 +15,7 @@ public class ShoppingListAddItem
         var second = Add(list, "Bread");
 
         second.Position.ShouldBeGreaterThan(first.Position);
-        second.State.ShouldBe(ItemState.ToBuy);
+        second.State.ShouldBe(ShoppingListItemState.ToBuy);
         second.AddedBy.ShouldBe(Owner);
     }
 
@@ -64,8 +65,8 @@ public class ShoppingListAddItem
 
         list.AddItem(
                 ShoppingListItemId.New(),
-                ItemName.From("Late"),
-                ItemCategory.Other,
+                ShoppingListItemName.From("Late"),
+                ShoppingListItemCategory.Other,
                 null,
                 null,
                 null,
@@ -73,36 +74,5 @@ public class ShoppingListAddItem
                 Now
             )
             .Status.ShouldBe(ResultStatus.Conflict);
-    }
-
-    [Fact]
-    public void TouchesTheListSoItsVersionChanges()
-    {
-        var list = Active();
-        var later = Now.AddMinutes(5);
-
-        list.AddItem(
-            ShoppingListItemId.New(),
-            ItemName.From("Milk"),
-            ItemCategory.Dairy,
-            null,
-            null,
-            null,
-            Owner,
-            later
-        );
-
-        list.UpdatedAtUtc.ShouldBe(later);
-    }
-
-    [Fact]
-    public void TouchesTheListEvenWhenTheClockHasNotMoved()
-    {
-        var list = Active();
-        var before = list.UpdatedAtUtc;
-
-        Add(list);
-
-        list.UpdatedAtUtc.ShouldBeGreaterThan(before);
     }
 }

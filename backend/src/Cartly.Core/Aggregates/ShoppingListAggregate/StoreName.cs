@@ -21,6 +21,4 @@ public readonly partial struct StoreName
 
         return Validation.Ok;
     }
-
-    private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
 }

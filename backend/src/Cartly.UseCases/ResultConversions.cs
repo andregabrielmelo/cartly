@@ -20,4 +20,24 @@ public static class ResultConversions
             _ => Result.Error(new ErrorList(result.Errors)),
         };
     }
+
+    /// <summary>The same failure, typed for a handler that returns a <typeparamref name="T"/>.</summary>
+    public static Result<T> Failed<T>(this IResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var errors = result.Errors.ToArray();
+        return result.Status switch
+        {
+            ResultStatus.Invalid => Result<T>.Invalid([.. result.ValidationErrors]),
+            ResultStatus.NotFound => Result<T>.NotFound(errors),
+            ResultStatus.Forbidden => Result<T>.Forbidden(errors),
+            ResultStatus.Unauthorized => Result<T>.Unauthorized(errors),
+            ResultStatus.Conflict => Result<T>.Conflict(errors),
+            ResultStatus.Unavailable => Result<T>.Unavailable(errors),
+            ResultStatus.CriticalError => Result<T>.CriticalError(errors),
+            ResultStatus.Ok or ResultStatus.Created or ResultStatus.NoContent =>
+                throw new InvalidOperationException("A successful result isn't a failure."),
+            _ => Result<T>.Error(new ErrorList(errors)),
+        };
+    }
 }

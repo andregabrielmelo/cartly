@@ -1,4 +1,4 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -55,7 +55,7 @@ public class ShoppingListTotalsFor
         );
         Add(list, "Cheese", price: 19m);
 
-        list.Totals.BudgetStatus.Name.ShouldBe(expected);
+        list.Totals.BudgetStatus.ToString().ShouldBe(expected);
     }
 
     [Fact]

@@ -7,14 +7,24 @@ namespace Cartly.UseCases.ShoppingLists.List;
 public interface IListShoppingListsQueryService
 {
     /// <summary>
-    /// A page of the lists <paramref name="userId"/> can access in <paramref name="status"/>:
+    /// A page of the lists <paramref name="userId"/> owns or is a member of (as
+    /// <paramref name="ownership"/> filters), in <paramref name="status"/>:
     /// completed ones by the day they were shopped, newest first; the others by their last change.
     /// </summary>
     Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         UserId userId,
-        ListStatus status,
+        ShoppingListStatus status,
+        ListOwnership ownership,
         int page,
         int perPage,
         CancellationToken cancellationToken
     );
+}
+
+/// <summary>Which of the lists a user can access: theirs, the ones shared with them, or both.</summary>
+public enum ListOwnership
+{
+    All,
+    Mine,
+    Shared,
 }

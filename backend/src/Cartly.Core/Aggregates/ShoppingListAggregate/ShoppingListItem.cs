@@ -1,6 +1,6 @@
-using System.Globalization;
-using System.Text;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
+using Cartly.Core.Normalization;
 
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
@@ -18,8 +18,8 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     internal ShoppingListItem(
         ShoppingListItemId id,
         ShoppingListId listId,
-        ItemName name,
-        ItemCategory category,
+        ShoppingListItemName name,
+        ShoppingListItemCategory category,
         double position,
         UserId addedBy,
         DateTimeOffset now
@@ -29,7 +29,7 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
         ShoppingListId = listId;
         Rename(name);
         Category = category;
-        State = ItemState.ToBuy;
+        State = ShoppingListItemState.ToBuy;
         Position = position;
         AddedBy = addedBy;
         AddedAtUtc = now;
@@ -37,14 +37,14 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
 
     public ShoppingListId ShoppingListId { get; private set; }
 
-    public ItemName Name { get; private set; }
+    public ShoppingListItemName Name { get; private set; }
 
     /// <summary>The name lowercased, without accents and with single spaces, for matching items.</summary>
     public string NormalizedName { get; private set; } = string.Empty;
 
-    public ItemCategory Category { get; private set; } = ItemCategory.Other;
+    public ShoppingListItemCategory Category { get; private set; } = ShoppingListItemCategory.Other;
 
-    public ItemNote? Note { get; private set; }
+    public ShoppingListItemNote? Note { get; private set; }
 
     public decimal? QuantityValue { get; private set; }
 
@@ -61,7 +61,7 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     /// <summary>The price per piece, kilogram or liter; null without a price or a quantity.</summary>
     public decimal? PricePerBaseUnit { get; private set; }
 
-    public ItemState State { get; private set; } = ItemState.ToBuy;
+    public ShoppingListItemState State { get; private set; } = ShoppingListItemState.ToBuy;
 
     /// <summary>The item's place in the list: items sort by it, and a move takes the midpoint of its new neighbors.</summary>
     public double Position { get; private set; }
@@ -75,54 +75,28 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
     public DateTimeOffset? CheckedAtUtc { get; private set; }
 
     public Quantity? Quantity =>
-        QuantityValue is { } value && QuantityUnit is { } unit
-            ? Quantity.Create(value, unit).Value
+        QuantityValue is not null && QuantityUnit is not null
+            ? Quantity.Create(QuantityValue.Value, QuantityUnit).Value
             : null;
 
     public bool HasPrice => PriceAmount is not null;
 
-    public ItemPrice? PriceIn(Currency currency) =>
-        PriceAmount is { } amount && PriceBasis is { } basis
-            ? new ItemPrice(Money.Rounded(amount, currency), basis)
+    public Price? PriceIn(Currency currency) =>
+        PriceAmount is not null && PriceBasis is not null
+            ? new Price(Money.Rounded(PriceAmount.Value, currency), PriceBasis.Value)
             : null;
 
-    public static string Normalize(string name)
-    {
-        var decomposed = name.Trim().ToLowerInvariant().Normalize(NormalizationForm.FormD);
-        var builder = new StringBuilder(decomposed.Length);
-        var lastWasSpace = false;
-        foreach (var character in decomposed)
-        {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
-            {
-                continue;
-            }
-            if (char.IsWhiteSpace(character))
-            {
-                if (!lastWasSpace)
-                {
-                    builder.Append(' ');
-                }
-                lastWasSpace = true;
-                continue;
-            }
-            builder.Append(character);
-            lastWasSpace = false;
-        }
-        return builder.ToString().Normalize(NormalizationForm.FormC);
-    }
-
-    internal void Rename(ItemName name)
+    internal void Rename(ShoppingListItemName name)
     {
         Name = name;
-        NormalizedName = Normalize(name.Value);
+        NormalizedName = TextNormalizer.NormalizeForSearch(name.Value);
     }
 
-    internal void Categorize(ItemCategory category) => Category = category;
+    internal void Categorize(ShoppingListItemCategory category) => Category = category;
 
-    internal void SetNote(ItemNote? note) => Note = note;
+    internal void SetNote(ShoppingListItemNote? note) => Note = note;
 
-    internal void SetQuantityAndPrice(Quantity? quantity, ItemPrice? price)
+    internal void SetQuantityAndPrice(Quantity? quantity, Price? price)
     {
         QuantityValue = quantity?.Value;
         QuantityUnit = quantity?.Unit;
@@ -132,7 +106,7 @@ public class ShoppingListItem : EntityBase<ShoppingListItem, ShoppingListItemId>
         PricePerBaseUnit = price?.PricePerBaseUnit(quantity);
     }
 
-    internal void SetState(ItemState state, UserId actor, DateTimeOffset now)
+    internal void SetState(ShoppingListItemState state, UserId actor, DateTimeOffset now)
     {
         if (state.IsChecked && !State.IsChecked)
         {

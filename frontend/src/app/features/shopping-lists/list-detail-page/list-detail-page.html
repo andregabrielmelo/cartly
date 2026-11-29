@@ -9,6 +9,9 @@
     <header class="mt-2 mb-4">
       <h1 class="text-2xl font-semibold">{{ list.name }}</h1>
       <p class="text-sm text-gray-600">
+        @if (!isOwner()) {
+          Shared by {{ ownerName() }} · {{ list.yourRole }} ·
+        }
         @if (list.store) {
           {{ list.store }} ·
         }
@@ -90,7 +93,7 @@
     </section>
 
     <!-- Quick add -->
-    @if (isActive()) {
+    @if (isActive() && canEdit()) {
       <form
         [formGroup]="addForm"
         (ngSubmit)="addItem()"
@@ -132,7 +135,7 @@
             class="h-5 w-5 shrink-0"
             [id]="'item-' + item.id"
             [checked]="isChecked(item)"
-            [disabled]="isArchived()"
+            [disabled]="isArchived() || !canEdit()"
             (change)="toggle(item)"
           />
           <label [for]="'item-' + item.id" class="min-w-0 flex-1">
@@ -147,9 +150,12 @@
               @if (item.note) {
                 · {{ item.note }}
               }
+              @if (checkedByText(item); as who) {
+                · by {{ who }}
+              }
             </span>
           </label>
-          @if (!isArchived()) {
+          @if (!isArchived() && canEdit()) {
             <div class="flex shrink-0 gap-1 text-xs">
               @if (isActive() && group) {
                 <button
@@ -322,7 +328,7 @@
     }
 
     <!-- Completing the trip -->
-    @if (isActive() && checkedItems().length > 0) {
+    @if (isActive() && canEdit() && checkedItems().length > 0) {
       @if (showComplete()) {
         <form
           [formGroup]="completeForm"
@@ -425,8 +431,22 @@
       </form>
     }
 
+    @if (isOwner() && showShare()) {
+      <app-share-panel [list]="list" (changed)="replaceList($event)" />
+    }
+
     <div class="mt-8 flex flex-wrap gap-2 border-t border-gray-200 pt-4 text-sm">
-      @if (isActive()) {
+      @if (isOwner()) {
+        <button
+          type="button"
+          class="rounded-md border border-gray-300 px-3 py-1"
+          [attr.aria-expanded]="showShare()"
+          (click)="showShare.set(!showShare())"
+        >
+          Share
+        </button>
+      }
+      @if (isOwner() && isActive()) {
         <button
           type="button"
           class="rounded-md border border-gray-300 px-3 py-1"
@@ -435,7 +455,7 @@
           List settings
         </button>
       }
-      @if (isCompleted()) {
+      @if (isOwner() && isCompleted()) {
         <button
           type="button"
           class="rounded-md border border-gray-300 px-3 py-1"
@@ -451,30 +471,40 @@
       >
         Shop again
       </button>
-      @if (isArchived()) {
+      @if (isOwner()) {
+        @if (isArchived()) {
+          <button
+            type="button"
+            class="rounded-md border border-gray-300 px-3 py-1"
+            (click)="changeStatus('restore')"
+          >
+            Restore
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="rounded-md border border-gray-300 px-3 py-1"
+            (click)="changeStatus('archive')"
+          >
+            Archive
+          </button>
+        }
         <button
           type="button"
-          class="rounded-md border border-gray-300 px-3 py-1"
-          (click)="changeStatus('restore')"
+          class="rounded-md border border-red-300 px-3 py-1 text-red-700"
+          (click)="deleteList()"
         >
-          Restore
+          {{ confirmDelete() ? 'Really delete?' : 'Delete' }}
         </button>
       } @else {
         <button
           type="button"
-          class="rounded-md border border-gray-300 px-3 py-1"
-          (click)="changeStatus('archive')"
+          class="rounded-md border border-red-300 px-3 py-1 text-red-700"
+          (click)="leave()"
         >
-          Archive
+          Leave list
         </button>
       }
-      <button
-        type="button"
-        class="rounded-md border border-red-300 px-3 py-1 text-red-700"
-        (click)="deleteList()"
-      >
-        {{ confirmDelete() ? 'Really delete?' : 'Delete' }}
-      </button>
     </div>
   }
 </div>

@@ -12,12 +12,14 @@ namespace Cartly.UseCases.ShoppingLists.Items;
 public class ItemWrite(
     ShoppingListAccess access,
     IRepository<ShoppingList> repository,
-    IPersistenceSession session
+    IPersistenceSession session,
+    ShoppingListDtoBuilder dtos
 )
 {
     private readonly ShoppingListAccess _access = access;
     private readonly IRepository<ShoppingList> _repository = repository;
     private readonly IPersistenceSession _session = session;
+    private readonly ShoppingListDtoBuilder _dtos = dtos;
 
     public ValueTask<Result<ShoppingListDto>> RunAsync(
         ShoppingListId listId,
@@ -31,16 +33,16 @@ public class ItemWrite(
                 var loaded = await _access.LoadAsync(listId, ShoppingListAction.EditItems, ct);
                 if (!loaded.IsSuccess)
                 {
-                    return loaded.Map(ShoppingListDto.From);
+                    return loaded.Failed<ShoppingListDto>();
                 }
                 var list = loaded.Value;
                 var result = change(list);
                 if (!result.IsSuccess)
                 {
-                    return result.Map(_ => ShoppingListDto.From(list));
+                    return result.Failed<ShoppingListDto>();
                 }
                 await _repository.SaveChangesAsync(ct);
-                return ShoppingListDto.From(list);
+                return await _dtos.BuildAsync(list, ct);
             },
             cancellationToken
         );

@@ -22,6 +22,76 @@ namespace Cartly.Infrastructure.Data.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Cartly.Core.Aggregates.ListInvitationAggregate.ListInvitation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<DateTimeOffset>("ExpiresAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at_utc");
+
+                    b.Property<int>("InvitedBy")
+                        .HasColumnType("integer")
+                        .HasColumnName("invited_by");
+
+                    b.Property<string>("InviteeEmail")
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)")
+                        .HasColumnName("invitee_email");
+
+                    b.Property<int>("MaxUses")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_uses");
+
+                    b.Property<DateTimeOffset?>("RevokedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("revoked_at_utc");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("role");
+
+                    b.Property<Guid>("ShoppingListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shopping_list_id");
+
+                    b.Property<byte[]>("TokenHash")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("bytea")
+                        .HasColumnName("token_hash");
+
+                    b.Property<int>("Uses")
+                        .HasColumnType("integer")
+                        .HasColumnName("uses");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_list_invitations");
+
+                    b.HasIndex("ShoppingListId")
+                        .HasDatabaseName("ix_list_invitations_shopping_list_id");
+
+                    b.HasIndex("TokenHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_list_invitations_token_hash");
+
+                    b.ToTable("list_invitations", (string)null);
+                });
+
             modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
                 {
                     b.Property<Guid>("Id")
@@ -196,6 +266,35 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasDatabaseName("ix_shopping_list_items_shopping_list_id_position");
 
                     b.ToTable("shopping_list_items", (string)null);
+                });
+
+            modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListMember", b =>
+                {
+                    b.Property<Guid>("ShoppingListId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("shopping_list_id");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("JoinedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("joined_at_utc");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("role");
+
+                    b.HasKey("ShoppingListId", "UserId")
+                        .HasName("pk_shopping_list_members");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_shopping_list_members_user_id");
+
+                    b.ToTable("shopping_list_members", (string)null);
                 });
 
             modelBuilder.Entity("Cartly.Core.Aggregates.UserAggregate.User", b =>
@@ -519,6 +618,16 @@ namespace Cartly.Infrastructure.Data.Migrations
                     b.ToTable("asp_net_user_tokens", (string)null);
                 });
 
+            modelBuilder.Entity("Cartly.Core.Aggregates.ListInvitationAggregate.ListInvitation", b =>
+                {
+                    b.HasOne("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", null)
+                        .WithMany()
+                        .HasForeignKey("ShoppingListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_list_invitations_shopping_lists_shopping_list_id");
+                });
+
             modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
                 {
                     b.HasOne("Cartly.Core.Aggregates.UserAggregate.User", null)
@@ -537,6 +646,23 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_shopping_list_items_shopping_lists_shopping_list_id");
+                });
+
+            modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListMember", b =>
+                {
+                    b.HasOne("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", null)
+                        .WithMany("Members")
+                        .HasForeignKey("ShoppingListId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_shopping_list_members_shopping_lists_shopping_list_id");
+
+                    b.HasOne("Cartly.Core.Aggregates.UserAggregate.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_shopping_list_members_users_user_id");
                 });
 
             modelBuilder.Entity("Cartly.Core.Aggregates.UserAggregate.User", b =>
@@ -645,6 +771,8 @@ namespace Cartly.Infrastructure.Data.Migrations
             modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
                 {
                     b.Navigation("Items");
+
+                    b.Navigation("Members");
                 });
 #pragma warning restore 612, 618
         }

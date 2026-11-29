@@ -10,11 +10,11 @@ public class ShoppingListComplete
     {
         var list = Completed(out var bought, out var notBought);
 
-        list.Status.ShouldBe(ListStatus.Completed);
+        list.Status.ShouldBe(ShoppingListStatus.Completed);
         list.ShoppedOn.ShouldBe(Today);
         list.CompletedBy.ShouldBe(Owner);
-        bought.State.ShouldBe(ItemState.Purchased);
-        notBought.State.ShouldBe(ItemState.NotPurchased);
+        bought.State.ShouldBe(ShoppingListItemState.Purchased);
+        notBought.State.ShouldBe(ShoppingListItemState.NotPurchased);
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class ShoppingListComplete
         Add(list);
 
         list.Complete(Today, false, Owner, Now).Status.ShouldBe(ResultStatus.Conflict);
-        list.Status.ShouldBe(ListStatus.Active);
+        list.Status.ShouldBe(ShoppingListStatus.Active);
     }
 
     [Fact]
@@ -39,10 +39,10 @@ public class ShoppingListComplete
 
         carried.ShouldNotBeNull();
         carried.Id.ShouldNotBe(list.Id);
-        carried.Status.ShouldBe(ListStatus.Active);
+        carried.Status.ShouldBe(ShoppingListStatus.Active);
         var item = carried.Items.ShouldHaveSingleItem();
         item.Name.Value.ShouldBe("Eggs");
-        item.State.ShouldBe(ItemState.ToBuy);
+        item.State.ShouldBe(ShoppingListItemState.ToBuy);
         item.ShoppingListId.ShouldBe(carried.Id);
         item.LineTotal.ShouldBe(24m);
     }

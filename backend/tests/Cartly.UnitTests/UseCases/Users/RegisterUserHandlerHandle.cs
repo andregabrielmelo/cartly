@@ -1,3 +1,4 @@
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Events;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;

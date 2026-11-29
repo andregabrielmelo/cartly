@@ -26,15 +26,12 @@ public class EntityFrameworkRepository<T>(ApplicationDatabaseContext dbContext)
             throw new ConcurrencyConflictException(exception);
         }
         catch (DbUpdateException exception)
-            when (exception.InnerException
-                    is PostgresException
-                    {
-                        SqlState: PostgresErrorCodes.UniqueViolation,
-                        ConstraintName: { } constraintName,
-                    }
+            when (exception.InnerException is PostgresException postgres
+                && postgres.SqlState == PostgresErrorCodes.UniqueViolation
+                && postgres.ConstraintName is not null
             )
         {
-            throw new UniqueConstraintViolationException(constraintName, exception);
+            throw new UniqueConstraintViolationException(postgres.ConstraintName, exception);
         }
     }
 }

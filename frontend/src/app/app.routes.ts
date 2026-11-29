@@ -38,6 +38,12 @@ export const routes: Routes = [
       ),
   },
   {
+    // Not guarded: the page keeps the link's token before sending a signed-out visitor to sign in.
+    path: 'invite',
+    loadComponent: () =>
+      import('./features/invitations/invite-page/invite-page').then((m) => m.InvitePage),
+  },
+  {
     path: 'users',
     canActivate: [authGuard, permissionGuard(Permission.UsersRead)],
     loadComponent: () => import('./features/users/users-page').then((m) => m.UsersPage),

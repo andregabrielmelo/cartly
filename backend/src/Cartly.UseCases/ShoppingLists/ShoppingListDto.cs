@@ -1,9 +1,14 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
+using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists;
 
-/// <summary>A list with its items and totals, as its readers see it.</summary>
+/// <summary>
+/// A list with its items and totals, as one of its readers sees it: <paramref name="YourRole"/>
+/// is the caller's, and <paramref name="People"/> the owner and members with their names.
+/// </summary>
 public sealed record ShoppingListDto(
     ShoppingListId Id,
     UserId OwnerId,
@@ -11,18 +16,24 @@ public sealed record ShoppingListDto(
     StoreName? Store,
     Currency Currency,
     decimal? Budget,
-    ListStatus Status,
-    ListStatus? ArchivedFrom,
+    ShoppingListStatus Status,
+    ShoppingListStatus? ArchivedFrom,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset UpdatedAtUtc,
     DateTimeOffset? CompletedAtUtc,
     DateOnly? ShoppedOn,
     uint Version,
     ShoppingListTotals Totals,
-    IReadOnlyList<ShoppingListItemDto> Items
+    IReadOnlyList<ShoppingListItemDto> Items,
+    ShoppingListRole YourRole,
+    IReadOnlyList<ShoppingListPersonDto> People
 )
 {
-    public static ShoppingListDto From(ShoppingList list) =>
+    public static ShoppingListDto From(
+        ShoppingList list,
+        ShoppingListRole yourRole,
+        IReadOnlyList<ShoppingListPersonDto> people
+    ) =>
         new(
             list.Id,
             list.OwnerId,
@@ -38,22 +49,26 @@ public sealed record ShoppingListDto(
             list.ShoppedOn,
             list.Version,
             list.Totals,
-            [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)]
+            [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)],
+            yourRole,
+            people
         );
 }
 
+public sealed record ShoppingListPersonDto(UserId UserId, UserName Name, ShoppingListRole Role);
+
 public sealed record ShoppingListItemDto(
     ShoppingListItemId Id,
-    ItemName Name,
-    ItemCategory Category,
-    ItemNote? Note,
+    ShoppingListItemName Name,
+    ShoppingListItemCategory Category,
+    ShoppingListItemNote? Note,
     decimal? Quantity,
     MeasurementUnit? Unit,
     decimal? PriceAmount,
     PriceBasis? PriceBasis,
     decimal? LineTotal,
     decimal? PricePerBaseUnit,
-    ItemState State,
+    ShoppingListItemState State,
     double Position,
     UserId AddedBy,
     DateTimeOffset AddedAtUtc,
@@ -89,7 +104,7 @@ public sealed record ShoppingListSummaryDto(
     StoreName? Store,
     Currency Currency,
     decimal? Budget,
-    ListStatus Status,
+    ShoppingListStatus Status,
     DateTimeOffset UpdatedAtUtc,
     DateOnly? ShoppedOn,
     int ItemCount,
@@ -97,5 +112,7 @@ public sealed record ShoppingListSummaryDto(
     int PricedItemCount,
     decimal PlannedTotal,
     decimal CartTotal,
-    BudgetStatus BudgetStatus
+    BudgetStatus BudgetStatus,
+    ShoppingListRole YourRole,
+    UserName OwnerName
 );

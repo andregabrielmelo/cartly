@@ -108,11 +108,11 @@ public sealed class TestSession
             var safe = request.Method == HttpMethod.Get || request.Method == HttpMethod.Head;
             if (
                 !safe
-                && session.AntiforgeryToken is { } token
+                && session.AntiforgeryToken is not null
                 && !request.Headers.Contains(AntiforgeryConfigurations.HeaderName)
             )
             {
-                request.Headers.Add(AntiforgeryConfigurations.HeaderName, token);
+                request.Headers.Add(AntiforgeryConfigurations.HeaderName, session.AntiforgeryToken);
             }
 
             var response = await base.SendAsync(request, cancellationToken);

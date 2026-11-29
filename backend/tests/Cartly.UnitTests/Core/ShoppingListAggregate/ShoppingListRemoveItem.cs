@@ -11,7 +11,7 @@ public class ShoppingListRemoveItem
         var list = Active();
         var item = Add(list);
 
-        list.RemoveItem(item.Id, Now).IsSuccess.ShouldBeTrue();
+        list.RemoveItem(item.Id).IsSuccess.ShouldBeTrue();
 
         list.Items.ShouldBeEmpty();
     }
@@ -19,6 +19,6 @@ public class ShoppingListRemoveItem
     [Fact]
     public void SucceedsForAnItemAlreadyGone()
     {
-        Active().RemoveItem(ShoppingListItemId.New(), Now).IsSuccess.ShouldBeTrue();
+        Active().RemoveItem(ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
     }
 }

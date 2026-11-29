@@ -3,7 +3,13 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_BASE } from '../../core/api/api-paths';
 import {
+  AcceptedInvitation,
   AddItemRequest,
+  CreateInvitationRequest,
+  CreatedInvitation,
+  Invitation,
+  InvitationPreview,
+  Ownership,
   CompleteShoppingListRequest,
   CompleteShoppingListResponse,
   CreateShoppingListRequest,
@@ -29,9 +35,14 @@ function ifMatch(version: number | undefined): { headers?: HttpHeaders } {
 export class ShoppingListsService {
   private readonly http = inject(HttpClient);
 
-  list(status: ListStatus, page: number, perPage: number): Observable<ShoppingListPage> {
+  list(
+    status: ListStatus,
+    page: number,
+    perPage: number,
+    ownership: Ownership = 'all',
+  ): Observable<ShoppingListPage> {
     return this.http.get<ShoppingListPage>(BASE, {
-      params: { status, page, per_page: perPage },
+      params: { status, ownership, page, per_page: perPage },
     });
   }
 
@@ -100,5 +111,41 @@ export class ShoppingListsService {
     return this.http.put<ShoppingList>(`${BASE}/${listId}/items/${itemId}/position`, {
       afterItemId,
     });
+  }
+
+  // Sharing (owner only, except leave)
+
+  invitations(listId: string): Observable<Invitation[]> {
+    return this.http.get<Invitation[]>(`${BASE}/${listId}/invitations`);
+  }
+
+  invite(listId: string, request: CreateInvitationRequest): Observable<CreatedInvitation> {
+    return this.http.post<CreatedInvitation>(`${BASE}/${listId}/invitations`, request);
+  }
+
+  revokeInvitation(listId: string, invitationId: string): Observable<void> {
+    return this.http.delete<void>(`${BASE}/${listId}/invitations/${invitationId}`);
+  }
+
+  changeRole(listId: string, userId: number, role: string): Observable<ShoppingList> {
+    return this.http.put<ShoppingList>(`${BASE}/${listId}/members/${userId}`, { role });
+  }
+
+  removeMember(listId: string, userId: number): Observable<ShoppingList> {
+    return this.http.delete<ShoppingList>(`${BASE}/${listId}/members/${userId}`);
+  }
+
+  leave(listId: string): Observable<void> {
+    return this.http.post<void>(`${BASE}/${listId}/leave`, null);
+  }
+
+  // Invitations, by token: always in a POST body, never in a URL.
+
+  previewInvitation(token: string): Observable<InvitationPreview> {
+    return this.http.post<InvitationPreview>(`${API_BASE}/invitations/preview`, { token });
+  }
+
+  acceptInvitation(token: string): Observable<AcceptedInvitation> {
+    return this.http.post<AcceptedInvitation>(`${API_BASE}/invitations/accept`, { token });
   }
 }

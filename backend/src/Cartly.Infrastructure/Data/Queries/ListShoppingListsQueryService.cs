@@ -1,5 +1,7 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
+using Cartly.Core.ValueObjects;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.UseCases.ShoppingLists.List;
@@ -8,8 +10,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Cartly.Infrastructure.Data.Queries;
 
 /// <summary>
-/// The lists page and the history: a user's lists in one status with their totals, computed in
-/// the database from the items' stored line totals.
+/// The lists page and the history: the lists a user owns or is a member of, in one status, with
+/// their totals computed in the database from the items' stored line totals.
 /// </summary>
 public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
     : IListShoppingListsQueryService
@@ -18,7 +20,8 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
 
     public async Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         UserId userId,
-        ListStatus status,
+        ShoppingListStatus status,
+        ListOwnership ownership,
         int page,
         int perPage,
         CancellationToken cancellationToken
@@ -32,15 +35,23 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 SELECT id, owner_id, name, store, currency, budget_amount, status, archived_from,
                        created_at_utc, updated_at_utc, completed_at_utc, completed_by, shopped_on, xmin
                 FROM shopping_lists
-                WHERE owner_id = {0} AND status = {1}
+                WHERE status = {1}
+                  AND (owner_id = {0}
+                       OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0}))
                 """,
                 userId.Value,
-                status.Name
+                status.ToString()
             )
             .AsNoTracking();
+        lists = ownership switch
+        {
+            ListOwnership.Mine => lists.Where(list => list.OwnerId == userId),
+            ListOwnership.Shared => lists.Where(list => list.OwnerId != userId),
+            _ => lists,
+        };
 
         var ordered =
-            status == ListStatus.Completed
+            status == ShoppingListStatus.Completed
                 ? lists
                     .OrderByDescending(list => list.ShoppedOn)
                     .ThenByDescending(list => list.CompletedAtUtc)
@@ -60,19 +71,32 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 list.Status,
                 list.UpdatedAtUtc,
                 list.ShoppedOn,
-                ItemCount = list.Items.Count(item => item.State != ItemState.NotPurchased),
+                list.OwnerId,
+                OwnerName = _db
+                    .UserProfiles.Where(user => user.Id == list.OwnerId)
+                    .Select(user => user.Name)
+                    .First(),
+                MemberRole = list
+                    .Members.Where(member => member.UserId == userId)
+                    .Select(member => (ShoppingListRole?)member.Role)
+                    .FirstOrDefault(),
+                ItemCount = list.Items.Count(item =>
+                    item.State != ShoppingListItemState.NotPurchased
+                ),
                 CheckedItemCount = list.Items.Count(item =>
-                    item.State == ItemState.InCart || item.State == ItemState.Purchased
+                    item.State == ShoppingListItemState.InCart
+                    || item.State == ShoppingListItemState.Purchased
                 ),
                 PricedItemCount = list.Items.Count(item =>
-                    item.State != ItemState.NotPurchased && item.LineTotal != null
+                    item.State != ShoppingListItemState.NotPurchased && item.LineTotal != null
                 ),
                 PlannedTotal = list
-                    .Items.Where(item => item.State != ItemState.NotPurchased)
+                    .Items.Where(item => item.State != ShoppingListItemState.NotPurchased)
                     .Sum(item => item.LineTotal ?? 0m),
                 CartTotal = list
                     .Items.Where(item =>
-                        item.State == ItemState.InCart || item.State == ItemState.Purchased
+                        item.State == ShoppingListItemState.InCart
+                        || item.State == ShoppingListItemState.Purchased
                     )
                     .Sum(item => item.LineTotal ?? 0m),
             })
@@ -93,10 +117,16 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 row.PlannedTotal,
                 row.CartTotal,
                 BudgetStatus.For(
-                    row.BudgetAmount is { } budget ? Money.Rounded(budget, row.Currency) : null,
+                    row.BudgetAmount is not null
+                        ? Money.Rounded(row.BudgetAmount.Value, row.Currency)
+                        : null,
                     Money.Rounded(row.PlannedTotal, row.Currency),
                     row.PricedItemCount
-                )
+                ),
+                row.OwnerId == userId
+                    ? ShoppingListRole.Owner
+                    : row.MemberRole ?? ShoppingListRole.Viewer,
+                row.OwnerName
             ))
             .ToList();
 

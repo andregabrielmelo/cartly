@@ -9,7 +9,11 @@ public sealed class ListShoppingListsRequest
 {
     /// <summary>Active, Completed (the history) or Archived.</summary>
     [BindFrom("status")]
-    public string Status { get; init; } = ListStatus.Active.Name;
+    public string Status { get; init; } = nameof(ShoppingListStatus.Active);
+
+    /// <summary>all (default), mine (lists you own) or shared (lists shared with you).</summary>
+    [BindFrom("ownership")]
+    public string Ownership { get; init; } = "all";
 
     [BindFrom("page")]
     public int Page { get; init; } = 1;
@@ -41,9 +45,11 @@ public class ListEndpoint(IMediator mediator)
         {
             s.Summary = "List your shopping lists";
             s.Description =
-                "A page of your lists in one status, with their totals. Completed lists are the "
-                + "history, newest trip first; the others are sorted by their last change.";
+                "A page of the lists you own or that are shared with you, in one status, with "
+                + "their totals. Completed lists are the history, newest trip first; the others "
+                + "are sorted by their last change.";
             s.Params["status"] = "Active (default), Completed or Archived";
+            s.Params["ownership"] = "all (default), mine or shared";
             s.Params["page"] = "1-based page index (default 1)";
             s.Params["per_page"] =
                 $"Page size 1–{PaginationConstants.MaxPageSize} (default {PaginationConstants.DefaultPageSize})";
@@ -68,7 +74,8 @@ public class ListEndpoint(IMediator mediator)
     {
         var result = await mediator.Send(
             new ListShoppingListsQuery(
-                ShoppingListRules.Parse<ListStatus>(request.Status)!,
+                ShoppingListRules.ParseEnum<ShoppingListStatus>(request.Status)!.Value,
+                Enum.Parse<ListOwnership>(request.Ownership, ignoreCase: true),
                 request.Page,
                 request.PerPage
             ),
@@ -99,7 +106,13 @@ public sealed class ListShoppingListsValidator : Validator<ListShoppingListsRequ
 {
     public ListShoppingListsValidator()
     {
-        RuleFor(x => x.Status).NotEmpty().OneOf<ListShoppingListsRequest, ListStatus>();
+        RuleFor(x => x.Status).NotEmpty().OneOfEnum<ListShoppingListsRequest, ShoppingListStatus>();
+        RuleFor(x => x.Ownership)
+            .Must(value =>
+                Enum.TryParse<ListOwnership>(value, ignoreCase: true, out var parsed)
+                && Enum.IsDefined(parsed)
+            )
+            .WithMessage("ownership must be all, mine or shared");
         RuleFor(x => x.Page).GreaterThanOrEqualTo(1).WithMessage("page must be >= 1");
         RuleFor(x => x.PerPage)
             .InclusiveBetween(1, PaginationConstants.MaxPageSize)

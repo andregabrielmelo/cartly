@@ -1,0 +1,92 @@
+# TODO
+
+Open questions and follow-ups to review. Check an item off, or remove it, once it's decided.
+
+- [ ] **Review how value-object validation failures name the request field.**
+  - **Today:** `Money.Create`, `Quantity.Create` and `Quantity.ConvertTo` return a generic `Invalid`: the message only, with no field. So these 400s list their message under an empty key (`errors[""]`) instead of under `budget`, `priceAmount`, `quantity` or `unit`.
+  - **Which failures:**
+    - an item price with too many decimals: `{ "": ["An amount in BRL can't have more than 2 decimal places."] }`;
+    - a fraction of a `Piece`: `{ "": ["A quantity in Piece must be a whole number."] }`.
+  - **Callers to look at:**
+    - `ShoppingList.SetBudget` (`budget`);
+    - `ShoppingListInput.Quantity`, `Price` and `MergePrice` (`quantity`, `priceAmount`);
+    - whoever calls `Quantity.ConvertTo` (`unit`).
+  - **Options to compare:**
+    - **Re-key in the use case:** a `Result` extension that sets the field on the validation errors (`.ForField("priceAmount")`).
+    - **Catch earlier:** move the decimal and whole-number rules into the request validators, so the domain only guards.
+    - **Typed domain errors:** errors that the endpoint maps to request fields.
+  - Before choosing, see how ardalis/CleanArchitecture and jasontaylordev/CleanArchitecture handle it (`docs/content/further-reading.md`), and whether a better implementation exists.
+
+- [ ] **Review how to send the different kinds of email the app needs.**
+  - **Today:** one sender per kind of email, all over the generic `IEmailSender` (Core: `SendAsync(to, from, subject, body)`, implemented by `MimeKitEmailSender`):
+    - `AccountEmailSender` builds the confirmation and password reset emails, behind Identity's `IEmailSender<ApplicationUser>`;
+    - `InvitationEmailSender` builds the list invitation email, behind its own Core port, `IInvitationEmailSender`.
+  - **The pattern:** each sender writes its subject and plain-text body in code, and each new kind of email adds a class and often a port.
+  - **Options to compare:**
+    - **Keep one sender per kind** (as now): simple and explicit, but the classes multiply and the wording is scattered.
+    - **One base sender with templates:** a single sender that renders a template per kind (Razor, Fluid/Liquid, Scriban) from a model, with subjects and bodies kept as template files; HTML and plain-text versions, and translations later.
+    - **Typed messages and one dispatcher:** each kind of email is a message type (`InvitationEmail { To, ListName, Link, … }`), and one service picks its template and sends it.
+  - **Questions to settle:**
+    - where templates live, and how they're tested (`FakeEmailSender` records sent emails today);
+    - how links are built (`AccountLinks:ClientUrl` today);
+    - how they'd fit an outbox later, for emails that must not be lost.
+  - Look at how the reference templates and NimblePros/eShopOnWeb send email before choosing.
+
+- [ ] **Review the current concurrency handling (ADR 020).**
+  - **Today:**
+    - **Detection is EF Core's:** `ShoppingList.Version` is `xmin` with `IsRowVersion()`, and the repository turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`.
+    - **What to do about a conflict is the use case's:** `ConcurrencyRetry.RunAsync` wraps each write.
+      - Item intents retry up to 3 times through `ItemWrite`.
+      - List metadata and lifecycle handlers run it with one attempt, only to turn the exception into a 409.
+    - A stale `If-Match` is checked explicitly (`ConcurrencyResults.Matches`, which gives 412).
+  - **Ideas to evaluate:**
+    - **A global exception handler** in Web that maps `ConcurrencyConflictException` to a 409 problem, like the full template's `ConcurrencyConflictExceptionHandler`. The single-attempt wrappers (and their `IPersistenceSession`) would then disappear from the handlers.
+    - **A pipeline behavior for retryable handlers:**
+      - Commands that are safe to replay get a marker interface (`IRetryOnConcurrencyConflict`), and a Mediator behavior in `Web/Behaviors` retries them.
+      - That replaces the wrapper in `ItemWrite`.
+      - The behavior is generic over the response type, so after the last attempt it should rethrow and let the global handler answer 409, rather than build a `Result<T>` itself.
+    - **[Polly](https://www.pollydocs.org/) for the retry itself:** a `ResiliencePipeline` that handles `ConcurrencyConflictException`.
+      - It gives a small backoff with jitter, so racing writers don't collide again at once, plus telemetry for retries, instead of a hand-written loop.
+      - `OnRetry` must call `IPersistenceSession.DiscardChanges()`, so the next attempt loads fresh data.
+      - Check whether Polly already comes in through `Microsoft.Extensions.Http.Resilience` (ServiceDefaults), and which layer should reference it.
+    - **Leaving the `If-Match` check to EF** by setting the token's `OriginalValue` to the client's version. It's simpler, but a stale `If-Match` and a race become the same exception, so 412 and 409 can no longer be told apart.
+  - **Constraints to keep:**
+    - Retry only intents that are safe to replay (adding an item with its id, absolute check or uncheck, remove, move).
+    - Never retry decisions the user made against a version they saw (complete, rename, archive, delete).
+    - Keep the item-only race test, `ShoppingListItemCheckPost.ChecksTwoItemsAtTheSameTimeWithoutLosingEither`, green.
+
+- [ ] **Move invitation token making and hashing out of the `ListInvitation` aggregate.**
+  - **Today:** `ListInvitation` does the cryptography itself:
+    - `Create` makes the token (`RandomNumberGenerator`, 32 bytes, base64url) and stores `HashToken(token)` (SHA-256).
+    - `ListInvitationByTokenSpecification` calls `ListInvitation.HashToken` to find an invitation.
+    - `ListInvitationCreate` tests check the token's length and its hash through the aggregate.
+  - **The aggregate shouldn't know how tokens are made or hashed;** it should only keep the hash it's given.
+  - **Direction to evaluate:**
+    - **A port for the token service** (`IInvitationTokenService`, or a smaller `ITokenGenerator` + `ITokenHasher`) in `Core/Interfaces`, implemented in Infrastructure, where the crypto lives today alongside `DevelopmentJwtSigningKey`.
+    - **`CreateInvitationHandler` uses it** to make the token and its hash, then passes only the hash to `ListInvitation.Create`.
+    - **The specification takes a hash,** not a token. The accept and preview handlers hash the token through the port first.
+    - **Maybe a value object for the hash** (a fixed 32-byte `TokenHash`) instead of a bare `byte[]`.
+    - **Move the token tests** (length, hash, a new token each time) to the implementation's unit tests.
+  - Keep the security properties from ADR 021: only the hash is stored, the token is shown once, and every unusable token gets the same 404.
+
+- [ ] **Move base64url encoding out of the `ListInvitation` aggregate.**
+  - **Today:** `ListInvitation` has a private `Base64UrlEncode(byte[])`, a hand-written `Convert.ToBase64String(...).TrimEnd('=').Replace('+', '-').Replace('/', '_')`. It turns the random bytes into the token's text.
+  - **How a token is written down** (its URL-safe text form) is a transport detail, not a rule of the invitation; the aggregate shouldn't care about it.
+  - **Goes with the token task above:** whatever makes the token (the token service in Infrastructure) should also encode it.
+  - **Use a library encoder instead of the hand-written one:**
+    - .NET's `System.Buffers.Text.Base64Url.EncodeToString` (.NET 9+);
+    - or `WebEncoders.Base64UrlEncode`, which Infrastructure's `IdentityService` already uses for account codes. Pick one encoder for both.
+
+- [ ] **Review the need for `ResultConversions` (`UseCases/ResultConversions.cs`).**
+  - **Today:** two helpers rebuild a failed result as another result type, with the same status, messages and validation errors.
+    - `WithoutValue()` turns `Result<T>` into `Result`.
+    - `Failed<T>()` turns any failed result into `Result<T>`.
+  - **Why they exist:** Ardalis.Result 10 converts implicitly only `Result` → `Result<T>`, never `Result<T>` → `Result` or `Result<T>` → `Result<U>`. Checked in a scratch build: `CS0029`.
+  - **They appear in many handlers.** The common case is passing on `ShoppingListAccess.LoadAsync`'s failure: `return loaded.Failed<ShoppingListDto>();`, or `return loaded.WithoutValue();` in revoke, delete and leave.
+  - **Questions to answer:**
+    - **Can most uses go away?** For example:
+      - `ShoppingListAccess` offering a check that returns a plain `Result` (or the needed `Result<T>`) for callers that don't need the list;
+      - handlers returning the same result type as what they call;
+      - the access check living in a pipeline behavior.
+    - **Does Ardalis.Result offer something built in?** `Map`, `Bind`, or a newer version's conversions. And are we using `Result<T>` where a plain `Result` would do (for example `AddItem`/`UpdateItem`/`SetItemChecked`, whose values the handlers drop)?
+    - **If the helpers stay,** one clearer name for both (`AsFailure<T>()`), a home that fits (SharedKernel, if Core also needs it), and unit tests for every status they copy.
