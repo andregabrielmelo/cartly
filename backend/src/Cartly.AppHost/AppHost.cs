@@ -70,7 +70,7 @@ var frontend = builder
 #pragma warning restore ASPIRECERTIFICATES001
 
 // Account emails (confirmation, password reset) link to the Angular app's pages.
-api.WithEnvironment("AccountLinks__ClientUrl", frontend.GetEndpoint("https"));
+api.WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"));
 
 if (builder.Environment.IsDevelopment())
 {

@@ -22,19 +22,13 @@ public class CreateShoppingListHandler(
             return Result<ShoppingListDto>.Unauthorized();
         }
         var ownerId = currentUser.Id.Value;
-        var currency = command.Currency ?? Currency.FromName(settings.Value.DefaultCurrency);
         var list = ShoppingList.Create(
             ownerId,
             command.Name,
-            currency,
-            command.Store,
-            command.Budget
+            Currency.FromName(settings.Value.DefaultCurrency),
+            command.Store
         );
-        if (!list.IsSuccess)
-        {
-            return list.Failed<ShoppingListDto>();
-        }
-        await repository.AddAsync(list.Value, cancellationToken);
-        return await dtos.BuildAsync(list.Value, cancellationToken);
+        await repository.AddAsync(list, cancellationToken);
+        return await dtos.BuildAsync(list, cancellationToken);
     }
 }

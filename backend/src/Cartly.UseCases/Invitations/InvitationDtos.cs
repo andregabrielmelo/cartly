@@ -7,7 +7,6 @@ namespace Cartly.UseCases.Invitations;
 /// <summary>An open invitation, as its list's owner sees it. Never carries the token.</summary>
 public sealed record InvitationDto(
     ListInvitationId Id,
-    ShoppingListRole Role,
     string? InviteeEmail,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset ExpiresAtUtc,
@@ -18,7 +17,6 @@ public sealed record InvitationDto(
     public static InvitationDto From(ListInvitation invitation) =>
         new(
             invitation.Id,
-            invitation.Role,
             invitation.InviteeEmail,
             invitation.CreatedAtUtc,
             invitation.ExpiresAtUtc,
@@ -33,8 +31,8 @@ public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token
 
 /// <summary>What someone holding a token may see before accepting: no more than this.</summary>
 public sealed record InvitationPreviewDto(
+    ShoppingListId ListId,
     ShoppingListName ListName,
     UserName? InvitedBy,
-    ShoppingListRole Role,
     bool ForEmail
 );

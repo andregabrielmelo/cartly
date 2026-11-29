@@ -22,7 +22,7 @@ public class AddShoppingListItemHandler(
                 var quantity = ShoppingListInput.Quantity(command.Quantity, command.Unit);
                 if (!quantity.IsSuccess)
                 {
-                    return quantity.WithoutValue();
+                    return quantity.Map();
                 }
                 var price = ShoppingListInput.Price(
                     command.PriceAmount,
@@ -31,19 +31,17 @@ public class AddShoppingListItemHandler(
                 );
                 if (!price.IsSuccess)
                 {
-                    return price.WithoutValue();
+                    return price.Map();
                 }
                 return list.AddItem(
-                        itemId,
-                        command.Name,
-                        command.Category ?? ShoppingListItemCategory.Other,
-                        command.Note,
-                        quantity.Value,
-                        price.Value,
-                        currentUser.Id!.Value,
-                        time.GetUtcNow()
-                    )
-                    .WithoutValue();
+                    itemId,
+                    command.Name,
+                    command.Note,
+                    quantity.Value,
+                    price.Value,
+                    currentUser.Id!.Value,
+                    time.GetUtcNow()
+                );
             },
             cancellationToken
         );

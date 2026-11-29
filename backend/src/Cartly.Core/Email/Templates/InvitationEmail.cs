@@ -1,0 +1,22 @@
+namespace Cartly.Core.Email.Templates;
+
+/// <summary>
+/// The email that invites someone to a shopping list. The link carries the invitation's token in
+/// its fragment, so never log it (ADR 021).
+/// </summary>
+public static class InvitationEmail
+{
+    public static string Subject(string inviterName, string listName) =>
+        $"{inviterName} shared the list \"{listName}\" with you";
+
+    public static string Body(
+        string inviterName,
+        string listName,
+        string invitationLink,
+        DateTimeOffset expiresAtUtc
+    ) =>
+        $"{inviterName} invited you to the shopping list \"{listName}\" on Cartly, where you can "
+        + $"add, change and check items together.\n\nOpen the invitation:\n\n{invitationLink}\n\n"
+        + $"It works once, for this email address, until {expiresAtUtc:yyyy-MM-dd HH:mm} UTC. "
+        + "If you don't know who sent it, you can ignore this email.";
+}

@@ -15,13 +15,11 @@ describe('ShoppingListsService', () => {
     };
   }
 
-  it('lists a status with the API query parameter names', () => {
+  it('lists a page with the API query parameter names', () => {
     const { service, httpMock } = setup();
 
-    service.list('Completed', 1, 50).subscribe();
-    const request = httpMock.expectOne(
-      'api/lists?status=Completed&ownership=all&page=1&per_page=50',
-    );
+    service.list(1, 50).subscribe();
+    const request = httpMock.expectOne('api/shopping-lists?page=1&per_page=50');
     request.flush({ items: [], page: 1, perPage: 50, totalCount: 0, totalPages: 0 });
 
     expect(request.request.method).toBe('GET');
@@ -32,23 +30,11 @@ describe('ShoppingListsService', () => {
     const { service, httpMock } = setup();
 
     service.update('list-1', { name: 'Party' }, 7).subscribe();
-    const request = httpMock.expectOne('api/lists/list-1');
+    const request = httpMock.expectOne('api/shopping-lists/list-1');
     request.flush(aList());
 
     expect(request.request.method).toBe('PATCH');
     expect(request.request.headers.get('If-Match')).toBe('"7"');
-    httpMock.verify();
-  });
-
-  it('completes a trip against a version', () => {
-    const { service, httpMock } = setup();
-
-    service.complete('list-1', { shoppedOn: '2026-11-17', carryOver: true }, 9).subscribe();
-    const request = httpMock.expectOne('api/lists/list-1/complete');
-    request.flush({ list: aList(), carryOverListId: null });
-
-    expect(request.request.body).toEqual({ shoppedOn: '2026-11-17', carryOver: true });
-    expect(request.request.headers.get('If-Match')).toBe('"9"');
     httpMock.verify();
   });
 
@@ -58,32 +44,36 @@ describe('ShoppingListsService', () => {
     service.setChecked('list-1', 'item-1', true).subscribe();
     service.setChecked('list-1', 'item-1', false).subscribe();
 
-    httpMock.expectOne('api/lists/list-1/items/item-1/check').flush(aList());
-    httpMock.expectOne('api/lists/list-1/items/item-1/uncheck').flush(aList());
-    httpMock.verify();
-  });
+    const [check, uncheck] = httpMock.match('api/shopping-lists/list-1/items/item-1');
+    check.flush(aList());
+    uncheck.flush(aList());
 
-  it('moves an item after another, or to the top with null', () => {
-    const { service, httpMock } = setup();
-
-    service.move('list-1', 'item-2', null).subscribe();
-    const request = httpMock.expectOne('api/lists/list-1/items/item-2/position');
-    request.flush(aList());
-
-    expect(request.request.method).toBe('PUT');
-    expect(request.request.body).toEqual({ afterItemId: null });
+    expect(check.request.method).toBe('PATCH');
+    expect(check.request.body).toEqual({ checked: true });
+    expect(uncheck.request.body).toEqual({ checked: false });
     httpMock.verify();
   });
 
   it('sends invitation tokens in a POST body, never in the URL', () => {
     const { service, httpMock } = setup();
 
-    service.acceptInvitation('secret-token').subscribe();
-    const request = httpMock.expectOne('api/invitations/accept');
-    request.flush({ listId: 'list-1' });
+    service.acceptInvitation('list-1', 'secret-token').subscribe();
+    const request = httpMock.expectOne('api/shopping-lists/list-1/members');
+    request.flush({ listId: 'list-1', userId: 2, role: 'Member' });
 
     expect(request.request.method).toBe('POST');
-    expect(request.request.body).toEqual({ token: 'secret-token' });
+    expect(request.request.body).toEqual({ invitationToken: 'secret-token' });
+    httpMock.verify();
+  });
+
+  it('leaves a list by deleting your own membership', () => {
+    const { service, httpMock } = setup();
+
+    service.leave('list-1').subscribe();
+    const request = httpMock.expectOne('api/shopping-lists/list-1/members/me');
+    request.flush(null);
+
+    expect(request.request.method).toBe('DELETE');
     httpMock.verify();
   });
 });

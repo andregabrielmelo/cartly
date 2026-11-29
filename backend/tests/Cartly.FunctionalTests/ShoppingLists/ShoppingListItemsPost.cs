@@ -18,7 +18,6 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
             new
             {
                 name = "Apples",
-                category = "produce",
                 quantity = 1.5m,
                 unit = "Kilogram",
                 priceAmount = 9.99m,
@@ -26,11 +25,9 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         );
 
         var item = changed.Items.ShouldHaveSingleItem();
-        item.Category.ShouldBe("Produce");
         item.Unit.ShouldBe("Kilogram");
         item.LineTotal.ShouldBe(14.99m);
-        item.PricePerBaseUnit.ShouldBe(9.99m);
-        item.State.ShouldBe("ToBuy");
+        item.IsChecked.ShouldBeFalse();
     }
 
     [Fact]
@@ -56,7 +53,7 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var list = await CreateAsync(session);
 
         await session.Client.PostAndEnsureBadRequestAsync(
-            $"/lists/{list.Id}/items",
+            $"/shopping-lists/{list.Id}/items",
             new StringContent(json, System.Text.Encoding.UTF8, "application/json")
         );
     }
@@ -69,8 +66,27 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var list = await CreateAsync(owner);
 
         await stranger.Client.PostAndEnsureNotFoundAsync(
-            $"/lists/{list.Id}/items",
+            $"/shopping-lists/{list.Id}/items",
             Body(new { name = "Intruder" })
         );
+    }
+
+    [Theory]
+    [InlineData("""{ "name": "Milk", "priceAmount": 1.999 }""", "priceAmount")]
+    [InlineData("""{ "name": "Milk", "quantity": 1.5 }""", "quantity")]
+    [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Pack" }""", "quantity")]
+    [InlineData("""{ "name": "Ham", "quantity": 0.1234, "unit": "Kilogram" }""", "quantity")]
+    public async Task NamesTheFieldOfAnInvalidAmountOrQuantity(string json, string field)
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(session);
+
+        var response = await session.Client.PostAsync(
+            $"/shopping-lists/{list.Id}/items",
+            new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe([field]);
     }
 }

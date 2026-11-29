@@ -16,14 +16,6 @@ public class UserUpdateName
     }
 
     [Fact]
-    public void ReturnsTheSameInstanceGivenTheSameName()
-    {
-        var user = TestUsers.Saved();
-
-        user.UpdateName(user.Name).ShouldBeSameAs(user);
-    }
-
-    [Fact]
     public void RaisesUserNameUpdatedWithTheIdAndNewName()
     {
         var user = TestUsers.Saved(id: 7);

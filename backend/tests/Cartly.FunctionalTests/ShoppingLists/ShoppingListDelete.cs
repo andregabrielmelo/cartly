@@ -12,9 +12,9 @@ public class ShoppingListDelete(CustomWebApplicationFactory<Program> factory)
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await WithCheckedItemAsync(session);
 
-        await session.Client.DeleteAndEnsureNoContentAsync($"/lists/{list.Id}");
+        await session.Client.DeleteAndEnsureNoContentAsync($"/shopping-lists/{list.Id}");
 
-        await session.Client.GetAndEnsureNotFoundAsync($"/lists/{list.Id}");
+        await session.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{list.Id}");
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public class ShoppingListDelete(CustomWebApplicationFactory<Program> factory)
         var (_, stranger) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(owner);
 
-        await stranger.Client.DeleteAndEnsureNotFoundAsync($"/lists/{list.Id}");
+        await stranger.Client.DeleteAndEnsureNotFoundAsync($"/shopping-lists/{list.Id}");
         await GetAsync(owner, list.Id);
     }
 
@@ -36,7 +36,7 @@ public class ShoppingListDelete(CustomWebApplicationFactory<Program> factory)
         await AddItemAsync(session, list.Id, new { name = "Milk" });
 
         var response = await session.Client.SendAsync(
-            WithIfMatch(HttpMethod.Delete, $"/lists/{list.Id}", $"\"{list.Version}\""),
+            WithIfMatch(HttpMethod.Delete, $"/shopping-lists/{list.Id}", $"\"{list.Version}\""),
             TestContext.Current.CancellationToken
         );
 

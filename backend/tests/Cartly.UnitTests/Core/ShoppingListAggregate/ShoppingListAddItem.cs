@@ -7,66 +7,43 @@ namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 public class ShoppingListAddItem
 {
     [Fact]
-    public void AddsItemsInOrderAtTheEnd()
+    public void AddsAnUncheckedItemAtTheEnd()
     {
-        var list = Active();
-
+        var list = New();
         var first = Add(list, "Milk");
-        var second = Add(list, "Bread");
 
+        var second = Add(list, "Bread", price: 8.50m, quantity: 2m);
+
+        second.IsChecked.ShouldBeFalse();
         second.Position.ShouldBeGreaterThan(first.Position);
-        second.State.ShouldBe(ShoppingListItemState.ToBuy);
+        second.LineTotal.ShouldBe(17m);
         second.AddedBy.ShouldBe(Owner);
     }
 
     [Fact]
-    public void IsIdempotentOnTheItemId()
+    public void IsIdempotentOnTheItemsId()
     {
-        var list = Active();
+        var list = New();
         var id = ShoppingListItemId.New();
+        Add(list, "Milk", id: id);
 
-        var first = Add(list, "Milk", id: id);
-        var again = Add(list, "Something else", id: id);
+        Add(list, "Milk again", id: id);
 
-        again.ShouldBeSameAs(first);
-        list.Items.Count.ShouldBe(1);
+        list.Items.ShouldHaveSingleItem().Name.Value.ShouldBe("Milk");
     }
 
     [Fact]
-    public void NormalizesTheNameForMatching()
+    public void RefusesMoreThanTheMaximum()
     {
-        var list = Active();
-
-        Add(list, "  Pão   de  Açúcar ").NormalizedName.ShouldBe("pao de acucar");
-    }
-
-    [Fact]
-    public void StoresTheDerivedLineTotalAndPricePerBaseUnit()
-    {
-        var list = Active();
-
-        var item = Add(
-            list,
-            "Ham",
-            price: 39.90m,
-            quantity: 200m,
-            unit: MeasurementUnit.Gram,
-            basis: PriceBasis.LineTotal
-        );
-
-        item.LineTotal.ShouldBe(39.90m);
-        item.PricePerBaseUnit.ShouldBe(199.5m);
-    }
-
-    [Fact]
-    public void RefusesOnACompletedList()
-    {
-        var list = Completed(out _, out _);
+        var list = New();
+        for (var i = 0; i < ShoppingList.MaxItems; i++)
+        {
+            Add(list, $"Item {i}");
+        }
 
         list.AddItem(
                 ShoppingListItemId.New(),
-                ShoppingListItemName.From("Late"),
-                ShoppingListItemCategory.Other,
+                ShoppingListItemName.From("One too many"),
                 null,
                 null,
                 null,
@@ -74,5 +51,24 @@ public class ShoppingListAddItem
                 Now
             )
             .Status.ShouldBe(ResultStatus.Conflict);
+    }
+
+    [Fact]
+    public void ThrowsGivenAPriceInAnotherCurrency()
+    {
+        var list = New();
+        var dollars = new Price(Money.Create(1m, Currency.USD).Value, PriceBasis.PerUnit);
+
+        Should.Throw<InvalidOperationException>(() =>
+            list.AddItem(
+                ShoppingListItemId.New(),
+                ShoppingListItemName.From("Gum"),
+                null,
+                null,
+                dollars,
+                Owner,
+                Now
+            )
+        );
     }
 }

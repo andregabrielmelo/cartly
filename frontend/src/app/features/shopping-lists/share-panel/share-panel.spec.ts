@@ -15,7 +15,7 @@ describe('SharePanel', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     fixture.componentRef.setInput('list', list);
     TestBed.tick();
-    httpMock.expectOne(`api/lists/${list.id}/invitations`).flush([]);
+    httpMock.expectOne(`api/shopping-lists/${list.id}/invitations`).flush([]);
     await fixture.whenStable();
     fixture.detectChanges();
     const render = async () => {
@@ -28,7 +28,7 @@ describe('SharePanel', () => {
   const shared = aList({
     people: [
       { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-      { userId: 2, name: 'Grace Hopper', role: 'Viewer' },
+      { userId: 2, name: 'Grace Hopper', role: 'Member' },
     ],
   });
 
@@ -36,8 +36,8 @@ describe('SharePanel', () => {
     const { element } = await setup(shared);
 
     expect(element.textContent).toContain('Grace Hopper');
-    expect(element.querySelector('#role-1')).toBeNull();
-    expect((element.querySelector('#role-2') as HTMLSelectElement).value).toBe('Viewer');
+    expect(element.querySelector('[aria-label="Remove Grace Hopper"]')).not.toBeNull();
+    expect(element.querySelector('[aria-label="Remove Ada Lovelace"]')).toBeNull();
   });
 
   it('creates a link invitation and shows its link once', async () => {
@@ -46,12 +46,11 @@ describe('SharePanel', () => {
     (element.querySelector('form[aria-label="Invite"]') as HTMLFormElement).dispatchEvent(
       new Event('submit'),
     );
-    const request = httpMock.expectOne('api/lists/list-1/invitations');
-    expect(request.request.body).toEqual({ role: 'Editor', email: null, maxUses: 1 });
+    const request = httpMock.expectOne('api/shopping-lists/list-1/invitations');
+    expect(request.request.body).toEqual({ email: null, maxUses: 1 });
     request.flush({
       invitation: {
         id: 'inv-1',
-        role: 'Editor',
         inviteeEmail: null,
         createdAtUtc: '2026-11-17T12:00:00Z',
         expiresAtUtc: '2026-11-24T12:00:00Z',
@@ -63,7 +62,7 @@ describe('SharePanel', () => {
     });
     // The open invitations are loaded again.
     TestBed.tick();
-    httpMock.expectOne('api/lists/list-1/invitations').flush([]);
+    httpMock.expectOne('api/shopping-lists/list-1/invitations').flush([]);
     await render();
 
     const link = (element.querySelector('#invitation-link') as HTMLInputElement).value;
@@ -78,7 +77,7 @@ describe('SharePanel', () => {
     (
       element.querySelector('button[aria-label="Remove Grace Hopper"]') as HTMLButtonElement
     ).click();
-    httpMock.expectOne('api/lists/list-1/members/2').flush(aList());
+    httpMock.expectOne('api/shopping-lists/list-1/members/2').flush(aList());
 
     expect(changed?.people).toHaveLength(1);
   });

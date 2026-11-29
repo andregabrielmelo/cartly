@@ -30,7 +30,7 @@ public static class ShoppingListInput
         );
         return quantity.IsSuccess
             ? quantity.Value
-            : Result<Quantity?>.Invalid([.. quantity.ValidationErrors]);
+            : Result<Quantity?>.Invalid([.. quantity.ValidationErrors]).ForField("quantity");
     }
 
     public static Result<Price?> Price(decimal? amount, PriceBasis? basis, Currency currency)
@@ -42,7 +42,7 @@ public static class ShoppingListInput
         var money = Money.Create(amount.Value, currency);
         return money.IsSuccess
             ? new Price(money.Value, basis ?? PriceBasis.PerUnit)
-            : Result<Price?>.Invalid([.. money.ValidationErrors]);
+            : Result<Price?>.Invalid([.. money.ValidationErrors]).ForField("priceAmount");
     }
 
     /// <summary>
@@ -67,6 +67,6 @@ public static class ShoppingListInput
         var money = Money.Create(newAmount.Value, currency);
         return money.IsSuccess
             ? new Price(money.Value, basis ?? current?.Basis ?? PriceBasis.PerUnit)
-            : Result<Price>.Invalid([.. money.ValidationErrors]);
+            : Result<Price>.Invalid([.. money.ValidationErrors]).ForField("priceAmount");
     }
 }

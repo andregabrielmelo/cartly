@@ -12,16 +12,6 @@
         <li class="flex items-center justify-between gap-2 py-2">
           <span>{{ person.name }}</span>
           <span class="flex gap-2">
-            <label class="sr-only" [for]="'role-' + person.userId">Role of {{ person.name }}</label>
-            <select
-              [id]="'role-' + person.userId"
-              class="rounded-md border border-gray-300 px-2 py-1"
-              (change)="changeRole(person, $any($event.target).value)"
-            >
-              @for (role of roles; track role) {
-                <option [value]="role" [selected]="role === person.role">{{ role }}</option>
-              }
-            </select>
             <button
               type="button"
               class="rounded-md border border-red-300 px-2 py-1 text-red-700"
@@ -52,16 +42,6 @@
         autocomplete="off"
         class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
       />
-    </label>
-    <label>
-      <span class="block text-gray-700">As</span>
-      <select
-        formControlName="role"
-        class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-      >
-        <option value="Editor">Editor (can change items)</option>
-        <option value="Viewer">Viewer (read only)</option>
-      </select>
     </label>
     <label>
       <span class="block text-gray-700">People the link works for</span>

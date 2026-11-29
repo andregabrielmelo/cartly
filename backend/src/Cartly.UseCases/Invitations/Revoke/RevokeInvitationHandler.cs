@@ -23,7 +23,7 @@ public class RevokeInvitationHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.WithoutValue();
+            return loaded.Map();
         }
 
         var invitation = await listInvitations.FirstOrDefaultAsync(

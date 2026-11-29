@@ -23,7 +23,7 @@ public class ListInvitationsHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Failed<IReadOnlyList<InvitationDto>>();
+            return loaded.Map();
         }
 
         var openInvitations = await invitations.ListAsync(

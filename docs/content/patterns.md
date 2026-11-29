@@ -13,7 +13,7 @@ Dependencies point inward: SharedKernel ← Core ← UseCases ← Infrastructure
 
 ## REPR endpoints
 
-One class per endpoint, with its Request, the Endpoint and its Response together (and its validator in the same file), instead of controllers with many actions: `Web/Endpoints/<Feature>/`, on [FastEndpoints](https://fast-endpoints.com/). [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}), [DevIQ: REPR](https://deviq.com/design-patterns/repr-design-pattern).
+One class per endpoint, with its own Request, the Endpoint and its Response together in the endpoint's folder (and its own validator, one type per file), instead of controllers with many actions: `Web/Endpoints/<Feature>/<Endpoint>/`, on [FastEndpoints](https://fast-endpoints.com/). [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}), [ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}}), [DevIQ: REPR](https://deviq.com/design-patterns/repr-design-pattern).
 
 ## Mediator, commands and queries
 

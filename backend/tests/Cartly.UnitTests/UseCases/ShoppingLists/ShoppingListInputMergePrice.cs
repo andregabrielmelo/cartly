@@ -45,12 +45,12 @@ public class ShoppingListInputMergePrice
     }
 
     [Fact]
-    public void IsInvalidGivenMoreDecimalsThanTheCurrencyHas()
+    public void IsInvalidOnPriceAmountGivenMoreDecimalsThanTheCurrencyHas()
     {
         var price = ShoppingListInput.MergePrice(1.234m, null, Current, Currency.BRL);
 
         price.Status.ShouldBe(ResultStatus.Invalid);
-        // Money names no field (TODO.md: review how these failures name the request field).
-        price.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBeNullOrEmpty();
+        // Money names no field; the use case knows the amount was the request's priceAmount.
+        price.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("priceAmount");
     }
 }

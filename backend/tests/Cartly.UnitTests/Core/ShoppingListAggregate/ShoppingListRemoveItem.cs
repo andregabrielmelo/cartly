@@ -8,17 +8,22 @@ public class ShoppingListRemoveItem
     [Fact]
     public void RemovesTheItem()
     {
-        var list = Active();
+        var list = New();
         var item = Add(list);
 
-        list.RemoveItem(item.Id).IsSuccess.ShouldBeTrue();
+        list.RemoveItem(item.Id);
 
         list.Items.ShouldBeEmpty();
     }
 
     [Fact]
-    public void SucceedsForAnItemAlreadyGone()
+    public void ChangesNothingWhenTheItemIsAlreadyGone()
     {
-        Active().RemoveItem(ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+        var list = New();
+        Add(list);
+
+        list.RemoveItem(ShoppingListItemId.New());
+
+        list.Items.ShouldHaveSingleItem();
     }
 }

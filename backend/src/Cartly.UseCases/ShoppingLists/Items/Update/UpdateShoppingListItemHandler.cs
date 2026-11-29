@@ -1,6 +1,7 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Update;
 
@@ -8,9 +9,13 @@ namespace Cartly.UseCases.ShoppingLists.Items.Update;
 /// Turns the request's fields and <c>Clear*</c> flags into <see cref="ShoppingListItemChanges"/>: a flag
 /// removes its field (and wins over a value sent with it), a value sets it, and a field not sent
 /// stays as it is. A quantity or price sent in parts is merged with the item's current one.
+/// <c>Checked</c>, when sent, is applied after the field changes, in the same save.
 /// </summary>
-public class UpdateShoppingListItemHandler(ItemWrite write)
-    : ICommandHandler<UpdateShoppingListItemCommand, Result<ShoppingListDto>>
+public class UpdateShoppingListItemHandler(
+    ItemWrite write,
+    ICurrentUser currentUser,
+    TimeProvider time
+) : ICommandHandler<UpdateShoppingListItemCommand, Result<ShoppingListDto>>
 {
     public ValueTask<Result<ShoppingListDto>> Handle(
         UpdateShoppingListItemCommand command,
@@ -29,12 +34,12 @@ public class UpdateShoppingListItemHandler(ItemWrite write)
                 var quantity = QuantityChange(command, current);
                 if (!quantity.IsSuccess)
                 {
-                    return quantity.WithoutValue();
+                    return quantity.Map();
                 }
-                var price = PriceChange(command, current.PriceIn(list.Currency), list.Currency);
+                var price = PriceChange(command, current.Price, list.Currency);
                 if (!price.IsSuccess)
                 {
-                    return price.WithoutValue();
+                    return price.Map();
                 }
 
                 var changes = new ShoppingListItemChanges
@@ -42,14 +47,21 @@ public class UpdateShoppingListItemHandler(ItemWrite write)
                     Name = command.Name is not null
                         ? command.Name.Value
                         : default(Optional<ShoppingListItemName>),
-                    Category = command.Category is not null
-                        ? command.Category.Value
-                        : default(Optional<ShoppingListItemCategory>),
                     Note = NoteChange(command),
                     Quantity = quantity.Value,
                     Price = price.Value,
                 };
-                return list.UpdateItem(command.ItemId, changes).WithoutValue();
+                var updated = list.UpdateItem(command.ItemId, changes);
+                if (!updated.IsSuccess || command.Checked is null)
+                {
+                    return updated;
+                }
+                return list.SetItemChecked(
+                    command.ItemId,
+                    command.Checked.Value,
+                    currentUser.Id!.Value,
+                    time.GetUtcNow()
+                );
             },
             cancellationToken
         );
@@ -79,9 +91,7 @@ public class UpdateShoppingListItemHandler(ItemWrite write)
             return default(Optional<Quantity?>);
         }
         var merged = ShoppingListInput.Quantity(command.Quantity, command.Unit, current.Quantity);
-        return merged.IsSuccess
-            ? new Optional<Quantity?>(merged.Value)
-            : merged.Failed<Optional<Quantity?>>();
+        return merged.IsSuccess ? new Optional<Quantity?>(merged.Value) : merged.Map();
     }
 
     private static Result<Optional<Price?>> PriceChange(
@@ -104,8 +114,6 @@ public class UpdateShoppingListItemHandler(ItemWrite write)
             current,
             currency
         );
-        return merged.IsSuccess
-            ? new Optional<Price?>(merged.Value)
-            : merged.Failed<Optional<Price?>>();
+        return merged.IsSuccess ? new Optional<Price?>(merged.Value) : merged.Map();
     }
 }

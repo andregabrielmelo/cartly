@@ -5,14 +5,13 @@ namespace Cartly.UseCases.ShoppingLists.Items.Update;
 
 /// <summary>
 /// Edits an item like a PATCH: fields left null keep their value, and the <c>Clear*</c> flags
-/// remove the note, the quantity or the price. A completed list takes only quantity and price
-/// corrections.
+/// remove the note, the quantity or the price. <paramref name="Checked"/> puts the item in the
+/// cart or takes it out (absolute, never a toggle).
 /// </summary>
 public record UpdateShoppingListItemCommand(
     ShoppingListId ListId,
     ShoppingListItemId ItemId,
     ShoppingListItemName? Name,
-    ShoppingListItemCategory? Category,
     ShoppingListItemNote? Note,
     bool ClearNote,
     decimal? Quantity,
@@ -20,5 +19,6 @@ public record UpdateShoppingListItemCommand(
     bool ClearQuantity,
     decimal? PriceAmount,
     PriceBasis? PriceBasis,
-    bool ClearPrice
+    bool ClearPrice,
+    bool? Checked
 ) : ICommand<Result<ShoppingListDto>>;

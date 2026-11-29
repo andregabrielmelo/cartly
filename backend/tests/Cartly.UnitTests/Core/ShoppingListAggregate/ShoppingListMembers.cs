@@ -6,85 +6,62 @@ namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 public class ShoppingListMembers
 {
     [Fact]
-    public void GivesTheOwnerAndMembersTheirRoles()
+    public void AddsAMember()
     {
-        var list = Active();
+        var list = New();
 
-        list.AddMember(Other, ShoppingListRole.Editor, Now);
+        list.AddMember(Other, Now).IsSuccess.ShouldBeTrue();
 
-        list.RoleOf(Owner).ShouldBe(ShoppingListRole.Owner);
-        list.RoleOf(Other).ShouldBe(ShoppingListRole.Editor);
-        list.RoleOf(UserId.From(99)).ShouldBeNull();
-        list.RoleOf(null).ShouldBeNull();
+        list.RoleOf(Other).ShouldBe(ShoppingListRole.Member);
+        list.Members.ShouldHaveSingleItem().JoinedAtUtc.ShouldBe(Now);
     }
 
     [Fact]
-    public void KeepsAnExistingRoleWhenAddedAgain()
+    public void IsIdempotent()
     {
-        var list = Active();
-        list.AddMember(Other, ShoppingListRole.Viewer, Now);
+        var list = New();
+        list.AddMember(Other, Now);
 
-        list.AddMember(Other, ShoppingListRole.Editor, Now).IsSuccess.ShouldBeTrue();
+        list.AddMember(Other, Now.AddDays(1)).IsSuccess.ShouldBeTrue();
+        list.AddMember(Owner, Now).IsSuccess.ShouldBeTrue();
 
-        list.RoleOf(Other).ShouldBe(ShoppingListRole.Viewer);
-        list.Members.Count.ShouldBe(1);
-    }
-
-    [Fact]
-    public void NeverMakesTheOwnerAMember()
-    {
-        var list = Active();
-
-        list.AddMember(Owner, ShoppingListRole.Viewer, Now);
-
-        list.Members.ShouldBeEmpty();
+        list.Members.ShouldHaveSingleItem().JoinedAtUtc.ShouldBe(Now);
         list.RoleOf(Owner).ShouldBe(ShoppingListRole.Owner);
     }
 
     [Fact]
-    public void ChangesAMembersRole()
+    public void RefusesMoreThanTheMaximum()
     {
-        var list = Active();
-        list.AddMember(Other, ShoppingListRole.Viewer, Now);
+        var list = New();
+        for (var i = 0; i < ShoppingList.MaxMembers; i++)
+        {
+            list.AddMember(UserId.From(100 + i), Now);
+        }
 
-        list.ChangeMemberRole(Other, ShoppingListRole.Editor).IsSuccess.ShouldBeTrue();
-
-        list.RoleOf(Other).ShouldBe(ShoppingListRole.Editor);
+        list.AddMember(UserId.From(999), Now).Status.ShouldBe(ResultStatus.Conflict);
     }
 
     [Fact]
-    public void RefusesToMakeAMemberTheOwner()
+    public void RemovesAMemberAndTheirAccess()
     {
-        var list = Active();
-        list.AddMember(Other, ShoppingListRole.Viewer, Now);
+        var list = New();
+        list.AddMember(Other, Now);
 
-        list.ChangeMemberRole(Other, ShoppingListRole.Owner).Status.ShouldBe(ResultStatus.Invalid);
-    }
-
-    [Fact]
-    public void RemovesAMemberAndSucceedsAgainOnceTheyreGone()
-    {
-        var list = Active();
-        list.AddMember(Other, ShoppingListRole.Editor, Now);
-
-        list.RemoveMember(Other).IsSuccess.ShouldBeTrue();
         list.RemoveMember(Other).IsSuccess.ShouldBeTrue();
 
         list.RoleOf(Other).ShouldBeNull();
     }
 
     [Fact]
-    public void KeepsTheOwner()
+    public void NeverRemovesTheOwner()
     {
-        Active().RemoveMember(Owner).Status.ShouldBe(ResultStatus.Conflict);
+        New().RemoveMember(Owner).Status.ShouldBe(ResultStatus.Conflict);
     }
 
     [Fact]
-    public void LeavesMembersOutOfACopy()
+    public void HasNoRoleForStrangers()
     {
-        var list = Active();
-        list.AddMember(Other, ShoppingListRole.Editor, Now);
-
-        list.Duplicate(Other, Now).Members.ShouldBeEmpty();
+        New().RoleOf(Other).ShouldBeNull();
+        New().RoleOf(null).ShouldBeNull();
     }
 }

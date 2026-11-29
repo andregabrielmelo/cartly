@@ -74,11 +74,12 @@ export class InvitePage implements OnInit {
   }
 
   accept(): void {
-    if (!this.token) {
+    const preview = this.preview();
+    if (!this.token || !preview) {
       return;
     }
     this.busy.set(true);
-    this.service.acceptInvitation(this.token).subscribe({
+    this.service.acceptInvitation(preview.listId, this.token).subscribe({
       next: (accepted) => {
         storeToken(null);
         this.router.navigate(['/lists', accepted.listId]);

@@ -8,6 +8,8 @@ weight: 200
 ## Status
 Accepted.
 
+**Update (the simple list):** completing, reopening, archiving and restoring are gone, so `If-Match` applies to the list's PATCH and DELETE. A write that loses a race is a `ConcurrencyConflictException`, answered with 409 by `Web/Middleware/ConcurrencyConflictMiddleware` rather than in each handler; a stale `If-Match` is still the use case's 412, and the two never mix. Item intents still retry three times (`ItemWrite`, `ConcurrencyRetry`), then the exception goes on to the middleware. Whether retries should become a pipeline behavior is an open question in `TODO.md`.
+
 ## Context
 A shopping list is edited from more than one place: two tabs now, and two phones in the store once lists are shared. Two writes that race must never silently undo each other. The simple template has no concurrency support; the full template has `xmin` row versions, ETags and a retry behavior. Copying all of it (a version per item, a required `If-Match` answering 428) is more than one owner editing a list needs.
 

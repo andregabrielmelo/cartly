@@ -5,7 +5,7 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.Items;
 
 /// <summary>
-/// The shape every item use case shares: load the list for <see cref="ShoppingListAction.EditItems"/>,
+/// The shape every item use case shares: load the list for <see cref="ShoppingListAction.Edit"/>,
 /// apply the change, save, and return the list. The change is an intent that's safe to apply
 /// again, so a save that loses a race reloads and retries (<see cref="ConcurrencyRetry"/>).
 /// </summary>
@@ -30,16 +30,16 @@ public class ItemWrite(
             _session,
             async ct =>
             {
-                var loaded = await _access.LoadAsync(listId, ShoppingListAction.EditItems, ct);
+                var loaded = await _access.LoadAsync(listId, ShoppingListAction.Edit, ct);
                 if (!loaded.IsSuccess)
                 {
-                    return loaded.Failed<ShoppingListDto>();
+                    return loaded.Map();
                 }
                 var list = loaded.Value;
                 var result = change(list);
                 if (!result.IsSuccess)
                 {
-                    return result.Failed<ShoppingListDto>();
+                    return result;
                 }
                 await _repository.SaveChangesAsync(ct);
                 return await _dtos.BuildAsync(list, ct);

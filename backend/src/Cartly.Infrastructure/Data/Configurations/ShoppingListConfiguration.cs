@@ -32,17 +32,11 @@ public class ShoppingListConfiguration : IEntityTypeConfiguration<ShoppingList>
             .HasConversion<VogenEfCoreConverters.StoreNameEfCoreValueConverter>()
             .HasMaxLength(StoreName.MaxLength);
         builder.Property(list => list.Currency).IsRequired();
-        builder.Property(list => list.BudgetAmount).HasPrecision(12, 2);
-        builder.Property(list => list.Status).IsRequired();
-        builder
-            .Property(list => list.CompletedBy)
-            .HasConversion<VogenEfCoreConverters.UserIdEfCoreValueConverter>();
 
         // Postgres' xmin: the version of the whole aggregate, because every change touches this
         // row (ADR 020). EF checks it on every update and reads the new one back.
         builder.Property(list => list.Version).IsRowVersion();
 
-        builder.Ignore(list => list.Budget);
         builder.Ignore(list => list.Totals);
 
         builder
@@ -59,6 +53,6 @@ public class ShoppingListConfiguration : IEntityTypeConfiguration<ShoppingList>
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(list => list.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
 
-        builder.HasIndex(list => new { list.OwnerId, list.Status });
+        builder.HasIndex(list => list.OwnerId);
     }
 }

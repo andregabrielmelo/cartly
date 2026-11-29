@@ -15,7 +15,7 @@ namespace Cartly.UseCases.Invitations.Accept;
 /// </summary>
 public class AcceptInvitationHandler(
     IRepository<ListInvitation> listInvitations,
-    IRepository<ShoppingList> shippingLists,
+    IRepository<ShoppingList> shoppingLists,
     IIdentityService identityService,
     IPersistenceSession session,
     ICurrentUser currentUser,
@@ -39,27 +39,28 @@ public class AcceptInvitationHandler(
         var userId = currentUser.Id.Value;
         var now = time.GetUtcNow();
         var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByTokenSpecification(command.Token),
+            new ListInvitationByTokenHashSpecification(InvitationTokens.Hash(command.Token)),
             cancellationToken
         );
-        if (invitation is null)
+        if (invitation is null || invitation.ShoppingListId != command.ListId)
         {
             return ListInvitationErrors.NotUsable;
         }
 
-        var shippingList = await shippingLists.FirstOrDefaultAsync(
+        var shoppingList = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(invitation.ShoppingListId),
             cancellationToken
         );
-        if (shippingList is null)
+        if (shoppingList is null)
         {
             return ListInvitationErrors.NotUsable;
         }
 
         // Already on the list: nothing changes, and the invitation stays for someone else.
-        if (shippingList.RoleOf(userId) is not null)
+        var currentRole = shoppingList.RoleOf(userId);
+        if (currentRole is not null)
         {
-            return new AcceptedInvitationDto(shippingList.Id);
+            return new AcceptedInvitationDto(shoppingList.Id, userId, currentRole.Value);
         }
 
         if (!invitation.IsOpen(now))
@@ -80,17 +81,17 @@ public class AcceptInvitationHandler(
         var used = invitation.Use(now);
         if (!used.IsSuccess)
         {
-            return used.Failed<AcceptedInvitationDto>();
+            return used;
         }
 
-        var added = shippingList.AddMember(userId, invitation.Role, now);
+        var added = shoppingList.AddMember(userId, now);
         if (!added.IsSuccess)
         {
-            return added.Failed<AcceptedInvitationDto>();
+            return added;
         }
 
         // Both are tracked by the request's one unit of work, so this saves them together.
         await listInvitations.SaveChangesAsync(cancellationToken);
-        return new AcceptedInvitationDto(shippingList.Id);
+        return new AcceptedInvitationDto(shoppingList.Id, userId, ShoppingListRole.Member);
     }
 }

@@ -15,21 +15,15 @@ import { SharePanel } from '../share-panel/share-panel';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import {
-  CATEGORIES,
-  CURRENCIES,
   PRICE_BASES,
   ShoppingList,
   ShoppingListItem,
   UNITS,
   UpdateItemRequest,
-  categoryLabel,
   formatMoney,
-  groupUnchecked,
-  isChecked,
-  localToday,
   newItemId,
   personName,
-  sortByPosition,
+  splitByChecked,
   unitLabel,
 } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
@@ -42,9 +36,9 @@ function toNumber(value: string): number | null {
 }
 
 /**
- * One list, for shopping: quick add, items grouped by category with the checked ones at the
- * bottom, and the trip's totals against the budget. Checking an item shows at once and is
- * rolled back if the server refuses. Every write answers with the whole list, which replaces
+ * One list, for shopping: quick add, the items still to buy with the ones in the cart at the
+ * bottom, and the totals. Checking an item shows at once and is rolled back if the server
+ * refuses. Every write answers with the whole list, which replaces
  * what's shown. When the list changed elsewhere (409 or 412), it's loaded again.
  */
 @Component({
@@ -60,13 +54,8 @@ export class ListDetailPage {
 
   readonly id = input.required<string>();
 
-  protected readonly categories = CATEGORIES;
   protected readonly units = UNITS;
   protected readonly priceBases = PRICE_BASES;
-  protected readonly currencies = CURRENCIES;
-  protected readonly categoryLabel = categoryLabel;
-  protected readonly unitLabel = unitLabel;
-  protected readonly isChecked = isChecked;
 
   private readonly loaded = rxResource({
     params: () => ({ id: this.id() }),
@@ -79,47 +68,26 @@ export class ListDetailPage {
   );
   protected readonly loadError = computed(() => this.loaded.error() !== undefined);
 
-  protected readonly isActive = computed(() => this.list()?.status === 'Active');
-  protected readonly isCompleted = computed(() => this.list()?.status === 'Completed');
-  protected readonly isArchived = computed(() => this.list()?.status === 'Archived');
-  /** Owners and editors change items; viewers only read. */
-  protected readonly canEdit = computed(() => {
-    const role = this.list()?.yourRole;
-    return role === 'Owner' || role === 'Editor';
-  });
+  /** Everyone on a list changes its items; only the owner manages the list itself. */
   protected readonly isOwner = computed(() => this.list()?.yourRole === 'Owner');
   protected readonly isShared = computed(() => (this.list()?.people.length ?? 0) > 1);
   protected readonly ownerName = computed(
     () => this.list()?.people.find((person) => person.role === 'Owner')?.name ?? '',
   );
-  protected readonly groups = computed(() => groupUnchecked(this.list()?.items ?? []));
-  protected readonly checkedItems = computed(() =>
-    sortByPosition((this.list()?.items ?? []).filter(isChecked)),
-  );
-  protected readonly budgetPercent = computed(() => {
-    const list = this.list();
-    if (!list?.budget) {
-      return 0;
-    }
-    return Math.min(100, Math.round((list.totals.plannedTotal / list.budget) * 100));
-  });
+  protected readonly items = computed(() => splitByChecked(this.list()?.items ?? []));
 
   protected readonly message = signal<string | null>(null);
   protected readonly editingId = signal<string | null>(null);
   protected readonly showSettings = signal(false);
-  protected readonly showComplete = signal(false);
   protected readonly showShare = signal(false);
   protected readonly confirmDelete = signal(false);
-  protected readonly carryOverId = signal<string | null>(null);
 
   protected readonly addForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
-    category: ['Other'],
   });
 
   protected readonly itemForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
-    category: ['Other'],
     note: ['', Validators.maxLength(500)],
     quantity: [''],
     unit: ['Piece'],
@@ -130,13 +98,6 @@ export class ListDetailPage {
   protected readonly settingsForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     store: ['', Validators.maxLength(100)],
-    currency: ['BRL'],
-    budget: [''],
-  });
-
-  protected readonly completeForm = this.fb.group({
-    shoppedOn: [localToday(), Validators.required],
-    carryOver: [true],
   });
 
   money(amount: number | null | undefined): string {
@@ -165,22 +126,18 @@ export class ListDetailPage {
       this.addForm.markAllAsTouched();
       return;
     }
-    const { name, category } = this.addForm.getRawValue();
+    const { name } = this.addForm.getRawValue();
     const itemId = newItemId();
-    const position = Math.max(0, ...list.items.map((item) => item.position)) + 1;
     const optimistic: ShoppingListItem = {
       id: itemId,
       name: name.trim(),
-      category,
       note: null,
       quantity: null,
       unit: null,
       priceAmount: null,
       priceBasis: null,
       lineTotal: null,
-      pricePerBaseUnit: null,
-      state: 'ToBuy',
-      position,
+      isChecked: false,
       addedBy: list.ownerId,
       addedAtUtc: new Date().toISOString(),
       checkedBy: null,
@@ -188,7 +145,7 @@ export class ListDetailPage {
     };
     this.list.set({ ...list, items: [...list.items, optimistic] });
     this.addForm.controls.name.reset('');
-    this.write(this.service.addItem(list.id, { itemId, name: optimistic.name, category }), list);
+    this.write(this.service.addItem(list.id, { itemId, name: optimistic.name }), list);
   }
 
   toggle(item: ShoppingListItem): void {
@@ -196,17 +153,12 @@ export class ListDetailPage {
     if (!list) {
       return;
     }
-    const checked = !isChecked(item);
-    const state = this.isCompleted()
-      ? checked
-        ? 'Purchased'
-        : 'NotPurchased'
-      : checked
-        ? 'InCart'
-        : 'ToBuy';
+    const checked = !item.isChecked;
     this.list.set({
       ...list,
-      items: list.items.map((other) => (other.id === item.id ? { ...other, state } : other)),
+      items: list.items.map((other) =>
+        other.id === item.id ? { ...other, isChecked: checked } : other,
+      ),
     });
     this.write(this.service.setChecked(list.id, item.id, checked), list);
   }
@@ -220,29 +172,10 @@ export class ListDetailPage {
     this.write(this.service.removeItem(list.id, item.id), list);
   }
 
-  /** Moves an item one place up or down within its category. */
-  move(item: ShoppingListItem, group: readonly ShoppingListItem[], direction: -1 | 1): void {
-    const list = this.list();
-    const index = group.findIndex((other) => other.id === item.id);
-    const neighbor = group[index + direction];
-    if (!list || !neighbor) {
-      return;
-    }
-    let afterItemId: string | null = neighbor.id;
-    if (direction === -1) {
-      // Place it just before the neighbor: after whatever comes before the neighbor.
-      const others = sortByPosition(list.items.filter((other) => other.id !== item.id));
-      const at = others.findIndex((other) => other.id === neighbor.id);
-      afterItemId = at > 0 ? others[at - 1].id : null;
-    }
-    this.write(this.service.move(list.id, item.id, afterItemId));
-  }
-
   edit(item: ShoppingListItem): void {
     this.editingId.set(item.id);
     this.itemForm.reset({
       name: item.name,
-      category: item.category,
       note: item.note ?? '',
       quantity: item.quantity?.toString() ?? '',
       unit: item.unit ?? 'Piece',
@@ -268,18 +201,13 @@ export class ListDetailPage {
   private itemChanges(item: ShoppingListItem): UpdateItemRequest {
     const form = this.itemForm.getRawValue();
     const request: UpdateItemRequest = {};
-    if (this.isActive()) {
-      if (form.name.trim() !== item.name) {
-        request.name = form.name.trim();
-      }
-      if (form.category !== item.category) {
-        request.category = form.category;
-      }
-      if (form.note.trim() === '' && item.note) {
-        request.clearNote = true;
-      } else if (form.note.trim() !== '' && form.note.trim() !== item.note) {
-        request.note = form.note.trim();
-      }
+    if (form.name.trim() !== item.name) {
+      request.name = form.name.trim();
+    }
+    if (form.note.trim() === '' && item.note) {
+      request.clearNote = true;
+    } else if (form.note.trim() !== '' && form.note.trim() !== item.note) {
+      request.note = form.note.trim();
     }
     const quantity = toNumber(form.quantity);
     if (quantity === null && item.quantity != null) {
@@ -311,8 +239,6 @@ export class ListDetailPage {
     this.settingsForm.reset({
       name: list.name,
       store: list.store ?? '',
-      currency: list.currency,
-      budget: list.budget?.toString() ?? '',
     });
     this.showSettings.set(true);
   }
@@ -324,7 +250,6 @@ export class ListDetailPage {
       return;
     }
     const form = this.settingsForm.getRawValue();
-    const budget = toNumber(form.budget);
     this.showSettings.set(false);
     this.write(
       this.service.update(
@@ -333,50 +258,10 @@ export class ListDetailPage {
           name: form.name.trim() === list.name ? null : form.name.trim(),
           store: form.store.trim() || null,
           clearStore: form.store.trim() === '' && !!list.store,
-          currency: form.currency === list.currency ? null : form.currency,
-          budget,
-          clearBudget: budget === null && list.budget != null,
         },
         list.version,
       ),
     );
-  }
-
-  complete(): void {
-    const list = this.list();
-    if (!list || this.completeForm.invalid) {
-      this.completeForm.markAllAsTouched();
-      return;
-    }
-    const { shoppedOn, carryOver } = this.completeForm.getRawValue();
-    this.message.set(null);
-    this.service.complete(list.id, { shoppedOn, carryOver }, list.version).subscribe({
-      next: (response) => {
-        this.showComplete.set(false);
-        this.list.set(response.list);
-        this.carryOverId.set(response.carryOverListId ?? null);
-      },
-      error: (error: HttpErrorResponse) => this.failed(error),
-    });
-  }
-
-  changeStatus(transition: 'reopen' | 'archive' | 'restore'): void {
-    const list = this.list();
-    if (list) {
-      this.carryOverId.set(null);
-      this.write(this.service.changeStatus(list.id, transition, list.version));
-    }
-  }
-
-  shopAgain(): void {
-    const list = this.list();
-    if (!list) {
-      return;
-    }
-    this.service.duplicate(list.id).subscribe({
-      next: (copy) => this.router.navigate(['/lists', copy.id]),
-      error: (error: HttpErrorResponse) => this.failed(error),
-    });
   }
 
   /** Shows a list the share panel got back after a member change. */
@@ -438,7 +323,7 @@ export class ListDetailPage {
           : CHANGED_MESSAGE,
       );
     } else if (error.status === 403) {
-      this.message.set("Your role on this list doesn't allow that.");
+      this.message.set("Only the list's owner can do that.");
     } else if (error.status === 404) {
       this.message.set('This list or item no longer exists.');
     } else if (error.status === 400) {

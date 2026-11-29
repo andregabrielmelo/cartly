@@ -19,8 +19,6 @@ public class ListShoppingListsHandler(
         var userId = currentUser.Id.Value;
         return await query.ListAsync(
             userId,
-            request.Status,
-            request.Ownership,
             request.EffectivePage,
             request.EffectivePerPage,
             cancellationToken

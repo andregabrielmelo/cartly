@@ -23,18 +23,18 @@ public class LeaveShoppingListHandler(
                 var loaded = await access.LoadAsync(command.ListId, ShoppingListAction.Read, ct);
                 if (!loaded.IsSuccess)
                 {
-                    return loaded.Failed<bool>();
+                    return loaded.Map();
                 }
                 var left = loaded.Value.RemoveMember(currentUser.Id!.Value);
                 if (!left.IsSuccess)
                 {
-                    return left.Failed<bool>();
+                    return left;
                 }
                 await repository.SaveChangesAsync(ct);
                 return true;
             },
             cancellationToken
         );
-        return result.WithoutValue();
+        return result.Map();
     }
 }

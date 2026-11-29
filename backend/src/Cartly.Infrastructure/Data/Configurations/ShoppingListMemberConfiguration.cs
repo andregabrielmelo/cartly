@@ -14,7 +14,6 @@ public class ShoppingListMemberConfiguration : IEntityTypeConfiguration<Shopping
         builder.HasKey(member => new { member.ShoppingListId, member.UserId });
         builder.Property(member => member.ShoppingListId).HasVogenConversion();
         builder.Property(member => member.UserId).HasVogenConversion();
-        builder.Property(member => member.Role).IsRequired();
 
         // Deleting a user takes them off every list shared with them.
         builder

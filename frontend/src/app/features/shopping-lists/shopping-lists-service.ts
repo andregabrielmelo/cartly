@@ -9,18 +9,14 @@ import {
   CreatedInvitation,
   Invitation,
   InvitationPreview,
-  Ownership,
-  CompleteShoppingListRequest,
-  CompleteShoppingListResponse,
   CreateShoppingListRequest,
-  ListStatus,
   ShoppingList,
   ShoppingListPage,
   UpdateItemRequest,
   UpdateShoppingListRequest,
 } from './shopping-lists-model';
 
-const BASE = `${API_BASE}/lists`;
+const BASE = `${API_BASE}/shopping-lists`;
 
 /** An If-Match header for the list version the caller saw, so a stale change fails (412). */
 function ifMatch(version: number | undefined): { headers?: HttpHeaders } {
@@ -29,21 +25,14 @@ function ifMatch(version: number | undefined): { headers?: HttpHeaders } {
 
 /**
  * The shopping lists API. Every write returns the whole list, which callers use as the new
- * state. List metadata and lifecycle changes send the version they were made against.
+ * state. List changes and deletes send the version they were made against.
  */
 @Injectable({ providedIn: 'root' })
 export class ShoppingListsService {
   private readonly http = inject(HttpClient);
 
-  list(
-    status: ListStatus,
-    page: number,
-    perPage: number,
-    ownership: Ownership = 'all',
-  ): Observable<ShoppingListPage> {
-    return this.http.get<ShoppingListPage>(BASE, {
-      params: { status, ownership, page, per_page: perPage },
-    });
+  list(page: number, perPage: number): Observable<ShoppingListPage> {
+    return this.http.get<ShoppingListPage>(BASE, { params: { page, per_page: perPage } });
   }
 
   get(id: string): Observable<ShoppingList> {
@@ -66,30 +55,6 @@ export class ShoppingListsService {
     return this.http.delete<void>(`${BASE}/${id}`, ifMatch(version));
   }
 
-  complete(
-    id: string,
-    request: CompleteShoppingListRequest,
-    version?: number,
-  ): Observable<CompleteShoppingListResponse> {
-    return this.http.post<CompleteShoppingListResponse>(
-      `${BASE}/${id}/complete`,
-      request,
-      ifMatch(version),
-    );
-  }
-
-  changeStatus(
-    id: string,
-    transition: 'reopen' | 'archive' | 'restore',
-    version?: number,
-  ): Observable<ShoppingList> {
-    return this.http.post<ShoppingList>(`${BASE}/${id}/${transition}`, null, ifMatch(version));
-  }
-
-  duplicate(id: string): Observable<ShoppingList> {
-    return this.http.post<ShoppingList>(`${BASE}/${id}/duplicate`, null);
-  }
-
   addItem(listId: string, request: AddItemRequest): Observable<ShoppingList> {
     return this.http.post<ShoppingList>(`${BASE}/${listId}/items`, request);
   }
@@ -103,14 +68,7 @@ export class ShoppingListsService {
   }
 
   setChecked(listId: string, itemId: string, checked: boolean): Observable<ShoppingList> {
-    const action = checked ? 'check' : 'uncheck';
-    return this.http.post<ShoppingList>(`${BASE}/${listId}/items/${itemId}/${action}`, null);
-  }
-
-  move(listId: string, itemId: string, afterItemId: string | null): Observable<ShoppingList> {
-    return this.http.put<ShoppingList>(`${BASE}/${listId}/items/${itemId}/position`, {
-      afterItemId,
-    });
+    return this.updateItem(listId, itemId, { checked });
   }
 
   // Sharing (owner only, except leave)
@@ -127,16 +85,12 @@ export class ShoppingListsService {
     return this.http.delete<void>(`${BASE}/${listId}/invitations/${invitationId}`);
   }
 
-  changeRole(listId: string, userId: number, role: string): Observable<ShoppingList> {
-    return this.http.put<ShoppingList>(`${BASE}/${listId}/members/${userId}`, { role });
-  }
-
   removeMember(listId: string, userId: number): Observable<ShoppingList> {
     return this.http.delete<ShoppingList>(`${BASE}/${listId}/members/${userId}`);
   }
 
   leave(listId: string): Observable<void> {
-    return this.http.post<void>(`${BASE}/${listId}/leave`, null);
+    return this.http.delete<void>(`${BASE}/${listId}/members/me`);
   }
 
   // Invitations, by token: always in a POST body, never in a URL.
@@ -145,7 +99,10 @@ export class ShoppingListsService {
     return this.http.post<InvitationPreview>(`${API_BASE}/invitations/preview`, { token });
   }
 
-  acceptInvitation(token: string): Observable<AcceptedInvitation> {
-    return this.http.post<AcceptedInvitation>(`${API_BASE}/invitations/accept`, { token });
+  /** Joins the list the preview named: accepting an invitation creates your membership. */
+  acceptInvitation(listId: string, token: string): Observable<AcceptedInvitation> {
+    return this.http.post<AcceptedInvitation>(`${BASE}/${listId}/members`, {
+      invitationToken: token,
+    });
   }
 }

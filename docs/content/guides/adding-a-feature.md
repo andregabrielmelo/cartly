@@ -492,7 +492,7 @@ Handlers never touch HTTP, EF Core or the `DbContext`. They return a `Result` fo
 
 ## 6. Web: the endpoints
 
-One class per operation, in `backend/src/Cartly.Web/Endpoints/Projects/`, in the namespace `Cartly.Web.Endpoints.Projects`. Each file holds the endpoint, its request, and its validator. It mirrors `Web/Endpoints/Users/`.
+One folder per operation, `backend/src/Cartly.Web/Endpoints/Projects/<Endpoint>/`, in the namespace `Cartly.Web.Endpoints.Projects.<Endpoint>` ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})). The folder holds the endpoint, its own request and validator, and any response or mapper only it uses, one type per file. Never share a request or validator between endpoints. Types several endpoints return, like `ProjectRecord`, stay in `Endpoints/Projects/`. It mirrors `Web/Endpoints/Users/`. Choose routes and methods with [Designing the API]({{< relref "api-design" >}}).
 
 **The response shape**, shared by the endpoints:
 
@@ -510,19 +510,25 @@ public record ProjectRecord(int Id, string Name, DateTimeOffset CreatedAtUtc)
 }
 ```
 
-**A complete endpoint**, `CreateEndpoint.cs`:
+**A complete endpoint**, in `Projects/Create/`. The request, `CreateProjectRequest.cs`:
+
+```csharp
+namespace Cartly.Web.Endpoints.Projects.Create;
+
+public sealed class CreateProjectRequest
+{
+    public required string Name { get; set; }
+}
+```
+
+The endpoint, `CreateEndpoint.cs`:
 
 ```csharp
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.UseCases.Projects.Create;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects;
-
-public sealed class CreateProjectRequest
-{
-    public required string Name { get; set; }
-}
+namespace Cartly.Web.Endpoints.Projects.Create;
 
 public class CreateEndpoint(IMediator mediator)
     : Endpoint<CreateProjectRequest, Results<Created<ProjectRecord>, ProblemHttpResult>>
@@ -572,6 +578,14 @@ public class CreateEndpoint(IMediator mediator)
         );
     }
 }
+```
+
+The validator, `CreateProjectValidator.cs`:
+
+```csharp
+using Cartly.Core.Aggregates.ProjectAggregate;
+
+namespace Cartly.Web.Endpoints.Projects.Create;
 
 public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 {
@@ -593,10 +607,10 @@ public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 - **`Summary`, `Tags` and `Description`** feed the OpenAPI document, which in turn generates the frontend's types.
 - **`Location`** is the API's path (`/projects/1`). A browser client reaches it as `/api/projects/1`.
 
-**The other endpoints** follow the same shape. These are the parts that differ:
+**The other endpoints** follow the same shape, each in its own folder with its own request and validator. These are the parts that differ:
 
 ```csharp
-// GetByIdEndpoint.cs: the id comes from the route
+// GetById/GetProjectByIdRequest.cs and GetByIdEndpoint.cs: the id comes from the route
 public sealed class GetProjectByIdRequest
 {
     public int Id { get; set; }
@@ -611,7 +625,7 @@ return result.ToOkResult(ProjectRecord.FromDto);
 ```
 
 ```csharp
-// RenameEndpoint.cs: route value and body together
+// Rename/RenameProjectRequest.cs: route value and body together
 public sealed class RenameProjectRequest
 {
     /// <summary>Bound from the route - FastEndpoints lets route values override the body.</summary>
@@ -623,21 +637,21 @@ public sealed class RenameProjectRequest
 ```
 
 ```csharp
-// DeleteEndpoint.cs: no response body
+// Delete/DeleteEndpoint.cs: no response body
 public class DeleteEndpoint(IMediator mediator)
     : Endpoint<DeleteProjectRequest, Results<NoContent, ProblemHttpResult>>
 // Configure(): Delete("/projects/{id}");
 // ExecuteAsync(): return result.ToNoContentResult();
 ```
 
-**The list endpoint**, `ListEndpoint.cs`, binds the paging query parameters and maps a page of DTOs to a page of records:
+**The list endpoint**, in `Projects/List/`, binds the paging query parameters and maps a page of DTOs to a page of records. Shown together here, its four types go in four files: `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListEndpoint.cs` and `ListProjectsValidator.cs`, all in the namespace `Cartly.Web.Endpoints.Projects.List`:
 
 ```csharp
 using Cartly.UseCases.Projects;
 using Cartly.UseCases.Projects.List;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects;
+namespace Cartly.Web.Endpoints.Projects.List;
 
 public sealed class ListProjectsRequest
 {
@@ -705,7 +719,7 @@ public sealed class ListProjectsValidator : Validator<ListProjectsRequest>
 }
 ```
 
-In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/ListEndpoint.cs` if your clients want it.
+In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/List/ListEndpoint.cs` if your clients want it.
 
 ## 7. Update the API contract
 

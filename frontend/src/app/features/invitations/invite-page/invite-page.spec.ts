@@ -52,9 +52,9 @@ describe('InvitePage', () => {
     const preview = httpMock.expectOne('api/invitations/preview');
     expect(preview.request.body).toEqual({ token: 'tok_123' });
     preview.flush({
+      listId: 'list-9',
       listName: 'Party',
       invitedBy: 'Ada Lovelace',
-      role: 'Editor',
       forEmail: false,
     });
     await render();
@@ -66,7 +66,9 @@ describe('InvitePage', () => {
         b.textContent?.includes('Join'),
       ) as HTMLButtonElement
     ).click();
-    httpMock.expectOne('api/invitations/accept').flush({ listId: 'list-9' });
+    const accept = httpMock.expectOne('api/shopping-lists/list-9/members');
+    expect(accept.request.body).toEqual({ invitationToken: 'tok_123' });
+    accept.flush({ listId: 'list-9', userId: 2, role: 'Member' });
 
     expect(navigate).toHaveBeenCalledWith(['/lists', 'list-9']);
     expect(sessionStorage.getItem(INVITE_TOKEN_KEY)).toBeNull();

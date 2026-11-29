@@ -12,7 +12,6 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   Invitation,
-  MEMBER_ROLES,
   ShoppingList,
   ShoppingListPerson,
   invitationLink,
@@ -20,7 +19,7 @@ import {
 import { ShoppingListsService } from '../shopping-lists-service';
 
 /**
- * The owner's sharing controls: who's on the list and their roles, inviting someone by email or
+ * The owner's sharing controls: who's on the list, inviting someone by email or
  * with a link, and the invitations still open. A new invitation's link is shown once, since
  * only its hash is kept.
  */
@@ -38,7 +37,6 @@ export class SharePanel {
   /** The list after a member change, to show instead of the one passed in. */
   readonly changed = output<ShoppingList>();
 
-  protected readonly roles = MEMBER_ROLES;
   protected readonly members = computed(() =>
     this.list().people.filter((person) => person.role !== 'Owner'),
   );
@@ -55,7 +53,6 @@ export class SharePanel {
 
   protected readonly inviteForm = this.fb.group({
     email: ['', Validators.email],
-    role: ['Editor'],
     maxUses: [1, [Validators.min(1), Validators.max(20)]],
   });
 
@@ -64,13 +61,12 @@ export class SharePanel {
       this.inviteForm.markAllAsTouched();
       return;
     }
-    const { email, role, maxUses } = this.inviteForm.getRawValue();
+    const { email, maxUses } = this.inviteForm.getRawValue();
     const byEmail = email.trim() !== '';
     this.error.set(null);
     this.copied.set(false);
     this.service
       .invite(this.list().id, {
-        role,
         email: byEmail ? email.trim() : null,
         maxUses: byEmail ? null : maxUses,
       })
@@ -106,13 +102,6 @@ export class SharePanel {
     });
   }
 
-  changeRole(person: ShoppingListPerson, role: string): void {
-    this.service.changeRole(this.list().id, person.userId, role).subscribe({
-      next: (list) => this.changed.emit(list),
-      error: (error: HttpErrorResponse) => this.failed(error),
-    });
-  }
-
   remove(person: ShoppingListPerson): void {
     this.service.removeMember(this.list().id, person.userId).subscribe({
       next: (list) => this.changed.emit(list),
@@ -122,7 +111,7 @@ export class SharePanel {
 
   describe(invitation: Invitation): string {
     const who = invitation.inviteeEmail ?? `Link, used ${invitation.uses} of ${invitation.maxUses}`;
-    return `${who} · ${invitation.role} · until ${invitation.expiresAtUtc.slice(0, 10)}`;
+    return `${who} · until ${invitation.expiresAtUtc.slice(0, 10)}`;
   }
 
   private failed(error: HttpErrorResponse): void {

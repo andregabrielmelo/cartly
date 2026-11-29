@@ -13,7 +13,7 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
         var created = await WithCheckedItemAsync(session);
 
         var response = await session.Client.GetAsync(
-            $"/lists/{created.Id}",
+            $"/shopping-lists/{created.Id}",
             TestContext.Current.CancellationToken
         );
 
@@ -21,7 +21,7 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
         response.Headers.ETag!.Tag.ShouldBe($"\"{created.Version}\"");
         var list = await GetAsync(session, created.Id);
         list.Items.Select(item => item.Name).ShouldBe(["Milk", "Eggs"]);
-        list.Totals.PlannedTotal.ShouldBe(16.50m);
+        list.Totals.Total.ShouldBe(16.50m);
         list.Totals.CartTotal.ShouldBe(4.50m);
     }
 
@@ -32,7 +32,7 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
         var (_, stranger) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(owner);
 
-        await stranger.Client.GetAndEnsureNotFoundAsync($"/lists/{list.Id}");
+        await stranger.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{list.Id}");
     }
 
     [Fact]
@@ -40,6 +40,6 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
 
-        await session.Client.GetAndEnsureNotFoundAsync($"/lists/{Guid.CreateVersion7()}");
+        await session.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{Guid.CreateVersion7()}");
     }
 }

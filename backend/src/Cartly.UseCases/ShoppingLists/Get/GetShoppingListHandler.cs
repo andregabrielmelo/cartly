@@ -14,8 +14,6 @@ public class GetShoppingListHandler(ShoppingListAccess access, ShoppingListDtoBu
             cancellationToken,
             readOnly: true
         );
-        return list.IsSuccess
-            ? await dtos.BuildAsync(list.Value, cancellationToken)
-            : list.Failed<ShoppingListDto>();
+        return list.IsSuccess ? await dtos.BuildAsync(list.Value, cancellationToken) : list.Map();
     }
 }

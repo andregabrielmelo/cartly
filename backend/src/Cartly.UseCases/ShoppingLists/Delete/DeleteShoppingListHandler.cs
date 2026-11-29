@@ -1,30 +1,18 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Concurrency;
-using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Delete;
 
+/// <summary>
+/// Deletes the list. A stale <c>If-Match</c> is 412; losing a race to another write is a
+/// <c>ConcurrencyConflictException</c>, which Web answers with 409 (ADR 020).
+/// </summary>
 public class DeleteShoppingListHandler(
     ShoppingListAccess access,
-    IRepository<ShoppingList> repository,
-    IPersistenceSession session
+    IRepository<ShoppingList> repository
 ) : ICommandHandler<DeleteShoppingListCommand, Result>
 {
     public async ValueTask<Result> Handle(
-        DeleteShoppingListCommand command,
-        CancellationToken cancellationToken
-    )
-    {
-        var result = await ConcurrencyRetry.RunAsync(
-            session,
-            ct => DeleteAsync(command, ct),
-            cancellationToken,
-            1
-        );
-        return result.WithoutValue();
-    }
-
-    private async Task<Result<bool>> DeleteAsync(
         DeleteShoppingListCommand command,
         CancellationToken cancellationToken
     )
@@ -36,13 +24,13 @@ public class DeleteShoppingListHandler(
         );
         if (!loaded.IsSuccess)
         {
-            return loaded.Map(_ => true);
+            return loaded.Map();
         }
         if (!ConcurrencyResults.Matches(command.ExpectedVersion, loaded.Value.Version))
         {
-            return ConcurrencyResults.StaleVersion<bool>();
+            return ConcurrencyResults.StaleVersion();
         }
         await repository.DeleteAsync(loaded.Value, cancellationToken);
-        return true;
+        return Result.Success();
     }
 }

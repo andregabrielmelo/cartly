@@ -25,7 +25,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     /// <summary>The password of users made by <see cref="CreateUserAsync"/>.</summary>
     public const string Password = "correct horse battery staple";
 
-    /// <summary>Where account emails link to (AccountLinks:ClientUrl).</summary>
+    /// <summary>Where account emails link to (WebApp:Url).</summary>
     public const string ClientUrl = "https://app.test";
 
     /// <summary>The bearer tokens' signing key (Authentication:Jwt:SigningKey), random per run.</summary>
@@ -61,7 +61,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
                 )
         );
         builder.UseSetting("Mailserver:FromAddress", "noreply@app.test");
-        builder.UseSetting("AccountLinks:ClientUrl", ClientUrl);
+        builder.UseSetting("WebApp:Url", ClientUrl);
         builder.UseSetting("Authentication:Jwt:SigningKey", JwtSigningKey);
         // Tests sign in many times from one address; RateLimitingTests set their own limits.
         builder.UseSetting("RateLimiting:AnonymousPermitLimit", "100000");
