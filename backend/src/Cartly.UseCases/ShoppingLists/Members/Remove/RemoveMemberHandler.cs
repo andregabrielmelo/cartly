@@ -6,7 +6,6 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.Members.Remove;
 
 public class RemoveMemberHandler(
-    ShoppingListDtoBuilder dtos,
     IRepository<ShoppingList> shoppingLists,
     ICurrentUser currentUser,
     IPersistenceSession session
@@ -46,7 +45,7 @@ public class RemoveMemberHandler(
                     return removed;
                 }
                 await shoppingLists.SaveChangesAsync(ct);
-                return await dtos.BuildAsync(list, ct);
+                return ShoppingListDto.From(list);
             },
             cancellationToken
         );

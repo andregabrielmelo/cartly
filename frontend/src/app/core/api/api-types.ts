@@ -566,9 +566,10 @@ export interface components {
     GetUserByIdRequest: Record<string, never>;
     DeleteUserRequest: Record<string, never>;
     /**
-     * @description A list with its items and totals. version is also sent as the ETag header;
-     *     yourRole is the caller's (Owner or Member), and people the owner and
-     *     members. An item's addedBy or checkedBy who isn't among them is a former member.
+     * @description A list: its properties, items, totals and members. version is also sent as the
+     *     ETag header. owner and each member's user carry their names when the list is
+     *     read (GET), and are null in a write's response. An item's addedBy or checkedBy
+     *     who is neither the owner nor a member is a former member.
      */
     ShoppingListRecord: {
       /** Format: guid */
@@ -585,9 +586,9 @@ export interface components {
       /** Format: int32 */
       version: number;
       totals: components['schemas']['ShoppingListTotalsRecord'];
+      owner?: components['schemas']['UserSummaryRecord'] | null;
       items: components['schemas']['ShoppingListItemRecord'][];
-      yourRole: string;
-      people: components['schemas']['ShoppingListPersonRecord'][];
+      members: components['schemas']['ShoppingListMemberRecord'][];
     };
     /**
      * @description A list's totals: total adds up every priced item, cartTotal the checked ones, and
@@ -602,6 +603,12 @@ export interface components {
       itemCount: number;
       /** Format: int32 */
       pricedItemCount: number;
+    };
+    /** @description The user behind a list's owner or member, by name. */
+    UserSummaryRecord: {
+      /** Format: int32 */
+      id: number;
+      name: string;
     };
     /**
      * @description An item; isChecked means it's in the cart. unitPrice is the price of one unit of
@@ -629,11 +636,13 @@ export interface components {
       /** Format: date-time */
       checkedAtUtc?: string | null;
     };
-    ShoppingListPersonRecord: {
+    /** @description Someone the list is shared with. user is null in a write's response. */
+    ShoppingListMemberRecord: {
       /** Format: int32 */
       userId: number;
-      name: string;
-      role: string;
+      /** Format: date-time */
+      joinedAtUtc: string;
+      user?: components['schemas']['UserSummaryRecord'] | null;
     };
     /**
      * @example {

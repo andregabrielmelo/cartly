@@ -13,8 +13,8 @@ export function aList(overrides: Partial<ShoppingList> = {}): ShoppingList {
     version: 7,
     totals: { total: 0, cartTotal: 0, itemCount: 0, pricedItemCount: 0 },
     items: [],
-    yourRole: 'Owner',
-    people: [{ userId: 1, name: 'Ada Lovelace', role: 'Owner' }],
+    owner: { id: 1, name: 'Ada Lovelace' },
+    members: [],
     ...overrides,
   };
 }

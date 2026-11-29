@@ -80,7 +80,7 @@ Reads and writes that return a list send its `ETag`. The client uses the list re
 
 ### Authorization
 
-Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no new permissions.
+Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrentUser`); no new permissions.
 
 | Action | Owner | Member | Anyone else |
 |---|---|---|---|

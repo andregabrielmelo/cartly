@@ -6,7 +6,6 @@ using Cartly.UseCases.Interfaces;
 namespace Cartly.UseCases.ShoppingLists.Update;
 
 public class UpdateShoppingListHandler(
-    ShoppingListDtoBuilder dtos,
     IRepository<ShoppingList> shoppingLists,
     ICurrentUser currentUser
 ) : ICommandHandler<UpdateShoppingListCommand, Result<ShoppingListDto>>
@@ -51,6 +50,6 @@ public class UpdateShoppingListHandler(
         }
 
         await shoppingLists.SaveChangesAsync(cancellationToken);
-        return await dtos.BuildAsync(list, cancellationToken);
+        return ShoppingListDto.From(list);
     }
 }

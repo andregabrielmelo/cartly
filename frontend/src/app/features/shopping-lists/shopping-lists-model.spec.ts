@@ -1,11 +1,14 @@
 import {
+  isOwner,
+  personName,
+  withKnownUsers,
   currencyDigits,
   lineTotalFor,
   newItemId,
   splitByChecked,
   unitPriceFor,
 } from './shopping-lists-model';
-import { anItem } from './testing';
+import { aList, anItem } from './testing';
 
 describe('shopping lists model', () => {
   it('puts the items still to buy first and the ones in the cart after, keeping their order', () => {
@@ -45,5 +48,41 @@ describe('shopping lists model', () => {
     expect(currencyDigits('BRL')).toBe(2);
     expect(currencyDigits('JPY')).toBe(0);
     expect(unitPriceFor(1000, 3, 'JPY')).toBe(333);
+  });
+
+  describe('the people on a list', () => {
+    const grace = { id: 2, name: 'Grace Hopper' };
+    const shared = aList({
+      members: [{ userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: grace }],
+    });
+
+    it("tells the owner from the members by the list's ownerId", () => {
+      expect(isOwner(shared, 1)).toBe(true);
+      expect(isOwner(shared, 2)).toBe(false);
+      expect(isOwner(shared, undefined)).toBe(false);
+    });
+
+    it('names the owner, a member, and someone no longer on the list', () => {
+      expect(personName(shared, 1)).toBe('Ada Lovelace');
+      expect(personName(shared, 2)).toBe('Grace Hopper');
+      expect(personName(shared, 9)).toBe('a former member');
+      expect(personName({ ...shared, owner: null, members: [] }, 1)).toBe('the owner');
+    });
+
+    it('keeps the names it knows when a write answers without them', () => {
+      const answer = aList({
+        owner: null,
+        members: [
+          { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: null },
+          { userId: 3, joinedAtUtc: '2026-11-18T12:00:00Z', user: null },
+        ],
+      });
+
+      const shown = withKnownUsers(answer, shared);
+
+      expect(shown.owner).toEqual({ id: 1, name: 'Ada Lovelace' });
+      expect(shown.members.map((member) => member.user)).toEqual([grace, null]);
+      expect(personName(shown, 3)).toBe('a member');
+    });
   });
 });

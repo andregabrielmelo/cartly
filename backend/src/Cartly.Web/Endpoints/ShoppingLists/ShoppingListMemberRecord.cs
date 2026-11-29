@@ -1,0 +1,8 @@
+namespace Cartly.Web.Endpoints.ShoppingLists;
+
+/// <summary>Someone the list is shared with. <c>user</c> is null in a write's response.</summary>
+public sealed record ShoppingListMemberRecord(
+    int UserId,
+    DateTimeOffset JoinedAtUtc,
+    UserSummaryRecord? User
+);

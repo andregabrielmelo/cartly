@@ -1,13 +1,15 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Get;
 
 public class GetShoppingListHandler(
     IRepository<ShoppingList> shoppingLists,
-    ICurrentUser currentUser,
-    ShoppingListDtoBuilder dtos
+    IRepository<User> users,
+    ICurrentUser currentUser
 ) : IQueryHandler<GetShoppingListQuery, Result<ShoppingListDto>>
 {
     public async ValueTask<Result<ShoppingListDto>> Handle(
@@ -29,6 +31,17 @@ public class GetShoppingListHandler(
         {
             return Result<ShoppingListDto>.NotFound();
         }
-        return await dtos.BuildAsync(list, cancellationToken);
+        // Reading the list names its owner and members (writes leave the names out).
+        var profiles = await users.ListAsync(
+            new UsersByIdsSpecification([
+                list.OwnerId,
+                .. list.Members.Select(member => member.UserId),
+            ]),
+            cancellationToken
+        );
+        return ShoppingListDto.From(
+            list,
+            profiles.ToDictionary(user => user.Id, user => user.Name)
+        );
     }
 }

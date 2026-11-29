@@ -6,8 +6,9 @@ using Cartly.Core.ValueObjects;
 namespace Cartly.UseCases.ShoppingLists;
 
 /// <summary>
-/// A list with its items and totals, as one of its readers sees it: <paramref name="YourRole"/>
-/// is the caller's, and <paramref name="People"/> the owner and members with their names.
+/// A list: its own properties, and its relations (items, members, and the users behind the owner
+/// and the members). <paramref name="Owner"/> and each member's user are filled in only when the
+/// names were loaded (reading the list); a write's response leaves them null.
 /// </summary>
 public sealed record ShoppingListDto(
     ShoppingListId Id,
@@ -19,17 +20,20 @@ public sealed record ShoppingListDto(
     DateTimeOffset UpdatedAtUtc,
     int Version,
     ShoppingListTotals Totals,
+    UserSummaryDto? Owner,
     IReadOnlyList<ShoppingListItemDto> Items,
-    ShoppingListRole YourRole,
-    IReadOnlyList<ShoppingListPersonDto> People
+    IReadOnlyList<ShoppingListMemberDto> Members
 )
 {
+    /// <param name="list">The list.</param>
+    /// <param name="names">The names of the owner and the members, when they were loaded.</param>
     public static ShoppingListDto From(
         ShoppingList list,
-        ShoppingListRole yourRole,
-        IReadOnlyList<ShoppingListPersonDto> people
-    ) =>
-        new(
+        IReadOnlyDictionary<UserId, UserName>? names = null
+    )
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        return new(
             list.Id,
             list.OwnerId,
             list.Name,
@@ -39,13 +43,35 @@ public sealed record ShoppingListDto(
             list.UpdatedAtUtc,
             list.Version,
             list.Totals,
+            UserSummaryDto.From(list.OwnerId, names),
             [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)],
-            yourRole,
-            people
+            [
+                .. list
+                    .Members.OrderBy(member => member.JoinedAtUtc)
+                    .Select(member => new ShoppingListMemberDto(
+                        member.UserId,
+                        member.JoinedAtUtc,
+                        UserSummaryDto.From(member.UserId, names)
+                    )),
+            ]
         );
+    }
 }
 
-public sealed record ShoppingListPersonDto(UserId UserId, UserName Name, ShoppingListRole Role);
+/// <summary>Someone the list is shared with: a <c>ShoppingListMember</c> and its user.</summary>
+public sealed record ShoppingListMemberDto(
+    UserId UserId,
+    DateTimeOffset JoinedAtUtc,
+    UserSummaryDto? User
+);
+
+/// <summary>The user behind a list's owner or member, by name.</summary>
+public sealed record UserSummaryDto(UserId Id, UserName Name)
+{
+    /// <summary>The user named in <paramref name="names"/>, or null when they weren't loaded.</summary>
+    public static UserSummaryDto? From(UserId id, IReadOnlyDictionary<UserId, UserName>? names) =>
+        names is not null && names.TryGetValue(id, out var name) ? new(id, name) : null;
+}
 
 public sealed record ShoppingListItemDto(
     ShoppingListItemId Id,

@@ -14,7 +14,8 @@ export type UpdateShoppingListRequest = Partial<
 export type AddItemRequest = ApiSchema<'AddShoppingListItemRequest'>;
 export type UpdateItemRequest = Partial<ApiSchema<'UpdateShoppingListItemRequest'>>;
 
-export type ShoppingListPerson = ApiSchema<'ShoppingListPersonRecord'>;
+export type ShoppingListMember = ApiSchema<'ShoppingListMemberRecord'>;
+export type ShoppingListUser = ApiSchema<'UserSummaryRecord'>;
 export type Invitation = ApiSchema<'InvitationRecord'>;
 export type CreateInvitationRequest = Omit<ApiSchema<'CreateInvitationRequest'>, 'id'>;
 export type CreatedInvitation = ApiSchema<'CreatedInvitationResponse'>;
@@ -26,12 +27,54 @@ export function invitationLink(token: string, origin: string = window.location.o
   return `${origin}/invite#t=${encodeURIComponent(token)}`;
 }
 
-/** Someone's name on a list, or "a former member" when they're no longer on it. */
+/** Whether `userId` (the signed-in user's) owns the list; everyone else on it is a member. */
+export function isOwner(list: Pick<ShoppingList, 'ownerId'>, userId: number | undefined): boolean {
+  return userId !== undefined && list.ownerId === userId;
+}
+
+/**
+ * Someone's name on a list: the owner's or a member's, "a former member" when they're no longer
+ * on it, and a plain description while their name hasn't been loaded.
+ */
 export function personName(
-  list: { people: readonly ShoppingListPerson[] },
+  list: Pick<ShoppingList, 'ownerId' | 'owner' | 'members'>,
   userId: number | null | undefined,
 ): string {
-  return list.people.find((person) => person.userId === userId)?.name ?? 'a former member';
+  if (userId === list.ownerId) {
+    return list.owner?.name ?? 'the owner';
+  }
+  const member = list.members.find((candidate) => candidate.userId === userId);
+  if (member) {
+    return member.user?.name ?? 'a member';
+  }
+  return 'a former member';
+}
+
+/**
+ * A write's answer has the list's members but not their names (only reading the list loads
+ * them), so the names already shown are kept for the people still on it.
+ */
+export function withKnownUsers(
+  next: ShoppingList,
+  previous: ShoppingList | undefined,
+): ShoppingList {
+  const known = new Map<number, ShoppingListUser>();
+  if (previous?.owner) {
+    known.set(previous.owner.id, previous.owner);
+  }
+  for (const member of previous?.members ?? []) {
+    if (member.user) {
+      known.set(member.userId, member.user);
+    }
+  }
+  return {
+    ...next,
+    owner: next.owner ?? known.get(next.ownerId) ?? null,
+    members: next.members.map((member) => ({
+      ...member,
+      user: member.user ?? known.get(member.userId) ?? null,
+    })),
+  };
 }
 
 /** The units a quantity is measured in; a unit price is the price of one of them. */

@@ -8,6 +8,8 @@ weight: 210
 ## Status
 Accepted.
 
+**Update (no access service):** `ShoppingListAccess` and `ShoppingListAction` are gone. Each use case loads the list with `ShoppingListByIdSpecification` and checks for itself: someone not on the list gets 404 (`RoleOf`), and a member trying an owner-only action gets 403 (`IsOwnedBy`). The rules below still hold. The list's response no longer has `yourRole` or `people`: it has `owner` and `members`, whose users' names come with a read (GET) and are null in a write's response.
+
 **Update (the simple list):** roles are Owner and Member: everyone a list is shared with changes its items, and only the owner manages the list (rename, delete, invite, remove people), so invitations no longer carry a role and the Editor/Viewer split is in the backlog. Making and hashing tokens moved out of the aggregate into `UseCases/Invitations/InvitationTokens`; `ListInvitation` keeps only the hash. The use case asks for the invitation email through the `IEmailNotificationService` port (UseCases), with an `InvitationEmailModel` that carries the token; Infrastructure's `EmailNotificationService` builds the link from `WebApp:Url`, renders the `InvitationEmail` template and sends it through the one `IEmailSender`. `IInvitationEmailSender` and `AccountLinks` are gone. Routes as in ADR 022.
 
 ## Context

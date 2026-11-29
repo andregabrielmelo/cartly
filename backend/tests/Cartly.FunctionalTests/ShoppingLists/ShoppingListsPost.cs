@@ -35,7 +35,8 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
         list.OwnerId.ShouldBe(me.Id.Value);
         list.Currency.ShouldBe("USD");
         list.Store.ShouldBe("Market");
-        list.YourRole.ShouldBe("Owner");
+        list.Members.ShouldBeEmpty();
+        list.Owner.ShouldBeNull(); // names come with a read, not a write
         list.Version.ShouldBe(1);
         list.Totals.Total.ShouldBe(0m);
         response.Headers.Location!.ToString().ShouldBe($"/shopping-lists/{list.Id}");

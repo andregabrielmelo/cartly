@@ -26,9 +26,8 @@ describe('SharePanel', () => {
   }
 
   const shared = aList({
-    people: [
-      { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-      { userId: 2, name: 'Grace Hopper', role: 'Member' },
+    members: [
+      { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: { id: 2, name: 'Grace Hopper' } },
     ],
   });
 
@@ -79,6 +78,6 @@ describe('SharePanel', () => {
     ).click();
     httpMock.expectOne('api/shopping-lists/list-1/members/2').flush(aList());
 
-    expect(changed?.people).toHaveLength(1);
+    expect(changed?.members).toHaveLength(0);
   });
 });

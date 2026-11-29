@@ -20,6 +20,7 @@ import {
   UNITS,
   UpdateItemRequest,
   formatMoney,
+  isOwner,
   lineTotalFor,
   oneUnitLabel,
   newItemId,
@@ -27,8 +28,10 @@ import {
   splitByChecked,
   unitLabel,
   unitPriceFor,
+  withKnownUsers,
 } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
+import { CurrentUserService } from '../../../core/auth/current-user-service';
 
 const CHANGED_MESSAGE = 'The list changed while you were editing. It has been reloaded.';
 
@@ -60,6 +63,7 @@ function toNumber(value: string | number | null | undefined): number | null {
 })
 export class ListDetailPage {
   private readonly service = inject(ShoppingListsService);
+  private readonly currentUser = inject(CurrentUserService);
   private readonly router = inject(Router);
   private readonly fb = inject(NonNullableFormBuilder);
 
@@ -80,11 +84,12 @@ export class ListDetailPage {
   protected readonly loadError = computed(() => this.loaded.error() !== undefined);
 
   /** Everyone on a list changes its items; only the owner manages the list itself. */
-  protected readonly isOwner = computed(() => this.list()?.yourRole === 'Owner');
-  protected readonly isShared = computed(() => (this.list()?.people.length ?? 0) > 1);
-  protected readonly ownerName = computed(
-    () => this.list()?.people.find((person) => person.role === 'Owner')?.name ?? '',
-  );
+  protected readonly isOwner = computed(() => {
+    const list = this.list();
+    return list !== undefined && isOwner(list, this.currentUser.profile()?.id);
+  });
+  protected readonly isShared = computed(() => (this.list()?.members.length ?? 0) > 0);
+  protected readonly ownerName = computed(() => this.list()?.owner?.name ?? '');
   protected readonly items = computed(() => splitByChecked(this.list()?.items ?? []));
 
   protected readonly message = signal<string | null>(null);
@@ -319,7 +324,7 @@ export class ListDetailPage {
 
   /** Shows a list the share panel got back after a member change. */
   replaceList(list: ShoppingList): void {
-    this.list.set(list);
+    this.list.set(withKnownUsers(list, this.list()));
   }
 
   leave(): void {
@@ -358,7 +363,7 @@ export class ListDetailPage {
   private write(request: Observable<ShoppingList>, before?: ShoppingList): void {
     this.message.set(null);
     request.subscribe({
-      next: (list) => this.list.set(list),
+      next: (list) => this.list.set(withKnownUsers(list, this.list())),
       error: (error: HttpErrorResponse) => {
         if (before) {
           this.list.set(before);
