@@ -12,7 +12,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListEndpoint.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
    - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/auth/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
@@ -26,7 +26,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Filter or sort a list
 
-1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `ListUsersRequest` in `Web/Endpoints/Users/ListEndpoint.cs`), and validate them, for example against a fixed set of sort keys.
+1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/List/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
 2. Pass them through the query record to the query-service interface.
 3. **Filters** go in the query service's `FromSqlRaw` SQL as `WHERE` conditions, with each value as a `{n}` placeholder, which EF sends as a parameter:
    ```csharp
@@ -45,10 +45,13 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 `IEmailSender` (`Core/Interfaces/IEmailSender.cs`) sends through MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost. Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
 
-1. Inject `IEmailSender` into the handler (or domain event handler) that decides to send, and call `SendAsync(to, subject, body, cancellationToken)`. The sender is `Mailserver:FromAddress`.
-2. Keep addresses and subjects in an options class rather than in code ([Add a setting](#add-a-setting)).
-3. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`, as the recipe below does.
-4. Don't log the email address or body. They're personal data, and nothing redacts logs.
+There is one sender, and one template per kind of email; there's no sender per kind.
+
+1. **The template:** add a static class to `Core/Email/Templates/` (like `InvitationEmail`) with the email's `Subject` and a `Body(...)` that takes the values it needs. Plain string building, no dependencies.
+2. **The send:** inject `IEmailSender` into the handler that decides to send, and pass the template's strings straight to `SendAsync(to, from, subject, body, cancellationToken)`. The From address is `Mailserver:FromAddress` (`EmailSettings` in UseCases, `MailserverConfiguration` in Infrastructure).
+3. **Links:** build them from `WebAppSettings.Link(path)` (`WebApp:Url`), never from the request.
+4. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`, as the recipe below does.
+5. Don't log the email address or body. They're personal data, and nothing redacts logs.
 
 Sending inside the request adds the SMTP round trip to its time, and a failure isn't retried. For mail that must arrive, use a transactional outbox (see the full template).
 
@@ -56,8 +59,8 @@ Sending inside the request adds the SMTP round trip to its time, and a failure i
 
 Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) go through ASP.NET Core Identity, not straight through `IEmailSender` ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
 1. **Port:** add a method to `UseCases/Interfaces/IIdentityService.cs`, taking and returning only the application's types (`UserId`, `EmailAddress`, `Result`).
-2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link with `Link(path, query...)`, which starts from `AccountLinks:ClientUrl`. Put the path in `AccountLinkSettings`, next to `ConfirmEmailPath` and `ResetPasswordPath`.
-3. **The email:** send it through `AccountEmailSender` (Identity's `IEmailSender<ApplicationUser>`), adding a method for a new kind of email.
+2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link from `WebAppSettings.Link("/auth/your-page")` (`WebApp:Url`), with the code in its query.
+3. **The email:** add a template in `Core/Email/Templates/` and send it through `IEmailSender`, as `IdentityService` does for the confirmation and reset emails.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`InvalidCodeResult`).
 5. **The page:** a route in `frontend/src/app/features/auth/auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `account-service.ts`.
 6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkQueryTo(email)`). Add the anonymous route to `EndpointAuthorization`.

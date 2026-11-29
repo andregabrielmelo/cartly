@@ -8,6 +8,8 @@ weight: 210
 ## Status
 Accepted.
 
+**Update (the simple list):** roles are Owner and Member: everyone a list is shared with changes its items, and only the owner manages the list (rename, delete, invite, remove people), so invitations no longer carry a role and the Editor/Viewer split is in the backlog. Making and hashing tokens moved out of the aggregate into `UseCases/Invitations/InvitationTokens`; `ListInvitation` keeps only the hash. The invitation email is the `InvitationEmail` template sent through the one `IEmailSender`, with its link from `WebApp:Url`; `IInvitationEmailSender` and `AccountLinks` are gone. Routes as in ADR 022.
+
 ## Context
 A shopping list is often a household's: one person writes it, another shops. People need to share a list with someone, as an editor (who can change items and complete the trip) or a viewer, without the app ever revealing lists to people who weren't given them. The simple template has no outbox, no auditing and no background jobs, and its accounts are ASP.NET Core Identity's with email confirmation.
 

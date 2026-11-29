@@ -17,6 +17,22 @@ Build a completed list, with prices, from what was actually bought. Options:
 
 It needs file storage and background jobs, which this base doesn't have; copy both from the full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template) (S3 with Garage locally, and Hangfire). Open questions: matching receipt lines to existing items, normalizing units, a review step before the import, and privacy.
 
+## Removed to keep the first version simple
+
+The first version of the shopping list had these, and the simple list left them out (KISS, YAGNI). Each can come back when a real need for it shows up; the git history has the earlier implementation.
+
+- **A budget** per list, with a warning near and over it.
+- **Completing a trip:** the day it was shopped, items in the cart become bought and the rest not bought, the ones not found carried to a new list, corrections to prices afterwards, and reopening.
+- **The history** of completed trips, with what was spent.
+- **Archiving** a list and restoring it.
+- **Shop again:** a new list copied from an old one.
+- **Several currencies**, chosen per list, with the currency locked once an item has a price.
+- **Categories** (Produce, Dairy…) and grouping the list by them in store order.
+- **Reordering** items by hand.
+- **Editor and Viewer roles**, and changing a member's role.
+- **A mine/shared filter** on the lists page.
+- **Price per kilogram, liter or piece** (units with a dimension), for comparing prices.
+
 ## Other ideas
 
 - Transferring a list's ownership, and modeling who paid (splitting costs).
