@@ -20,10 +20,7 @@ public static class ServiceConfigurations
         services.AddScoped<IEmailSender, MimeKitEmailSender>();
 
         // Use case services the shopping list handlers share.
-        services
-            .AddScoped<ShoppingListAccess>()
-            .AddScoped<ShoppingListDtoBuilder>()
-            .AddScoped<ItemWrite>();
+        services.AddScoped<ShoppingListDtoBuilder>().AddScoped<ItemWrite>();
 
         logger.LogInformation(
             "{Project} services registered",

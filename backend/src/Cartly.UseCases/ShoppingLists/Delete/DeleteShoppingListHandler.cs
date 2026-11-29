@@ -1,5 +1,7 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
+using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Delete;
 
@@ -8,8 +10,8 @@ namespace Cartly.UseCases.ShoppingLists.Delete;
 /// <c>ConcurrencyConflictException</c>, which Web answers with 409 (ADR 020).
 /// </summary>
 public class DeleteShoppingListHandler(
-    ShoppingListAccess access,
-    IRepository<ShoppingList> repository
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser
 ) : ICommandHandler<DeleteShoppingListCommand, Result>
 {
     public async ValueTask<Result> Handle(
@@ -17,20 +19,29 @@ public class DeleteShoppingListHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await access.LoadAsync(
-            command.Id,
-            ShoppingListAction.Manage,
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return Result.Unauthorized();
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.Id),
             cancellationToken
         );
-        if (!loaded.IsSuccess)
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
         {
-            return loaded.Map();
+            return Result.NotFound();
         }
-        if (!ConcurrencyResults.Matches(command.ExpectedVersion, loaded.Value))
+        if (!list.IsOwnedBy(userId))
+        {
+            return Result.Forbidden("Only the list's owner can delete it.");
+        }
+        if (!ConcurrencyResults.Matches(command.ExpectedVersion, list))
         {
             return ConcurrencyResults.StaleVersion();
         }
-        await repository.DeleteAsync(loaded.Value, cancellationToken);
+        await shoppingLists.DeleteAsync(list, cancellationToken);
         return Result.Success();
     }
 }

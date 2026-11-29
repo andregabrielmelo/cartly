@@ -1,11 +1,14 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
-using Cartly.UseCases.ShoppingLists;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.Invitations.List;
 
 public class ListInvitationsHandler(
-    ShoppingListAccess access,
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser,
     IRepository<ListInvitation> invitations,
     TimeProvider time
 ) : IQueryHandler<ListInvitationsQuery, Result<IReadOnlyList<InvitationDto>>>
@@ -15,14 +18,25 @@ public class ListInvitationsHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await access.LoadAsync(
-            query.ListId,
-            ShoppingListAction.Manage,
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return Result<IReadOnlyList<InvitationDto>>.Unauthorized();
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(query.ListId),
             cancellationToken
         );
-        if (!loaded.IsSuccess)
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
         {
-            return loaded.Map();
+            return Result<IReadOnlyList<InvitationDto>>.NotFound();
+        }
+        if (!list.IsOwnedBy(userId))
+        {
+            return Result<IReadOnlyList<InvitationDto>>.Forbidden(
+                "Only the list's owner can see its invitations."
+            );
         }
 
         var openInvitations = await invitations.ListAsync(
