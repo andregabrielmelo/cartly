@@ -2,91 +2,66 @@
 
 Open questions and follow-ups to review. Check an item off, or remove it, once it's decided.
 
-- [ ] **Review how value-object validation failures name the request field.**
-  - **Today:** `Money.Create`, `Quantity.Create` and `Quantity.ConvertTo` return a generic `Invalid`: the message only, with no field. So these 400s list their message under an empty key (`errors[""]`) instead of under `budget`, `priceAmount`, `quantity` or `unit`.
-  - **Which failures:**
-    - an item price with too many decimals: `{ "": ["An amount in BRL can't have more than 2 decimal places."] }`;
-    - a fraction of a `Piece`: `{ "": ["A quantity in Piece must be a whole number."] }`.
-  - **Callers to look at:**
-    - `ShoppingList.SetBudget` (`budget`);
-    - `ShoppingListInput.Quantity`, `Price` and `MergePrice` (`quantity`, `priceAmount`);
-    - whoever calls `Quantity.ConvertTo` (`unit`).
-  - **Options to compare:**
-    - **Re-key in the use case:** a `Result` extension that sets the field on the validation errors (`.ForField("priceAmount")`).
-    - **Catch earlier:** move the decimal and whole-number rules into the request validators, so the domain only guards.
-    - **Typed domain errors:** errors that the endpoint maps to request fields.
-  - Before choosing, see how ardalis/CleanArchitecture and jasontaylordev/CleanArchitecture handle it (`docs/content/further-reading.md`), and whether a better implementation exists.
-
-- [ ] **Review how to send the different kinds of email the app needs.**
-  - **Today:** one sender per kind of email, all over the generic `IEmailSender` (Core: `SendAsync(to, from, subject, body)`, implemented by `MimeKitEmailSender`):
-    - `AccountEmailSender` builds the confirmation and password reset emails, behind Identity's `IEmailSender<ApplicationUser>`;
-    - `InvitationEmailSender` builds the list invitation email, behind its own Core port, `IInvitationEmailSender`.
-  - **The pattern:** each sender writes its subject and plain-text body in code, and each new kind of email adds a class and often a port.
-  - **Options to compare:**
-    - **Keep one sender per kind** (as now): simple and explicit, but the classes multiply and the wording is scattered.
-    - **One base sender with templates:** a single sender that renders a template per kind (Razor, Fluid/Liquid, Scriban) from a model, with subjects and bodies kept as template files; HTML and plain-text versions, and translations later.
-    - **Typed messages and one dispatcher:** each kind of email is a message type (`InvitationEmail { To, ListName, Link, … }`), and one service picks its template and sends it.
-  - **Questions to settle:**
-    - where templates live, and how they're tested (`FakeEmailSender` records sent emails today);
-    - how links are built (`AccountLinks:ClientUrl` today);
-    - how they'd fit an outbox later, for emails that must not be lost.
-  - Look at how the reference templates and NimblePros/eShopOnWeb send email before choosing.
-
-- [ ] **Review the current concurrency handling (ADR 020).**
+- [ ] **Review how aggregates are shaped: return types, failures and child entities.**
   - **Today:**
-    - **Detection is EF Core's:** `ShoppingList.Version` is `xmin` with `IsRowVersion()`, and the repository turns `DbUpdateConcurrencyException` into `ConcurrencyConflictException`.
-    - **What to do about a conflict is the use case's:** `ConcurrencyRetry.RunAsync` wraps each write.
-      - Item intents retry up to 3 times through `ItemWrite`.
-      - List metadata and lifecycle handlers run it with one attempt, only to turn the exception into a 409.
-    - A stale `If-Match` is checked explicitly (`ConcurrencyResults.Matches`, which gives 412).
-  - **Ideas to evaluate:**
-    - **A global exception handler** in Web that maps `ConcurrencyConflictException` to a 409 problem, like the full template's `ConcurrencyConflictExceptionHandler`. The single-attempt wrappers (and their `IPersistenceSession`) would then disappear from the handlers.
-    - **A pipeline behavior for retryable handlers:**
-      - Commands that are safe to replay get a marker interface (`IRetryOnConcurrencyConflict`), and a Mediator behavior in `Web/Behaviors` retries them.
-      - That replaces the wrapper in `ItemWrite`.
-      - The behavior is generic over the response type, so after the last attempt it should rethrow and let the global handler answer 409, rather than build a `Result<T>` itself.
-    - **[Polly](https://www.pollydocs.org/) for the retry itself:** a `ResiliencePipeline` that handles `ConcurrencyConflictException`.
-      - It gives a small backoff with jitter, so racing writers don't collide again at once, plus telemetry for retries, instead of a hand-written loop.
-      - `OnRetry` must call `IPersistenceSession.DiscardChanges()`, so the next attempt loads fresh data.
-      - Check whether Polly already comes in through `Microsoft.Extensions.Http.Resilience` (ServiceDefaults), and which layer should reference it.
-    - **Leaving the `If-Match` check to EF** by setting the token's `OriginalValue` to the client's version. It's simpler, but a stale `If-Match` and a race become the same exception, so 412 and 409 can no longer be told apart.
-  - **Constraints to keep:**
-    - Retry only intents that are safe to replay (adding an item with its id, absolute check or uncheck, remove, move).
-    - Never retry decisions the user made against a version they saw (complete, rename, archive, delete).
-    - Keep the item-only race test, `ShoppingListItemCheckPost.ChecksTwoItemsAtTheSameTimeWithoutLosingEither`, green.
+    - aggregate actions return `Result` (a refusal a user can cause) or `void` (it can't fail), never `this`; `User` was changed to match;
+    - programming errors throw (`Guard.Against`, mixed currencies in `EnsureCurrency`, an Owner passed to `AddMember`);
+    - the domain keeps its own checks even when a request validator repeats them, and the use case names the field (`ResultFields.ForField`);
+    - child entities (`ShoppingListItem`, `ShoppingListMember`) sit next to the root, with `internal` mutators.
+  - **Questions:**
+    - When should an aggregate return a `Result`, and when should it throw? Is "a user can cause it" the right line, or should every invariant that input can break be a `Result`?
+    - Should an action ever return a value (the item it added, a copy), or should callers read it from the aggregate?
+    - Is there a better home for invariants that validators repeat, so the duplication stays small?
+    - How should children be separated from the root (folders, namespaces, `internal` mutators, value objects that belong to one child)?
+    - When should a child become its own aggregate, as `ListInvitation` is?
+    - Where do rules that span children live (the item and member limits)?
+    - When does a parameter object (`ShoppingListItemChanges`) beat many arguments?
+  - Compare ardalis/CleanArchitecture, jasontaylordev/CleanArchitecture, NimblePros/eShopOnWeb and Vaughn Vernon's aggregate design rules. Record the answer in `AGENTS.md` §5 and an ADR, then bring the aggregates in line.
 
-- [ ] **Move invitation token making and hashing out of the `ListInvitation` aggregate.**
-  - **Today:** `ListInvitation` does the cryptography itself:
-    - `Create` makes the token (`RandomNumberGenerator`, 32 bytes, base64url) and stores `HashToken(token)` (SHA-256).
-    - `ListInvitationByTokenSpecification` calls `ListInvitation.HashToken` to find an invitation.
-    - `ListInvitationCreate` tests check the token's length and its hash through the aggregate.
-  - **The aggregate shouldn't know how tokens are made or hashed;** it should only keep the hash it's given.
-  - **Direction to evaluate:**
-    - **A port for the token service** (`IInvitationTokenService`, or a smaller `ITokenGenerator` + `ITokenHasher`) in `Core/Interfaces`, implemented in Infrastructure, where the crypto lives today alongside `DevelopmentJwtSigningKey`.
-    - **`CreateInvitationHandler` uses it** to make the token and its hash, then passes only the hash to `ListInvitation.Create`.
-    - **The specification takes a hash,** not a token. The accept and preview handlers hash the token through the port first.
-    - **Maybe a value object for the hash** (a fixed 32-byte `TokenHash`) instead of a bare `byte[]`.
-    - **Move the token tests** (length, hash, a new token each time) to the implementation's unit tests.
-  - Keep the security properties from ADR 021: only the hash is stored, the token is shown once, and every unusable token gets the same 404.
+- [ ] **Review the concurrency handling (ADR 020).**
+  - **Today:**
+    - EF detects a lost race (`xmin`, `IsRowVersion`), and the repository turns it into `ConcurrencyConflictException`;
+    - `Web/Middleware/ConcurrencyConflictMiddleware` answers it with 409;
+    - a stale `If-Match` is checked by the use case before changing anything, and is 412;
+    - item intents retry through `ItemWrite` and `ConcurrencyRetry` (three attempts, discarding what was loaded, then the exception goes on to the middleware).
+  - **Questions:**
+    - Should "an action that is safe to retry" be its own concept? For example a marker interface on the command (`IRetryOnConcurrencyConflict`) and a Mediator pipeline behavior that retries it, in place of the `ItemWrite` and `ConcurrencyRetry` wrappers.
+    - If so, where does that behavior live (UseCases or `Web/Behaviors`), and how does it discard the loaded data (`IPersistenceSession.DiscardChanges`)?
+    - A hand-written loop or [Polly](https://www.pollydocs.org/)? Is a backoff with jitter worth it?
+    - How do we keep 412 (the client's precondition failed) and 409 (a conflicting state, or a lost race) apart on every path?
+  - Keep the race tests green: `ShoppingListItemPatch.ChecksTwoItemsAtTheSameTimeWithoutLosingEither` and `ShoppingListPatch.AnswersOnlyOkOrConflictWhenWritesRaceWithoutIfMatch`.
 
-- [ ] **Move base64url encoding out of the `ListInvitation` aggregate.**
-  - **Today:** `ListInvitation` has a private `Base64UrlEncode(byte[])`, a hand-written `Convert.ToBase64String(...).TrimEnd('=').Replace('+', '-').Replace('/', '_')`. It turns the random bytes into the token's text.
-  - **How a token is written down** (its URL-safe text form) is a transport detail, not a rule of the invitation; the aggregate shouldn't care about it.
-  - **Goes with the token task above:** whatever makes the token (the token service in Infrastructure) should also encode it.
-  - **Use a library encoder instead of the hand-written one:**
-    - .NET's `System.Buffers.Text.Base64Url.EncodeToString` (.NET 9+);
-    - or `WebEncoders.Base64UrlEncode`, which Infrastructure's `IdentityService` already uses for account codes. Pick one encoder for both.
+- [ ] **Add items to a list from messages, emails and audio.**
+  - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
+  - **Questions:**
+    - How to parse free text into items with quantities and units: rules, or a language model?
+    - Speech to text: on the device, or a service? What happens to the audio afterwards (privacy)?
+    - Does the user confirm the items before they're added?
+    - Which channels: a share target in the app, an email address per list, a messaging bot?
 
-- [ ] **Review the need for `ResultConversions` (`UseCases/ResultConversions.cs`).**
-  - **Today:** two helpers rebuild a failed result as another result type, with the same status, messages and validation errors.
-    - `WithoutValue()` turns `Result<T>` into `Result`.
-    - `Failed<T>()` turns any failed result into `Result<T>`.
-  - **Why they exist:** Ardalis.Result 10 converts implicitly only `Result` → `Result<T>`, never `Result<T>` → `Result` or `Result<T>` → `Result<U>`. Checked in a scratch build: `CS0029`.
-  - **They appear in many handlers.** The common case is passing on `ShoppingListAccess.LoadAsync`'s failure: `return loaded.Failed<ShoppingListDto>();`, or `return loaded.WithoutValue();` in revoke, delete and leave.
-  - **Questions to answer:**
-    - **Can most uses go away?** For example:
-      - `ShoppingListAccess` offering a check that returns a plain `Result` (or the needed `Result<T>`) for callers that don't need the list;
-      - handlers returning the same result type as what they call;
-      - the access check living in a pipeline behavior.
-    - **Does Ardalis.Result offer something built in?** `Map`, `Bind`, or a newer version's conversions. And are we using `Result<T>` where a plain `Result` would do (for example `AddItem`/`UpdateItem`/`SetItemChecked`, whose values the handlers drop)?
-    - **If the helpers stay,** one clearer name for both (`AsFailure<T>()`), a home that fits (SharedKernel, if Core also needs it), and unit tests for every status they copy.
+- [ ] **Turn the store into a `Store` aggregate.**
+  - Today a list has a free-text `StoreName`. Users should be able to register their supermarkets and link a list to one.
+  - **Questions:**
+    - Are stores per user, shared by a list's members, or global?
+    - What happens to a list when its store is deleted?
+    - How are the existing text values migrated?
+    - Later: prices per store, together with the price history (roadmap Milestone 2).
+
+- [ ] **A Cartly Discord bot.**
+  - People ask the bot, in a Discord server or a direct message, to work with their lists:
+    - list their shopping lists;
+    - list a list's items, with its total;
+    - add, change, check and remove items ("add 2 liters of milk to Groceries").
+  - **In stages, the simplest first:**
+    1. **Slash commands and text messages** (`/add milk 2 l`, `/items Groceries`), parsed by rules.
+    2. **Voice messages:** the bot downloads the audio, turns it into text with speech to text, and handles it as a text command.
+    3. **Voice channels, later:** the bot joins a channel and listens ("Hey Cartly, add milk"). This needs Discord voice connections, Opus decoding, voice activity detection, speech to text and, for spoken answers, text to speech. It's much more work for the same commands, so it comes last.
+  - **Shape:** text, voice messages and voice channels all end in the same command interpretation, which calls Cartly's existing use cases. The bot adds no rules of its own, so access (`ShoppingListAccess`), concurrency (ADR 020) and validation stay where they are.
+  - **Questions:**
+    - **Where it runs:** a separate project (`Cartly.DiscordBot`, a worker in the AppHost) calling the API with a bearer token (ADR 018), or inside the API? A separate client of the API keeps the layers as they are.
+    - **Linking accounts:** how does a Discord user prove they own a Cartly account (a one-time code shown in the app, or OAuth)? Where is the link kept, and how is it revoked? The bot must never act for an unlinked user.
+    - **Which list:** a default list per user or per Discord channel, or always named in the command?
+    - **Confirming:** speech to text and language models make mistakes ("six liters" for "two liters"). The bot should show what it understood, and ask before ambiguous or destructive changes (removing, or several items at once).
+    - **Libraries and services to compare:** NetCord or Discord.Net for the bot (NetCord supports receiving voice); Whisper or another speech-to-text service, or one running locally; a language model with structured output, or rules, to interpret free text; FFmpeg for audio, Silero for voice activity detection.
+    - **Privacy and cost:** what happens to the audio after it's transcribed, which data leaves Cartly for outside services, and rate limits per Discord user.
+  - Shares the parsing and confirmation questions with the task above (items from messages, emails and audio): settle them once for both.
