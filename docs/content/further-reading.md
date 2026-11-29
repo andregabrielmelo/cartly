@@ -33,6 +33,11 @@ By Milan Jovanović:
 - [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/): the detailed rules behind [Designing the API]({{< relref "guides/api-design" >}}), such as resource names, methods, status codes and query parameters.
 - [Best practices for a pragmatic RESTful API](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) (Vinay Sahni): how to weigh those rules, especially for operations that aren't CRUD. It's the source of the order the guide follows: a field, a sub-resource, a related collection, and only then an action route ([ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}})).
 
+## Concurrency
+
+- [Handling concurrency – Aggregate Pattern and EF Core](https://www.kamilgrzybek.com/blog/posts/handling-concurrency-aggregate-pattern-ef-core) (Kamil Grzybek) and [its sample](https://github.com/kgrzybek/efcore-concurrency-handling): one version for the whole aggregate, increased by any change inside it ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}})).
+- [Handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) (EF Core docs): native and application-managed concurrency tokens, and resolving `DbUpdateConcurrencyException`.
+
 ## Money and units
 
 - [NF-e/NFC-e technical layout](https://www.nfe.fazenda.gov.br/portal/principal.aspx) (SEFAZ): Brazil's fiscal receipt, the model for an item's quantity (`qCom`), unit price (`vUnCom`) and line total (`vProd`).

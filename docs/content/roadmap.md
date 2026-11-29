@@ -65,7 +65,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 
 ## 2. Concurrency (ADR 020)
 
-The aggregate's version is the list root's Postgres `xmin`, and every change to the aggregate updates the root row (`TimestampInterceptor` moves its `UpdatedAtUtc` forward), so the version covers the items too.
+The aggregate's version is an application-managed `int` on the list root (ADR 024): every change to the aggregate, even to one item, increases it, so the root row is written and the version covers the items too.
 
 | Operation | Examples | If-Match | On a race |
 |---|---|---|---|
@@ -97,7 +97,7 @@ Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no ne
 - **Token:** 32 random bytes, base64url, made and hashed by UseCases' `InvitationTokens`. Only its SHA-256 hash is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
 - **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
-- **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's `xmin`, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.
+- **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's version, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.
 - **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
 - **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
