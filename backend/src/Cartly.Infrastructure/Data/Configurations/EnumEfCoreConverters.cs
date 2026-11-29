@@ -14,8 +14,6 @@ namespace Cartly.Infrastructure.Data.Configurations;
 /// </summary>
 public static class EnumEfCoreConverters
 {
-    public const int MaxNameLength = 32;
-
     public static ModelConfigurationBuilder AddEnumConverters(
         this ModelConfigurationBuilder builder
     )
@@ -28,14 +26,17 @@ public static class EnumEfCoreConverters
     // Also covers the nullable TEnum? properties.
     private static void RegisterEnum<TEnum>(ModelConfigurationBuilder builder)
         where TEnum : struct, Enum =>
-        builder.Properties<TEnum>().HaveConversion<string>().HaveMaxLength(MaxNameLength);
+        builder
+            .Properties<TEnum>()
+            .HaveConversion<string>()
+            .HaveMaxLength(DataSchemaConstants.DefaultEnumNameLength);
 
     private static void RegisterSmartEnum<TEnum>(ModelConfigurationBuilder builder)
         where TEnum : SmartEnum<TEnum> =>
         builder
             .Properties<TEnum>()
             .HaveConversion<SmartEnumNameConverter<TEnum>>()
-            .HaveMaxLength(MaxNameLength);
+            .HaveMaxLength(DataSchemaConstants.DefaultEnumNameLength);
 
     private sealed class SmartEnumNameConverter<TEnum>()
         : ValueConverter<TEnum, string>(
