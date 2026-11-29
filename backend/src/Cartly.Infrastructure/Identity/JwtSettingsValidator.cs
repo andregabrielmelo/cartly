@@ -5,8 +5,7 @@ namespace Cartly.Infrastructure.Identity;
 
 /// <summary>
 /// Refuses bearer token settings that would make tokens forgeable or unusable, at startup
-/// (<c>ValidateOnStart</c>), naming the setting. Outside Development the key must be set, since
-/// <see cref="DevelopmentJwtSigningKey"/> only fills it in there.
+/// (<c>ValidateOnStart</c>), naming the setting.
 /// </summary>
 public sealed class JwtSettingsValidator : IValidateOptions<JwtSettings>
 {
