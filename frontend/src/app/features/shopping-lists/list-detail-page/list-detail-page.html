@@ -1,0 +1,480 @@
+<div class="mx-auto max-w-2xl p-4 sm:p-6">
+  <a routerLink="/lists" class="text-sm text-blue-600 underline">All lists</a>
+
+  @if (loadError() && !list()) {
+    <p class="mt-4 text-sm text-red-600" role="alert">Could not load this list.</p>
+  }
+
+  @if (list(); as list) {
+    <header class="mt-2 mb-4">
+      <h1 class="text-2xl font-semibold">{{ list.name }}</h1>
+      <p class="text-sm text-gray-600">
+        @if (list.store) {
+          {{ list.store }} ·
+        }
+        @switch (list.status) {
+          @case ('Completed') {
+            Shopped on {{ list.shoppedOn }}
+          }
+          @case ('Archived') {
+            Archived
+          }
+          @default {
+            Shopping
+          }
+        }
+      </p>
+    </header>
+
+    @if (message(); as text) {
+      <p class="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
+        {{ text }}
+      </p>
+    }
+    @if (carryOverId(); as carryOver) {
+      <p class="mb-4 rounded-md bg-green-50 px-3 py-2 text-sm text-green-800" role="status">
+        Trip completed. The items you didn't find are on a
+        <a [routerLink]="['/lists', carryOver]" class="underline">new list</a>.
+      </p>
+    }
+
+    <!-- Totals and budget -->
+    <section aria-label="Totals" class="mb-4 rounded-md border border-gray-200 p-3 text-sm">
+      <div class="flex flex-wrap justify-between gap-2">
+        <span
+          >Planned: <strong>{{ money(list.totals.plannedTotal) }}</strong>
+          @if (list.totals.pricedItemCount < list.totals.itemCount) {
+            <span class="text-gray-600"
+              >({{ list.totals.pricedItemCount }} of {{ list.totals.itemCount }} items priced)</span
+            >
+          }
+        </span>
+        <span
+          >In cart: <strong>{{ money(list.totals.cartTotal) }}</strong></span
+        >
+      </div>
+      @if (list.budget) {
+        <div class="mt-2">
+          <div class="flex justify-between text-gray-700">
+            <span>Budget {{ money(list.budget) }}</span>
+            @switch (list.totals.budgetStatus) {
+              @case ('Over') {
+                <span class="font-medium text-red-700">Over budget</span>
+              }
+              @case ('Near') {
+                <span class="font-medium text-amber-700">Near budget</span>
+              }
+              @case ('Unknown') {
+                <span class="text-gray-600">No prices yet</span>
+              }
+            }
+          </div>
+          <div
+            class="mt-1 h-2 w-full overflow-hidden rounded bg-gray-200"
+            role="progressbar"
+            aria-label="Planned total against the budget"
+            [attr.aria-valuenow]="budgetPercent()"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <div
+              class="h-2"
+              [style.width.%]="budgetPercent()"
+              [class.bg-green-600]="list.totals.budgetStatus === 'Under'"
+              [class.bg-amber-500]="list.totals.budgetStatus === 'Near'"
+              [class.bg-red-600]="list.totals.budgetStatus === 'Over'"
+            ></div>
+          </div>
+        </div>
+      }
+    </section>
+
+    <!-- Quick add -->
+    @if (isActive()) {
+      <form
+        [formGroup]="addForm"
+        (ngSubmit)="addItem()"
+        class="mb-4 flex gap-2"
+        aria-label="Add an item"
+      >
+        <label class="sr-only" for="new-item-name">Item</label>
+        <input
+          id="new-item-name"
+          formControlName="name"
+          placeholder="Add an item"
+          autocomplete="off"
+          class="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-2"
+        />
+        <label class="sr-only" for="new-item-category">Category</label>
+        <select
+          id="new-item-category"
+          formControlName="category"
+          class="rounded-md border border-gray-300 px-2 py-2 text-sm"
+        >
+          @for (category of categories; track category.name) {
+            <option [value]="category.name">{{ category.label }}</option>
+          }
+        </select>
+        <button
+          type="submit"
+          class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white"
+        >
+          Add
+        </button>
+      </form>
+    }
+
+    <ng-template #itemRow let-item let-group="group">
+      <li class="py-2">
+        <div class="flex items-center gap-3">
+          <input
+            type="checkbox"
+            class="h-5 w-5 shrink-0"
+            [id]="'item-' + item.id"
+            [checked]="isChecked(item)"
+            [disabled]="isArchived()"
+            (change)="toggle(item)"
+          />
+          <label [for]="'item-' + item.id" class="min-w-0 flex-1">
+            <span [class.line-through]="isChecked(item)" [class.text-gray-500]="isChecked(item)">
+              {{ item.name }}
+            </span>
+            <span class="block text-xs text-gray-600">
+              {{ quantityText(item) }}
+              @if (item.lineTotal !== null && item.lineTotal !== undefined) {
+                · {{ money(item.lineTotal) }}
+              }
+              @if (item.note) {
+                · {{ item.note }}
+              }
+            </span>
+          </label>
+          @if (!isArchived()) {
+            <div class="flex shrink-0 gap-1 text-xs">
+              @if (isActive() && group) {
+                <button
+                  type="button"
+                  class="rounded border border-gray-300 px-2 py-1"
+                  [attr.aria-label]="'Move ' + item.name + ' up'"
+                  (click)="move(item, group, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="rounded border border-gray-300 px-2 py-1"
+                  [attr.aria-label]="'Move ' + item.name + ' down'"
+                  (click)="move(item, group, 1)"
+                >
+                  ↓
+                </button>
+              }
+              <button
+                type="button"
+                class="rounded border border-gray-300 px-2 py-1"
+                [attr.aria-label]="'Edit ' + item.name"
+                (click)="edit(item)"
+              >
+                Edit
+              </button>
+              @if (isActive()) {
+                <button
+                  type="button"
+                  class="rounded border border-red-300 px-2 py-1 text-red-700"
+                  [attr.aria-label]="'Remove ' + item.name"
+                  (click)="remove(item)"
+                >
+                  ✕
+                </button>
+              }
+            </div>
+          }
+        </div>
+
+        @if (editingId() === item.id) {
+          <form
+            [formGroup]="itemForm"
+            (ngSubmit)="saveItem(item)"
+            class="mt-2 grid grid-cols-2 gap-2 rounded-md bg-gray-50 p-3 text-sm"
+            [attr.aria-label]="'Edit ' + item.name"
+          >
+            @if (isActive()) {
+              <label class="col-span-2">
+                <span class="block text-gray-700">Name</span>
+                <input
+                  formControlName="name"
+                  class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+                />
+              </label>
+              <label>
+                <span class="block text-gray-700">Category</span>
+                <select
+                  formControlName="category"
+                  class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+                >
+                  @for (category of categories; track category.name) {
+                    <option [value]="category.name">{{ category.label }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                <span class="block text-gray-700">Note</span>
+                <input
+                  formControlName="note"
+                  class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+                />
+              </label>
+            }
+            <label>
+              <span class="block text-gray-700">Quantity</span>
+              <input
+                formControlName="quantity"
+                type="number"
+                min="0"
+                step="any"
+                inputmode="decimal"
+                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+              />
+            </label>
+            <label>
+              <span class="block text-gray-700">Unit</span>
+              <select
+                formControlName="unit"
+                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+              >
+                @for (unit of units; track unit.name) {
+                  <option [value]="unit.name">{{ unit.label }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span class="block text-gray-700">Price ({{ list.currency }})</span>
+              <input
+                formControlName="priceAmount"
+                type="number"
+                min="0"
+                step="0.01"
+                inputmode="decimal"
+                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+              />
+            </label>
+            <label>
+              <span class="block text-gray-700">Price is</span>
+              <select
+                formControlName="priceBasis"
+                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+              >
+                @for (basis of priceBases; track basis.name) {
+                  <option [value]="basis.name">{{ basis.label }}</option>
+                }
+              </select>
+            </label>
+            <div class="col-span-2 flex gap-2">
+              <button type="submit" class="rounded-md bg-blue-600 px-3 py-1 font-medium text-white">
+                Save
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-gray-300 px-3 py-1"
+                (click)="editingId.set(null)"
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        }
+      </li>
+    </ng-template>
+
+    <!-- Items still to buy (or not bought), by category -->
+    @if (isCompleted() && groups().length > 0) {
+      <h2 class="mt-4 text-lg font-semibold">Not bought</h2>
+    }
+    @for (group of groups(); track group.category) {
+      <section class="mb-3" [attr.aria-label]="group.label">
+        <h3 class="text-sm font-semibold tracking-wide text-gray-500 uppercase">
+          {{ group.label }}
+        </h3>
+        <ul class="divide-y divide-gray-100">
+          @for (item of group.items; track item.id) {
+            <ng-container
+              *ngTemplateOutlet="itemRow; context: { $implicit: item, group: group.items }"
+            />
+          }
+        </ul>
+      </section>
+    } @empty {
+      @if (isActive() && checkedItems().length === 0) {
+        <p class="text-sm text-gray-600">The list is empty. Add your first item above.</p>
+      }
+    }
+
+    <!-- Checked items, at the bottom -->
+    @if (checkedItems().length > 0) {
+      <section class="mt-4" [attr.aria-label]="isActive() ? 'In the cart' : 'Bought'">
+        <h2 class="text-lg font-semibold">{{ isActive() ? 'In the cart' : 'Bought' }}</h2>
+        <ul class="divide-y divide-gray-100">
+          @for (item of checkedItems(); track item.id) {
+            <ng-container *ngTemplateOutlet="itemRow; context: { $implicit: item, group: null }" />
+          }
+        </ul>
+      </section>
+    }
+
+    <!-- Completing the trip -->
+    @if (isActive() && checkedItems().length > 0) {
+      @if (showComplete()) {
+        <form
+          [formGroup]="completeForm"
+          (ngSubmit)="complete()"
+          class="mt-6 space-y-2 rounded-md border border-gray-200 p-3 text-sm"
+          aria-label="Complete the trip"
+        >
+          <label class="block">
+            <span class="block text-gray-700">Shopped on</span>
+            <input
+              formControlName="shoppedOn"
+              type="date"
+              class="mt-1 rounded-md border border-gray-300 px-2 py-1"
+            />
+          </label>
+          <label class="flex items-center gap-2">
+            <input formControlName="carryOver" type="checkbox" />
+            Move the items I didn't find to a new list
+          </label>
+          <div class="flex gap-2">
+            <button type="submit" class="rounded-md bg-green-700 px-4 py-2 font-medium text-white">
+              Complete trip
+            </button>
+            <button
+              type="button"
+              class="rounded-md border border-gray-300 px-4 py-2"
+              (click)="showComplete.set(false)"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      } @else {
+        <button
+          type="button"
+          class="mt-6 w-full rounded-md bg-green-700 px-4 py-2 text-sm font-medium text-white"
+          (click)="showComplete.set(true)"
+        >
+          Finish shopping…
+        </button>
+      }
+    }
+
+    <!-- List settings -->
+    @if (showSettings()) {
+      <form
+        [formGroup]="settingsForm"
+        (ngSubmit)="saveSettings()"
+        class="mt-6 grid grid-cols-2 gap-2 rounded-md border border-gray-200 p-3 text-sm"
+        aria-label="List settings"
+      >
+        <label class="col-span-2">
+          <span class="block text-gray-700">Name</span>
+          <input
+            formControlName="name"
+            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+          />
+        </label>
+        <label class="col-span-2">
+          <span class="block text-gray-700">Store</span>
+          <input
+            formControlName="store"
+            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+          />
+        </label>
+        <label>
+          <span class="block text-gray-700">Currency</span>
+          <select
+            formControlName="currency"
+            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+          >
+            @for (currency of currencies; track currency) {
+              <option [value]="currency">{{ currency }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span class="block text-gray-700">Budget</span>
+          <input
+            formControlName="budget"
+            type="number"
+            min="0.01"
+            step="0.01"
+            inputmode="decimal"
+            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+          />
+        </label>
+        <div class="col-span-2 flex gap-2">
+          <button type="submit" class="rounded-md bg-blue-600 px-3 py-1 font-medium text-white">
+            Save
+          </button>
+          <button
+            type="button"
+            class="rounded-md border border-gray-300 px-3 py-1"
+            (click)="showSettings.set(false)"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    }
+
+    <div class="mt-8 flex flex-wrap gap-2 border-t border-gray-200 pt-4 text-sm">
+      @if (isActive()) {
+        <button
+          type="button"
+          class="rounded-md border border-gray-300 px-3 py-1"
+          (click)="openSettings()"
+        >
+          List settings
+        </button>
+      }
+      @if (isCompleted()) {
+        <button
+          type="button"
+          class="rounded-md border border-gray-300 px-3 py-1"
+          (click)="changeStatus('reopen')"
+        >
+          Reopen
+        </button>
+      }
+      <button
+        type="button"
+        class="rounded-md border border-gray-300 px-3 py-1"
+        (click)="shopAgain()"
+      >
+        Shop again
+      </button>
+      @if (isArchived()) {
+        <button
+          type="button"
+          class="rounded-md border border-gray-300 px-3 py-1"
+          (click)="changeStatus('restore')"
+        >
+          Restore
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="rounded-md border border-gray-300 px-3 py-1"
+          (click)="changeStatus('archive')"
+        >
+          Archive
+        </button>
+      }
+      <button
+        type="button"
+        class="rounded-md border border-red-300 px-3 py-1 text-red-700"
+        (click)="deleteList()"
+      >
+        {{ confirmDelete() ? 'Really delete?' : 'Delete' }}
+      </button>
+    </div>
+  }
+</div>

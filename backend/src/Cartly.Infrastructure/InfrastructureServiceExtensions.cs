@@ -7,6 +7,7 @@ using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Users.List;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
@@ -70,7 +71,9 @@ public static class InfrastructureServiceExtensions
 
         builder
             .Services.AddScoped(typeof(IRepository<>), typeof(EntityFrameworkRepository<>))
-            .AddScoped<IListUsersQueryService, ListUsersQueryService>();
+            .AddScoped<IPersistenceSession, PersistenceSession>()
+            .AddScoped<IListUsersQueryService, ListUsersQueryService>()
+            .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
 
         // HybridCache, with Redis as L2 when the AppHost provides it (ADR 017).
         var useRedis = !string.IsNullOrEmpty(

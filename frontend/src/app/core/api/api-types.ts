@@ -72,6 +72,262 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/lists/{id}/items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Add an item
+     * @description Adds an item at the end of an active list, and returns the list.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsAddItemEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/items/{itemId}/check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Check an item
+     * @description Puts the item in the cart; on a completed list, marks it bought.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsCheckItemEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/items/{itemId}/uncheck': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Uncheck an item
+     * @description Takes the item out of the cart; on a completed list, marks it not bought.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsUncheckItemEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/complete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Complete the trip
+     * @description Items in the cart become bought and the rest not bought, and the list moves to the history. Needs at least one item in the cart.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsCompleteEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * List your shopping lists
+     * @description A page of your lists in one status, with their totals. Completed lists are the history, newest trip first; the others are sorted by their last change.
+     */
+    get: operations['CartlyWebEndpointsShoppingListsListEndpoint'];
+    put?: never;
+    /**
+     * Create a shopping list
+     * @description Creates an active list that you own.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsCreateEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a shopping list
+     * @description A list with its items and totals. Its version is also the ETag header, to send back as If-Match on changes.
+     */
+    get: operations['CartlyWebEndpointsShoppingListsGetByIdEndpoint'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a shopping list
+     * @description Deletes a list and its items for good. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsDeleteEndpoint'];
+    options?: never;
+    head?: never;
+    /**
+     * Change a shopping list
+     * @description Changes the name, store, currency or budget of an active list, like a PATCH: fields left out keep their value. Owner only.
+     */
+    patch: operations['CartlyWebEndpointsShoppingListsUpdateEndpoint'];
+    trace?: never;
+  };
+  '/lists/{id}/duplicate': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Shop a list again
+     * @description Creates a new active list of yours with the same name, store, currency, budget and items, every item to buy again.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsDuplicateEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/items/{itemId}/position': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Move an item
+     * @description Moves an item to just after another, or to the top.
+     */
+    put: operations['CartlyWebEndpointsShoppingListsMoveItemEndpoint'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/items/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove an item
+     * @description Removes an item from an active list. Removing one that's already gone succeeds.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsRemoveItemEndpoint'];
+    options?: never;
+    head?: never;
+    /**
+     * Change an item
+     * @description Changes only the fields sent; the Clear flags remove the note, quantity or price. A completed list takes only quantity and price corrections.
+     */
+    patch: operations['CartlyWebEndpointsShoppingListsUpdateItemEndpoint'];
+    trace?: never;
+  };
+  '/lists/{id}/reopen': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reopen a completed list
+     * @description Takes a completed list out of the history and back to shopping. Owner only.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsReopenEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/archive': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Archive a list
+     * @description Sets a list aside, out of the active lists and the history. Owner only.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsArchiveEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/lists/{id}/restore': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Restore an archived list
+     * @description Brings an archived list back to where it was. Owner only.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsRestoreEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/auth/antiforgery-token': {
     parameters: {
       query?: never;
@@ -344,6 +600,339 @@ export interface components {
        * @example null
        */
       phoneExtension?: string | null;
+    };
+    /** @description A list with its items and totals. version is also sent as the ETag header. */
+    ShoppingListRecord: {
+      /** Format: guid */
+      id: string;
+      /** Format: int32 */
+      ownerId: number;
+      name: string;
+      store?: string | null;
+      currency: string;
+      /** Format: decimal */
+      budget?: number | null;
+      status: string;
+      archivedFrom?: string | null;
+      /** Format: date-time */
+      createdAtUtc: string;
+      /** Format: date-time */
+      updatedAtUtc: string;
+      /** Format: date-time */
+      completedAtUtc?: string | null;
+      /** Format: date */
+      shoppedOn?: string | null;
+      version: number;
+      totals: components['schemas']['ShoppingListTotalsRecord'];
+      items: components['schemas']['ShoppingListItemRecord'][];
+    };
+    ShoppingListTotalsRecord: {
+      /** Format: decimal */
+      plannedTotal: number;
+      /** Format: decimal */
+      cartTotal: number;
+      /** Format: int32 */
+      itemCount: number;
+      /** Format: int32 */
+      pricedItemCount: number;
+      budgetStatus: string;
+    };
+    ShoppingListItemRecord: {
+      /** Format: guid */
+      id: string;
+      name: string;
+      category: string;
+      note?: string | null;
+      /** Format: decimal */
+      quantity?: number | null;
+      unit?: string | null;
+      /** Format: decimal */
+      priceAmount?: number | null;
+      priceBasis?: string | null;
+      /** Format: decimal */
+      lineTotal?: number | null;
+      /** Format: decimal */
+      pricePerBaseUnit?: number | null;
+      state: string;
+      /** Format: double */
+      position: number;
+      /** Format: int32 */
+      addedBy: number;
+      /** Format: date-time */
+      addedAtUtc: string;
+      /** Format: int32 */
+      checkedBy?: number | null;
+      /** Format: date-time */
+      checkedAtUtc?: string | null;
+    };
+    /**
+     * @example {
+     *       "itemId": null,
+     *       "name": "Apples",
+     *       "category": "Produce",
+     *       "note": null,
+     *       "quantity": 1.5,
+     *       "unit": "Kilogram",
+     *       "priceAmount": 9.99,
+     *       "priceBasis": "PerUnit"
+     *     }
+     */
+    AddShoppingListItemRequest: {
+      /**
+       * Format: guid
+       * @description Optional: the item's id, a UUID you make (v7 preferred). Sending the same id again
+       *     changes nothing, so a retried request never adds a second item.
+       * @example null
+       */
+      itemId?: string | null;
+      /** @example Apples */
+      name: string;
+      /**
+       * @description Produce, Bakery, Meat, Dairy, Frozen, Pantry, Beverages, Household, PersonalCare or Other (default).
+       * @example Produce
+       */
+      category?: string | null;
+      /** @example null */
+      note?: string | null;
+      /**
+       * Format: decimal
+       * @example 1.5
+       */
+      quantity?: number | null;
+      /**
+       * @description Piece (default), Pack, Kilogram, Gram, Liter or Milliliter.
+       * @example Kilogram
+       */
+      unit?: string | null;
+      /**
+       * Format: decimal
+       * @description The price, in the list's currency.
+       * @example 9.99
+       */
+      priceAmount?: number | null;
+      /**
+       * @description PerUnit (default: the price of one unit) or LineTotal (the price of the whole line).
+       * @example PerUnit
+       */
+      priceBasis?: string | null;
+    };
+    ItemRequest: Record<string, never>;
+    /** @description the dto used to send an error response to the client */
+    ErrorResponse: {
+      /**
+       * Format: int32
+       * @description the http status code sent to the client. default is 400.
+       * @default 400
+       */
+      statusCode: number;
+      /**
+       * @description the message for the error response
+       * @default One or more errors occurred!
+       */
+      message: string;
+      /** @description the collection of errors for the current context */
+      errors: {
+        [key: string]: string[];
+      };
+    };
+    CompleteShoppingListResponse: {
+      list: components['schemas']['ShoppingListRecord'];
+      /**
+       * Format: guid
+       * @description The new list with the items not bought, when one was made.
+       */
+      carryOverListId?: string | null;
+    };
+    /**
+     * @example {
+     *       "ifMatch": null,
+     *       "shoppedOn": "2026-11-17",
+     *       "carryOver": true
+     *     }
+     */
+    CompleteShoppingListRequest: {
+      /** @example null */
+      ifMatch?: string | null;
+      /**
+       * Format: date
+       * @description The day of the trip, in your own calendar.
+       * @example 2026-11-17
+       */
+      shoppedOn: string;
+      /**
+       * @description Copies the items not bought to a new active list.
+       * @example true
+       */
+      carryOver: boolean;
+    };
+    /**
+     * @example {
+     *       "name": "Weekly groceries",
+     *       "currency": "BRL",
+     *       "store": "Corner market",
+     *       "budget": 350
+     *     }
+     */
+    CreateShoppingListRequest: {
+      /** @example Weekly groceries */
+      name: string;
+      /**
+       * @description BRL, USD or EUR. Leave it out for the default currency.
+       * @example BRL
+       */
+      currency?: string | null;
+      /** @example Corner market */
+      store?: string | null;
+      /**
+       * Format: decimal
+       * @description An optional budget, in the list's currency. It only warns.
+       * @example 350
+       */
+      budget?: number | null;
+    };
+    DeleteShoppingListRequest: {
+      /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
+      ifMatch?: string | null;
+    };
+    DuplicateShoppingListRequest: Record<string, never>;
+    GetShoppingListRequest: Record<string, never>;
+    ShoppingListListResponse: components['schemas']['PagedResultOfShoppingListSummaryRecord'] &
+      Record<string, never>;
+    PagedResultOfShoppingListSummaryRecord: {
+      items: components['schemas']['ShoppingListSummaryRecord'][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      perPage: number;
+      /** Format: int32 */
+      totalCount: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    /** @description A list in the lists page or the history: its totals, without its items. */
+    ShoppingListSummaryRecord: {
+      /** Format: guid */
+      id: string;
+      name: string;
+      store?: string | null;
+      currency: string;
+      /** Format: decimal */
+      budget?: number | null;
+      status: string;
+      /** Format: date-time */
+      updatedAtUtc: string;
+      /** Format: date */
+      shoppedOn?: string | null;
+      /** Format: int32 */
+      itemCount: number;
+      /** Format: int32 */
+      checkedItemCount: number;
+      /** Format: int32 */
+      pricedItemCount: number;
+      /** Format: decimal */
+      plannedTotal: number;
+      /** Format: decimal */
+      cartTotal: number;
+      budgetStatus: string;
+    };
+    ListShoppingListsRequest: Record<string, never>;
+    MoveShoppingListItemRequest: {
+      /**
+       * Format: guid
+       * @description The item to place it after; leave it out to move the item to the top.
+       */
+      afterItemId?: string | null;
+    };
+    ChangeShoppingListStatusRequest: {
+      ifMatch?: string | null;
+    };
+    /**
+     * @example {
+     *       "ifMatch": null,
+     *       "name": "Party",
+     *       "store": null,
+     *       "clearStore": false,
+     *       "currency": null,
+     *       "budget": 500,
+     *       "clearBudget": false
+     *     }
+     */
+    UpdateShoppingListRequest: {
+      /**
+       * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
+       * @example null
+       */
+      ifMatch?: string | null;
+      /** @example Party */
+      name?: string | null;
+      /** @example null */
+      store?: string | null;
+      /**
+       * @description Removes the store.
+       * @example false
+       */
+      clearStore: boolean;
+      /**
+       * @description Only while no item has a price. Removes the budget unless one is sent too.
+       * @example null
+       */
+      currency?: string | null;
+      /**
+       * Format: decimal
+       * @example 500
+       */
+      budget?: number | null;
+      /**
+       * @description Removes the budget.
+       * @example false
+       */
+      clearBudget: boolean;
+    };
+    /**
+     * @example {
+     *       "name": null,
+     *       "category": null,
+     *       "note": null,
+     *       "clearNote": false,
+     *       "quantity": null,
+     *       "unit": null,
+     *       "clearQuantity": false,
+     *       "priceAmount": 10.49,
+     *       "priceBasis": null,
+     *       "clearPrice": false
+     *     }
+     */
+    UpdateShoppingListItemRequest: {
+      /** @example null */
+      name?: string | null;
+      /** @example null */
+      category?: string | null;
+      /** @example null */
+      note?: string | null;
+      /** @example false */
+      clearNote: boolean;
+      /**
+       * Format: decimal
+       * @description A new quantity; sent alone, it keeps the unit.
+       * @example null
+       */
+      quantity?: number | null;
+      /**
+       * @description A new unit; sent alone, it keeps the quantity.
+       * @example null
+       */
+      unit?: string | null;
+      /** @example false */
+      clearQuantity: boolean;
+      /**
+       * Format: decimal
+       * @example 10.49
+       */
+      priceAmount?: number | null;
+      /** @example null */
+      priceBasis?: string | null;
+      /** @example false */
+      clearPrice: boolean;
     };
     /**
      * @example {
@@ -783,6 +1372,973 @@ export interface operations {
       };
       /** @description The user was deleted */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsAddItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /**
+         * @description The list's id, from the route.
+         * @example 00000000-0000-0000-0000-000000000000
+         */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['AddShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list isn't active or is full */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsCheckItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list is archived */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsUncheckItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list is archived */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsCompleteEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @example null */
+        'if-Match'?: string | null;
+      };
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['CompleteShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description The completed list, and the carry-over list's id */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CompleteShoppingListResponse'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list isn't active, nothing is in the cart, or it changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsListEndpoint: {
+    parameters: {
+      query: {
+        /** @description Active (default), Completed or Archived */
+        status: string;
+        /** @description 1-based page index (default 1) */
+        page: number;
+        per_page: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page of lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListListResponse'];
+        };
+      };
+      /** @description Invalid status or pagination parameters */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsCreateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['CreateShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description The new list */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsGetByIdEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsDeleteEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
+        'if-Match'?: string | null;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['DeleteShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description Deleted */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsUpdateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        /**
+         * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
+         * @example null
+         */
+        'if-Match'?: string | null;
+      };
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['UpdateShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description The changed list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list isn't active, the currency is locked by prices, or it changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsDuplicateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The new list */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsMoveItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['MoveShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The reordered list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list isn't active */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsRemoveItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list without the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list isn't active */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsUpdateItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['UpdateShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the changed item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not allowed in the list's status */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsReopenEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        'if-Match'?: string | null;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['ChangeShoppingListStatusRequest'];
+      };
+    };
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not allowed in the list's status, or it changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsArchiveEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        'if-Match'?: string | null;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['ChangeShoppingListStatusRequest'];
+      };
+    };
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not allowed in the list's status, or it changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsRestoreEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        'if-Match'?: string | null;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['ChangeShoppingListStatusRequest'];
+      };
+    };
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Not allowed in the list's status, or it changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
         headers: {
           [name: string]: unknown;
         };

@@ -6,6 +6,9 @@ All notable changes to Cartly are documented here. Format follows [Keep a Change
 
 ### Added
 
+- Shopping lists (roadmap Phase 1): lists with items, categories, quantities and units, prices per unit or per line, totals and a budget; completing a trip on the day shopped, with the items not bought carried to a new list; corrections to prices after a trip; reopen, archive, restore, delete and "shop again"; the history of completed trips. API under `/lists`, pages at `/lists` and `/lists/:id`.
+- Optimistic concurrency for lists: the row's `xmin` as a strong ETag, `If-Match` on list changes (412 when stale), and retries for item changes (ADR 020).
+- SmartEnums in Core, stored by name, and application-made UUIDv7 ids (ADR 019).
 - Project started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
 
 [Unreleased]: https://github.com/andregabrielmelo/cartly/commits/main

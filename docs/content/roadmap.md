@@ -36,7 +36,7 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 
 ### Money, quantity and price
 
-- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. Each list has one currency, chosen when it's created; the default is the `Cartly:DefaultCurrency` setting (BRL). It can change only while no item has a price, so prices are never converted silently. Reports never add different currencies together.
+- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. Each list has one currency, chosen when it's created; the default is the `ShoppingLists:DefaultCurrency` setting (BRL). It can change only while no item has a price, so prices are never converted silently. Reports never add different currencies together.
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws. Stored as `numeric(12,2)`; items use the list's currency.
 - `Unit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`, each with a `Dimension` (Count, Mass, Volume), a `ToBaseFactor` (g → kg is 0.001) and `AllowsFraction` (false for Piece and Pack).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for units without fractions. Stored as `numeric(12,3)`. Optional on an item; a missing quantity counts as 1 Piece in totals.
@@ -133,7 +133,7 @@ Each phase is a `feature/*` branch with a PR into `develop`, a full vertical sli
 **Phase 0: Bootstrap** — done.
 Started from the simple template at `e7d6364`, renamed to Cartly, with this roadmap and the backlog.
 
-**Phase 1: Personal lists (`feature/shopping-lists`)** — in progress.
+**Phase 1: Personal lists (`feature/shopping-lists`)** — done.
 Sections 1 and 2: the domain, concurrency, persistence, endpoints, and the frontend (lists page with Active, Completed and Archived tabs; list page with quick add, category groups, check-off, item editor, totals and budget bar, the complete-trip dialog, and corrections). The Completed tab is the history, sorted by `ShoppedOn`, with "shop this again".
 
 **Phase 2: Sharing (`feature/list-sharing`)** — planned.

@@ -2,6 +2,7 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
+using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
 using Microsoft.Extensions.Configuration;
@@ -28,6 +29,7 @@ public class OptionsRegistration(CustomWebApplicationFactory<Program> factory)
             typeof(ForwardedHeadersSettings),
             typeof(CachingSettings),
             typeof(JwtSettings),
+            typeof(ShoppingListSettings),
         ];
 
     [Theory]
