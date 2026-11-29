@@ -37,49 +37,30 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
             )
             .AsNoTracking();
 
-        var rows = await lists
+        var items = await lists
             .OrderByDescending(list => list.UpdatedAtUtc)
             .ThenBy(list => list.Id)
             .Skip((page - 1) * perPage)
             .Take(perPage)
-            .Select(list => new
-            {
+            .Select(list => new ShoppingListSummaryDto(
                 list.Id,
                 list.Name,
                 list.Store,
                 list.Currency,
                 list.UpdatedAtUtc,
-                list.OwnerId,
-                OwnerName = _db
-                    .UserProfiles.Where(user => user.Id == list.OwnerId)
+                list.Items.Count,
+                list.Items.Count(item => item.IsChecked),
+                list.Items.Count(item => item.LineTotalAmount != null),
+                list.Items.Sum(item => item.LineTotalAmount ?? 0m),
+                list.Items.Where(item => item.IsChecked).Sum(item => item.LineTotalAmount ?? 0m),
+                list.OwnerId == userId ? ShoppingListRole.Owner : ShoppingListRole.Member,
+                _db.UserProfiles.Where(user => user.Id == list.OwnerId)
                     .Select(user => user.Name)
-                    .First(),
-                ItemCount = list.Items.Count(),
-                CheckedItemCount = list.Items.Count(item => item.IsChecked),
-                PricedItemCount = list.Items.Count(item => item.LineTotalAmount != null),
-                Total = list.Items.Sum(item => item.LineTotalAmount ?? 0m),
-                CartTotal = list
-                    .Items.Where(item => item.IsChecked)
-                    .Sum(item => item.LineTotalAmount ?? 0m),
-            })
+                    .First()
+            ))
             .ToListAsync(cancellationToken);
 
-        var items = rows.Select(row => new ShoppingListSummaryDto(
-                row.Id,
-                row.Name,
-                row.Store,
-                row.Currency,
-                row.UpdatedAtUtc,
-                row.ItemCount,
-                row.CheckedItemCount,
-                row.PricedItemCount,
-                row.Total,
-                row.CartTotal,
-                row.OwnerId == userId ? ShoppingListRole.Owner : ShoppingListRole.Member,
-                row.OwnerName
-            ))
-            .ToList();
-
+        // The caller's lists only, counted with the same filter as the page.
         var totalCount = await lists.CountAsync(cancellationToken);
         var totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<ShoppingListSummaryDto>(
