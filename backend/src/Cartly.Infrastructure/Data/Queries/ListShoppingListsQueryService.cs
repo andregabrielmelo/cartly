@@ -56,11 +56,11 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                     .First(),
                 ItemCount = list.Items.Count(),
                 CheckedItemCount = list.Items.Count(item => item.IsChecked),
-                PricedItemCount = list.Items.Count(item => item.LineTotal != null),
-                Total = list.Items.Sum(item => item.LineTotal ?? 0m),
+                PricedItemCount = list.Items.Count(item => item.LineTotalAmount != null),
+                Total = list.Items.Sum(item => item.LineTotalAmount ?? 0m),
                 CartTotal = list
                     .Items.Where(item => item.IsChecked)
-                    .Sum(item => item.LineTotal ?? 0m),
+                    .Sum(item => item.LineTotalAmount ?? 0m),
             })
             .ToListAsync(cancellationToken);
 

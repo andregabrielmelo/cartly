@@ -9,9 +9,9 @@ namespace Cartly.Core.ValueObjects;
 /// </summary>
 public class PhoneNumber : ValueObject
 {
-    public string CountryCode { get; private set; }
-    public string Number { get; private set; }
-    public string? Extension { get; private set; }
+    public string CountryCode { get; }
+    public string Number { get; }
+    public string? Extension { get; }
 
     public PhoneNumber(string countryCode, string number, string? extension)
     {

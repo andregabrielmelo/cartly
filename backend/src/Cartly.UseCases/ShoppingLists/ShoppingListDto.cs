@@ -70,7 +70,7 @@ public sealed record ShoppingListItemDto(
             item.Quantity?.Value,
             item.Quantity?.Unit,
             item.UnitPrice?.Amount,
-            item.LineTotal,
+            item.LineTotal?.Amount,
             item.IsChecked,
             item.AddedBy,
             item.AddedAtUtc,

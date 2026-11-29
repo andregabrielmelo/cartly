@@ -26,6 +26,16 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         // Set by Postgres on insert (EF leaves the column out while the value is unset).
         builder.Property(entity => entity.CreatedAtUtc).HasDefaultValueSql("now()");
 
-        builder.OwnsOne(builder => builder.PhoneNumber);
+        // PhoneNumber's properties are get-only, which EF Core doesn't map by convention: they're
+        // mapped here so its constructor can bind them.
+        builder.OwnsOne(
+            user => user.PhoneNumber,
+            phone =>
+            {
+                phone.Property(p => p.CountryCode);
+                phone.Property(p => p.Number);
+                phone.Property(p => p.Extension);
+            }
+        );
     }
 }

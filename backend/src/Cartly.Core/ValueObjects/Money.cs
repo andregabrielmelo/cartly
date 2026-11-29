@@ -9,6 +9,14 @@ namespace Cartly.Core.ValueObjects;
 /// <see cref="PerUnit"/>) are rounded as receipts are: to the currency's minor units, halves away
 /// from zero. Adding amounts in different currencies is a programming error, so it throws.
 /// </summary>
+/// <remarks>
+/// A <see cref="Money"/> is always exact to its currency's minor units (Fowler's Money). An
+/// amount that needs fractions of a minor unit, such as a unit price more precise than the
+/// currency or an exchange rate, gets a type of its own, never a looser <see cref="Money"/>: the
+/// two behave differently under arithmetic. Splitting a sum between several people needs an
+/// allocation that keeps every cent (Fowler's <c>allocate</c>), not a multiplication; see the
+/// backlog's cost-splitting entry.
+/// </remarks>
 public sealed class Money : ValueObject
 {
     private Money(decimal amount, Currency currency)

@@ -234,6 +234,9 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);
 
+    // Every price on a list is in the list's currency. Each item also stores its price's currency
+    // (unit_price_currency) for a simple mapping; this check, not the database, keeps the two
+    // the same.
     private void EnsureCurrency(Money? unitPrice)
     {
         if (unitPrice is not null && unitPrice.Currency != Currency)

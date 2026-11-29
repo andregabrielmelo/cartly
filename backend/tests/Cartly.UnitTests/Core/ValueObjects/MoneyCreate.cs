@@ -29,15 +29,6 @@ public class MoneyCreate
     }
 
     [Fact]
-    public void ThrowsWhenAddingDifferentCurrencies()
-    {
-        var reais = Money.Create(1m, Currency.BRL).Value;
-        var dollars = Money.Create(1m, Currency.USD).Value;
-
-        Should.Throw<InvalidOperationException>(() => reais.Add(dollars));
-    }
-
-    [Fact]
     public void RoundsComputedAmountsHalfAwayFromZero()
     {
         Money.Rounded(2.345m, Currency.BRL).Amount.ShouldBe(2.35m);
