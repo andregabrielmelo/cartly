@@ -1,7 +1,8 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists.Create;
 
-/// <summary>Creates a list owned by the caller, in the default currency (<see cref="ShoppingListSettings"/>).</summary>
-public record CreateShoppingListCommand(ShoppingListName Name, StoreName? Store)
+/// <summary>Creates a list owned by the caller, in <paramref name="Currency"/>, fixed from then on.</summary>
+public record CreateShoppingListCommand(ShoppingListName Name, StoreName? Store, Currency Currency)
     : ICommand<Result<ShoppingListDto>>;

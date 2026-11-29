@@ -159,7 +159,7 @@ export interface paths {
     put?: never;
     /**
      * Create a shopping list
-     * @description Creates a list that you own, in the default currency.
+     * @description Creates a list that you own, in the currency given.
      */
     post: operations['CartlyWebEndpointsShoppingListsCreateCreateEndpoint'];
     delete?: never;
@@ -776,7 +776,8 @@ export interface components {
     /**
      * @example {
      *       "name": "Weekly groceries",
-     *       "store": "Corner market"
+     *       "store": "Corner market",
+     *       "currency": "BRL"
      *     }
      */
     CreateShoppingListRequest: {
@@ -787,6 +788,12 @@ export interface components {
        * @example Corner market
        */
       store?: string | null;
+      /**
+       * @description The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly
+       *     supports (BRL, USD or EUR).
+       * @example BRL
+       */
+      currency: string;
     };
     /** @description Your membership of the list: the list, you, and your role on it. */
     AddMemberResponse: {

@@ -1,15 +1,12 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Interfaces;
-using Microsoft.Extensions.Options;
 
 namespace Cartly.UseCases.ShoppingLists.Create;
 
 public class CreateShoppingListHandler(
     ShoppingListDtoBuilder dtos,
     IRepository<ShoppingList> repository,
-    ICurrentUser currentUser,
-    IOptions<ShoppingListSettings> settings
+    ICurrentUser currentUser
 ) : ICommandHandler<CreateShoppingListCommand, Result<ShoppingListDto>>
 {
     public async ValueTask<Result<ShoppingListDto>> Handle(
@@ -22,12 +19,7 @@ public class CreateShoppingListHandler(
             return Result<ShoppingListDto>.Unauthorized();
         }
         var ownerId = currentUser.Id.Value;
-        var list = ShoppingList.Create(
-            ownerId,
-            command.Name,
-            Currency.FromName(settings.Value.DefaultCurrency),
-            command.Store
-        );
+        var list = ShoppingList.Create(ownerId, command.Name, command.Currency, command.Store);
         await repository.AddAsync(list, cancellationToken);
         return await dtos.BuildAsync(list, cancellationToken);
     }

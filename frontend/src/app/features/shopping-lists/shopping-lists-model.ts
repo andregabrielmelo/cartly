@@ -107,6 +107,15 @@ export function splitByChecked(items: readonly ShoppingListItem[]): {
   };
 }
 
+/**
+ * The currencies a new list can be in (the API's `Currency`, ISO 4217 codes). A list's currency
+ * is fixed once it's created.
+ */
+export const SUPPORTED_CURRENCIES = ['BRL', 'USD', 'EUR'] as const;
+
+/** The currency a new list starts with in the form. */
+export const DEFAULT_CURRENCY: (typeof SUPPORTED_CURRENCIES)[number] = 'BRL';
+
 /** Formats an amount in a list's currency, in the reader's locale. */
 export function formatMoney(amount: number | null | undefined, currency: string): string {
   if (amount === null || amount === undefined) {

@@ -14,7 +14,7 @@ public static class ShoppingListApi
     ) =>
         session.Client.PostAndDeserializeAsync<ShoppingListRecord>(
             "/shopping-lists",
-            Body(extra ?? new { name })
+            Body(extra ?? new { name, currency = "BRL" })
         );
 
     public static Task<ShoppingListRecord> AddItemAsync(

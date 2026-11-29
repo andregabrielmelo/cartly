@@ -966,7 +966,7 @@
           "Shopping-Lists"
         ],
         "summary": "Create a shopping list",
-        "description": "Creates a list that you own, in the default currency.",
+        "description": "Creates a list that you own, in the currency given.",
         "operationId": "CartlyWebEndpointsShoppingListsCreateCreateEndpoint",
         "requestBody": {
           "x-name": "CreateShoppingListRequest",
@@ -2748,11 +2748,13 @@
         "type": "object",
         "example": {
           "name": "Weekly groceries",
-          "store": "Corner market"
+          "store": "Corner market",
+          "currency": "BRL"
         },
         "additionalProperties": false,
         "required": [
-          "name"
+          "name",
+          "currency"
         ],
         "properties": {
           "name": {
@@ -2769,6 +2771,13 @@
             "minLength": 0,
             "nullable": true,
             "example": "Corner market"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly\nsupports (BRL, USD or EUR).",
+            "minLength": 1,
+            "nullable": false,
+            "example": "BRL"
           }
         }
       },

@@ -7,13 +7,20 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
     : IClassFixture<CustomWebApplicationFactory<Program>>
 {
     [Fact]
-    public async Task CreatesAListInTheDefaultCurrency()
+    public async Task CreatesAListInTheGivenCurrency()
     {
         var (me, session) = await factory.CreateSignedInSessionAsync();
 
         var response = await session.Client.PostAsync(
             "/shopping-lists",
-            Body(new { name = "Weekly", store = "Market" }),
+            Body(
+                new
+                {
+                    name = "Weekly",
+                    store = "Market",
+                    currency = "usd",
+                }
+            ),
             TestContext.Current.CancellationToken
         );
 
@@ -26,7 +33,7 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
         )!;
         list.Name.ShouldBe("Weekly");
         list.OwnerId.ShouldBe(me.Id.Value);
-        list.Currency.ShouldBe("BRL");
+        list.Currency.ShouldBe("USD");
         list.Store.ShouldBe("Market");
         list.YourRole.ShouldBe("Owner");
         list.Version.ShouldBe(1);
@@ -35,8 +42,11 @@ public class ShoppingListsPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Theory]
-    [InlineData("""{ "name": "" }""")]
-    [InlineData("""{ "name": "   " }""")]
+    [InlineData("""{ "name": "", "currency": "BRL" }""")]
+    [InlineData("""{ "name": "   ", "currency": "BRL" }""")]
+    [InlineData("""{ "name": "Weekly" }""")]
+    [InlineData("""{ "name": "Weekly", "currency": "" }""")]
+    [InlineData("""{ "name": "Weekly", "currency": "GBP" }""")]
     public async Task ReturnsBadRequestGivenInvalidData(string json)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();

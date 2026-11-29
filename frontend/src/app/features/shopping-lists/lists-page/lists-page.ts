@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { formatMoney } from '../shopping-lists-model';
+import { DEFAULT_CURRENCY, formatMoney, SUPPORTED_CURRENCIES } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
 
 /** Lists per page. */
@@ -22,6 +22,7 @@ export class ListsPage {
   private readonly fb = inject(NonNullableFormBuilder);
 
   protected readonly formatMoney = formatMoney;
+  protected readonly currencies = SUPPORTED_CURRENCIES;
 
   protected readonly lists = rxResource({
     stream: () => this.service.list(1, PAGE_SIZE),
@@ -33,6 +34,7 @@ export class ListsPage {
   protected readonly createForm = this.fb.group({
     name: ['', [Validators.required, Validators.maxLength(100)]],
     store: ['', Validators.maxLength(100)],
+    currency: [DEFAULT_CURRENCY as string, Validators.required],
   });
 
   create(): void {
@@ -43,7 +45,12 @@ export class ListsPage {
     const value = this.createForm.getRawValue();
     this.creating.set(true);
     this.error.set(null);
-    this.service.create({ name: value.name.trim(), store: value.store.trim() || null }).subscribe({
+    const request = {
+      name: value.name.trim(),
+      store: value.store.trim() || null,
+      currency: value.currency,
+    };
+    this.service.create(request).subscribe({
       next: (list) => {
         this.creating.set(false);
         this.router.navigate(['/lists', list.id]);
