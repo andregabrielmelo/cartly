@@ -32,6 +32,10 @@ The first version of the shopping list had these, and the simple list left them 
 - **Editor and Viewer roles**, and changing a member's role.
 - **A mine/shared filter** on the lists page.
 - **Price per kilogram, liter or piece** (units with a dimension), for comparing prices.
+- **A price for the whole line** ("3 for R$ 10"), next to the price per unit.
+- **Unit prices more precise than the currency** (NF-e allows up to 10 decimals in `vUnCom`), so a typed line total always comes back exactly instead of differing by a minor unit.
+- **More currencies and units:** currencies with other minor units (JPY with 0, KWD with 3) and US customary units (lb, oz, fl oz), once someone needs them.
+- **Regional preferences:** a locale and a measurement system per user (which units to suggest and how to show them), never a different meaning for a unit.
 
 ## Other ideas
 

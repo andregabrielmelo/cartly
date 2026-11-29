@@ -33,6 +33,13 @@ By Milan Jovanović:
 - [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/): the detailed rules behind [Designing the API]({{< relref "guides/api-design" >}}), such as resource names, methods, status codes and query parameters.
 - [Best practices for a pragmatic RESTful API](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) (Vinay Sahni): how to weigh those rules, especially for operations that aren't CRUD. It's the source of the order the guide follows: a field, a sub-resource, a related collection, and only then an action route ([ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}})).
 
+## Money and units
+
+- [NF-e/NFC-e technical layout](https://www.nfe.fazenda.gov.br/portal/principal.aspx) (SEFAZ): Brazil's fiscal receipt, the model for an item's quantity (`qCom`), unit price (`vUnCom`) and line total (`vProd`).
+- [ISO 4217 at SIX](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html): currency codes and their minor units, which decide `Money`'s precision and rounding.
+- [UNECE Recommendation 20](https://unece.org/trade/uncefact/cl-recommendations): standard codes for units of measure, for when `MeasurementUnit` grows.
+- [Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) (MDN): locale-aware money formatting in the frontend, and the currency's digits (`currencyDigits`).
+
 ## Blogs worth checking when in doubt
 
 - [Milan Jovanović](https://milanjovanovic.tech/blog): practical .NET architecture, EF Core and messaging patterns.
