@@ -1,4 +1,4 @@
-namespace Cartly.UseCases.Settings;
+namespace Cartly.Infrastructure.Email;
 
 /// <summary>
 /// Where the web app is (<c>WebApp</c> in settings), for the links emails carry. It comes from

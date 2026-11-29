@@ -4,6 +4,7 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
+using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
 using Cartly.UseCases.Constants;
@@ -172,7 +173,9 @@ public static class InfrastructureServiceExtensions
         builder.Services.AddTokenAuthentication();
 
         builder
-            .Services.AddTransient<IIdentityService, IdentityService>()
+            .Services.AddScoped<IEmailSender<ApplicationUser>, AccountEmailSender>()
+            .AddScoped<IEmailNotificationService, EmailNotificationService>()
+            .AddTransient<IIdentityService, IdentityService>()
             .AddTransient<ITokenClaimsService, IdentityTokenClaimService>();
 
         logger.LogInformation("{Project} services registered", "Infrastructure");

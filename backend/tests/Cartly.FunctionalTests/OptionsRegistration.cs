@@ -2,7 +2,6 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
-using Cartly.UseCases.Settings;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
