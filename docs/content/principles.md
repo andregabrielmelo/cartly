@@ -10,9 +10,9 @@ The rules are in [`AGENTS.md`](https://github.com/andregabrielmelo/cartly/blob/m
 | Principle | What it means here | Cartly example |
 |---|---|---|
 | **KISS** | The simplest design that meets today's need. | Item intents retry with a three-attempt loop (`ConcurrencyRetry`), not Polly. |
-| **YAGNI** | Nothing built for a predicted need. | One email sender and a static template class per kind of email, passing plain strings, with no message type or composer interface until one is needed. Invitation tokens are a static class (`InvitationTokens`), not a port: plain BCL code has nothing to swap. The shopping list itself was cut to its essentials, and the extras wait in the backlog. |
+| **YAGNI** | Nothing built for a predicted need. | One delivery sender, one port method per email a use case asks for (`IEmailNotificationService`), and plain-text template classes in Infrastructure, with no HTML files or template engine until HTML or translations are needed. Invitation tokens are a static class (`InvitationTokens`), not a port: plain BCL code has nothing to swap. The shopping list itself was cut to its essentials, and the extras wait in the backlog. |
 | **DRY** | One home per piece of knowledge, not per look-alike line. | Each refusal lives once in `ShoppingListErrors`. Request validators stay separate per endpoint even when they look alike (ADR 023), because they change for different reasons. |
-| **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailSender`, `IIdentityService`) only for external resources; no endpoint base classes. |
+| **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailNotificationService`, `IIdentityService`) only for external resources, defined by the layer that needs them and implemented by Infrastructure (DIP); no endpoint base classes. |
 | **CQS** | Commands change state, queries answer. | Aggregate actions return `Result` or `void`, never `this` (`User.UpdateName`). |
 | **Fail fast** | Programming errors throw; user-caused refusals are results. | `EnsureCurrency` throws on mixed currencies; `ShoppingList.Rename` returns `NotActive`. |
 | **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money.Create` refuses 3 decimals although the request validator already does; the use case names the field (`ForField`). |

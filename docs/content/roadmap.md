@@ -91,7 +91,7 @@ Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no ne
 - **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
 - **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
-- **Email delivery:** after the save, the use case sends the `InvitationEmail` template through `IEmailSender`. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
+- **Email delivery:** after the save, the use case asks `IEmailNotificationService` (a UseCases port) for the invitation email; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
 
 ### Removing a member
 

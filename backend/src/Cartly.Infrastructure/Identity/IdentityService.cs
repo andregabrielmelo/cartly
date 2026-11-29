@@ -4,14 +4,12 @@ using Ardalis.GuardClauses;
 using Ardalis.Result;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Errors;
-using Cartly.Core.Email.Templates;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Email;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
@@ -24,24 +22,22 @@ namespace Cartly.Infrastructure.Identity;
 /// <see cref="IIdentityService"/> over ASP.NET Core Identity: <see cref="UserManager{TUser}"/> for
 /// accounts, codes, passwords and roles, and <see cref="SignInManager{TUser}"/> for password checks
 /// with lockout and for the session cookie (ADR 015). Codes travel Base64Url-encoded in the links
-/// of the account emails it sends through <see cref="Core.Interfaces.IEmailSender"/>, as Identity's own API
+/// of the account emails it sends through Identity's <see cref="IEmailSender{TUser}"/>, as its own API
 /// endpoints do.
 /// </summary>
 public sealed class IdentityService(
     ApplicationDatabaseContext db,
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    Core.Interfaces.IEmailSender emailSender,
-    IOptions<WebAppSettings> webApp,
-    IOptions<MailserverConfiguration> mailserver
+    IEmailSender<ApplicationUser> accountEmails,
+    IOptions<WebAppSettings> webApp
 ) : IIdentityService
 {
     private readonly ApplicationDatabaseContext _db = db;
     private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
-    private readonly Core.Interfaces.IEmailSender _emailSender = emailSender;
+    private readonly IEmailSender<ApplicationUser> _accountEmails = accountEmails;
     private readonly IOptions<WebAppSettings> _webApp = webApp;
-    private readonly IOptions<MailserverConfiguration> _mailserver = mailserver;
 
     public async Task<Result<UserId>> CreateUserAsync(
         UserName name,
@@ -272,13 +268,7 @@ public sealed class IdentityService(
             new Dictionary<string, string?> { ["email"] = account.Email, ["code"] = code }
         );
 
-        await _emailSender.SendAsync(
-            account.Email!,
-            _mailserver.Value.FromAddress,
-            PasswordResetEmail.Subject,
-            PasswordResetEmail.Body(link),
-            cancellationToken
-        );
+        await _accountEmails.SendPasswordResetLinkAsync(account, account.Email!, link);
     }
 
     public async Task<Result> ResetPasswordAsync(
@@ -363,11 +353,6 @@ public sealed class IdentityService(
             }
         );
 
-        await _emailSender.SendAsync(
-            account.Email!,
-            _mailserver.Value.FromAddress,
-            EmailConfirmationEmail.Subject,
-            EmailConfirmationEmail.Body(link)
-        );
+        await _accountEmails.SendConfirmationLinkAsync(account, account.Email!, link);
     }
 }

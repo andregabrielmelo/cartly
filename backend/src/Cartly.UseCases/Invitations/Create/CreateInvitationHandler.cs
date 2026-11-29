@@ -2,12 +2,9 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.Email.Templates;
 using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Settings;
 using Cartly.UseCases.ShoppingLists;
-using Microsoft.Extensions.Options;
 
 namespace Cartly.UseCases.Invitations.Create;
 
@@ -21,9 +18,7 @@ public class CreateInvitationHandler(
     IRepository<ListInvitation> listInvitations,
     IRepository<User> users,
     ICurrentUser currentUser,
-    IEmailSender emailSender,
-    IOptions<WebAppSettings> webApp,
-    IOptions<EmailSettings> emailSettings,
+    IEmailNotificationService emailNotifications,
     ILoggerAdapter<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
@@ -92,17 +87,12 @@ public class CreateInvitationHandler(
 
             try
             {
-                // The token goes in the link's fragment, which browsers never send to a server.
-                var link = webApp.Value.Link($"/invite#t={Uri.EscapeDataString(token)}");
-                var inviterName = inviter.Name.Value ?? "Someone";
-                await emailSender.SendAsync(
-                    email.Value,
-                    emailSettings.Value.FromAddress,
-                    InvitationEmail.Subject(inviterName, list.Name.Value),
-                    InvitationEmail.Body(
-                        inviterName,
+                await emailNotifications.SendInvitationAsync(
+                    new InvitationEmailModel(
+                        email.Value,
+                        inviter.Name.Value ?? "Someone",
                         list.Name.Value,
-                        link,
+                        token,
                         invitation.ExpiresAtUtc
                     ),
                     cancellationToken

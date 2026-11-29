@@ -1,10 +1,10 @@
-namespace Cartly.Core.Email.Templates;
+namespace Cartly.Infrastructure.Email.Templates;
 
 /// <summary>
 /// The email that invites someone to a shopping list. The link carries the invitation's token in
 /// its fragment, so never log it (ADR 021).
 /// </summary>
-public static class InvitationEmail
+internal static class InvitationEmail
 {
     public static string Subject(string inviterName, string listName) =>
         $"{inviterName} shared the list \"{listName}\" with you";

@@ -1,10 +1,10 @@
-namespace Cartly.Core.Email.Templates;
+namespace Cartly.Infrastructure.Email.Templates;
 
 /// <summary>
 /// The email that confirms a new account's address, which doubles as the welcome. The link
 /// carries a single-use code, so never log it.
 /// </summary>
-public static class EmailConfirmationEmail
+internal static class EmailConfirmationEmail
 {
     public const string Subject = "Confirm your email";
 
