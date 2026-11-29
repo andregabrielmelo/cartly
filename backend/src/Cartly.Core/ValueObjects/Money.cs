@@ -40,12 +40,18 @@ public sealed class Money : ValueObject
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return Invalid("An amount can't be negative.");
+            return Result<Money>.Invalid(
+                new ValidationError { ErrorMessage = "An amount can't be negative." }
+            );
         }
         if (!currency.Fits(amount))
         {
-            return Invalid(
-                $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places."
+            return Result<Money>.Invalid(
+                new ValidationError
+                {
+                    ErrorMessage =
+                        $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places.",
+                }
             );
         }
         return new Money(amount, currency);
@@ -91,7 +97,4 @@ public sealed class Money : ValueObject
         yield return Amount;
         yield return Currency;
     }
-
-    private static Result<Money> Invalid(string message) =>
-        Result<Money>.Invalid(new ValidationError { ErrorMessage = message });
 }
