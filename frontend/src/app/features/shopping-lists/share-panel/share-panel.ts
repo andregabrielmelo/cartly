@@ -13,7 +13,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import {
   Invitation,
   ShoppingList,
-  ShoppingListPerson,
+  ShoppingListMember,
+  personName,
   invitationLink,
 } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
@@ -37,9 +38,7 @@ export class SharePanel {
   /** The list after a member change, to show instead of the one passed in. */
   readonly changed = output<ShoppingList>();
 
-  protected readonly members = computed(() =>
-    this.list().people.filter((person) => person.role !== 'Owner'),
-  );
+  protected readonly members = computed(() => this.list().members);
 
   protected readonly invitations = rxResource({
     params: () => ({ id: this.list().id }),
@@ -102,11 +101,15 @@ export class SharePanel {
     });
   }
 
-  remove(person: ShoppingListPerson): void {
-    this.service.removeMember(this.list().id, person.userId).subscribe({
+  remove(member: ShoppingListMember): void {
+    this.service.removeMember(this.list().id, member.userId).subscribe({
       next: (list) => this.changed.emit(list),
       error: (error: HttpErrorResponse) => this.failed(error),
     });
+  }
+
+  protected name(member: ShoppingListMember): string {
+    return personName(this.list(), member.userId);
   }
 
   describe(invitation: Invitation): string {

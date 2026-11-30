@@ -60,4 +60,39 @@ describe('ListsPage', () => {
 
     expect(element.textContent).toContain('Shared by Grace Hopper');
   });
+
+  async function submitNewList(element: HTMLElement, currency?: string) {
+    const form = element.querySelector('form[aria-label="New list"]') as HTMLFormElement;
+    const name = form.querySelector('input[formcontrolname="name"]') as HTMLInputElement;
+    name.value = 'Weekly';
+    name.dispatchEvent(new Event('input'));
+    if (currency) {
+      const select = form.querySelector('select[formcontrolname="currency"]') as HTMLSelectElement;
+      select.value = currency;
+      select.dispatchEvent(new Event('change'));
+    }
+    form.dispatchEvent(new Event('submit'));
+  }
+
+  it('creates a list in BRL by default', async () => {
+    const { element, httpMock } = await setup([]);
+
+    await submitNewList(element);
+
+    expect(httpMock.expectOne({ method: 'POST', url: 'api/shopping-lists' }).request.body).toEqual({
+      name: 'Weekly',
+      store: null,
+      currency: 'BRL',
+    });
+  });
+
+  it('creates a list in the currency chosen', async () => {
+    const { element, httpMock } = await setup([]);
+
+    await submitNewList(element, 'USD');
+
+    expect(
+      httpMock.expectOne({ method: 'POST', url: 'api/shopping-lists' }).request.body.currency,
+    ).toBe('USD');
+  });
 });

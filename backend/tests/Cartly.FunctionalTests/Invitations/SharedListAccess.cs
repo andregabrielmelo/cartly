@@ -17,11 +17,18 @@ public class SharedListAccess(CustomWebApplicationFactory<Program> factory)
         var (listId, memberUser, member) = await SharedAsync(factory, owner);
         var list = await GetAsync(member, listId);
 
-        list.YourRole.ShouldBe("Member");
-        list.People.Select(person => person.Role).ShouldBe(["Owner", "Member"]);
+        // Reading the list names the owner and the members.
+        list.OwnerId.ShouldNotBe(memberUser.Id.Value);
+        list.Owner.ShouldNotBeNull().Id.ShouldBe(list.OwnerId);
+        var shared = list.Members.ShouldHaveSingleItem();
+        shared.UserId.ShouldBe(memberUser.Id.Value);
+        shared.User.ShouldNotBeNull().Name.ShouldBe(memberUser.Name.Value);
 
         var checkedList = await CheckAsync(member, listId, list.Items[1].Id);
         checkedList.Items[1].CheckedBy.ShouldBe(memberUser.Id.Value);
+        // A write's response has the members, but not their names.
+        checkedList.Owner.ShouldBeNull();
+        checkedList.Members.ShouldHaveSingleItem().User.ShouldBeNull();
         await AddItemAsync(member, listId, new { name = "Juice" });
 
         (
@@ -76,7 +83,7 @@ public class SharedListAccess(CustomWebApplicationFactory<Program> factory)
         );
 
         await memberSession.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{listId}");
-        (await GetAsync(owner, listId)).People.ShouldHaveSingleItem().Role.ShouldBe("Owner");
+        (await GetAsync(owner, listId)).Members.ShouldBeEmpty();
     }
 
     [Fact]

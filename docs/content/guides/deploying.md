@@ -59,7 +59,6 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 | `ForwardedHeaders__KnownProxies__0`, ... | behind a proxy | The proxy's addresses. |
 | `RateLimiting__*` | no | Defaults: 600/min per user, 120/min per address, 5/min on the account endpoints, 20/min per user on invitations (`RateLimiting__InvitationPermitLimit`). They count per instance. |
 | `Caching__Expiration`, `Caching__LocalExpiration`, `Caching__Profiles__{Name}__*` | no | Cache lifetimes ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
-| `ShoppingLists__DefaultCurrency` | no | The currency of a list created without one: `BRL` (default), `USD` or `EUR`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | Sends logs, traces and metrics to an OpenTelemetry collector (`ServiceDefaults`). |
 | `Database__ApplyMigrationsOnStartup` | no | Leave it off in production (next step). |
 

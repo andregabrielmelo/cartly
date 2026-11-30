@@ -2,9 +2,9 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases.ShoppingLists.Items.Update;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.UpdateItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Update;
 
-public class UpdateItemEndpoint(IMediator mediator)
+public class UpdateShoppingListItemEndpoint(IMediator mediator)
     : Endpoint<UpdateShoppingListItemRequest, Results<Ok<ShoppingListRecord>, ProblemHttpResult>>
 {
     public override void Configure()
@@ -55,7 +55,9 @@ public class UpdateItemEndpoint(IMediator mediator)
                     : ShoppingListItemNote.From(request.Note),
                 request.ClearNote,
                 request.Quantity,
-                ShoppingListRules.Parse<MeasurementUnit>(request.Unit),
+                string.IsNullOrWhiteSpace(request.Unit)
+                    ? null
+                    : MeasurementUnit.FromName(request.Unit.Trim(), ignoreCase: true),
                 request.ClearQuantity,
                 request.UnitPrice,
                 request.ClearUnitPrice,

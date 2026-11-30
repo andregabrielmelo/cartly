@@ -1,12 +1,12 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
 using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Members.Leave;
 
 public class LeaveShoppingListHandler(
-    ShoppingListAccess access,
-    IRepository<ShoppingList> repository,
+    IRepository<ShoppingList> shoppingLists,
     IPersistenceSession session,
     ICurrentUser currentUser
 ) : ICommandHandler<LeaveShoppingListCommand, Result>
@@ -20,17 +20,26 @@ public class LeaveShoppingListHandler(
             session,
             async ct =>
             {
-                var loaded = await access.LoadAsync(command.ListId, ShoppingListAction.Read, ct);
-                if (!loaded.IsSuccess)
+                var userId = currentUser.Id;
+                if (userId is null)
                 {
-                    return loaded.Map();
+                    return Result<bool>.Unauthorized();
                 }
-                var left = loaded.Value.RemoveMember(currentUser.Id!.Value);
+                var list = await shoppingLists.FirstOrDefaultAsync(
+                    new ShoppingListByIdSpecification(command.ListId),
+                    ct
+                );
+                // Someone not on the list never learns it exists.
+                if (list is null || list.RoleOf(userId) is null)
+                {
+                    return Result<bool>.NotFound();
+                }
+                var left = list.RemoveMember(userId.Value);
                 if (!left.IsSuccess)
                 {
                     return left;
                 }
-                await repository.SaveChangesAsync(ct);
+                await shoppingLists.SaveChangesAsync(ct);
                 return true;
             },
             cancellationToken

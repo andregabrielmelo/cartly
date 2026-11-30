@@ -5,7 +5,6 @@ using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
-using Cartly.UseCases.ShoppingLists;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.UseCases.Invitations;
@@ -36,7 +35,7 @@ public class CreateInvitationHandlerHandle
 
     private Task<Result<CreatedInvitationDto>> Create(EmailAddress? email) =>
         new CreateInvitationHandler(
-            new ShoppingListAccess(_lists, _currentUser),
+            _lists,
             _invitations,
             _users,
             _currentUser,

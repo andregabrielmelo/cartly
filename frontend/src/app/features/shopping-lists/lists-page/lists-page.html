@@ -11,7 +11,7 @@
   <form
     [formGroup]="createForm"
     (ngSubmit)="create()"
-    class="mb-6 grid grid-cols-2 gap-2 rounded-md border border-gray-200 p-3 sm:grid-cols-4"
+    class="mb-6 grid grid-cols-2 gap-2 rounded-md border border-gray-200 p-3 sm:grid-cols-5"
     aria-label="New list"
   >
     <label class="col-span-2 text-sm">
@@ -29,7 +29,18 @@
         class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
       />
     </label>
-    <div class="col-span-2 flex items-end sm:col-span-1">
+    <label class="text-sm">
+      <span class="block text-gray-700">Currency</span>
+      <select
+        formControlName="currency"
+        class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
+      >
+        @for (currency of currencies; track currency) {
+          <option [value]="currency">{{ currency }}</option>
+        }
+      </select>
+    </label>
+    <div class="flex items-end">
       <button
         type="submit"
         [disabled]="creating()"

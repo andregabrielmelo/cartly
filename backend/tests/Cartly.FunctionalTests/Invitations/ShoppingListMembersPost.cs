@@ -1,5 +1,5 @@
 using Cartly.Web.Endpoints.Invitations.Preview;
-using Cartly.Web.Endpoints.ShoppingLists.AddMember;
+using Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
@@ -34,7 +34,9 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
         response
             .Headers.Location!.ToString()
             .ShouldBe($"/shopping-lists/{list.Id}/members/{member.UserId}");
-        (await GetAsync(guest, list.Id)).YourRole.ShouldBe("Member");
+        (await GetAsync(guest, list.Id))
+            .Members.ShouldHaveSingleItem()
+            .UserId.ShouldBe(member.UserId);
     }
 
     [Fact]
@@ -48,7 +50,7 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
             await AcceptAsync(memberSession, listId, secondInvitation.Token)
         ).EnsureSuccessStatusCode();
 
-        (await GetAsync(memberSession, listId)).YourRole.ShouldBe("Member");
+        (await GetAsync(memberSession, listId)).Members.ShouldHaveSingleItem();
         // Not used up: the invitation is still there for someone else.
         var (_, other) = await factory.CreateSignedInSessionAsync();
         (await AcceptAsync(other, listId, secondInvitation.Token)).EnsureSuccessStatusCode();

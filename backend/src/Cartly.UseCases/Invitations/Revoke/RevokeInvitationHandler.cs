@@ -1,11 +1,14 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
-using Cartly.UseCases.ShoppingLists;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.Invitations.Revoke;
 
 public class RevokeInvitationHandler(
-    ShoppingListAccess shoppingListAccess,
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser,
     IRepository<ListInvitation> listInvitations,
     TimeProvider time
 ) : ICommandHandler<RevokeInvitationCommand, Result>
@@ -15,14 +18,23 @@ public class RevokeInvitationHandler(
         CancellationToken cancellationToken
     )
     {
-        var loaded = await shoppingListAccess.LoadAsync(
-            command.ListId,
-            ShoppingListAction.Manage,
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return Result.Unauthorized();
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.ListId),
             cancellationToken
         );
-        if (!loaded.IsSuccess)
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
         {
-            return loaded.Map();
+            return Result.NotFound();
+        }
+        if (!list.IsOwnedBy(userId))
+        {
+            return Result.Forbidden("Only the list's owner can revoke its invitations.");
         }
 
         var invitation = await listInvitations.FirstOrDefaultAsync(

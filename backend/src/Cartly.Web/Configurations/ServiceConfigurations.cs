@@ -1,7 +1,6 @@
 ﻿using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Email;
-using Cartly.UseCases.ShoppingLists;
 using Cartly.UseCases.ShoppingLists.Items;
 
 namespace Cartly.Web.Configurations;
@@ -20,10 +19,7 @@ public static class ServiceConfigurations
         services.AddScoped<IEmailSender, MimeKitEmailSender>();
 
         // Use case services the shopping list handlers share.
-        services
-            .AddScoped<ShoppingListAccess>()
-            .AddScoped<ShoppingListDtoBuilder>()
-            .AddScoped<ItemWrite>();
+        services.AddScoped<ItemWrite>();
 
         logger.LogInformation(
             "{Project} services registered",

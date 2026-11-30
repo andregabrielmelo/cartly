@@ -4,7 +4,6 @@ using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.UseCases.Caching;
-using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Settings;
 using Microsoft.Extensions.Options;
 
@@ -36,15 +35,6 @@ public static class OptionConfigurations
             .Validate(
                 WebAppSettings.IsValid,
                 "WebApp:Url must be the web app's absolute http(s) URL."
-            )
-            .ValidateOnStart();
-
-        services
-            .AddOptions<ShoppingListSettings>()
-            .Bind(configuration.GetSection(ShoppingListSettings.SectionName))
-            .Validate(
-                ShoppingListSettings.IsValid,
-                "ShoppingLists:DefaultCurrency must be a currency Cartly supports (BRL, USD or EUR)."
             )
             .ValidateOnStart();
 

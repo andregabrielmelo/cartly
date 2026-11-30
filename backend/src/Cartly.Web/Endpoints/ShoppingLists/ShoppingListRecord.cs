@@ -1,12 +1,14 @@
 using Cartly.UseCases.ShoppingLists;
+using Cartly.Web.Endpoints.Users;
 using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
 
 /// <summary>
-/// A list with its items and totals. <c>version</c> is also sent as the <c>ETag</c> header;
-/// <c>yourRole</c> is the caller's (Owner or Member), and <c>people</c> the owner and
-/// members. An item's <c>addedBy</c> or <c>checkedBy</c> who isn't among them is a former member.
+/// A list: its properties, items, totals and members. <c>version</c> is also sent as the
+/// <c>ETag</c> header. <c>owner</c> and each member's <c>user</c> carry their names when the list is
+/// read (GET), and are null in a write's response. An item's <c>addedBy</c> or <c>checkedBy</c>
+/// who is neither the owner nor a member is a former member.
 /// </summary>
 public sealed record ShoppingListRecord(
     Guid Id,
@@ -18,9 +20,9 @@ public sealed record ShoppingListRecord(
     DateTimeOffset UpdatedAtUtc,
     int Version,
     ShoppingListTotalsRecord Totals,
+    UserRecord? Owner,
     IReadOnlyList<ShoppingListItemRecord> Items,
-    string YourRole,
-    IReadOnlyList<ShoppingListPersonRecord> People
+    IReadOnlyList<ShoppingListMemberRecord> Members
 )
 {
     public static ShoppingListRecord From(ShoppingListDto list) =>
@@ -39,13 +41,13 @@ public sealed record ShoppingListRecord(
                 list.Totals.ItemCount,
                 list.Totals.PricedItemCount
             ),
+            list.Owner == null ? null : UserRecord.From(list.Owner),
             [.. list.Items.Select(ShoppingListItemRecord.From)],
-            list.YourRole.ToString(),
             [
-                .. list.People.Select(person => new ShoppingListPersonRecord(
-                    person.UserId.Value,
-                    person.Name.Value,
-                    person.Role.ToString()
+                .. list.Members.Select(member => new ShoppingListMemberRecord(
+                    member.UserId.Value,
+                    member.JoinedAtUtc,
+                    member.User == null ? null : UserRecord.From(member.User)
                 )),
             ]
         );

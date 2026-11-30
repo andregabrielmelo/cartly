@@ -106,6 +106,7 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
     [InlineData("""{ "name": "Milk", "quantity": 1.5 }""", "quantity")]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Pack" }""", "quantity")]
     [InlineData("""{ "name": "Ham", "quantity": 0.1234, "unit": "Kilogram" }""", "quantity")]
+    [InlineData("""{ "name": "Ham", "unit": "Kilogram" }""", "quantity")]
     public async Task NamesTheFieldOfAnInvalidAmountOrQuantity(string json, string field)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();

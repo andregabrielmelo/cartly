@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
 using Cartly.UseCases.ShoppingLists.Create;
 using Cartly.Web.Extensions;
 
@@ -14,11 +15,12 @@ public class CreateEndpoint(IMediator mediator)
         Summary(s =>
         {
             s.Summary = "Create a shopping list";
-            s.Description = "Creates a list that you own, in the default currency.";
+            s.Description = "Creates a list that you own, in the currency given.";
             s.ExampleRequest = new CreateShoppingListRequest
             {
                 Name = "Weekly groceries",
                 Store = "Corner market",
+                Currency = "BRL",
             };
             s.Responses[201] = "The new list";
             s.Responses[400] = "Invalid request data";
@@ -41,7 +43,8 @@ public class CreateEndpoint(IMediator mediator)
         var result = await mediator.Send(
             new CreateShoppingListCommand(
                 ShoppingListName.From(request.Name),
-                string.IsNullOrWhiteSpace(request.Store) ? null : StoreName.From(request.Store)
+                string.IsNullOrWhiteSpace(request.Store) ? null : StoreName.From(request.Store),
+                Currency.FromName(request.Currency.Trim(), ignoreCase: true)
             ),
             cancellationToken
         );

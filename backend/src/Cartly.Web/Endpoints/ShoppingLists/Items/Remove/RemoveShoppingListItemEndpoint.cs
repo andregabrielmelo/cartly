@@ -1,9 +1,9 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.ShoppingLists.Items.Remove;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.RemoveItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Remove;
 
-public class RemoveItemEndpoint(IMediator mediator)
+public class RemoveShoppingListItemEndpoint(IMediator mediator)
     : Endpoint<RemoveShoppingListItemRequest, Results<Ok<ShoppingListRecord>, ProblemHttpResult>>
 {
     public override void Configure()

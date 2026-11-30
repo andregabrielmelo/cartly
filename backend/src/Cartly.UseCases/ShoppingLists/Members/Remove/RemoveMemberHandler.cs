@@ -1,13 +1,13 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
 using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Members.Remove;
 
 public class RemoveMemberHandler(
-    ShoppingListDtoBuilder dtos,
-    ShoppingListAccess access,
-    IRepository<ShoppingList> repository,
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser,
     IPersistenceSession session
 ) : ICommandHandler<RemoveMemberCommand, Result<ShoppingListDto>>
 {
@@ -19,18 +19,33 @@ public class RemoveMemberHandler(
             session,
             async ct =>
             {
-                var loaded = await access.LoadAsync(command.ListId, ShoppingListAction.Manage, ct);
-                if (!loaded.IsSuccess)
+                var userId = currentUser.Id;
+                if (userId is null)
                 {
-                    return loaded.Map();
+                    return Result<ShoppingListDto>.Unauthorized();
                 }
-                var removed = loaded.Value.RemoveMember(command.UserId);
+                var list = await shoppingLists.FirstOrDefaultAsync(
+                    new ShoppingListByIdSpecification(command.ListId),
+                    ct
+                );
+                // Someone not on the list never learns it exists.
+                if (list is null || list.RoleOf(userId) is null)
+                {
+                    return Result<ShoppingListDto>.NotFound();
+                }
+                if (!list.IsOwnedBy(userId))
+                {
+                    return Result<ShoppingListDto>.Forbidden(
+                        "Only the list's owner can remove people."
+                    );
+                }
+                var removed = list.RemoveMember(command.UserId);
                 if (!removed.IsSuccess)
                 {
                     return removed;
                 }
-                await repository.SaveChangesAsync(ct);
-                return await dtos.BuildAsync(loaded.Value, ct);
+                await shoppingLists.SaveChangesAsync(ct);
+                return ShoppingListDto.From(list);
             },
             cancellationToken
         );

@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.RemoveItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Remove;
 
 public sealed class RemoveShoppingListItemValidator : Validator<RemoveShoppingListItemRequest>
 {

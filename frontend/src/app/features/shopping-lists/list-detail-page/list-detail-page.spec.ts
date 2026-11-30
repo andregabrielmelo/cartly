@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -5,12 +6,24 @@ import { provideRouter } from '@angular/router';
 import { ListDetailPage } from './list-detail-page';
 import { ShoppingList } from '../shopping-lists-model';
 import { aList, anItem } from '../testing';
+import { CurrentUserService } from '../../../core/auth/current-user-service';
 
 describe('ListDetailPage', () => {
-  async function setup(list: ShoppingList) {
+  /** Opens `list` as the signed-in user `userId` (1, the owner of `aList()`, by default). */
+  async function setup(list: ShoppingList, userId = 1) {
     TestBed.configureTestingModule({
       imports: [ListDetailPage],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: CurrentUserService,
+          useValue: {
+            profile: signal({ id: userId, name: 'Someone', email: '', permissions: [] }),
+          },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(ListDetailPage);
     const httpMock = TestBed.inject(HttpTestingController);
@@ -108,14 +121,15 @@ describe('ListDetailPage', () => {
   });
 
   it('lets a member change items and leave, but not manage the list', async () => {
-    const { element } = await setup({
-      ...shopping,
-      yourRole: 'Member',
-      people: [
-        { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-        { userId: 2, name: 'Grace Hopper', role: 'Member' },
-      ],
-    });
+    const { element } = await setup(
+      {
+        ...shopping,
+        members: [
+          { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: { id: 2, name: 'Grace Hopper' } },
+        ],
+      },
+      2,
+    );
 
     expect(element.textContent).toContain('Shared by Ada Lovelace');
     expect(element.querySelector('form[aria-label="Add an item"]')).not.toBeNull();
@@ -135,9 +149,8 @@ describe('ListDetailPage', () => {
         anItem({ id: 'milk', name: 'Milk', isChecked: true, checkedBy: 2 }),
         anItem({ id: 'eggs', name: 'Eggs', isChecked: true, checkedBy: 9 }),
       ],
-      people: [
-        { userId: 1, name: 'Ada Lovelace', role: 'Owner' },
-        { userId: 2, name: 'Grace Hopper', role: 'Member' },
+      members: [
+        { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: { id: 2, name: 'Grace Hopper' } },
       ],
     });
 

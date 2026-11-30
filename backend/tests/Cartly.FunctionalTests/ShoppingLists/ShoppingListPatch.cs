@@ -11,7 +11,15 @@ public class ShoppingListPatch(CustomWebApplicationFactory<Program> factory)
     public async Task ChangesOnlyTheFieldsSent()
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
-        var list = await CreateAsync(session, extra: new { name = "Weekly", store = "Market" });
+        var list = await CreateAsync(
+            session,
+            extra: new
+            {
+                name = "Weekly",
+                store = "Market",
+                currency = "BRL",
+            }
+        );
 
         var changed = await session.Client.PatchAndDeserializeAsync<ShoppingListRecord>(
             $"/shopping-lists/{list.Id}",

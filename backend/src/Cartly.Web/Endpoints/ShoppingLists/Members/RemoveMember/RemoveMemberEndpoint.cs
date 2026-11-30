@@ -2,7 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.ShoppingLists.Members.Remove;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.RemoveMember;
+namespace Cartly.Web.Endpoints.ShoppingLists.Members.RemoveMember;
 
 public class RemoveMemberEndpoint(IMediator mediator)
     : Endpoint<RemoveMemberRequest, Results<Ok<ShoppingListRecord>, ProblemHttpResult>>

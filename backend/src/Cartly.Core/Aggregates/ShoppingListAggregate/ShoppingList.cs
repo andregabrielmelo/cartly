@@ -1,6 +1,7 @@
 using Ardalis.GuardClauses;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 

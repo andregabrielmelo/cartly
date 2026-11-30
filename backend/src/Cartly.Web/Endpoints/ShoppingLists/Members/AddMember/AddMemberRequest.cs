@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.AddMember;
+namespace Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 
 /// <summary>
 /// Joins the list with an invitation. The token stays in the body: it never goes in a URL.

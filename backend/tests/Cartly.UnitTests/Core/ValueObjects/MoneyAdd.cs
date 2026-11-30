@@ -1,3 +1,5 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.UnitTests.Core.ValueObjects;
 
 /// <summary>Adding money (a list's totals): exact, and only within one currency.</summary>

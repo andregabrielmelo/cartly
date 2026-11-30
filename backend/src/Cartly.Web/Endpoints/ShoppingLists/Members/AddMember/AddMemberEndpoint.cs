@@ -3,7 +3,7 @@ using Cartly.UseCases.Invitations.Accept;
 using Cartly.Web.Configurations;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.AddMember;
+namespace Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 
 public class AddMemberEndpoint(IMediator mediator)
     : Endpoint<AddMemberRequest, Results<Created<AddMemberResponse>, ProblemHttpResult>>

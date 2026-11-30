@@ -8,15 +8,15 @@
   <div>
     <h3 class="font-medium">People</h3>
     <ul class="divide-y divide-gray-100">
-      @for (person of members(); track person.userId) {
+      @for (member of members(); track member.userId) {
         <li class="flex items-center justify-between gap-2 py-2">
-          <span>{{ person.name }}</span>
+          <span>{{ name(member) }}</span>
           <span class="flex gap-2">
             <button
               type="button"
               class="rounded-md border border-red-300 px-2 py-1 text-red-700"
-              [attr.aria-label]="'Remove ' + person.name"
-              (click)="remove(person)"
+              [attr.aria-label]="'Remove ' + name(member)"
+              (click)="remove(member)"
             >
               Remove
             </button>

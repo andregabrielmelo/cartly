@@ -1,6 +1,6 @@
 using Ardalis.SmartEnum;
 
-namespace Cartly.Core.ValueObjects;
+namespace Cartly.Core.Enumerations;
 
 /// <summary>
 /// A currency Cartly supports, with how many decimals its amounts have and how they round.

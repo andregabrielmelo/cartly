@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.AddMember;
+namespace Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 
 public sealed class AddMemberValidator : Validator<AddMemberRequest>
 {

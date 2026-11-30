@@ -38,7 +38,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 
 ### Money, quantity and price
 
-- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is the `ShoppingLists:DefaultCurrency` setting (BRL), fixed when it's created; every price on it is in that currency.
+- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is chosen when it's created (the form offers BRL first) and fixed from then on; every price on it is in that currency.
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws.
 - `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals.
@@ -80,7 +80,7 @@ Reads and writes that return a list send its `ETag`. The client uses the list re
 
 ### Authorization
 
-Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no new permissions.
+Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrentUser`); no new permissions.
 
 | Action | Owner | Member | Anyone else |
 |---|---|---|---|
