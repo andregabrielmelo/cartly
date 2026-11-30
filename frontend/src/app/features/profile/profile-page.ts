@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
 import { CurrentUserService } from '../../core/auth/current-user-service';
 import { AuthService } from '../../core/auth/auth-service';
 import { UsersService } from '../users/users-service';
@@ -14,7 +13,7 @@ type Status = 'idle' | 'saving' | 'saved';
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })

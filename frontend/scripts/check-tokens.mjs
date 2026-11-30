@@ -17,7 +17,6 @@ const notYetRestyled = new Set([
   'features/auth/register-page/register-page.html',
   'features/auth/resend-confirmation/resend-confirmation.html',
   'features/auth/reset-password-page/reset-password-page.html',
-  'features/home/home-page.html',
   'features/invitations/invite-page/invite-page.html',
   'features/profile/profile-page.html',
   'features/shopping-lists/list-detail-page/list-detail-page.html',
