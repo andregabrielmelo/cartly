@@ -62,6 +62,61 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - What changes for the tests (`ClientUrl` in the functional factory and the integration fixture), and for `OptionsRegistration`?
   - Keep `WebApp:Url` validated at startup, keep it out of the request, and record the choice in `CLAUDE.md`'s Email section.
 
+- [ ] **Review how invitation tokens are made and stored (`InvitationTokens`).**
+  - **Today:**
+    - `UseCases/Invitations/InvitationTokens` is a static class (plain BCL, so not a port): `New()` makes 32 random bytes (`RandomNumberGenerator`), written as base64url (`System.Buffers.Text.Base64Url`), and `Hash(token)` is the SHA-256 of its UTF-8 bytes.
+    - `CreateInvitationHandler` calls `New()` and stores only the hash (`ListInvitation.Create(byte[] tokenHash, ...)`, `token_hash`, unique index), and the token is returned once.
+    - Preview and accept look the invitation up by `Hash(token)` (`ListInvitationByTokenHashSpecification`).
+    - The link carries the token in the fragment (`/invite#t=`), so it never reaches a server log. The `invitations` rate limit and one 404 for every unusable token cover guessing.
+    - Tests: `InvitationTokensNew` and `InvitationTokensHash` (unit), and the invitation endpoints (functional).
+  - **Questions:**
+    - **Primitives:** should the token and its hash be value objects (Vogen `InvitationToken`, `InvitationTokenHash`) instead of `string` and `byte[]`, so a raw token can't be stored by mistake or a hash passed where a token is expected?
+    - **Where it lives:** should making the token belong to the aggregate (`ListInvitation.Create` makes it and hands it back once), stay a use-case helper, or become a port (`IInvitationTokenGenerator`) so tests can pick the token?
+    - **Hashing:** is plain SHA-256 enough for a 256-bit random token (no salt needed, since a guess can't be precomputed)? Or should it be an HMAC with a server-side key, so a database leak alone can't be checked against links found elsewhere? What would rotating that key mean for open invitations?
+    - **Format:** should tokens carry a recognizable prefix (as GitHub's `ghp_` does), so secret scanners and people spot a leaked link, and is 32 bytes the right length?
+    - **Lookup:** a lookup by an indexed hash doesn't compare secrets in a way whose timing depends on them. Confirm that, and that every failure (unknown, expired, revoked, used up, another list) stays one indistinguishable 404.
+    - **The same pattern elsewhere:** Identity's confirmation and reset codes are its own data-protected tokens. Should invitations share anything with them, or stay separate on purpose?
+  - Record the answer in ADR 021 and `CLAUDE.md`'s Sharing paragraph. Keep the token out of URLs' paths and queries, out of logs, and returned only once.
+
+- [ ] **Review `ResultFields`: how validation errors get their request field.**
+  - **Today:**
+    - `UseCases/ResultFields` has two extension methods on `Result` and `Result<T>`:
+      - `ForField(field)` names every validation error that has no field;
+      - `ForField(field, errorCode)` names only the unnamed errors carrying that code.
+    - They build new `ValidationError`s (with the same message, code and severity) instead of changing the existing ones, because `AccountErrors`' results are shared `static readonly` instances.
+    - The errors come without a field on purpose: `Money.Create` and `Quantity.Create` (Core) and the `AccountErrors` that Infrastructure translates Identity's codes into don't know which request field a value came from.
+    - The use cases name the field after their command, 10 call sites in all:
+      - adding and updating an item (`quantity`, `unitPrice`);
+      - register (`password`);
+      - reset password (`code`, `newPassword`);
+      - change password (`currentPassword`, `newPassword`);
+      - confirm email (`code`).
+    - Tested once by `ResultFieldsForField`.
+  - **Questions:**
+    - Keep the helper, or inline the mapping into each use case? Inlining repeats 6–8 lines per call site, and each copy must not change the shared `AccountErrors` instances.
+    - Is the use case the right place to name the field, or should the endpoint do it (it's the one that knows the request's shape), or a Mediator behavior keyed by the command?
+    - Would the domain and `AccountErrors` be better off returning a semantic error (an error code alone) and leaving all field naming to Web, as the account errors already half do?
+    - Should the request validators cover every case so the domain's `Invalid` never reaches a client, keeping `ResultFields` only as a safety net?
+    - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind?
+  - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
+
+- [ ] **Review `EntityTags`: ETags and `If-Match`.**
+  - **Today:**
+    - `Web/Extensions/EntityTags` writes a list's version as a strong ETag (`SetETag`, `"7"`; GET, create and every write that returns the list).
+    - `ExpectedVersion(ifMatch)` reads `If-Match` back into an `int?`:
+      - `null` when it's absent or `*` (no precondition);
+      - `Unmatchable` (0, since versions start at 1) when it's weak or malformed, so it's a 412 instead of being ignored;
+      - otherwise the version.
+    - Only list PATCH and DELETE read it. The use case compares it with the loaded version (`ConcurrencyResults.Matches`) and answers 412, separate from the 409 for a lost race at save time (ADRs 020 and 024).
+    - **In progress locally:** `SetETag` is being inlined into its callers (`CreateEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format would be written in two places and parsed in a third.
+  - **Questions:**
+    - **Hand-rolled or ASP.NET Core's typed headers?** `Microsoft.Net.Http.Headers.EntityTagHeaderValue`, `Request.GetTypedHeaders().IfMatch` and `Response.GetTypedHeaders().ETag` parse quoting, weak tags, `*` and lists. Today a list (`If-Match: "6", "7"`) counts as unmatchable, although RFC 9110 allows one and asks for a match against any of them.
+    - **One home for the format:** should the format (write) and the parsing (read) stay together, or is it fine for each endpoint to write it inline? If inline, what keeps them in step: a test that a GET's ETag is accepted by PATCH's `If-Match`?
+    - **`Unmatchable`:** is a sentinel `0` the right way to say "malformed, never matches", or should parsing return a result (`None`, `Any`, `Tags`) the use case can't misread?
+    - **Scope:** should item writes and member changes honor `If-Match` too, or keep relying on the 409 at save time? Should GET support `If-None-Match` with 304 for cheap reloads?
+    - **Placement:** is the 412 check better in the use case (today) or in a reusable endpoint pre-processor, given it needs the loaded aggregate's version?
+  - Keep strong comparison for `If-Match`, 412 and 409 distinct, and the functional tests green (`ShoppingListPatch`, `ShoppingListDelete`, the ETag assertions). Record the choice in ADR 020's update and `CLAUDE.md`.
+
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
   - **Questions:**
