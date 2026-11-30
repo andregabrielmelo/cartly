@@ -1,5 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.UseCases.ShoppingLists.Create;
 

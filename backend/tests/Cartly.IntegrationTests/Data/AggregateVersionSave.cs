@@ -2,6 +2,7 @@ using Ardalis.Result;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.Core.Enumerations;
 using Cartly.UseCases.Invitations;
 
 namespace Cartly.IntegrationTests.Data;

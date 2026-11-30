@@ -22,6 +22,7 @@ public class GetShoppingListHandler(
         {
             return Result<ShoppingListDto>.Unauthorized();
         }
+
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(request.Id),
             cancellationToken
@@ -31,6 +32,7 @@ public class GetShoppingListHandler(
         {
             return Result<ShoppingListDto>.NotFound();
         }
+
         // Reading the list names its owner and members (writes leave the names out).
         var profiles = await users.ListAsync(
             new UsersByIdsSpecification([
@@ -39,9 +41,11 @@ public class GetShoppingListHandler(
             ]),
             cancellationToken
         );
+
         return ShoppingListDto.From(
             list,
-            profiles.ToDictionary(user => user.Id, user => user.Name)
+            profiles.Where(profile => profile.Id == list.OwnerId).FirstOrDefault(),
+            profiles.Where(profile => list.Members.Any(m => m.UserId == profile.Id))
         );
     }
 }

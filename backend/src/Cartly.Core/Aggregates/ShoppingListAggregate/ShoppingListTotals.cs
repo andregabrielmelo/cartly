@@ -1,3 +1,5 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>

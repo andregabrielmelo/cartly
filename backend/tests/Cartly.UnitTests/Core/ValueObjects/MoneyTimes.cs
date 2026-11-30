@@ -1,3 +1,5 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.UnitTests.Core.ValueObjects;
 
 /// <summary>A unit price times a quantity: a receipt's line total, rounded to the currency.</summary>

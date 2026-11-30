@@ -24,23 +24,28 @@ public class DeleteShoppingListHandler(
         {
             return Result.Unauthorized();
         }
+
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.Id),
             cancellationToken
         );
+
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
             return Result.NotFound();
         }
+
         if (!list.IsOwnedBy(userId))
         {
             return Result.Forbidden("Only the list's owner can delete it.");
         }
+
         if (!ConcurrencyResults.Matches(command.ExpectedVersion, list))
         {
             return ConcurrencyResults.StaleVersion();
         }
+
         await shoppingLists.DeleteAsync(list, cancellationToken);
         return Result.Success();
     }

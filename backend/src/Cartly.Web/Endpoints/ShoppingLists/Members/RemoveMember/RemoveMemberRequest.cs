@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.RemoveMember;
+namespace Cartly.Web.Endpoints.ShoppingLists.Members.RemoveMember;
 
 public sealed class RemoveMemberRequest
 {

@@ -1,3 +1,5 @@
+using Cartly.Core.Enumerations;
+
 namespace Cartly.UnitTests.Core.ValueObjects;
 
 /// <summary>The unit price for a total someone typed, rounded to the currency.</summary>

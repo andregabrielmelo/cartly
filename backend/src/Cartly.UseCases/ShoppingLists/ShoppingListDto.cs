@@ -1,7 +1,7 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Enumerations;
-using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Users;
 
 namespace Cartly.UseCases.ShoppingLists;
 
@@ -20,16 +20,17 @@ public sealed record ShoppingListDto(
     DateTimeOffset UpdatedAtUtc,
     int Version,
     ShoppingListTotals Totals,
-    UserSummaryDto? Owner,
+    UserDto? Owner,
     IReadOnlyList<ShoppingListItemDto> Items,
     IReadOnlyList<ShoppingListMemberDto> Members
 )
 {
     /// <param name="list">The list.</param>
-    /// <param name="names">The names of the owner and the members, when they were loaded.</param>
+    /// <param name="members">The names of the owner and the members, when they were loaded.</param>
     public static ShoppingListDto From(
         ShoppingList list,
-        IReadOnlyDictionary<UserId, UserName>? names = null
+        User? owner = null,
+        IEnumerable<User>? members = null
     )
     {
         ArgumentNullException.ThrowIfNull(list);
@@ -43,17 +44,9 @@ public sealed record ShoppingListDto(
             list.UpdatedAtUtc,
             list.Version,
             list.Totals,
-            UserSummaryDto.From(list.OwnerId, names),
+            owner is not null ? UserDto.From(owner.Id, owner.Name) : null,
             [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)],
-            [
-                .. list
-                    .Members.OrderBy(member => member.JoinedAtUtc)
-                    .Select(member => new ShoppingListMemberDto(
-                        member.UserId,
-                        member.JoinedAtUtc,
-                        UserSummaryDto.From(member.UserId, names)
-                    )),
-            ]
+            [.. list.Members.OrderBy(member => member.JoinedAtUtc).Select(member => ShoppingListMemberDto.From(member, members?.Where(m => m.Id == member.UserId).FirstOrDefault()))]
         );
     }
 }
@@ -62,16 +55,22 @@ public sealed record ShoppingListDto(
 public sealed record ShoppingListMemberDto(
     UserId UserId,
     DateTimeOffset JoinedAtUtc,
-    UserSummaryDto? User
-);
-
-/// <summary>The user behind a list's owner or member, by name.</summary>
-public sealed record UserSummaryDto(UserId Id, UserName Name)
+    UserDto? User
+)
 {
-    /// <summary>The user named in <paramref name="names"/>, or null when they weren't loaded.</summary>
-    public static UserSummaryDto? From(UserId id, IReadOnlyDictionary<UserId, UserName>? names) =>
-        names is not null && names.TryGetValue(id, out var name) ? new(id, name) : null;
-}
+    public static ShoppingListMemberDto From(
+        ShoppingListMember member,
+        User? user
+    )
+    {
+        ArgumentNullException.ThrowIfNull(member);
+        return new(
+            member.UserId,
+            member.JoinedAtUtc,
+            user is not null ? UserDto.From(user.Id, user.Name) : null
+        );
+    }
+};
 
 public sealed record ShoppingListItemDto(
     ShoppingListItemId Id,

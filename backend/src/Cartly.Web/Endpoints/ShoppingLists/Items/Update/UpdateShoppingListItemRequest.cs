@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.UpdateItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Update;
 
 public sealed class UpdateShoppingListItemRequest
 {

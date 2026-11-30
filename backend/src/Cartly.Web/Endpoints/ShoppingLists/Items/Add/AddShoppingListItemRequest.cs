@@ -1,4 +1,4 @@
-namespace Cartly.Web.Endpoints.ShoppingLists.AddItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Add;
 
 public sealed class AddShoppingListItemRequest
 {

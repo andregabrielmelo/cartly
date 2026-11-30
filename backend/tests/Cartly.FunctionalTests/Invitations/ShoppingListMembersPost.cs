@@ -1,5 +1,5 @@
 using Cartly.Web.Endpoints.Invitations.Preview;
-using Cartly.Web.Endpoints.ShoppingLists.AddMember;
+using Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 

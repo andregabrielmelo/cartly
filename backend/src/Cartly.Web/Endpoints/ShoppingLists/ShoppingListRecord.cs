@@ -1,4 +1,5 @@
 using Cartly.UseCases.ShoppingLists;
+using Cartly.Web.Endpoints.Users;
 using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
@@ -19,7 +20,7 @@ public sealed record ShoppingListRecord(
     DateTimeOffset UpdatedAtUtc,
     int Version,
     ShoppingListTotalsRecord Totals,
-    UserSummaryRecord? Owner,
+    UserRecord? Owner,
     IReadOnlyList<ShoppingListItemRecord> Items,
     IReadOnlyList<ShoppingListMemberRecord> Members
 )
@@ -40,13 +41,13 @@ public sealed record ShoppingListRecord(
                 list.Totals.ItemCount,
                 list.Totals.PricedItemCount
             ),
-            UserSummaryRecord.From(list.Owner),
+            list.Owner == null ? null : UserRecord.From(list.Owner),
             [.. list.Items.Select(ShoppingListItemRecord.From)],
             [
                 .. list.Members.Select(member => new ShoppingListMemberRecord(
                     member.UserId.Value,
                     member.JoinedAtUtc,
-                    UserSummaryRecord.From(member.User)
+                    member.User == null ? null : UserRecord.From(member.User)
                 )),
             ]
         );

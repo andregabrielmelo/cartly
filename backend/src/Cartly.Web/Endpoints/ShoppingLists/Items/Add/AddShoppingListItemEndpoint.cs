@@ -2,9 +2,9 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases.ShoppingLists.Items.Add;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.AddItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Add;
 
-public class AddItemEndpoint(IMediator mediator)
+public class AddShoppingListItemEndpoint(IMediator mediator)
     : Endpoint<AddShoppingListItemRequest, Results<Ok<ShoppingListRecord>, ProblemHttpResult>>
 {
     public override void Configure()

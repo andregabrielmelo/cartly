@@ -1,4 +1,5 @@
 using Ardalis.GuardClauses;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.Core.ValueObjects;
 

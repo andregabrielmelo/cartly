@@ -1,23 +1,22 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
-using Cartly.Core.ValueObjects;
 
-namespace Cartly.Web.Endpoints.ShoppingLists.UpdateItem;
+namespace Cartly.Web.Endpoints.ShoppingLists.Items.Add;
 
-public sealed class UpdateShoppingListItemValidator : Validator<UpdateShoppingListItemRequest>
+public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItemRequest>
 {
     private static readonly int MaxMinorUnits = Currency.List.Max(currency => currency.MinorUnits);
 
-    public UpdateShoppingListItemValidator()
+    public AddShoppingListItemValidator()
     {
         RuleFor(x => x.Id).NotEmpty();
-        RuleFor(x => x.ItemId).NotEmpty();
+        RuleFor(x => x.ItemId).NotEqual(Guid.Empty);
         RuleFor(x => x.Name)
+            .NotEmpty()
             .Must(text => text is null || !string.IsNullOrWhiteSpace(text))
             .WithMessage("Must not be blank.")
             .MaximumLength(ShoppingListItemName.MaxLength);
         RuleFor(x => x.Note).MaximumLength(ShoppingListItemNote.MaxLength);
-        // Without a unit, the item keeps its own, which only the use case knows.
         RuleFor(x => x.Quantity)
             .GreaterThan(0)
             .LessThan(1_000_000_000m)
@@ -32,14 +31,14 @@ public sealed class UpdateShoppingListItemValidator : Validator<UpdateShoppingLi
                     {
                         return true;
                     }
-                    // Without a unit, the item keeps its own, which only the use case knows.
+                    // A unit that isn't sent counts as a piece.
                     var unit = MeasurementUnit.TryFromName(
                         request.Unit?.Trim() ?? string.Empty,
                         ignoreCase: true,
                         out var named
                     )
                         ? named
-                        : null;
+                        : MeasurementUnit.Piece;
                     return unit is null
                         || unit.AllowsFraction
                         || decimal.Truncate(quantity.Value) == quantity;
