@@ -11,6 +11,7 @@ import { provideSpartanHlm } from '@spartan-ng/helm/utils';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth-interceptor';
 import { AuthService } from './core/auth/auth-service';
+import { ThemeService } from './core/theme/theme-service';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -24,6 +25,10 @@ export const appConfig: ApplicationConfig = {
     ),
     // A token for whoever is signed in when the app starts (a session survives a reload).
     provideAppInitializer(() => inject(AuthService).fetchAntiforgeryToken()),
+    // Follows the system theme from the start, on pages without the toggle too.
+    provideAppInitializer(() => {
+      inject(ThemeService);
+    }),
     // Spartan's overlays (dialogs, menus, toasts) stack correctly on Angular 21+.
     provideSpartanHlm(),
   ],

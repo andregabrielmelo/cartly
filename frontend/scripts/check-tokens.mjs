@@ -30,7 +30,10 @@ const palette =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 const utility =
   'bg|text|border|ring|fill|stroke|from|to|via|outline|divide|placeholder|accent|decoration|shadow';
-const forbidden = new RegExp(`\\b(?:${utility})-(?:${palette})-\\d{2,3}\\b|\\bdark:`, 'g');
+const forbidden = new RegExp(
+  `\\b(?:${utility})-(?:${palette})-\\d{2,3}\\b|\\bdark:[\\w\\[\\-!]`,
+  'g',
+);
 
 function* files(dir) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {

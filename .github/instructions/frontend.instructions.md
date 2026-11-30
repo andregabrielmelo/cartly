@@ -9,7 +9,7 @@ These extend [`AGENTS.md`](../../AGENTS.md). The general Angular guidelines are 
 ## Structure
 
 - `core/`: app-wide singletons. Today this is the session (`core/auth/`): `AuthService`, `CurrentUserService`, `authGuard`, `permissionGuard` and `authInterceptor` (on a 401 while signed in, forgets the user and sends them to sign in).
-- `shared/`: what more than one feature genuinely reuses, and nothing else. `shared/ui/` holds Spartan's Helm components, vendored by its CLI (see UI below); `shared/data-table/` the table wrapper the collection pages share.
+- `shared/`: what more than one feature genuinely reuses, and nothing else. `shared/ui/` holds Spartan's Helm components, vendored by its CLI (see UI below); `shared/data-table/` the table wrapper the collection pages share; `shared/testing/` helpers that specs share (left out of the app build by `tsconfig.app.json`).
 - `features/<feature>/`: everything a feature owns, meaning its pages, its `<feature>-service.ts` (HTTP), its `<feature>-model.ts` (API types) and its routes. Model new features on `features/users/`.
 - File names are hyphenated, with one concept per file. A component's `.ts`, `.html`, `.css` and `.spec.ts` sit side by side.
 
