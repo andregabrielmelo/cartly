@@ -7,6 +7,10 @@ weight: 35
 
 How the Angular app reaches the API without any per-environment configuration, and how it should show the errors the API returns. For the API's side of the error contract, see [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 
+## UI kit and theme
+
+The UI is built from [Spartan](https://www.spartan.ng) components, vendored into `src/app/shared/ui` (add one with `ng g @spartan-ng/cli:ui <name>` from `frontend/`). Colors come only from the theme's tokens, so every screen works in light and dark, and the app follows the system theme until the user toggles it. [ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}}) records why, and `.github/instructions/frontend.instructions.md` lists the rules: layouts, page headers, dialogs, alert dialogs, toasts, data tables and icons.
+
 ## Reaching the API
 
 There is no `environment.ts` and no API URL to configure. The app calls **relative URLs**, built from `API_BASE` (`frontend/src/app/core/api/api-paths.ts`, which is `'api'`), so every request goes to the origin that served the app:
