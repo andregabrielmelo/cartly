@@ -3,6 +3,7 @@ import {
   personName,
   withKnownUsers,
   currencyDigits,
+  formatUpdated,
   lineTotalFor,
   newItemId,
   splitByChecked,
@@ -83,6 +84,27 @@ describe('shopping lists model', () => {
       expect(shown.owner).toEqual({ id: 1, name: 'Ada Lovelace' });
       expect(shown.members.map((member) => member.user)).toEqual([grace, null]);
       expect(personName(shown, 3)).toBe('a member');
+    });
+  });
+
+  describe('formatUpdated', () => {
+    const now = Date.parse('2026-11-17T12:00:00Z');
+    const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+
+    it('says now for under a minute ago', () => {
+      expect(formatUpdated('2026-11-17T11:59:30Z', now)).toBe(relative.format(0, 'second'));
+    });
+
+    it('counts minutes, hours and days', () => {
+      expect(formatUpdated('2026-11-17T11:55:00Z', now)).toBe(relative.format(-5, 'minute'));
+      expect(formatUpdated('2026-11-17T09:00:00Z', now)).toBe(relative.format(-3, 'hour'));
+      expect(formatUpdated('2026-11-16T12:00:00Z', now)).toBe(relative.format(-1, 'day'));
+    });
+
+    it('gives the date from a week ago on', () => {
+      expect(formatUpdated('2026-11-01T12:00:00Z', now)).toBe(
+        new Date('2026-11-01T12:00:00Z').toLocaleDateString(),
+      );
     });
   });
 });

@@ -4,6 +4,8 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth-service';
 import { InvitationPreview } from '../../shopping-lists/shopping-lists-model';
 import { ShoppingListsService } from '../../shopping-lists/shopping-lists-service';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 
 /** Where the token waits while its holder signs in: this tab only, and cleared once used. */
 export const INVITE_TOKEN_KEY = 'cartly.invite-token';
@@ -36,7 +38,7 @@ function storeToken(token: string | null): void {
  */
 @Component({
   selector: 'app-invite-page',
-  imports: [RouterLink],
+  imports: [RouterLink, HlmButton, HlmCardImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './invite-page.html',
 })

@@ -4,8 +4,12 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { SharePanel } from './share-panel';
 import { ShoppingList } from '../shopping-lists-model';
 import { aList } from '../testing';
+import { button, dialog } from '../../../shared/testing/overlay';
+import { clearToasts, toastTitles } from '../../../shared/testing/toasts';
 
 describe('SharePanel', () => {
+  afterEach(() => clearToasts());
+
   async function setup(list: ShoppingList) {
     TestBed.configureTestingModule({
       imports: [SharePanel],
@@ -68,16 +72,25 @@ describe('SharePanel', () => {
     expect(link).toMatch(/\/invite#t=abc_DEF-123$/);
   });
 
-  it('removes a member and hands the changed list back', async () => {
-    const { fixture, element, httpMock } = await setup(shared);
+  it('removes a member once confirmed and hands the changed list back', async () => {
+    const { fixture, element, httpMock, render } = await setup(shared);
     let changed: ShoppingList | undefined;
     fixture.componentInstance.changed.subscribe((list) => (changed = list));
 
     (
       element.querySelector('button[aria-label="Remove Grace Hopper"]') as HTMLButtonElement
     ).click();
+    await render();
+    httpMock.expectNone('api/shopping-lists/list-1/members/2');
+    const confirm = dialog('Remove Grace Hopper?');
+    expect(confirm).toBeDefined();
+
+    button(confirm!, 'Remove')!.click();
     httpMock.expectOne('api/shopping-lists/list-1/members/2').flush(aList());
+    await render();
 
     expect(changed?.members).toHaveLength(0);
+    expect(toastTitles()).toEqual(['Removed Grace Hopper']);
+    expect(dialog('Remove Grace Hopper?')).toBeUndefined();
   });
 });

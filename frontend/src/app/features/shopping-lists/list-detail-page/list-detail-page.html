@@ -1,298 +1,218 @@
-<div class="mx-auto max-w-2xl p-4 sm:p-6">
-  <a routerLink="/lists" class="text-sm text-blue-600 underline">All lists</a>
+<div class="space-y-6">
+  <a hlmBtn variant="ghost" size="sm" routerLink="/lists" aria-label="Back to lists" class="-ms-2">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+    Lists
+  </a>
 
   @if (loadError() && !list()) {
-    <p class="mt-4 text-sm text-red-600" role="alert">Could not load this list.</p>
+    <p class="text-destructive text-sm" role="alert">Could not load this list.</p>
   }
 
   @if (list(); as list) {
-    <header class="mt-2 mb-4">
-      <h1 class="text-2xl font-semibold">{{ list.name }}</h1>
-      <p class="text-sm text-gray-600">
-        @if (!isOwner()) {
-          Shared by {{ ownerName() }}
-          @if (list.store) {
-            ·
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="truncate text-2xl font-semibold tracking-tight">{{ list.name }}</h1>
+        <p class="text-muted-foreground text-sm">
+          @if (!isOwner()) {
+            Shared by {{ ownerName() }}
+            @if (list.store) {
+              ·
+            }
           }
+          @if (list.store) {
+            {{ list.store }}
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button hlmBtn type="button" (click)="addItem()">
+          <ng-icon name="lucidePlus" aria-hidden="true" />
+          Add item
+        </button>
+        @if (isOwner()) {
+          <hlm-dialog>
+            <button hlmBtn hlmDialogTrigger variant="outline" type="button">
+              <ng-icon name="lucideShare2" aria-hidden="true" />
+              Share
+            </button>
+            <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+              <hlm-dialog-header>
+                <h2 hlmDialogTitle>Share {{ list.name }}</h2>
+                <p hlmDialogDescription>
+                  People on the list add, change and check items. Only you manage the list.
+                </p>
+              </hlm-dialog-header>
+              <app-share-panel [list]="list" (changed)="replaceList($event)" />
+            </hlm-dialog-content>
+          </hlm-dialog>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            aria-label="More list actions"
+            hlmTooltip="More list actions"
+            align="end"
+            [hlmDropdownMenuTrigger]="listMenu"
+          >
+            <ng-icon name="lucideEllipsis" aria-hidden="true" />
+          </button>
+        } @else {
+          <button hlmBtn variant="outline" type="button" (click)="confirmLeave()">
+            <ng-icon name="lucideLogOut" aria-hidden="true" />
+            Leave list
+          </button>
         }
-        @if (list.store) {
-          {{ list.store }}
-        }
-      </p>
+      </div>
     </header>
 
     @if (message(); as text) {
-      <p class="mb-4 rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800" role="alert">
-        {{ text }}
-      </p>
+      <p class="bg-muted rounded-lg border px-3 py-2 text-sm" role="alert">{{ text }}</p>
     }
 
-    <!-- Totals -->
-    <section aria-label="Totals" class="mb-4 rounded-md border border-gray-200 p-3 text-sm">
-      <div class="flex flex-wrap justify-between gap-2">
-        <span
-          >Total: <strong>{{ money(list.totals.total) }}</strong>
-          @if (list.totals.pricedItemCount < list.totals.itemCount) {
-            <span class="text-gray-600"
-              >({{ list.totals.pricedItemCount }} of {{ list.totals.itemCount }} items priced)</span
-            >
-          }
-        </span>
-        <span
-          >In cart: <strong>{{ money(list.totals.cartTotal) }}</strong></span
-        >
+    <section aria-label="Totals" class="grid max-w-md grid-cols-2 gap-4">
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">Total</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.total) }}</p>
+        @if (list.totals.pricedItemCount < list.totals.itemCount) {
+          <p class="text-muted-foreground text-xs">
+            {{ list.totals.pricedItemCount }} of {{ list.totals.itemCount }} items priced
+          </p>
+        }
+      </div>
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">In cart</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.cartTotal) }}</p>
       </div>
     </section>
 
-    <!-- Quick add -->
-    <form
-      [formGroup]="addForm"
-      (ngSubmit)="addItem()"
-      class="mb-4 flex gap-2"
-      aria-label="Add an item"
-    >
-      <label class="sr-only" for="new-item-name">Item</label>
-      <input
-        id="new-item-name"
-        formControlName="name"
-        placeholder="Add an item"
-        autocomplete="off"
-        class="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-2"
-      />
-      <button type="submit" class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white">
-        Add
-      </button>
-    </form>
+    <section class="space-y-2" aria-labelledby="to-buy-heading">
+      <h2 id="to-buy-heading" class="text-lg font-semibold">To buy</h2>
+      <app-data-table label="To buy" [table]="toBuyTable" [emptyMessage]="toBuyEmpty()" />
+    </section>
 
-    <ng-template #itemRow let-item>
-      <li class="py-2">
-        <div class="flex items-center gap-3">
-          <input
-            type="checkbox"
-            class="h-5 w-5 shrink-0"
-            [id]="'item-' + item.id"
-            [checked]="item.isChecked"
-            (change)="toggle(item)"
-          />
-          <label [for]="'item-' + item.id" class="min-w-0 flex-1">
-            <span [class.line-through]="item.isChecked" [class.text-gray-500]="item.isChecked">
-              {{ item.name }}
-            </span>
-            <span class="block text-xs text-gray-600">
-              {{ lineText(item) }}
-              @if (item.note) {
-                · {{ item.note }}
-              }
-              @if (checkedByText(item); as who) {
-                · by {{ who }}
-              }
-            </span>
-          </label>
-          <div class="flex shrink-0 gap-1 text-xs">
-            <button
-              type="button"
-              class="rounded border border-gray-300 px-2 py-1"
-              [attr.aria-label]="'Edit ' + item.name"
-              (click)="edit(item)"
-            >
-              Edit
-            </button>
-            <button
-              type="button"
-              class="rounded border border-red-300 px-2 py-1 text-red-700"
-              [attr.aria-label]="'Remove ' + item.name"
-              (click)="remove(item)"
-            >
-              ✕
-            </button>
-          </div>
-        </div>
-
-        @if (editingId() === item.id) {
-          <form
-            [formGroup]="itemForm"
-            (ngSubmit)="saveItem(item)"
-            class="mt-2 grid grid-cols-2 gap-2 rounded-md bg-gray-50 p-3 text-sm"
-            [attr.aria-label]="'Edit ' + item.name"
-          >
-            <label class="col-span-2">
-              <span class="block text-gray-700">Name</span>
-              <input
-                formControlName="name"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              />
-            </label>
-            <label class="col-span-2">
-              <span class="block text-gray-700">Note</span>
-              <input
-                formControlName="note"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              />
-            </label>
-            <label>
-              <span class="block text-gray-700">Quantity</span>
-              <input
-                formControlName="quantity"
-                type="number"
-                min="0"
-                step="any"
-                inputmode="decimal"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              />
-            </label>
-            <label>
-              <span class="block text-gray-700">Unit</span>
-              <select
-                formControlName="unit"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              >
-                @for (unit of units; track unit.name) {
-                  <option [value]="unit.name">{{ unit.label }}</option>
-                }
-              </select>
-            </label>
-            <label>
-              <span class="block text-gray-700"
-                >Price per {{ oneUnitLabel(itemForm.controls.unit.value) }} ({{
-                  list.currency
-                }})</span
-              >
-              <input
-                formControlName="unitPrice"
-                type="number"
-                min="0"
-                step="any"
-                inputmode="decimal"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              />
-            </label>
-            <label>
-              <span class="block text-gray-700">Total ({{ list.currency }})</span>
-              <input
-                formControlName="total"
-                type="number"
-                min="0"
-                step="any"
-                inputmode="decimal"
-                class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-              />
-            </label>
-            <div class="col-span-2 flex gap-2">
-              <button type="submit" class="rounded-md bg-blue-600 px-3 py-1 font-medium text-white">
-                Save
-              </button>
-              <button
-                type="button"
-                class="rounded-md border border-gray-300 px-3 py-1"
-                (click)="editingId.set(null)"
-              >
-                Cancel
-              </button>
-            </div>
-          </form>
-        }
-      </li>
-    </ng-template>
-
-    <!-- Items still to buy -->
-    @if (items().toBuy.length > 0) {
-      <section aria-label="To buy">
-        <ul class="divide-y divide-gray-100">
-          @for (item of items().toBuy; track item.id) {
-            <ng-container *ngTemplateOutlet="itemRow; context: { $implicit: item }" />
-          }
-        </ul>
-      </section>
-    } @else if (items().inCart.length === 0) {
-      <p class="text-sm text-gray-600">The list is empty. Add your first item above.</p>
-    }
-
-    <!-- Items in the cart, at the bottom -->
     @if (items().inCart.length > 0) {
-      <section class="mt-4" aria-label="In the cart">
-        <h2 class="text-lg font-semibold">In the cart</h2>
-        <ul class="divide-y divide-gray-100">
-          @for (item of items().inCart; track item.id) {
-            <ng-container *ngTemplateOutlet="itemRow; context: { $implicit: item }" />
-          }
-        </ul>
+      <section class="space-y-2" aria-labelledby="in-cart-heading">
+        <h2 id="in-cart-heading" class="text-lg font-semibold">In the cart</h2>
+        <app-data-table label="In the cart" [table]="inCartTable" />
       </section>
     }
 
-    <!-- List settings -->
-    @if (showSettings()) {
-      <form
-        [formGroup]="settingsForm"
-        (ngSubmit)="saveSettings()"
-        class="mt-6 grid grid-cols-2 gap-2 rounded-md border border-gray-200 p-3 text-sm"
-        aria-label="List settings"
-      >
-        <label class="col-span-2">
-          <span class="block text-gray-700">Name</span>
-          <input
-            formControlName="name"
-            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-          />
-        </label>
-        <label class="col-span-2">
-          <span class="block text-gray-700">Store</span>
-          <input
-            formControlName="store"
-            class="mt-1 w-full rounded-md border border-gray-300 px-2 py-1"
-          />
-        </label>
-        <div class="col-span-2 flex gap-2">
-          <button type="submit" class="rounded-md bg-blue-600 px-3 py-1 font-medium text-white">
-            Save
-          </button>
-          <button
-            type="button"
-            class="rounded-md border border-gray-300 px-3 py-1"
-            (click)="showSettings.set(false)"
-          >
-            Cancel
-          </button>
-        </div>
-      </form>
-    }
+    <app-item-dialog [list]="list" (saved)="replaceList($event)" (failed)="reload()" />
 
-    @if (isOwner() && showShare()) {
-      <app-share-panel [list]="list" (changed)="replaceList($event)" />
-    }
+    @if (isOwner()) {
+      <app-list-settings-dialog [list]="list" (saved)="replaceList($event)" (failed)="reload()" />
 
-    <div class="mt-8 flex flex-wrap gap-2 border-t border-gray-200 pt-4 text-sm">
-      @if (isOwner()) {
-        <button
-          type="button"
-          class="rounded-md border border-gray-300 px-3 py-1"
-          [attr.aria-expanded]="showShare()"
-          (click)="showShare.set(!showShare())"
-        >
-          Share
-        </button>
-        <button
-          type="button"
-          class="rounded-md border border-gray-300 px-3 py-1"
-          (click)="openSettings()"
-        >
-          List settings
-        </button>
-        <button
-          type="button"
-          class="rounded-md border border-red-300 px-3 py-1 text-red-700"
-          (click)="deleteList()"
-        >
-          {{ confirmDelete() ? 'Really delete?' : 'Delete' }}
-        </button>
-      } @else {
-        <button
-          type="button"
-          class="rounded-md border border-red-300 px-3 py-1 text-red-700"
-          (click)="leave()"
-        >
-          Leave list
-        </button>
-      }
-    </div>
+      <hlm-alert-dialog #deleteDialog="hlmAlertDialog">
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle>Delete {{ list.name }}?</h2>
+            <p hlmAlertDialogDescription>
+              The list and its items are deleted for everyone on it. This can't be undone.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline">Cancel</button>
+            <button hlmAlertDialogAction variant="destructive" (click)="deleteList(ctx.close)">
+              Delete list
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    } @else {
+      <hlm-alert-dialog #leaveDialog="hlmAlertDialog">
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle>Leave {{ list.name }}?</h2>
+            <p hlmAlertDialogDescription>
+              You won't see the list any more. {{ ownerName() }} can invite you again.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline">Cancel</button>
+            <button hlmAlertDialogAction variant="destructive" (click)="leave(ctx.close)">
+              Leave list
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    }
   }
 </div>
+
+<!-- The item tables' cells (columns in list-detail-page.ts). -->
+
+<ng-template #checkHeader>
+  <span class="sr-only">In the cart</span>
+</ng-template>
+
+<ng-template #checkCell let-context>
+  <input
+    type="checkbox"
+    class="accent-primary size-4 align-middle"
+    [id]="'item-' + context.row.original.id"
+    [checked]="context.row.original.isChecked"
+    (change)="toggle(context.row.original)"
+  />
+</ng-template>
+
+<ng-template #itemCell let-context>
+  <label [for]="'item-' + context.row.original.id" class="block min-w-40 whitespace-normal">
+    <span
+      [class.line-through]="context.row.original.isChecked"
+      [class.text-muted-foreground]="context.row.original.isChecked"
+    >
+      {{ context.row.original.name }}
+    </span>
+    @if (context.row.original.note) {
+      <span class="text-muted-foreground block text-xs">{{ context.row.original.note }}</span>
+    }
+  </label>
+</ng-template>
+
+<ng-template #actionsHeader>
+  <span class="sr-only">Actions</span>
+</ng-template>
+
+<ng-template #actionsCell let-context>
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    align="end"
+    [attr.aria-label]="'Actions for ' + context.row.original.name"
+    [hlmDropdownMenuTrigger]="itemMenu"
+    [hlmDropdownMenuTriggerData]="{ $implicit: context.row.original }"
+  >
+    <ng-icon name="lucideEllipsis" aria-hidden="true" />
+  </button>
+</ng-template>
+
+<ng-template #itemMenu let-item>
+  <hlm-dropdown-menu class="w-36">
+    <button hlmDropdownMenuItem type="button" (triggered)="editItem(item)">
+      <ng-icon name="lucidePencil" aria-hidden="true" />
+      Edit
+    </button>
+    <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="remove(item)">
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Remove
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>
+
+<ng-template #listMenu>
+  <hlm-dropdown-menu class="w-44">
+    <button hlmDropdownMenuItem type="button" (triggered)="openSettings()">
+      <ng-icon name="lucideSettings" aria-hidden="true" />
+      List settings
+    </button>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="confirmDelete()">
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Delete list
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>

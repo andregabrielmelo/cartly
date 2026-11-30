@@ -51,6 +51,23 @@ module.exports = defineConfig([
     },
   },
   {
+    // Spartan's Helm components, copied in by its CLI (ng g @spartan-ng/cli:ui): they keep
+    // Spartan's own selectors (hlm, brn) and input aliases, so updates stay a plain re-generate.
+    files: ['src/app/shared/ui/**/*.ts'],
+    rules: {
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: ['hlm', 'brn'], style: 'camelCase' },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: ['hlm', 'brn'], style: 'kebab-case' },
+      ],
+      '@angular-eslint/no-input-rename': 'off',
+      '@typescript-eslint/consistent-type-definitions': 'off',
+    },
+  },
+  {
     files: ['**/*.html'],
     extends: [angular.configs.templateRecommended, angular.configs.templateAccessibility],
     rules: {},

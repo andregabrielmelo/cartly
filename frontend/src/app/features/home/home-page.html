@@ -1,40 +1,25 @@
-<div class="mx-auto max-w-sm p-6">
-  <h1 class="mb-4 text-2xl font-semibold">
-    Welcome{{ profile()?.name ? ', ' + profile()?.name : '' }}!
-  </h1>
-  <p class="mb-2 text-sm text-gray-600">You're logged in.</p>
-  @if (profile(); as profile) {
-    <p class="mb-6 text-sm text-gray-600">Profile #{{ profile.id }} · {{ profile.email }}</p>
-  }
-
-  <a
-    routerLink="/lists"
-    class="mb-4 block rounded-md bg-blue-600 px-4 py-3 text-center font-medium text-white"
-  >
-    My shopping lists
-  </a>
-
-  <div class="flex flex-wrap items-center gap-3">
-    <a
-      routerLink="/profile"
-      class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium"
-    >
-      Edit profile
-    </a>
-    @if (canManageUsers()) {
-      <a
-        routerLink="/users"
-        class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium"
-      >
-        Manage users
-      </a>
+<div class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight">
+      Welcome{{ profile()?.name ? ', ' + profile()?.name : '' }}!
+    </h1>
+    @if (profile(); as profile) {
+      <p class="text-muted-foreground text-sm">Signed in as {{ profile.email }}</p>
     }
-    <button
-      type="button"
-      (click)="logout()"
-      class="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium"
-    >
-      Log out
-    </button>
-  </div>
+  </header>
+
+  <section hlmCard class="max-w-md">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Your shopping lists</h2>
+      <p hlmCardDescription>
+        Plan a trip to the supermarket, share it, and check items off as they go in the cart.
+      </p>
+    </div>
+    <div hlmCardFooter>
+      <a hlmBtn routerLink="/lists">
+        Go to lists
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </a>
+    </div>
+  </section>
 </div>
