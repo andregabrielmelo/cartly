@@ -4,9 +4,10 @@ using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 
 /// <summary>
-/// The list's version (ADR 024): every method that changes the aggregate, even one item,
-/// increases it, so EF Core's check on the list's row catches a race on any part of it, and an
-/// idempotent repeat leaves it alone. A new method that changes the list needs a test here.
+/// The list's version (<c>IOptimisticLock</c>, ADR 024): every method that changes the aggregate,
+/// even one item, calls <c>IncreaseVersion()</c>, so EF Core's check on the list's row catches a
+/// race on any part of it, and an idempotent repeat leaves it alone. A new method that changes the
+/// list needs a test here.
 /// </summary>
 public class ShoppingListVersion
 {

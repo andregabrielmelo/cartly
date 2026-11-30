@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Interfaces;
@@ -13,59 +14,80 @@ namespace Cartly.UseCases.ShoppingLists.Items.Update;
 /// <c>Checked</c>, when sent, is applied after the field changes, in the same save.
 /// </summary>
 public class UpdateShoppingListItemHandler(
-    ItemWrite write,
+    IRepository<ShoppingList> shoppingLists,
     ICurrentUser currentUser,
     TimeProvider time
 ) : ICommandHandler<UpdateShoppingListItemCommand, Result<ShoppingListDto>>
 {
-    public ValueTask<Result<ShoppingListDto>> Handle(
+    public async ValueTask<Result<ShoppingListDto>> Handle(
         UpdateShoppingListItemCommand command,
         CancellationToken cancellationToken
-    ) =>
-        write.RunAsync(
-            command.ListId,
-            list =>
-            {
-                var current = list.Items.FirstOrDefault(item => item.Id == command.ItemId);
-                if (current is null)
-                {
-                    return ShoppingListErrors.ItemNotFound;
-                }
-
-                var quantity = QuantityChange(command, current);
-                if (!quantity.IsSuccess)
-                {
-                    return quantity.Map();
-                }
-                var price = UnitPriceChange(command, list.Currency);
-                if (!price.IsSuccess)
-                {
-                    return price.Map();
-                }
-
-                var changes = new ShoppingListItemChanges
-                {
-                    Name = command.Name is not null
-                        ? command.Name.Value
-                        : default(Optional<ShoppingListItemName>),
-                    Note = NoteChange(command),
-                    Quantity = quantity.Value,
-                    UnitPrice = price.Value,
-                };
-                var updated = list.UpdateItem(command.ItemId, changes);
-                if (!updated.IsSuccess || command.Checked is null)
-                {
-                    return updated;
-                }
-                return list.SetItemChecked(
-                    command.ItemId,
-                    command.Checked.Value,
-                    currentUser.Id!.Value,
-                    time.GetUtcNow()
-                );
-            },
+    )
+    {
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return Result<ShoppingListDto>.Unauthorized();
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.ListId),
             cancellationToken
         );
+        // Anyone on the list may change its items; someone not on it never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
+        {
+            return Result<ShoppingListDto>.NotFound();
+        }
+
+        var current = list.Items.FirstOrDefault(item => item.Id == command.ItemId);
+        if (current is null)
+        {
+            return ShoppingListErrors.ItemNotFound;
+        }
+
+        var quantity = QuantityChange(command, current);
+        if (!quantity.IsSuccess)
+        {
+            return quantity.Map();
+        }
+        var price = UnitPriceChange(command, list.Currency);
+        if (!price.IsSuccess)
+        {
+            return price.Map();
+        }
+
+        var changes = new ShoppingListItemChanges
+        {
+            Name = command.Name is not null
+                ? command.Name.Value
+                : default(Optional<ShoppingListItemName>),
+            Note = NoteChange(command),
+            Quantity = quantity.Value,
+            UnitPrice = price.Value,
+        };
+        var updated = list.UpdateItem(command.ItemId, changes);
+        if (!updated.IsSuccess)
+        {
+            return updated;
+        }
+        if (command.Checked is not null)
+        {
+            var checkedResult = list.SetItemChecked(
+                command.ItemId,
+                command.Checked.Value,
+                userId.Value,
+                time.GetUtcNow()
+            );
+            if (!checkedResult.IsSuccess)
+            {
+                return checkedResult;
+            }
+        }
+
+        // A save that loses a race to another write throws ConcurrencyConflictException (409).
+        await shoppingLists.SaveChangesAsync(cancellationToken);
+        return ShoppingListDto.From(list);
+    }
 
     private static Optional<ShoppingListItemNote?> NoteChange(UpdateShoppingListItemCommand command)
     {

@@ -85,4 +85,30 @@ describe('InvitePage', () => {
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain('not valid');
   });
+
+  it('keeps the invitation to try again when joining loses a race', async () => {
+    sessionStorage.setItem(INVITE_TOKEN_KEY, 'tok_123');
+    const { httpMock, render, element } = await setup(true);
+    httpMock.expectOne('api/invitations/preview').flush({
+      listId: 'list-9',
+      listName: 'Party',
+      invitedBy: 'Ada Lovelace',
+      forEmail: false,
+    });
+    await render();
+
+    (
+      Array.from(element.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Join'),
+      ) as HTMLButtonElement
+    ).click();
+    httpMock
+      .expectOne('api/shopping-lists/list-9/members')
+      .flush({ detail: 'x' }, { status: 409, statusText: 'Conflict' });
+    await render();
+
+    expect(element.querySelector('[role="alert"]')?.textContent).toContain('Try again');
+    expect(element.textContent).toContain('Party');
+    expect(sessionStorage.getItem(INVITE_TOKEN_KEY)).toBe('tok_123');
+  });
 });

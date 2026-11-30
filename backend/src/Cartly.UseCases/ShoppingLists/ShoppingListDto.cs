@@ -46,22 +46,24 @@ public sealed record ShoppingListDto(
             list.Totals,
             owner is not null ? UserDto.From(owner.Id, owner.Name) : null,
             [.. list.Items.OrderBy(item => item.Position).Select(ShoppingListItemDto.From)],
-            [.. list.Members.OrderBy(member => member.JoinedAtUtc).Select(member => ShoppingListMemberDto.From(member, members?.Where(m => m.Id == member.UserId).FirstOrDefault()))]
+            [
+                .. list
+                    .Members.OrderBy(member => member.JoinedAtUtc)
+                    .Select(member =>
+                        ShoppingListMemberDto.From(
+                            member,
+                            members?.Where(m => m.Id == member.UserId).FirstOrDefault()
+                        )
+                    ),
+            ]
         );
     }
 }
 
 /// <summary>Someone the list is shared with: a <c>ShoppingListMember</c> and its user.</summary>
-public sealed record ShoppingListMemberDto(
-    UserId UserId,
-    DateTimeOffset JoinedAtUtc,
-    UserDto? User
-)
+public sealed record ShoppingListMemberDto(UserId UserId, DateTimeOffset JoinedAtUtc, UserDto? User)
 {
-    public static ShoppingListMemberDto From(
-        ShoppingListMember member,
-        User? user
-    )
+    public static ShoppingListMemberDto From(ShoppingListMember member, User? user)
     {
         ArgumentNullException.ThrowIfNull(member);
         return new(

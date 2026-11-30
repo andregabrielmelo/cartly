@@ -14,7 +14,7 @@ public static class ConcurrencyResults
         "The list was changed by someone else at the same time. Load it again and retry.";
 
     /// <summary>Whether the caller's expected version (from <c>If-Match</c>) allows the write.</summary>
-    public static bool Matches(int? expectedVersion, IVersioned aggregate)
+    public static bool Matches(int? expectedVersion, IOptimisticLock aggregate)
     {
         ArgumentNullException.ThrowIfNull(aggregate);
         return expectedVersion is null || expectedVersion == aggregate.Version;

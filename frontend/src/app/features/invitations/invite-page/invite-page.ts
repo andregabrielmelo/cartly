@@ -97,6 +97,12 @@ export class InvitePage implements OnInit {
   }
 
   private failed(error: HttpErrorResponse): void {
+    // Someone else joined at the same moment (a lost race): the invitation may still work, so
+    // keep it and let the visitor try again.
+    if (error.status === 409) {
+      this.error.set('Someone used this invitation at the same time. Try again.');
+      return;
+    }
     if (error.status !== 429) {
       storeToken(null);
     }
