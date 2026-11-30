@@ -9,7 +9,7 @@ The rules are in [`AGENTS.md`](https://github.com/andregabrielmelo/cartly/blob/m
 
 | Principle | What it means here | Cartly example |
 |---|---|---|
-| **KISS** | The simplest design that meets today's need. | Item intents retry with a three-attempt loop (`ConcurrencyRetry`), not Polly. |
+| **KISS** | The simplest design that meets today's need. | A write that loses a race is answered 409 and the client reloads, rather than a retry loop or Polly (ADR 024). |
 | **YAGNI** | Nothing built for a predicted need. | One delivery sender, one port method per email a use case asks for (`IEmailNotificationService`), and plain-text template classes in Infrastructure, with no HTML files or template engine until HTML or translations are needed. Invitation tokens are a static class (`InvitationTokens`), not a port: plain BCL code has nothing to swap. The shopping list itself was cut to its essentials, and the extras wait in the backlog. |
 | **DRY** | One home per piece of knowledge, not per look-alike line. | Each refusal lives once in `ShoppingListErrors`. Request validators stay separate per endpoint even when they look alike (ADR 023), because they change for different reasons. |
 | **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailNotificationService`, `IIdentityService`) only for external resources, defined by the layer that needs them and implemented by Infrastructure (DIP); no endpoint base classes. |

@@ -75,14 +75,15 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task ChecksTwoItemsAtTheSameTimeWithoutLosingEither()
+    public async Task ChecksTwoItemsAtTheSameTimeWithoutLosingAnUpdate()
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
         list = await AddItemAsync(session, list.Id, new { name = "Milk" });
         list = await AddItemAsync(session, list.Id, new { name = "Bread" });
 
-        // Both writes load the same version; the one that saves second retries on fresh data.
+        // Both writes may load the same version; the one that saves second loses the race and is
+        // answered 409, never saved over the other (nothing retries it).
         var responses = await Task.WhenAll(
             list.Items.Select(item =>
                 session.Client.PatchAsync(
@@ -93,8 +94,19 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
             )
         );
 
-        responses.ShouldAllBe(response => response.IsSuccessStatusCode);
-        (await GetAsync(session, list.Id)).Items.ShouldAllBe(item => item.IsChecked);
+        responses.ShouldAllBe(response =>
+            response.StatusCode == HttpStatusCode.OK
+            || response.StatusCode == HttpStatusCode.Conflict
+        );
+        responses.ShouldContain(response => response.StatusCode == HttpStatusCode.OK);
+        var saved = await GetAsync(session, list.Id);
+        for (var i = 0; i < list.Items.Count; i++)
+        {
+            // Every write that was answered 200 is saved; one answered 409 changed nothing.
+            saved
+                .Items.Single(item => item.Id == list.Items[i].Id)
+                .IsChecked.ShouldBe(responses[i].StatusCode == HttpStatusCode.OK);
+        }
     }
 
     [Fact]

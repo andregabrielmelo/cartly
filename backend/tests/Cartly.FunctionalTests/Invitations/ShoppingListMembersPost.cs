@@ -86,8 +86,12 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
             AcceptAsync(second, list.Id, invitation.Token)
         );
 
+        // The loser either lost the race to save (409) or read the invitation already used (404).
         responses.Count(response => response.IsSuccessStatusCode).ShouldBe(1);
-        responses.Count(response => response.StatusCode == HttpStatusCode.NotFound).ShouldBe(1);
+        responses
+            .Single(response => !response.IsSuccessStatusCode)
+            .StatusCode.ShouldBeOneOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound);
+        (await GetAsync(owner, list.Id)).Members.ShouldHaveSingleItem();
     }
 
     [Fact]

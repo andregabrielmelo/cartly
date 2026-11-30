@@ -1,13 +1,11 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
-using Cartly.UseCases.Concurrency;
 using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Members.Leave;
 
 public class LeaveShoppingListHandler(
     IRepository<ShoppingList> shoppingLists,
-    IPersistenceSession session,
     ICurrentUser currentUser
 ) : ICommandHandler<LeaveShoppingListCommand, Result>
 {
@@ -16,34 +14,27 @@ public class LeaveShoppingListHandler(
         CancellationToken cancellationToken
     )
     {
-        var result = await ConcurrencyRetry.RunAsync<bool>(
-            session,
-            async ct =>
-            {
-                var userId = currentUser.Id;
-                if (userId is null)
-                {
-                    return Result<bool>.Unauthorized();
-                }
-                var list = await shoppingLists.FirstOrDefaultAsync(
-                    new ShoppingListByIdSpecification(command.ListId),
-                    ct
-                );
-                // Someone not on the list never learns it exists.
-                if (list is null || list.RoleOf(userId) is null)
-                {
-                    return Result<bool>.NotFound();
-                }
-                var left = list.RemoveMember(userId.Value);
-                if (!left.IsSuccess)
-                {
-                    return left;
-                }
-                await shoppingLists.SaveChangesAsync(ct);
-                return true;
-            },
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return Result.Unauthorized();
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.ListId),
             cancellationToken
         );
-        return result.Map();
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
+        {
+            return Result.NotFound();
+        }
+        var left = list.RemoveMember(userId.Value);
+        if (!left.IsSuccess)
+        {
+            return left;
+        }
+        // A save that loses a race to another write throws ConcurrencyConflictException (409).
+        await shoppingLists.SaveChangesAsync(cancellationToken);
+        return Result.Success();
     }
 }

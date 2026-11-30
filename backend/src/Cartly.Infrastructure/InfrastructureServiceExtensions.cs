@@ -83,7 +83,6 @@ public static class InfrastructureServiceExtensions
 
         builder
             .Services.AddScoped(typeof(IRepository<>), typeof(EntityFrameworkRepository<>))
-            .AddScoped<IPersistenceSession, PersistenceSession>()
             .AddScoped<IListUsersQueryService, ListUsersQueryService>()
             .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
 

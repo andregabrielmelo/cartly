@@ -10,6 +10,8 @@ Accepted. It replaces how ADR 020 keeps the aggregate's version (Postgres `xmin`
 
 **Update (`IOptimisticLock`):** the marker below is now `IOptimisticLock`, and it defines the increment too: `int Version { get; }` and `void IncreaseVersion()`, which each aggregate implements (`Version++`) and its own methods call after each real change, as `MarkUpdated()` did. It replaces the read-only `IVersioned` and the private `MarkUpdated()`; the rules below are otherwise unchanged.
 
+**Update (no retries):** a save that loses a race is no longer retried anywhere. `ConcurrencyRetry` (and `IPersistenceSession.DiscardChanges`, `ItemWrite`) are gone: item writes, removing or leaving a member and accepting an invitation save once, like the list's PATCH and DELETE, and a lost race is the `ConcurrencyConflictException` that `ConcurrencyConflictMiddleware` answers with 409. One path for every write; the client reloads and decides with fresh data, the resolution EF Core's [concurrency docs](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) start with ("tell the user to reload"). Of two people checking different items at the same moment, one may get 409 and check again; nothing is ever saved over another write.
+
 ## Context
 ADR 020 used the list row's `xmin` as the version of the whole aggregate. A change to only an item or a member doesn't write the list's row, so `TimestampInterceptor` also moved the list's `UpdatedAtUtc` forward, strictly increasing so the row changed even under a frozen clock. The list's row then got a new `xmin`, and EF's check on it caught a race on any part of the aggregate.
 

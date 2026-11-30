@@ -23,13 +23,11 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - each aggregate under optimistic locking (`IOptimisticLock`) increases its own `int` version (`IncreaseVersion()`) on every real change, and EF checks it as a concurrency token (ADR 024); the repository turns a lost race into `ConcurrencyConflictException`;
     - `Web/Middleware/ConcurrencyConflictMiddleware` answers it with 409;
     - a stale `If-Match` is checked by the use case before changing anything, and is 412;
-    - item intents retry through `ItemWrite` and `ConcurrencyRetry` (three attempts, discarding what was loaded, then the exception goes on to the middleware).
+    - nothing retries a lost race: every write saves once, and the client reloads and decides (ADR 024).
+  - **Decided:** no retries, so no retry concept, pipeline behavior, `IPersistenceSession` or Polly. `ConcurrencyRetry` and `ItemWrite` were removed; revisit only if real use shows too many 409s for writes that would be safe to apply again.
   - **Questions:**
-    - Should "an action that is safe to retry" be its own concept? For example a marker interface on the command (`IRetryOnConcurrencyConflict`) and a Mediator pipeline behavior that retries it, in place of the `ItemWrite` and `ConcurrencyRetry` wrappers.
-    - If so, where does that behavior live (UseCases or `Web/Behaviors`), and how does it discard the loaded data (`IPersistenceSession.DiscardChanges`)?
-    - A hand-written loop or [Polly](https://www.pollydocs.org/)? Is a backoff with jitter worth it?
     - How do we keep 412 (the client's precondition failed) and 409 (a conflicting state, or a lost race) apart on every path?
-  - Keep the race tests green: `ShoppingListItemPatch.ChecksTwoItemsAtTheSameTimeWithoutLosingEither` and `ShoppingListPatch.AnswersOnlyOkOrConflictWhenWritesRaceWithoutIfMatch`.
+  - Keep the race tests green: `ShoppingListItemPatch.ChecksTwoItemsAtTheSameTimeWithoutLosingAnUpdate`, `ShoppingListPatch.AnswersOnlyOkOrConflictWhenWritesRaceWithoutIfMatch` and `ShoppingListMembersPost.LetsOnlyOneOfTwoRacingPeopleUseASingleUseInvitation`.
 
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.

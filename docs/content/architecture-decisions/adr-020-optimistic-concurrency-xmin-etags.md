@@ -6,7 +6,7 @@ weight: 200
 # ADR 020: Optimistic concurrency for shopping lists with xmin and ETags
 
 ## Status
-Accepted. **Its version mechanism is superseded by [ADR 024]({{< relref "adr-024-application-managed-aggregate-versions" >}}):** the version is now an `int` the aggregate increases itself (`IVersioned`, `IsConcurrencyToken()`), not `xmin` written through `TimestampInterceptor`. The ETag, `If-Match` (412), 409 and retry rules below stand.
+Accepted. **Its version mechanism is superseded by [ADR 024]({{< relref "adr-024-application-managed-aggregate-versions" >}}):** the version is now an `int` the aggregate increases itself (`IVersioned`, `IsConcurrencyToken()`), not `xmin` written through `TimestampInterceptor`. The ETag, `If-Match` (412) and 409 rules below stand. **The retries are gone too** (ADR 024's update): "Item intents retry" and "A helper, not a pipeline behavior" below are superseded, and every lost race is a 409. `IVersioned` is now `IOptimisticLock`.
 
 **Update (the simple list):** completing, reopening, archiving and restoring are gone, so `If-Match` applies to the list's PATCH and DELETE. A write that loses a race is a `ConcurrencyConflictException`, answered with 409 by `Web/Middleware/ConcurrencyConflictMiddleware` rather than in each handler; a stale `If-Match` is still the use case's 412, and the two never mix. Item intents still retry three times (`ItemWrite`, `ConcurrencyRetry`), then the exception goes on to the middleware. Whether retries should become a pipeline behavior is an open question in `TODO.md`.
 
