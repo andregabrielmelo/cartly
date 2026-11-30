@@ -99,11 +99,7 @@ public static class InfrastructureServiceExtensions
             options => options.BacklogPolicy = BacklogPolicy.FailFast
         );
 
-        builder.Services.AddHybridCache(options =>
-        {
-            options.MaximumPayloadBytes = 1024 * 1024;
-            options.MaximumKeyLength = 512;
-        });
+        builder.Services.AddHybridCache();
         builder
             .Services.AddOptions<HybridCacheOptions>()
             .Configure<IOptions<CachingSettings>>(
