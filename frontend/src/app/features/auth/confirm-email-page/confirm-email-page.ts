@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AccountService } from '../account-service';
+import { HlmCardImports } from '@spartan-ng/helm/card';
 
 type Status = 'confirming' | 'confirmed' | 'failed';
 
 /** Opened from the confirmation email: confirms the address with the link's userId and code. */
 @Component({
   selector: 'app-confirm-email-page',
-  imports: [RouterLink],
+  imports: [RouterLink, HlmCardImports],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './confirm-email-page.html',
 })

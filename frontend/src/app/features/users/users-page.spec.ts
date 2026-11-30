@@ -6,6 +6,8 @@ import { PAGE_SIZE, UsersPage } from './users-page';
 import { UserPage } from './users-model';
 import { CurrentUserService } from '../../core/auth/current-user-service';
 import { Permission } from '../../core/auth/permissions';
+import { button, dialog } from '../../shared/testing/overlay';
+import { clearToasts, toastTitles } from '../../shared/testing/toasts';
 
 function aPage(page: number, totalPages: number): UserPage {
   return {
@@ -18,6 +20,8 @@ function aPage(page: number, totalPages: number): UserPage {
 }
 
 describe('UsersPage', () => {
+  afterEach(() => clearToasts());
+
   async function setup(
     permissions: string[],
     options: { page?: unknown; expectedPage?: number; totalPages?: number } = {},
@@ -56,7 +60,9 @@ describe('UsersPage', () => {
   it('lists the first page without delete buttons for read-only users', async () => {
     const { element } = await setup([Permission.UsersRead]);
 
-    expect(element.textContent).toContain('Ada Lovelace 1');
+    expect(element.querySelector('table[aria-label="Users"]')?.textContent).toContain(
+      'Ada Lovelace 1',
+    );
     expect(element.querySelector('button')).toBeNull();
     // A single page needs no page links.
     expect(element.querySelector('nav')).toBeNull();
@@ -92,13 +98,16 @@ describe('UsersPage', () => {
     expect(element.textContent).toContain('Ada Lovelace 1');
   });
 
-  it('reloads the page after users with users:delete remove a user', async () => {
+  it('deletes a user once confirmed, then reloads the page', async () => {
     const { fixture, httpMock, element } = await setup([
       Permission.UsersRead,
       Permission.UsersDelete,
     ]);
 
-    element.querySelector('button')!.click();
+    button(element, 'Delete Ada Lovelace 1')!.click();
+    await fixture.whenStable();
+    httpMock.expectNone('api/users/17');
+    button(dialog('Delete Ada Lovelace 1?')!, 'Delete')!.click();
     httpMock.expectOne('api/users/17').flush(null, { status: 204, statusText: 'No Content' });
     TestBed.tick();
     httpMock
@@ -109,6 +118,7 @@ describe('UsersPage', () => {
 
     expect(element.textContent).not.toContain('Ada Lovelace');
     expect(element.textContent).toContain('No users.');
+    expect(toastTitles()).toEqual(['Deleted Ada Lovelace 1']);
   });
 
   it('explains a 403 from the API', async () => {
@@ -117,9 +127,11 @@ describe('UsersPage', () => {
       Permission.UsersDelete,
     ]);
 
-    element.querySelector('button')!.click();
+    button(element, 'Delete Ada Lovelace 1')!.click();
+    await fixture.whenStable();
+    button(dialog('Delete Ada Lovelace 1?')!, 'Delete')!.click();
     httpMock.expectOne('api/users/17').flush(null, { status: 403, statusText: 'Forbidden' });
-    fixture.detectChanges();
+    await fixture.whenStable();
 
     expect(element.textContent).toContain("You don't have permission to delete users.");
     expect(element.textContent).toContain('Ada Lovelace 1');

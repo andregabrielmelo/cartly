@@ -38,7 +38,7 @@ public class SignIn(AppHostFixture app)
             await page.GotoAsync("/users");
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Users" }))
                 .ToBeVisibleAsync();
-            await Expect(page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "· Admin" }))
+            await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Admin" }))
                 .ToBeVisibleAsync();
         }
         catch

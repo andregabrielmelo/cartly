@@ -8,20 +8,6 @@ import { join, relative, sep } from 'node:path';
 const root = 'src/app';
 const skipped = `${join(root, 'shared', 'ui')}${sep}`;
 
-// Pages still on the old palette classes. Each restyle removes its files from here; when the
-// list is empty, delete it.
-const notYetRestyled = new Set([
-  'features/auth/confirm-email-page/confirm-email-page.html',
-  'features/auth/forgot-password-page/forgot-password-page.html',
-  'features/auth/login-page/login-page.html',
-  'features/auth/register-page/register-page.html',
-  'features/auth/resend-confirmation/resend-confirmation.html',
-  'features/auth/reset-password-page/reset-password-page.html',
-  'features/invitations/invite-page/invite-page.html',
-  'features/profile/profile-page.html',
-  'features/users/users-page.html',
-]);
-
 const palette =
   'slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
 const utility =
@@ -47,9 +33,6 @@ function* files(dir) {
 const problems = [];
 for (const path of files(root)) {
   const name = relative(root, path).split(sep).join('/');
-  if (notYetRestyled.has(name)) {
-    continue;
-  }
   readFileSync(path, 'utf8')
     .split('\n')
     .forEach((line, index) => {
