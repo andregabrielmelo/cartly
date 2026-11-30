@@ -15,7 +15,7 @@ export type AddItemRequest = ApiSchema<'AddShoppingListItemRequest'>;
 export type UpdateItemRequest = Partial<ApiSchema<'UpdateShoppingListItemRequest'>>;
 
 export type ShoppingListMember = ApiSchema<'ShoppingListMemberRecord'>;
-export type ShoppingListUser = ApiSchema<'UserSummaryRecord'>;
+export type ShoppingListUser = ApiSchema<'UserRecord'>;
 export type Invitation = ApiSchema<'InvitationRecord'>;
 export type CreateInvitationRequest = Omit<ApiSchema<'CreateInvitationRequest'>, 'id'>;
 export type CreatedInvitation = ApiSchema<'CreatedInvitationResponse'>;
