@@ -57,8 +57,9 @@ public static class InfrastructureServiceExtensions
         // Microsoft.Extensions.Logging's providers.
         builder.Services.AddSingleton(typeof(ILoggerAdapter<>), typeof(LoggerAdapter<>));
 
-        // Before saving: timestamps (the aggregate keeps its own version, ADR 024). After: events.
+        // Before saving: timestamps and aggregate versions (ADR 024). After: events.
         builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
         builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
 

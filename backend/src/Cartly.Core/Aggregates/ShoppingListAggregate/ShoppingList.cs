@@ -7,8 +7,8 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
 /// A shopping list and its items: the aggregate root, and the unit of consistency. Every change
-/// goes through a method here, and every method that changes something increases the list's
-/// <see cref="Version"/>, so the list's row changes with any change inside it (even one item) and
+/// goes through a method here. Any change inside it, even to one item, raises the list's
+/// <see cref="Version"/> when it's saved (Infrastructure's <c>OptimisticLockInterceptor</c>), so
 /// EF Core's check on that version detects two writes that race (ADR 024).
 /// </summary>
 /// <remarks>
@@ -20,7 +20,7 @@ public class ShoppingList
     : EntityBase<ShoppingList, ShoppingListId>,
         IHasTimestamps,
         IAggregateRoot,
-        IOptimisticLock
+        IHasOptimisticLock
 {
     public const int MaxItems = 500;
 
@@ -62,7 +62,10 @@ public class ShoppingList
     /// </summary>
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
-    /// <summary>The aggregate's version (ADR 024), sent to clients as the list's ETag.</summary>
+    /// <summary>
+    /// The aggregate's version (ADR 024), sent to clients as the list's ETag; raised on each save
+    /// that changes the list, never by the list itself.
+    /// </summary>
     public int Version { get; private set; } = 1;
 
     private readonly List<ShoppingListItem> _items = [];
@@ -118,7 +121,6 @@ public class ShoppingList
         }
 
         _members.Add(new ShoppingListMember(Id, userId, now));
-        IncreaseVersion();
 
         return Result.Success();
     }
@@ -137,30 +139,13 @@ public class ShoppingList
         if (member is not null)
         {
             _members.Remove(member);
-            IncreaseVersion();
         }
         return Result.Success();
     }
 
-    public void Rename(ShoppingListName name)
-    {
-        if (Name == name)
-        {
-            return;
-        }
-        Name = name;
-        IncreaseVersion();
-    }
+    public void Rename(ShoppingListName name) => Name = name;
 
-    public void SetStore(StoreName? store)
-    {
-        if (Equals(Store, store))
-        {
-            return;
-        }
-        Store = store;
-        IncreaseVersion();
-    }
+    public void SetStore(StoreName? store) => Store = store;
 
     /// <summary>
     /// Adds an item at the end of the list. Idempotent on the id: adding an item that's already
@@ -191,7 +176,6 @@ public class ShoppingList
         item.SetNote(note);
         item.SetQuantityAndUnitPrice(quantity, unitPrice);
         _items.Add(item);
-        IncreaseVersion();
         return Result.Success();
     }
 
@@ -209,7 +193,6 @@ public class ShoppingList
             EnsureCurrency(newUnitPrice);
         }
 
-        var before = (item.Name, item.Note, item.Quantity, item.UnitPrice);
         if (changes.Name.TryGetValue(out var name))
         {
             item.Rename(name);
@@ -224,10 +207,6 @@ public class ShoppingList
                 changes.Quantity.GetValueOr(item.Quantity),
                 changes.UnitPrice.GetValueOr(item.UnitPrice)
             );
-        }
-        if (!before.Equals((item.Name, item.Note, item.Quantity, item.UnitPrice)))
-        {
-            IncreaseVersion();
         }
         return Result.Success();
     }
@@ -245,12 +224,7 @@ public class ShoppingList
         {
             return ShoppingListErrors.ItemNotFound;
         }
-        if (item.IsChecked == isChecked)
-        {
-            return Result.Success();
-        }
         item.SetChecked(isChecked, actor, now);
-        IncreaseVersion();
         return Result.Success();
     }
 
@@ -261,16 +235,8 @@ public class ShoppingList
         if (item is not null)
         {
             _items.Remove(item);
-            IncreaseVersion();
         }
     }
-
-    /// <inheritdoc />
-    /// <remarks>
-    /// Called by every method here that changes the aggregate, after the change, and only when
-    /// something actually changed: an idempotent repeat leaves the version alone (ADR 024).
-    /// </remarks>
-    public void IncreaseVersion() => Version++;
 
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);

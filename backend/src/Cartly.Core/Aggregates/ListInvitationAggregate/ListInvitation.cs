@@ -10,14 +10,14 @@ namespace Cartly.Core.Aggregates.ListInvitationAggregate;
 /// (up to <see cref="MaxUses"/> people). It keeps only its token's hash, so a database leak
 /// doesn't leak working invitations; making the token and hashing it is the use case's job
 /// (UseCases' <c>InvitationTokens</c>), and the token itself is shown once, when it's made.
-/// Its version (<see cref="Version"/>, increased by each use and by revoking it) makes two people
-/// racing for the last use of a token conflict, so it's never used more than
+/// Its version (<see cref="Version"/>, raised on each save that uses or revokes it) makes two
+/// people racing for the last use of a token conflict, so it's never used more than
 /// <see cref="MaxUses"/> times (ADRs 021 and 024).
 /// </summary>
 public class ListInvitation
     : EntityBase<ListInvitation, ListInvitationId>,
         IAggregateRoot,
-        IOptimisticLock
+        IHasOptimisticLock
 {
     public const int MaxOpenPerList = 20;
     public const int MaxUsesLimit = 20;
@@ -46,7 +46,7 @@ public class ListInvitation
 
     public DateTimeOffset? RevokedAtUtc { get; private set; }
 
-    /// <summary>The aggregate's version (ADR 024).</summary>
+    /// <summary>The aggregate's version (ADR 024), raised on each save that changes it.</summary>
     public int Version { get; private set; } = 1;
 
     /// <summary>
@@ -115,26 +115,9 @@ public class ListInvitation
             return ListInvitationErrors.NotUsable;
         }
         Uses++;
-        IncreaseVersion();
         return Result.Success();
     }
 
-    /// <summary>Makes the invitation unusable at once. Idempotent.</summary>
-    /// <summary>Stops the invitation working. Revoking it again changes nothing.</summary>
-    public void Revoke(DateTimeOffset now)
-    {
-        if (RevokedAtUtc is not null)
-        {
-            return;
-        }
-        RevokedAtUtc = now;
-        IncreaseVersion();
-    }
-
-    /// <inheritdoc />
-    /// <remarks>
-    /// Called by every method here that changes the aggregate, after the change, and only when
-    /// something actually changed: an idempotent repeat leaves the version alone (ADR 024).
-    /// </remarks>
-    public void IncreaseVersion() => Version++;
+    /// <summary>Stops the invitation working at once. Revoking it again changes nothing.</summary>
+    public void Revoke(DateTimeOffset now) => RevokedAtUtc ??= now;
 }

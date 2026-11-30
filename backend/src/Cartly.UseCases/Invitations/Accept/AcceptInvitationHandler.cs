@@ -9,7 +9,7 @@ namespace Cartly.UseCases.Invitations.Accept;
 
 /// <summary>
 /// One save uses the invitation and adds the member. The invitation's version
-/// (<c>IOptimisticLock</c>) makes two people racing for its last use conflict: the loser's save
+/// (<c>IHasOptimisticLock</c>) makes two people racing for its last use conflict: the loser's save
 /// throws <c>ConcurrencyConflictException</c> (409), or it gets <c>NotFound</c> if it read the
 /// invitation after the other had used it up. The list's version does the same for two
 /// acceptances racing on the list.
