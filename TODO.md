@@ -49,6 +49,19 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - How do we keep 412 (the client's precondition failed) and 409 (a conflicting state, or a lost race) apart on every path?
   - Keep the race tests green: `ShoppingListItemPatch.ChecksTwoItemsAtTheSameTimeWithoutLosingAnUpdate`, `ShoppingListPatch.AnswersOnlyOkOrConflictWhenWritesRaceWithoutIfMatch` and `ShoppingListMembersPost.LetsOnlyOneOfTwoRacingPeopleUseASingleUseInvitation`.
 
+- [ ] **Find a better home for `WebAppSettings`.**
+  - **Today:**
+    - `Infrastructure/Email/WebAppSettings` holds `WebApp:Url`, the web app's origin, and `Link(path)`, which builds an absolute link from it;
+    - it's bound and validated at startup in `Web/Configurations/OptionConfigurations`, set by the AppHost (`WebApp__Url`, the Angular endpoint) and by the tests (`ClientUrl`);
+    - it's read by `IdentityService` (the confirmation and reset links) and `EmailNotificationService` (the `/invite#t=` link). So it isn't only about email, but it lives in `Email/`.
+  - **The rule that must survive:** the origin comes from configuration, never from the request. A client sets `Host` and `Origin`, so building links from them would let anyone send a reset email that points to another site.
+  - **Questions:**
+    - Is `Email/` the wrong folder? Should it move to a neutral place in Infrastructure (`Infrastructure/WebApp/` or `Configuration/`), since Identity uses it too?
+    - Should link building move to the layer that already knows about the web app? For example, a UseCases port (`IAppLinks`: confirmation, reset and invitation links), implemented in Web, which already binds and validates `WebApp:Url`. Infrastructure would then ask for links instead of reading the setting.
+    - Or do the links belong next to the routes they point to (`/auth/confirm-email`, `/auth/reset-password`, `/invite`), which are the Angular app's? Who owns those paths today, and should one place list them?
+    - What changes for the tests (`ClientUrl` in the functional factory and the integration fixture), and for `OptionsRegistration`?
+  - Keep `WebApp:Url` validated at startup, keep it out of the request, and record the choice in `CLAUDE.md`'s Email section.
+
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
   - **Questions:**
