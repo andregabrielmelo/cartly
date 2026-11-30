@@ -56,12 +56,12 @@ The UI is built from [Spartan](https://www.spartan.ng): its Brain primitives (`@
 
 **Actions, dialogs and feedback**
 
-- **Create and edit happen in a dialog,** its own component in the feature folder (`create-list-dialog.ts`). The dialog has:
+- **Create and edit happen in a dialog,** its own component in the feature folder (`create-list-dialog.ts`, `item-dialog.ts`, `list-settings-dialog.ts`). The dialog has:
   - a title;
   - a reactive form;
   - Cancel (`outline`) and the primary submit button on the right.
 
-  It shows errors in place and closes only on success. Pages hold no inline edit forms.
+  It sends its own request, shows a refusal in place and closes only on success, handing the page the API's answer through an output (`saved`). A dialog with its own trigger holds the button (`hlmDialogTrigger`); one opened from a menu or a row exposes `open…()` methods that the page calls through `viewChild`. Pages hold no inline edit forms.
 - **Destructive or irreversible actions are confirmed in an alert dialog** that names the thing ("Delete Groceries?"), with a `destructive` button. No two-click buttons, no `window.confirm`.
 - **Success is a toast** (`toast.success` from `@spartan-ng/brain/sonner`, shown by the one `<hlm-toaster>` in `App`).
   - Errors are shown inline (`role="alert"`, in the dialog or at the top of the page), never only as a toast.
@@ -72,7 +72,9 @@ The UI is built from [Spartan](https://www.spartan.ng): its Brain primitives (`@
 - **A collection is a data table:** TanStack Table (`@tanstack/angular-table`) rendered by `shared/data-table`.
   - The page defines the columns with `createColumnHelper`.
   - Sortable columns are the ones people scan by (name, total, date).
-  - A row's actions are a "…" dropdown in the last column, and the first column links to the row's page when there is one.
+  - A row's actions are a "…" dropdown in the last column; a single action is a labelled button ("Delete Ada"), and a row whose only action is opening it has no actions column, since its first column links to its page.
+  - Every table uses `dataTableFeatures` (sorting and a text filter) from `shared/data-table`. Cells that need markup (links, checkboxes, menus) are `ng-template`s in the page, returned by the column's `cell` (`cell: () => this.nameCell()`, a `viewChild`).
+  - Sort only what's loaded: a table the API pages (users) doesn't sort.
 - **Every table has an empty state and a loading state,** and scrolls horizontally on small screens rather than squeezing columns.
 - **Native inputs stay native where behavior matters:** an item's "in the cart" checkbox is an `<input type="checkbox">` styled with tokens, so a click or Space always toggles it.
 
@@ -86,7 +88,8 @@ The UI is built from [Spartan](https://www.spartan.ng): its Brain primitives (`@
 **Tests**
 
 - **Specs find elements by role, label and accessible name** (`button[aria-label="Remove Milk"]`, `form[aria-label="New list"]`, label text), never by CSS classes or Spartan's internal markup.
-- **Dialogs, menus and toasts render in the CDK overlay,** outside the fixture, so specs look for them in `document` (`shared/testing/overlay.ts`).
+- **Dialogs, menus and toasts render in the CDK overlay,** outside the fixture, so specs look for them in `document`: `shared/testing/overlay.ts` (`dialog(title)`, `menuItem(name)`, `option(name)`, `button(root, name)`) and `shared/testing/toasts.ts` (`toastTitles()`, and `clearToasts()` after each spec, since the toast state is global).
+- `src/test-setup.ts` stubs the browser APIs jsdom lacks for Spartan's select, and `vitest-base.config.ts` gives a test 15 seconds, since rendering Spartan's components in jsdom is slow on a busy machine. A spec that waits on a pending request (`whenStable` with a resource loading) flushes it first.
 - **The Aspire browser test** (`backend/tests/Cartly.AspireTests/EndToEnd`) checks the journey, not the styling. Keep its labels ("Email", "Password", "Sign in") stable, or update it in the same commit.
 
 ## Forms and errors
