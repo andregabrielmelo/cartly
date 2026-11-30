@@ -18,6 +18,26 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - When does a parameter object (`ShoppingListItemChanges`) beat many arguments?
   - Compare ardalis/CleanArchitecture, jasontaylordev/CleanArchitecture, NimblePros/eShopOnWeb and Vaughn Vernon's aggregate design rules. Record the answer in `AGENTS.md` §5 and an ADR, then bring the aggregates in line.
 
+- [ ] **Review how aggregates and their relations are structured in the use cases and endpoints.**
+  - **Today:**
+    - **UseCases:** one top-level folder per aggregate (`Users/`, `ShoppingLists/`, `Invitations/`), with the list's children nested under it (`ShoppingLists/Items/{Add,Update,Remove}`, `ShoppingLists/Members/{Leave,Remove}`).
+    - **Web:** `Endpoints/ShoppingLists/Items/{Add,Update,Remove}` and `Endpoints/ShoppingLists/Members/{AddMember,RemoveMember}` follow the same nesting.
+    - **Routes:** children are sub-resources of the list: `/shopping-lists/{id}/items/...`, `/shopping-lists/{id}/members/...`, `/shopping-lists/{id}/invitations`.
+    - **Mismatches between the layers:**
+      - leaving is `UseCases/ShoppingLists/Members/Leave` but `Web/Endpoints/ShoppingLists/Leave`;
+      - accepting an invitation is `UseCases/Invitations/Accept` but `Web/Endpoints/ShoppingLists/Members/AddMember` (`POST /shopping-lists/{id}/members`);
+      - invitations are their own aggregate and top-level in UseCases and Web, but their routes live under the list (`/shopping-lists/{id}/invitations`);
+      - the children's folders are named differently (`Items/Add` against `Members/AddMember`).
+    - **The DTOs:** `ShoppingListDto` is the list's properties and relations (items, members, the owner and the members' users as `UserDto`), with the users filled in only when the list is read.
+  - **Questions:**
+    - What decides a folder's place: the aggregate (Core), the use case's subject, or the route? Should all three layers always match, and which one wins when they can't?
+    - How are children named and nested (`Items/Add` or `Items/AddItem`), and are they the same in UseCases and Web?
+    - Where does an operation that touches two aggregates live (accepting an invitation uses it and adds a member to the list)?
+    - Is an aggregate that only exists for another (`ListInvitation` for `ShoppingList`) nested under it in UseCases and Web, as its routes are, or top-level as an aggregate?
+    - How do a DTO's relations to other aggregates look (ids only, a `UserDto`, a summary), when are they loaded, and who fills them in?
+    - How do the frontend's features (`features/shopping-lists`, `features/invitations`) map to the same structure?
+  - Settle it together with the aggregate shape task above. Compare ardalis/CleanArchitecture (folders by aggregate), jasontaylordev/CleanArchitecture (`TodoLists` and `TodoItems` side by side) and NimblePros/eShopOnWeb. Record the rule in `AGENTS.md`, `docs/content/guides/project-map.md` and an ADR, then move the folders that don't follow it.
+
 - [ ] **Review the concurrency handling (ADR 020).**
   - **Today:**
     - each aggregate under optimistic locking (`IOptimisticLock`) increases its own `int` version (`IncreaseVersion()`) on every real change, and EF checks it as a concurrency token (ADR 024); the repository turns a lost race into `ConcurrencyConflictException`;
