@@ -370,179 +370,6 @@
         ]
       }
     },
-    "/shopping-lists/{id}/items/{itemId}": {
-      "patch": {
-        "tags": [
-          "Shopping-Lists"
-        ],
-        "summary": "Change an item",
-        "description": "Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.",
-        "operationId": "CartlyWebEndpointsShoppingListsUpdateItemUpdateItemEndpoint",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "guid"
-            },
-            "example": "00000000-0000-0000-0000-000000000000"
-          },
-          {
-            "name": "itemId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "guid"
-            },
-            "example": "00000000-0000-0000-0000-000000000000"
-          }
-        ],
-        "requestBody": {
-          "x-name": "UpdateShoppingListItemRequest",
-          "description": "",
-          "content": {
-            "*/*": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateShoppingListItemRequest"
-              }
-            }
-          },
-          "required": true,
-          "x-position": 1
-        },
-        "responses": {
-          "200": {
-            "description": "The list with the changed item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShoppingListRecord"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request data",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "No such list or item, or not yours",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The list kept changing at the same time; load it again",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          }
-        },
-        "security": [
-          {
-            "JWTBearerAuth": []
-          }
-        ]
-      },
-      "delete": {
-        "tags": [
-          "Shopping-Lists"
-        ],
-        "summary": "Remove an item",
-        "description": "Removes an item from the list. Removing one that's already gone succeeds.",
-        "operationId": "CartlyWebEndpointsShoppingListsRemoveItemRemoveItemEndpoint",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "guid"
-            }
-          },
-          {
-            "name": "itemId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "guid"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "The list without the item",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ShoppingListRecord"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "404": {
-            "description": "No such list, or not yours",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "The list kept changing at the same time; load it again",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "JWTBearerAuth": []
-          }
-        ]
-      }
-    },
     "/shopping-lists/{id}": {
       "patch": {
         "tags": [
@@ -818,7 +645,7 @@
         ],
         "summary": "Remove a member",
         "description": "Takes someone off the list: they lose access at once, history included. Items they added stay. Owner only.",
-        "operationId": "CartlyWebEndpointsShoppingListsRemoveMemberRemoveMemberEndpoint",
+        "operationId": "CartlyWebEndpointsShoppingListsMembersRemoveMemberRemoveMemberEndpoint",
         "parameters": [
           {
             "name": "id",
@@ -885,6 +712,102 @@
           },
           "409": {
             "description": "That's the owner",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      }
+    },
+    "/shopping-lists/{id}/members": {
+      "post": {
+        "tags": [
+          "Shopping-Lists"
+        ],
+        "summary": "Join a list with an invitation",
+        "description": "Accepts an invitation: makes you a member of the list with the invitation's role. Joining a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.",
+        "operationId": "CartlyWebEndpointsShoppingListsMembersAddMemberAddMemberEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "The list's id, from the route; the one the invitation preview returned.",
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "example": "00000000-0000-0000-0000-000000000000"
+          }
+        ],
+        "requestBody": {
+          "x-name": "AddMemberRequest",
+          "description": "",
+          "content": {
+            "*/*": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberRequest"
+              }
+            }
+          },
+          "required": true,
+          "x-position": 1
+        },
+        "responses": {
+          "201": {
+            "description": "You're on the list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AddMemberResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "The invitation is for another email address",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The invitation is not valid (unknown, expired, revoked, used up, or for another list)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many attempts; try again later",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1077,20 +1000,29 @@
         ]
       }
     },
-    "/shopping-lists/{id}/members": {
-      "post": {
+    "/shopping-lists/{id}/items/{itemId}": {
+      "patch": {
         "tags": [
           "Shopping-Lists"
         ],
-        "summary": "Join a list with an invitation",
-        "description": "Accepts an invitation: makes you a member of the list with the invitation's role. Joining a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.",
-        "operationId": "CartlyWebEndpointsShoppingListsAddMemberAddMemberEndpoint",
+        "summary": "Change an item",
+        "description": "Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.",
+        "operationId": "CartlyWebEndpointsShoppingListsItemsUpdateUpdateShoppingListItemEndpoint",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "description": "The list's id, from the route; the one the invitation preview returned.",
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            },
+            "example": "00000000-0000-0000-0000-000000000000"
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
             "schema": {
               "type": "string",
               "format": "guid"
@@ -1099,12 +1031,12 @@
           }
         ],
         "requestBody": {
-          "x-name": "AddMemberRequest",
+          "x-name": "UpdateShoppingListItemRequest",
           "description": "",
           "content": {
             "*/*": {
               "schema": {
-                "$ref": "#/components/schemas/AddMemberRequest"
+                "$ref": "#/components/schemas/UpdateShoppingListItemRequest"
               }
             }
           },
@@ -1112,12 +1044,90 @@
           "x-position": 1
         },
         "responses": {
-          "201": {
-            "description": "You're on the list",
+          "200": {
+            "description": "The list with the changed item",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AddMemberResponse"
+                  "$ref": "#/components/schemas/ShoppingListRecord"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request data",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such list or item, or not yours",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The list kept changing at the same time; load it again",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "JWTBearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Shopping-Lists"
+        ],
+        "summary": "Remove an item",
+        "description": "Removes an item from the list. Removing one that's already gone succeeds.",
+        "operationId": "CartlyWebEndpointsShoppingListsItemsRemoveRemoveShoppingListItemEndpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "guid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The list without the item",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListRecord"
                 }
               }
             }
@@ -1135,18 +1145,8 @@
           "401": {
             "description": "Unauthorized"
           },
-          "403": {
-            "description": "The invitation is for another email address",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
           "404": {
-            "description": "The invitation is not valid (unknown, expired, revoked, used up, or for another list)",
+            "description": "No such list, or not yours",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1155,8 +1155,8 @@
               }
             }
           },
-          "429": {
-            "description": "Too many attempts; try again later",
+          "409": {
+            "description": "The list kept changing at the same time; load it again",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1180,7 +1180,7 @@
         ],
         "summary": "Add an item",
         "description": "Adds an item at the end of the list, and returns the list.",
-        "operationId": "CartlyWebEndpointsShoppingListsAddItemAddItemEndpoint",
+        "operationId": "CartlyWebEndpointsShoppingListsItemsAddAddShoppingListItemEndpoint",
         "parameters": [
           {
             "name": "id",
@@ -2319,7 +2319,7 @@
             "nullable": true,
             "oneOf": [
               {
-                "$ref": "#/components/schemas/UserSummaryRecord"
+                "$ref": "#/components/schemas/UserRecord"
               }
             ]
           },
@@ -2363,24 +2363,6 @@
           "pricedItemCount": {
             "type": "integer",
             "format": "int32"
-          }
-        }
-      },
-      "UserSummaryRecord": {
-        "type": "object",
-        "description": "The user behind a list's owner or member, by name.",
-        "additionalProperties": false,
-        "required": [
-          "id",
-          "name"
-        ],
-        "properties": {
-          "id": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "name": {
-            "type": "string"
           }
         }
       },
@@ -2470,91 +2452,9 @@
             "nullable": true,
             "oneOf": [
               {
-                "$ref": "#/components/schemas/UserSummaryRecord"
+                "$ref": "#/components/schemas/UserRecord"
               }
             ]
-          }
-        }
-      },
-      "UpdateShoppingListItemRequest": {
-        "type": "object",
-        "example": {
-          "name": null,
-          "note": null,
-          "clearNote": false,
-          "quantity": null,
-          "unit": null,
-          "clearQuantity": false,
-          "unitPrice": 10.49,
-          "clearUnitPrice": false,
-          "checked": true
-        },
-        "additionalProperties": false,
-        "required": [
-          "clearNote",
-          "clearQuantity",
-          "clearUnitPrice"
-        ],
-        "properties": {
-          "name": {
-            "type": "string",
-            "maxLength": 100,
-            "minLength": 0,
-            "nullable": true,
-            "example": null
-          },
-          "note": {
-            "type": "string",
-            "maxLength": 500,
-            "minLength": 0,
-            "nullable": true,
-            "example": null
-          },
-          "clearNote": {
-            "type": "boolean",
-            "example": false
-          },
-          "quantity": {
-            "type": "number",
-            "description": "A new quantity; sent alone, it keeps the unit.",
-            "format": "decimal",
-            "maximum": 1000000000.0,
-            "minimum": 0.0,
-            "nullable": true,
-            "example": null,
-            "exclusiveMaximum": true,
-            "exclusiveMinimum": true
-          },
-          "unit": {
-            "type": "string",
-            "description": "A new unit; sent alone, it keeps the quantity.",
-            "nullable": true,
-            "example": null
-          },
-          "clearQuantity": {
-            "type": "boolean",
-            "example": false
-          },
-          "unitPrice": {
-            "type": "number",
-            "description": "The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the\nlist's currency, as on a receipt; the line total is this times the quantity.",
-            "format": "decimal",
-            "maximum": 10000000000.0,
-            "minimum": 0.0,
-            "nullable": true,
-            "example": 10.49,
-            "exclusiveMaximum": true
-          },
-          "clearUnitPrice": {
-            "type": "boolean",
-            "description": "Removes the unit price.",
-            "example": false
-          },
-          "checked": {
-            "type": "boolean",
-            "description": "True puts the item in the cart, false takes it out. Absolute, so sending it twice changes\nnothing.",
-            "nullable": true,
-            "example": true
           }
         }
       },
@@ -2635,9 +2535,49 @@
           }
         }
       },
-      "RemoveShoppingListItemRequest": {
+      "AddMemberResponse": {
         "type": "object",
-        "additionalProperties": false
+        "description": "Your membership of the list: the list, you, and your role on it.",
+        "additionalProperties": false,
+        "required": [
+          "listId",
+          "userId",
+          "role"
+        ],
+        "properties": {
+          "listId": {
+            "type": "string",
+            "format": "guid"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "role": {
+            "type": "string"
+          }
+        }
+      },
+      "AddMemberRequest": {
+        "type": "object",
+        "description": "Joins the list with an invitation. The token stays in the body: it never goes in a URL.",
+        "example": {
+          "invitationToken": "token-from-the-link"
+        },
+        "additionalProperties": false,
+        "required": [
+          "invitationToken"
+        ],
+        "properties": {
+          "invitationToken": {
+            "type": "string",
+            "description": "The token from the invitation's link.",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false,
+            "example": "token-from-the-link"
+          }
+        }
       },
       "ShoppingListListResponse": {
         "allOf": [
@@ -2757,101 +2697,91 @@
         "type": "object",
         "additionalProperties": false
       },
-      "GetShoppingListRequest": {
-        "type": "object",
-        "additionalProperties": false
-      },
-      "DeleteShoppingListRequest": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "ifMatch": {
-            "type": "string",
-            "description": "The ETag you loaded the list with. When sent and stale, nothing is deleted (412).",
-            "nullable": true
-          }
-        }
-      },
-      "CreateShoppingListRequest": {
+      "UpdateShoppingListItemRequest": {
         "type": "object",
         "example": {
-          "name": "Weekly groceries",
-          "store": "Corner market",
-          "currency": "BRL"
+          "name": null,
+          "note": null,
+          "clearNote": false,
+          "quantity": null,
+          "unit": null,
+          "clearQuantity": false,
+          "unitPrice": 10.49,
+          "clearUnitPrice": false,
+          "checked": true
         },
         "additionalProperties": false,
         "required": [
-          "name",
-          "currency"
+          "clearNote",
+          "clearQuantity",
+          "clearUnitPrice"
         ],
         "properties": {
           "name": {
             "type": "string",
             "maxLength": 100,
             "minLength": 0,
-            "nullable": false,
-            "example": "Weekly groceries"
+            "nullable": true,
+            "example": null
           },
-          "store": {
+          "note": {
             "type": "string",
-            "description": "Where you'll shop, as plain text.",
-            "maxLength": 100,
+            "maxLength": 500,
             "minLength": 0,
             "nullable": true,
-            "example": "Corner market"
+            "example": null
           },
-          "currency": {
+          "clearNote": {
+            "type": "boolean",
+            "example": false
+          },
+          "quantity": {
+            "type": "number",
+            "description": "A new quantity; sent alone, it keeps the unit.",
+            "format": "decimal",
+            "maximum": 1000000000.0,
+            "minimum": 0.0,
+            "nullable": true,
+            "example": null,
+            "exclusiveMaximum": true,
+            "exclusiveMinimum": true
+          },
+          "unit": {
             "type": "string",
-            "description": "The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly\nsupports (BRL, USD or EUR).",
-            "minLength": 1,
-            "nullable": false,
-            "example": "BRL"
+            "description": "A new unit; sent alone, it keeps the quantity.",
+            "nullable": true,
+            "example": null
+          },
+          "clearQuantity": {
+            "type": "boolean",
+            "example": false
+          },
+          "unitPrice": {
+            "type": "number",
+            "description": "The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the\nlist's currency, as on a receipt; the line total is this times the quantity.",
+            "format": "decimal",
+            "maximum": 10000000000.0,
+            "minimum": 0.0,
+            "nullable": true,
+            "example": 10.49,
+            "exclusiveMaximum": true
+          },
+          "clearUnitPrice": {
+            "type": "boolean",
+            "description": "Removes the unit price.",
+            "example": false
+          },
+          "checked": {
+            "type": "boolean",
+            "description": "True puts the item in the cart, false takes it out. Absolute, so sending it twice changes\nnothing.",
+            "nullable": true,
+            "example": true
           }
         }
       },
-      "AddMemberResponse": {
+      "RemoveShoppingListItemRequest": {
         "type": "object",
-        "description": "Your membership of the list: the list, you, and your role on it.",
-        "additionalProperties": false,
-        "required": [
-          "listId",
-          "userId",
-          "role"
-        ],
-        "properties": {
-          "listId": {
-            "type": "string",
-            "format": "guid"
-          },
-          "userId": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "role": {
-            "type": "string"
-          }
-        }
-      },
-      "AddMemberRequest": {
-        "type": "object",
-        "description": "Joins the list with an invitation. The token stays in the body: it never goes in a URL.",
-        "example": {
-          "invitationToken": "token-from-the-link"
-        },
-        "additionalProperties": false,
-        "required": [
-          "invitationToken"
-        ],
-        "properties": {
-          "invitationToken": {
-            "type": "string",
-            "description": "The token from the invitation's link.",
-            "maxLength": 100,
-            "minLength": 0,
-            "nullable": false,
-            "example": "token-from-the-link"
-          }
-        }
+        "additionalProperties": false
       },
       "AddShoppingListItemRequest": {
         "type": "object",
@@ -2914,6 +2844,58 @@
             "nullable": true,
             "example": 9.99,
             "exclusiveMaximum": true
+          }
+        }
+      },
+      "GetShoppingListRequest": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "DeleteShoppingListRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "ifMatch": {
+            "type": "string",
+            "description": "The ETag you loaded the list with. When sent and stale, nothing is deleted (412).",
+            "nullable": true
+          }
+        }
+      },
+      "CreateShoppingListRequest": {
+        "type": "object",
+        "example": {
+          "name": "Weekly groceries",
+          "store": "Corner market",
+          "currency": "BRL"
+        },
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "currency"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": false,
+            "example": "Weekly groceries"
+          },
+          "store": {
+            "type": "string",
+            "description": "Where you'll shop, as plain text.",
+            "maxLength": 100,
+            "minLength": 0,
+            "nullable": true,
+            "example": "Corner market"
+          },
+          "currency": {
+            "type": "string",
+            "description": "The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly\nsupports (BRL, USD or EUR).",
+            "minLength": 1,
+            "nullable": false,
+            "example": "BRL"
           }
         }
       },
