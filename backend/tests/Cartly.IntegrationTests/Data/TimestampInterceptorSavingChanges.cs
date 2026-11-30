@@ -12,7 +12,7 @@ namespace Cartly.IntegrationTests.Data;
 /// <c>TimestampInterceptor</c> sets <see cref="IHasTimestamps"/> before each save, and moves an
 /// aggregate root's <c>UpdatedAtUtc</c> when only an entity inside it changed. The version checks
 /// here only confirm the root's row was written; the version itself is the aggregate's
-/// (<c>AggregateVersionSave</c>, ADR 024).
+/// (<c>OptimisticLockInterceptorSavingChanges</c>, ADR 024).
 /// </summary>
 public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)

@@ -40,7 +40,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 
 - [ ] **Review the concurrency handling (ADR 020).**
   - **Today:**
-    - each aggregate under optimistic locking (`IOptimisticLock`) increases its own `int` version (`IncreaseVersion()`) on every real change, and EF checks it as a concurrency token (ADR 024); the repository turns a lost race into `ConcurrencyConflictException`;
+    - each aggregate under optimistic locking (`IHasOptimisticLock`) has an `int` version that `OptimisticLockInterceptor` raises on every save that changes it, children included, and EF checks it as a concurrency token (ADR 024); the repository turns a lost race into `ConcurrencyConflictException`;
     - `Web/Middleware/ConcurrencyConflictMiddleware` answers it with 409;
     - a stale `If-Match` is checked by the use case before changing anything, and is 412;
     - nothing retries a lost race: every write saves once, and the client reloads and decides (ADR 024).
