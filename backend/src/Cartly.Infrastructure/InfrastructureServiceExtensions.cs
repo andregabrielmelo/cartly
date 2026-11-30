@@ -192,15 +192,14 @@ public static class InfrastructureServiceExtensions
             .Configure<IOptions<JwtSettings>, TimeProvider>(
                 (options, jwtSettings, time) =>
                 {
-                    var settings = jwtSettings.Value;
                     // Keep the claim types as the claims factory wrote them (user_id, permissions,
                     // and Identity's name and role), so a token's user reads like a session's.
                     options.MapInboundClaims = false;
                     options.TokenValidationParameters = new TokenValidationParameters
                     {
-                        ValidIssuer = settings.Issuer,
-                        ValidAudience = settings.Audience,
-                        IssuerSigningKey = settings.SecurityKey(),
+                        ValidIssuer = jwtSettings.Value.Issuer,
+                        ValidAudience = jwtSettings.Value.Audience,
+                        IssuerSigningKey = jwtSettings.Value.SecurityKey(),
                         ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
                         RequireExpirationTime = true,
                         // Checked against TimeProvider, as the session cookie is.
