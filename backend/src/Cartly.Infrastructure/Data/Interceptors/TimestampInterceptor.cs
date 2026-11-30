@@ -9,7 +9,7 @@ namespace Cartly.Infrastructure.Data.Interceptors;
 /// added entity, and <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an
 /// aggregate (a list's item or member) also sets its root's <c>UpdatedAtUtc</c>, so it says when the
 /// aggregate last changed. Concurrency isn't this interceptor's job: the aggregate increases its
-/// own <see cref="IVersioned.Version"/> (ADR 024), which writes the root's row even when the clock
+/// own <see cref="IOptimisticLock.Version"/> (ADR 024), which writes the root's row even when the clock
 /// hasn't moved.
 /// </summary>
 internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInterceptor

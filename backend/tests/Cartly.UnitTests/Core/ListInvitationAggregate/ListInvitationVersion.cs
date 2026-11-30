@@ -5,8 +5,8 @@ using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 namespace Cartly.UnitTests.Core.ListInvitationAggregate;
 
 /// <summary>
-/// The invitation's version (ADR 024): each use and the first revocation increase it, so two
-/// people racing for its last use conflict.
+/// The invitation's version (<c>IOptimisticLock</c>, ADR 024): each use and the first revocation
+/// call <c>IncreaseVersion()</c>, so two people racing for its last use conflict.
 /// </summary>
 public class ListInvitationVersion
 {

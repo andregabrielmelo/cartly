@@ -20,7 +20,7 @@ public class ShoppingList
     : EntityBase<ShoppingList, ShoppingListId>,
         IHasTimestamps,
         IAggregateRoot,
-        IVersioned
+        IOptimisticLock
 {
     public const int MaxItems = 500;
 
@@ -118,7 +118,7 @@ public class ShoppingList
         }
 
         _members.Add(new ShoppingListMember(Id, userId, now));
-        MarkUpdated();
+        IncreaseVersion();
 
         return Result.Success();
     }
@@ -137,7 +137,7 @@ public class ShoppingList
         if (member is not null)
         {
             _members.Remove(member);
-            MarkUpdated();
+            IncreaseVersion();
         }
         return Result.Success();
     }
@@ -149,7 +149,7 @@ public class ShoppingList
             return;
         }
         Name = name;
-        MarkUpdated();
+        IncreaseVersion();
     }
 
     public void SetStore(StoreName? store)
@@ -159,7 +159,7 @@ public class ShoppingList
             return;
         }
         Store = store;
-        MarkUpdated();
+        IncreaseVersion();
     }
 
     /// <summary>
@@ -191,7 +191,7 @@ public class ShoppingList
         item.SetNote(note);
         item.SetQuantityAndUnitPrice(quantity, unitPrice);
         _items.Add(item);
-        MarkUpdated();
+        IncreaseVersion();
         return Result.Success();
     }
 
@@ -227,7 +227,7 @@ public class ShoppingList
         }
         if (!before.Equals((item.Name, item.Note, item.Quantity, item.UnitPrice)))
         {
-            MarkUpdated();
+            IncreaseVersion();
         }
         return Result.Success();
     }
@@ -250,7 +250,7 @@ public class ShoppingList
             return Result.Success();
         }
         item.SetChecked(isChecked, actor, now);
-        MarkUpdated();
+        IncreaseVersion();
         return Result.Success();
     }
 
@@ -261,13 +261,16 @@ public class ShoppingList
         if (item is not null)
         {
             _items.Remove(item);
-            MarkUpdated();
+            IncreaseVersion();
         }
     }
 
-    // Called by every method that changes the aggregate, after the change, and only when
-    // something actually changed: an idempotent repeat leaves the version alone (ADR 024).
-    private void MarkUpdated() => Version++;
+    /// <inheritdoc />
+    /// <remarks>
+    /// Called by every method here that changes the aggregate, after the change, and only when
+    /// something actually changed: an idempotent repeat leaves the version alone (ADR 024).
+    /// </remarks>
+    public void IncreaseVersion() => Version++;
 
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);

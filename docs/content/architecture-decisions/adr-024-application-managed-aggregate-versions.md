@@ -8,6 +8,8 @@ weight: 240
 ## Status
 Accepted. It replaces how ADR 020 keeps the aggregate's version (Postgres `xmin`, written through `TimestampInterceptor`). The rest of ADR 020 stands: strong ETags, the optional `If-Match` (412), lost races as 409, and the item intents' retries.
 
+**Update (`IOptimisticLock`):** the marker below is now `IOptimisticLock`, and it defines the increment too: `int Version { get; }` and `void IncreaseVersion()`, which each aggregate implements (`Version++`) and its own methods call after each real change, as `MarkUpdated()` did. It replaces the read-only `IVersioned` and the private `MarkUpdated()`; the rules below are otherwise unchanged.
+
 ## Context
 ADR 020 used the list row's `xmin` as the version of the whole aggregate. A change to only an item or a member doesn't write the list's row, so `TimestampInterceptor` also moved the list's `UpdatedAtUtc` forward, strictly increasing so the row changed even under a frozen clock. The list's row then got a new `xmin`, and EF's check on it caught a race on any part of the aggregate.
 

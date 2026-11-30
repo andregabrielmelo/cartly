@@ -17,7 +17,7 @@ namespace Cartly.Core.Aggregates.ListInvitationAggregate;
 public class ListInvitation
     : EntityBase<ListInvitation, ListInvitationId>,
         IAggregateRoot,
-        IVersioned
+        IOptimisticLock
 {
     public const int MaxOpenPerList = 20;
     public const int MaxUsesLimit = 20;
@@ -115,7 +115,7 @@ public class ListInvitation
             return ListInvitationErrors.NotUsable;
         }
         Uses++;
-        MarkUpdated();
+        IncreaseVersion();
         return Result.Success();
     }
 
@@ -128,10 +128,13 @@ public class ListInvitation
             return;
         }
         RevokedAtUtc = now;
-        MarkUpdated();
+        IncreaseVersion();
     }
 
-    // Called by every method that changes the aggregate, after the change, and only when
-    // something actually changed: an idempotent repeat leaves the version alone (ADR 024).
-    private void MarkUpdated() => Version++;
+    /// <inheritdoc />
+    /// <remarks>
+    /// Called by every method here that changes the aggregate, after the change, and only when
+    /// something actually changed: an idempotent repeat leaves the version alone (ADR 024).
+    /// </remarks>
+    public void IncreaseVersion() => Version++;
 }
