@@ -78,6 +78,28 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **The same pattern elsewhere:** Identity's confirmation and reset codes are its own data-protected tokens. Should invitations share anything with them, or stay separate on purpose?
   - Record the answer in ADR 021 and `CLAUDE.md`'s Sharing paragraph. Keep the token out of URLs' paths and queries, out of logs, and returned only once.
 
+- [ ] **Review `ResultFields`: how validation errors get their request field.**
+  - **Today:**
+    - `UseCases/ResultFields` has two extension methods on `Result` and `Result<T>`:
+      - `ForField(field)` names every validation error that has no field;
+      - `ForField(field, errorCode)` names only the unnamed errors carrying that code.
+    - They build new `ValidationError`s (with the same message, code and severity) instead of changing the existing ones, because `AccountErrors`' results are shared `static readonly` instances.
+    - The errors come without a field on purpose: `Money.Create` and `Quantity.Create` (Core) and the `AccountErrors` that Infrastructure translates Identity's codes into don't know which request field a value came from.
+    - The use cases name the field after their command, 10 call sites in all:
+      - adding and updating an item (`quantity`, `unitPrice`);
+      - register (`password`);
+      - reset password (`code`, `newPassword`);
+      - change password (`currentPassword`, `newPassword`);
+      - confirm email (`code`).
+    - Tested once by `ResultFieldsForField`.
+  - **Questions:**
+    - Keep the helper, or inline the mapping into each use case? Inlining repeats 6–8 lines per call site, and each copy must not change the shared `AccountErrors` instances.
+    - Is the use case the right place to name the field, or should the endpoint do it (it's the one that knows the request's shape), or a Mediator behavior keyed by the command?
+    - Would the domain and `AccountErrors` be better off returning a semantic error (an error code alone) and leaving all field naming to Web, as the account errors already half do?
+    - Should the request validators cover every case so the domain's `Invalid` never reaches a client, keeping `ResultFields` only as a safety net?
+    - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind?
+  - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
+
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
   - **Questions:**
