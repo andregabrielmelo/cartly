@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Endpoints.Users;
 using Cartly.Web.Extensions;
@@ -63,7 +64,8 @@ public sealed record ShoppingListRecord(
     {
         if (result.IsSuccess)
         {
-            response.SetETag(result.Value.Version);
+            response.Headers.ETag =
+                $"\"{result.Value.Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToOkResult(From);
     }

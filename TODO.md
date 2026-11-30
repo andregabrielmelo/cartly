@@ -108,7 +108,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
       - `Unmatchable` (0, since versions start at 1) when it's weak or malformed, so it's a 412 instead of being ignored;
       - otherwise the version.
     - Only list PATCH and DELETE read it. The use case compares it with the loaded version (`ConcurrencyResults.Matches`) and answers 412, separate from the 409 for a lost race at save time (ADRs 020 and 024).
-    - **In progress locally:** `SetETag` is being inlined into its callers (`CreateEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format would be written in two places and parsed in a third.
+    - `SetETag` was inlined into its callers (`CreateEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format is written in two places and parsed in a third.
   - **Questions:**
     - **Hand-rolled or ASP.NET Core's typed headers?** `Microsoft.Net.Http.Headers.EntityTagHeaderValue`, `Request.GetTypedHeaders().IfMatch` and `Response.GetTypedHeaders().ETag` parse quoting, weak tags, `*` and lists. Today a list (`If-Match: "6", "7"`) counts as unmatchable, although RFC 9110 allows one and asks for a match against any of them.
     - **One home for the format:** should the format (write) and the parsing (read) stay together, or is it fine for each endpoint to write it inline? If inline, what keeps them in step: a test that a GET's ETag is accepted by PATCH's `If-Match`?
