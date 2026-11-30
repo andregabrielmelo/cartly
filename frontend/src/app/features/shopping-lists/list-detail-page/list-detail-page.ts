@@ -1,63 +1,93 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   computed,
   inject,
   input,
   linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { rxResource, takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { NgTemplateOutlet } from '@angular/common';
-import { SharePanel } from '../share-panel/share-panel';
+import { rxResource } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  lucideArrowLeft,
+  lucideEllipsis,
+  lucideLogOut,
+  lucidePencil,
+  lucidePlus,
+  lucideSettings,
+  lucideShare2,
+  lucideTrash2,
+} from '@ng-icons/lucide';
+import { toast } from '@spartan-ng/brain/sonner';
+import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmDialogImports } from '@spartan-ng/helm/dialog';
+import { HlmDropdownMenuImports } from '@spartan-ng/helm/dropdown-menu';
+import { HlmTooltip } from '@spartan-ng/helm/tooltip';
+import { createColumnHelper, injectTable } from '@tanstack/angular-table';
 import { Observable } from 'rxjs';
+import { CurrentUserService } from '../../../core/auth/current-user-service';
+import {
+  DataTable,
+  type DataTableFeatures,
+  dataTableFeatures,
+} from '../../../shared/data-table/data-table';
+import { SharePanel } from '../share-panel/share-panel';
 import {
   ShoppingList,
   ShoppingListItem,
-  UNITS,
-  UpdateItemRequest,
   formatMoney,
   isOwner,
-  lineTotalFor,
-  oneUnitLabel,
-  newItemId,
   personName,
   splitByChecked,
   unitLabel,
-  unitPriceFor,
   withKnownUsers,
 } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
-import { CurrentUserService } from '../../../core/auth/current-user-service';
+import { ItemDialog } from './item-dialog';
+import { ListSettingsDialog } from './list-settings-dialog';
+import { describeWriteError } from './list-write-errors';
 
-const CHANGED_MESSAGE = 'The list changed while you were editing. It has been reloaded.';
-
-/**
- * A form field as a number, or null when it's blank. A `type="number"` input gives the form a
- * number (or null) once someone types in it, and a string before that.
- */
-function toNumber(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-  if (typeof value === 'number') {
-    return Number.isNaN(value) ? null : value;
-  }
-  return value.trim() === '' ? null : Number(value);
-}
+const column = createColumnHelper<DataTableFeatures, ShoppingListItem>();
 
 /**
- * One list, for shopping: quick add, the items still to buy with the ones in the cart at the
- * bottom, and the totals. Checking an item shows at once and is rolled back if the server
- * refuses. Every write answers with the whole list, which replaces
- * what's shown. When the list changed elsewhere (409 or 412), it's loaded again.
+ * One list, for shopping: the items still to buy, the ones in the cart below, and the totals.
+ * Items are added and edited in a dialog; checking and removing one shows at once and is rolled
+ * back if the server refuses. Every write answers with the whole list, which replaces what's
+ * shown. When the list changed elsewhere (409 or 412), it's loaded again.
  */
 @Component({
   selector: 'app-list-detail-page',
-  imports: [RouterLink, ReactiveFormsModule, NgTemplateOutlet, SharePanel],
+  imports: [
+    RouterLink,
+    NgIcon,
+    HlmAlertDialogImports,
+    HlmButton,
+    HlmDialogImports,
+    HlmDropdownMenuImports,
+    HlmTooltip,
+    DataTable,
+    ItemDialog,
+    ListSettingsDialog,
+    SharePanel,
+  ],
+  providers: [
+    provideIcons({
+      lucideArrowLeft,
+      lucideEllipsis,
+      lucideLogOut,
+      lucidePencil,
+      lucidePlus,
+      lucideSettings,
+      lucideShare2,
+      lucideTrash2,
+    }),
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './list-detail-page.html',
 })
@@ -65,12 +95,8 @@ export class ListDetailPage {
   private readonly service = inject(ShoppingListsService);
   private readonly currentUser = inject(CurrentUserService);
   private readonly router = inject(Router);
-  private readonly fb = inject(NonNullableFormBuilder);
 
   readonly id = input.required<string>();
-
-  protected readonly units = UNITS;
-  protected readonly oneUnitLabel = oneUnitLabel;
 
   private readonly loaded = rxResource({
     params: () => ({ id: this.id() }),
@@ -93,35 +119,83 @@ export class ListDetailPage {
   protected readonly items = computed(() => splitByChecked(this.list()?.items ?? []));
 
   protected readonly message = signal<string | null>(null);
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly showSettings = signal(false);
-  protected readonly showShare = signal(false);
-  protected readonly confirmDelete = signal(false);
 
-  protected readonly addForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
+  private readonly itemDialog = viewChild(ItemDialog);
+  private readonly settingsDialog = viewChild(ListSettingsDialog);
+  private readonly deleteDialog = viewChild<HlmAlertDialog>('deleteDialog');
+  private readonly leaveDialog = viewChild<HlmAlertDialog>('leaveDialog');
+
+  // The tables' columns; who checked an item is shown only on a shared list.
+
+  private readonly checkCell = viewChild.required<TemplateRef<unknown>>('checkCell');
+  private readonly checkHeader = viewChild.required<TemplateRef<unknown>>('checkHeader');
+  private readonly itemCell = viewChild.required<TemplateRef<unknown>>('itemCell');
+  private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
+  private readonly actionsHeader = viewChild.required<TemplateRef<unknown>>('actionsHeader');
+
+  private readonly baseColumns = [
+    column.display({
+      id: 'check',
+      header: () => this.checkHeader(),
+      cell: () => this.checkCell(),
+    }),
+    column.accessor('name', { header: 'Item', sortFn: 'text', cell: () => this.itemCell() }),
+    column.accessor((item) => this.quantityText(item), {
+      id: 'quantity',
+      header: 'Quantity',
+      enableSorting: false,
+    }),
+    column.accessor((item) => this.unitPriceText(item), {
+      id: 'unitPrice',
+      header: 'Unit price',
+      enableSorting: false,
+    }),
+    column.accessor((item) => item.lineTotal ?? undefined, {
+      id: 'lineTotal',
+      header: 'Total',
+      sortFn: 'basic',
+      sortUndefined: 'last',
+      cell: (info) => this.money(info.getValue()),
+    }),
+  ];
+  private readonly whoColumn = column.accessor((item) => this.checkedByText(item), {
+    id: 'checkedBy',
+    header: 'Checked by',
+    enableSorting: false,
   });
-
-  protected readonly itemForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
-    note: ['', Validators.maxLength(500)],
-    quantity: [''],
-    unit: ['Piece'],
-    unitPrice: [''],
-    total: [''],
+  private readonly actionsColumn = column.display({
+    id: 'actions',
+    header: () => this.actionsHeader(),
+    cell: () => this.actionsCell(),
   });
+  private readonly ownColumns = column.columns([...this.baseColumns, this.actionsColumn]);
+  private readonly sharedColumns = column.columns([
+    ...this.baseColumns,
+    this.whoColumn,
+    this.actionsColumn,
+  ]);
+  private readonly columns = computed(() =>
+    this.isShared() ? this.sharedColumns : this.ownColumns,
+  );
 
-  constructor() {
-    const { unitPrice, total, quantity } = this.itemForm.controls;
-    unitPrice.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillTotal());
-    quantity.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillTotal());
-    total.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fillUnitPrice());
-  }
+  protected readonly toBuyTable = injectTable(() => ({
+    features: dataTableFeatures,
+    columns: this.columns(),
+    data: this.items().toBuy,
+    getRowId: (item) => item.id,
+  }));
+  protected readonly inCartTable = injectTable(() => ({
+    features: dataTableFeatures,
+    columns: this.columns(),
+    data: this.items().inCart,
+    getRowId: (item) => item.id,
+  }));
 
-  protected readonly settingsForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
-    store: ['', Validators.maxLength(100)],
-  });
+  protected readonly toBuyEmpty = computed(() =>
+    this.items().inCart.length > 0
+      ? 'Everything is in the cart.'
+      : 'The list is empty. Add your first item.',
+  );
 
   money(amount: number | null | undefined): string {
     return formatMoney(amount, this.list()?.currency ?? 'BRL');
@@ -141,70 +215,23 @@ export class ListDetailPage {
       : `${item.quantity} ${unitLabel(item.unit)}`;
   }
 
-  /** The item as a receipt line: "2.083 kg × R$ 5.99/kg = R$ 12.48". */
-  lineText(item: ShoppingListItem): string {
-    const quantity = this.quantityText(item);
+  /** The price of one unit, as a receipt shows it: "R$ 5.99/kg". */
+  unitPriceText(item: ShoppingListItem): string {
     if (item.unitPrice === null || item.unitPrice === undefined) {
-      return quantity;
+      return '';
     }
     const per = item.unit && item.unit !== 'Piece' ? `/${unitLabel(item.unit)}` : '';
-    const unitPrice = `${this.money(item.unitPrice)}${per}`;
-    return quantity ? `${quantity} × ${unitPrice} = ${this.money(item.lineTotal)}` : unitPrice;
-  }
-
-  // The editor's unit price and total fill each other in; only the unit price is saved.
-
-  /** A new unit price, or a new quantity: the total follows from the unit price. */
-  private fillTotal(): void {
-    const { unitPrice, quantity } = this.itemForm.getRawValue();
-    const price = toNumber(unitPrice);
-    this.itemForm.controls.total.setValue(
-      price === null ? '' : lineTotalFor(price, toNumber(quantity), this.currency()).toString(),
-      { emitEvent: false },
-    );
-  }
-
-  /** A typed total: the unit price is the total over the quantity. */
-  private fillUnitPrice(): void {
-    const { total, quantity } = this.itemForm.getRawValue();
-    const amount = toNumber(total);
-    this.itemForm.controls.unitPrice.setValue(
-      amount === null ? '' : unitPriceFor(amount, toNumber(quantity), this.currency()).toString(),
-      { emitEvent: false },
-    );
-  }
-
-  private currency(): string {
-    return this.list()?.currency ?? 'BRL';
+    return `${this.money(item.unitPrice)}${per}`;
   }
 
   // Items
 
   addItem(): void {
-    const list = this.list();
-    if (!list || this.addForm.invalid) {
-      this.addForm.markAllAsTouched();
-      return;
-    }
-    const { name } = this.addForm.getRawValue();
-    const itemId = newItemId();
-    const optimistic: ShoppingListItem = {
-      id: itemId,
-      name: name.trim(),
-      note: null,
-      quantity: null,
-      unit: null,
-      unitPrice: null,
-      lineTotal: null,
-      isChecked: false,
-      addedBy: list.ownerId,
-      addedAtUtc: new Date().toISOString(),
-      checkedBy: null,
-      checkedAtUtc: null,
-    };
-    this.list.set({ ...list, items: [...list.items, optimistic] });
-    this.addForm.controls.name.reset('');
-    this.write(this.service.addItem(list.id, { itemId, name: optimistic.name }), list);
+    this.itemDialog()?.openToAdd();
+  }
+
+  editItem(item: ShoppingListItem): void {
+    this.itemDialog()?.openToEdit(item);
   }
 
   toggle(item: ShoppingListItem): void {
@@ -228,129 +255,65 @@ export class ListDetailPage {
       return;
     }
     this.list.set({ ...list, items: list.items.filter((other) => other.id !== item.id) });
-    this.write(this.service.removeItem(list.id, item.id), list);
-  }
-
-  edit(item: ShoppingListItem): void {
-    this.editingId.set(item.id);
-    this.itemForm.reset(
-      {
-        name: item.name,
-        note: item.note ?? '',
-        quantity: item.quantity?.toString() ?? '',
-        unit: item.unit ?? 'Piece',
-        unitPrice: item.unitPrice?.toString() ?? '',
-        total: item.lineTotal?.toString() ?? '',
-      },
-      { emitEvent: false },
-    );
-  }
-
-  saveItem(item: ShoppingListItem): void {
-    const list = this.list();
-    if (!list || this.itemForm.invalid) {
-      this.itemForm.markAllAsTouched();
-      return;
-    }
-    const request = this.itemChanges(item);
-    this.editingId.set(null);
-    if (Object.keys(request).length > 0) {
-      this.write(this.service.updateItem(list.id, item.id, request));
-    }
-  }
-
-  /** Only the fields that changed, as the API's PATCH expects; emptied ones are cleared. */
-  private itemChanges(item: ShoppingListItem): UpdateItemRequest {
-    const form = this.itemForm.getRawValue();
-    const request: UpdateItemRequest = {};
-    if (form.name.trim() !== item.name) {
-      request.name = form.name.trim();
-    }
-    if (form.note.trim() === '' && item.note) {
-      request.clearNote = true;
-    } else if (form.note.trim() !== '' && form.note.trim() !== item.note) {
-      request.note = form.note.trim();
-    }
-    const quantity = toNumber(form.quantity);
-    if (quantity === null && item.quantity != null) {
-      request.clearQuantity = true;
-    } else if (quantity !== null && (quantity !== item.quantity || form.unit !== item.unit)) {
-      request.quantity = quantity;
-      request.unit = form.unit;
-    }
-    const unitPrice = toNumber(form.unitPrice);
-    if (unitPrice === null && item.unitPrice != null) {
-      request.clearUnitPrice = true;
-    } else if (unitPrice !== null && unitPrice !== item.unitPrice) {
-      request.unitPrice = unitPrice;
-    }
-    return request;
+    this.write(this.service.removeItem(list.id, item.id), list, `Removed ${item.name}`);
   }
 
   // The list
 
   openSettings(): void {
-    const list = this.list();
-    if (!list) {
-      return;
-    }
-    this.settingsForm.reset({
-      name: list.name,
-      store: list.store ?? '',
-    });
-    this.showSettings.set(true);
+    this.settingsDialog()?.open();
   }
 
-  saveSettings(): void {
-    const list = this.list();
-    if (!list || this.settingsForm.invalid) {
-      this.settingsForm.markAllAsTouched();
-      return;
-    }
-    const form = this.settingsForm.getRawValue();
-    this.showSettings.set(false);
-    this.write(
-      this.service.update(
-        list.id,
-        {
-          name: form.name.trim() === list.name ? null : form.name.trim(),
-          store: form.store.trim() || null,
-          clearStore: form.store.trim() === '' && !!list.store,
-        },
-        list.version,
-      ),
-    );
+  confirmDelete(): void {
+    this.deleteDialog()?.open();
   }
 
-  /** Shows a list the share panel got back after a member change. */
+  confirmLeave(): void {
+    this.leaveDialog()?.open();
+  }
+
+  /** Shows a list a dialog or the share panel got back from a write. */
   replaceList(list: ShoppingList): void {
+    this.message.set(null);
     this.list.set(withKnownUsers(list, this.list()));
   }
 
-  leave(): void {
+  /** A dialog's write was refused: load the list as the server has it now. */
+  reload(): void {
+    this.loaded.reload();
+  }
+
+  leave(close: () => void): void {
     const list = this.list();
     if (!list) {
       return;
     }
     this.service.leave(list.id).subscribe({
-      next: () => this.router.navigate(['/lists']),
-      error: (error: HttpErrorResponse) => this.failed(error),
+      next: () => {
+        close();
+        toast.success(`Left ${list.name}`);
+        this.router.navigate(['/lists']);
+      },
+      error: (error: HttpErrorResponse) => {
+        close();
+        this.failed(error);
+      },
     });
   }
 
-  deleteList(): void {
+  deleteList(close: () => void): void {
     const list = this.list();
     if (!list) {
       return;
     }
-    if (!this.confirmDelete()) {
-      this.confirmDelete.set(true);
-      return;
-    }
     this.service.delete(list.id, list.version).subscribe({
-      next: () => this.router.navigate(['/lists']),
+      next: () => {
+        close();
+        toast.success(`Deleted ${list.name}`);
+        this.router.navigate(['/lists']);
+      },
       error: (error: HttpErrorResponse) => {
-        this.confirmDelete.set(false);
+        close();
         this.failed(error);
       },
     });
@@ -360,10 +323,15 @@ export class ListDetailPage {
    * Sends a write; its answer becomes the list. On a refusal, the list goes back to
    * `before` (what was shown before an optimistic change) until it's loaded again.
    */
-  private write(request: Observable<ShoppingList>, before?: ShoppingList): void {
+  private write(request: Observable<ShoppingList>, before?: ShoppingList, success?: string): void {
     this.message.set(null);
     request.subscribe({
-      next: (list) => this.list.set(withKnownUsers(list, this.list())),
+      next: (list) => {
+        this.list.set(withKnownUsers(list, this.list()));
+        if (success) {
+          toast.success(success);
+        }
+      },
       error: (error: HttpErrorResponse) => {
         if (before) {
           this.list.set(before);
@@ -374,21 +342,7 @@ export class ListDetailPage {
   }
 
   private failed(error: HttpErrorResponse): void {
-    if (error.status === 409 || error.status === 412) {
-      this.message.set(
-        error.status === 409 && typeof error.error?.detail === 'string'
-          ? `${error.error.detail}`
-          : CHANGED_MESSAGE,
-      );
-    } else if (error.status === 403) {
-      this.message.set("Only the list's owner can do that.");
-    } else if (error.status === 404) {
-      this.message.set('This list or item no longer exists.');
-    } else if (error.status === 400) {
-      this.message.set('Check the values and try again.');
-    } else {
-      this.message.set('Something went wrong. Try again.');
-    }
+    this.message.set(describeWriteError(error));
     // Show the list as the server has it now, which may have changed elsewhere.
     this.loaded.reload();
   }

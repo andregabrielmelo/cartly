@@ -6,10 +6,18 @@ import {
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCopy, lucideUserMinus } from '@ng-icons/lucide';
+import { toast } from '@spartan-ng/brain/sonner';
+import { HlmAlertDialog, HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmFieldImports } from '@spartan-ng/helm/field';
+import { HlmInput } from '@spartan-ng/helm/input';
 import {
   Invitation,
   ShoppingList,
@@ -20,13 +28,22 @@ import {
 import { ShoppingListsService } from '../shopping-lists-service';
 
 /**
- * The owner's sharing controls: who's on the list, inviting someone by email or
- * with a link, and the invitations still open. A new invitation's link is shown once, since
- * only its hash is kept.
+ * The owner's sharing controls, shown in the list page's Share dialog: who's on the list
+ * (removing someone is confirmed first), inviting someone by email or with a link, and the
+ * invitations still open. A new invitation's link is shown once, since only its hash is kept,
+ * and never put in a toast.
  */
 @Component({
   selector: 'app-share-panel',
-  imports: [ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    NgIcon,
+    HlmAlertDialogImports,
+    HlmButton,
+    HlmFieldImports,
+    HlmInput,
+  ],
+  providers: [provideIcons({ lucideCopy, lucideUserMinus })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './share-panel.html',
 })
@@ -48,7 +65,9 @@ export class SharePanel {
   protected readonly link = signal<string | null>(null);
   protected readonly emailNote = signal<string | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly copied = signal(false);
+  /** The member the remove confirmation is about. */
+  protected readonly removing = signal<ShoppingListMember | null>(null);
+  private readonly removeDialog = viewChild.required<HlmAlertDialog>('removeDialog');
 
   protected readonly inviteForm = this.fb.group({
     email: ['', Validators.email],
@@ -63,7 +82,6 @@ export class SharePanel {
     const { email, maxUses } = this.inviteForm.getRawValue();
     const byEmail = email.trim() !== '';
     this.error.set(null);
-    this.copied.set(false);
     this.service
       .invite(this.list().id, {
         email: byEmail ? email.trim() : null,
@@ -90,7 +108,7 @@ export class SharePanel {
     const link = this.link();
     if (link) {
       await navigator.clipboard?.writeText(link);
-      this.copied.set(true);
+      toast.success('Copied the link');
     }
   }
 
@@ -101,10 +119,27 @@ export class SharePanel {
     });
   }
 
-  remove(member: ShoppingListMember): void {
+  confirmRemove(member: ShoppingListMember): void {
+    this.removing.set(member);
+    this.removeDialog().open();
+  }
+
+  remove(close: () => void): void {
+    const member = this.removing();
+    if (member === null) {
+      return;
+    }
+    const name = this.name(member);
     this.service.removeMember(this.list().id, member.userId).subscribe({
-      next: (list) => this.changed.emit(list),
-      error: (error: HttpErrorResponse) => this.failed(error),
+      next: (list) => {
+        close();
+        this.changed.emit(list);
+        toast.success(`Removed ${name}`);
+      },
+      error: (error: HttpErrorResponse) => {
+        close();
+        this.failed(error);
+      },
     });
   }
 

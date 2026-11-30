@@ -2,13 +2,18 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ListDetailPage } from './list-detail-page';
 import { ShoppingList } from '../shopping-lists-model';
 import { aList, anItem } from '../testing';
 import { CurrentUserService } from '../../../core/auth/current-user-service';
+import { button, dialog, menuItem, menuItemNames } from '../../../shared/testing/overlay';
+import { clearToasts, toastTitles } from '../../../shared/testing/toasts';
 
 describe('ListDetailPage', () => {
+  afterEach(() => clearToasts());
+
   /** Opens `list` as the signed-in user `userId` (1, the owner of `aList()`, by default). */
   async function setup(list: ShoppingList, userId = 1) {
     TestBed.configureTestingModule({
@@ -31,13 +36,20 @@ describe('ListDetailPage', () => {
     TestBed.tick();
     httpMock.expectOne(`api/shopping-lists/${list.id}`).flush(list);
     await fixture.whenStable();
-    fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
-    const render = async () => {
-      await fixture.whenStable();
-      fixture.detectChanges();
+    const render = () => fixture.whenStable();
+    /** The rows of the table with this accessible name, as their cells' text. */
+    const rows = (table: string) =>
+      [...element.querySelectorAll(`table[aria-label="${table}"] tbody tr`)].map((row) =>
+        [...row.querySelectorAll('td')].map((cell) => (cell.textContent ?? '').trim()),
+      );
+    const table = (name: string) => element.querySelector(`table[aria-label="${name}"]`);
+    /** Opens the "…" menu of the item named `name`. */
+    const openItemMenu = async (name: string) => {
+      button(element, `Actions for ${name}`)!.click();
+      await render();
     };
-    return { fixture, httpMock, element, render };
+    return { fixture, httpMock, element, render, rows, table, openItemMenu };
   }
 
   const shopping = aList({
@@ -48,26 +60,60 @@ describe('ListDetailPage', () => {
     ],
   });
 
-  it('shows the items to buy, the cart at the bottom, and the totals', async () => {
-    const { element } = await setup(shopping);
+  it('shows the items to buy, the cart below, and the totals', async () => {
+    const { element, rows } = await setup(shopping);
 
-    expect(element.querySelector('section[aria-label="To buy"]')?.textContent).toContain('Apples');
-    expect(element.querySelector('section[aria-label="In the cart"]')?.textContent).toContain(
-      'Milk',
-    );
+    expect(rows('To buy').map((row) => row[1])).toEqual(['Apples']);
+    expect(rows('In the cart').map((row) => row[1])).toEqual(['Milk']);
     const totals = element.querySelector('section[aria-label="Totals"]')?.textContent ?? '';
     expect(totals).toMatch(/48[.,]00/);
     expect(totals).toMatch(/4[.,]50/);
   });
 
+  it('goes back to the lists', async () => {
+    const { element } = await setup(shopping);
+
+    const back = element.querySelector('a[aria-label="Back to lists"]');
+    expect(back?.getAttribute('href')).toBe('/lists');
+  });
+
+  it('shows a priced item as a receipt does', async () => {
+    const { rows } = await setup(
+      aList({
+        items: [
+          anItem({
+            id: 'potatoes',
+            name: 'Potatoes',
+            note: 'Washed',
+            quantity: 2.083,
+            unit: 'Kilogram',
+            unitPrice: 5.99,
+            lineTotal: 12.48,
+          }),
+        ],
+      }),
+    );
+
+    const [, item, quantity, unitPrice, total] = rows('To buy')[0];
+    expect(item).toMatch(/Potatoes\s+Washed/);
+    expect(quantity).toBe('2.083 kg');
+    expect(unitPrice).toMatch(/R\$\s?5[.,]99\/kg/);
+    expect(total).toMatch(/R\$\s?12[.,]48/);
+  });
+
+  it('says when the list is empty', async () => {
+    const { rows, table } = await setup(aList());
+
+    expect(rows('To buy')).toEqual([['The list is empty. Add your first item.']]);
+    expect(table('In the cart')).toBeNull();
+  });
+
   it('checks an item at once and keeps the server answer', async () => {
-    const { element, httpMock, render } = await setup(shopping);
+    const { element, httpMock, render, rows, table } = await setup(shopping);
 
     (element.querySelector('#item-apples') as HTMLInputElement).click();
     await render();
-    expect(element.querySelector('section[aria-label="In the cart"]')?.textContent).toContain(
-      'Apples',
-    );
+    expect(rows('In the cart').map((row) => row[1])).toEqual(['Milk', 'Apples']);
 
     const check = httpMock.expectOne('api/shopping-lists/list-1/items/apples');
     expect(check.request.body).toEqual({ checked: true });
@@ -77,12 +123,13 @@ describe('ListDetailPage', () => {
       items: shopping.items.map((item) => ({ ...item, isChecked: true })),
     });
     await render();
-    expect(element.querySelector('section[aria-label="To buy"]')).toBeNull();
+    expect(rows('To buy')).toEqual([['Everything is in the cart.']]);
+    expect(table('In the cart')).not.toBeNull();
     httpMock.verify();
   });
 
   it('undoes a refused check by loading the list again, and says why', async () => {
-    const { element, httpMock, render } = await setup(shopping);
+    const { element, httpMock, render, rows } = await setup(shopping);
 
     (element.querySelector('#item-apples') as HTMLInputElement).click();
     await render();
@@ -99,51 +146,300 @@ describe('ListDetailPage', () => {
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
       'The list changed at the same time.',
     );
-    expect(element.querySelector('section[aria-label="To buy"]')?.textContent).toContain('Apples');
+    expect(rows('To buy').map((row) => row[1])).toEqual(['Apples']);
     httpMock.verify();
   });
 
-  it('adds an item with an id it made, before the server answers', async () => {
-    const { element, httpMock, render, fixture } = await setup(aList());
+  it('removes an item from its menu', async () => {
+    const { httpMock, render, rows, openItemMenu } = await setup(shopping);
 
-    const input = element.querySelector('#new-item-name') as HTMLInputElement;
-    input.value = 'Bread';
-    input.dispatchEvent(new Event('input'));
-    (element.querySelector('form[aria-label="Add an item"]') as HTMLFormElement).dispatchEvent(
-      new Event('submit'),
-    );
+    await openItemMenu('Apples');
+    expect(menuItemNames()).toEqual(['Edit', 'Remove']);
+    menuItem('Remove')!.click();
     await render();
 
-    expect(fixture.nativeElement.textContent).toContain('Bread');
-    const request = httpMock.expectOne('api/shopping-lists/list-1/items');
-    expect(request.request.body.name).toBe('Bread');
-    expect(request.request.body.itemId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(rows('To buy')).toEqual([['Everything is in the cart.']]);
+    const request = httpMock.expectOne('api/shopping-lists/list-1/items/apples');
+    expect(request.request.method).toBe('DELETE');
+    request.flush({ ...shopping, items: [shopping.items[0]] });
+    await render();
+    expect(toastTitles()).toEqual(['Removed Apples']);
   });
 
-  it('lets a member change items and leave, but not manage the list', async () => {
-    const { element } = await setup(
-      {
-        ...shopping,
-        members: [
-          { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: { id: 2, name: 'Grace Hopper' } },
-        ],
-      },
-      2,
-    );
+  describe('adding an item', () => {
+    async function openAddDialog() {
+      const page = await setup(aList());
+      button(page.element, 'Add item')!.click();
+      await page.render();
+      const open = dialog('Add item')!;
+      const type = async (id: string, value: string) => {
+        const input = open.querySelector<HTMLInputElement>(`#${id}`)!;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+        await page.render();
+      };
+      const submit = () =>
+        open.querySelector('form[aria-label="Add item"]')!.dispatchEvent(new Event('submit'));
+      return { ...page, open, type, submit };
+    }
 
-    expect(element.textContent).toContain('Shared by Ada Lovelace');
-    expect(element.querySelector('form[aria-label="Add an item"]')).not.toBeNull();
-    expect((element.querySelector('#item-apples') as HTMLInputElement).disabled).toBe(false);
-    const buttons = Array.from(element.querySelectorAll('button')).map((b) =>
-      b.textContent?.trim(),
-    );
-    expect(buttons).toContain('Leave list');
-    expect(buttons).not.toContain('Delete');
-    expect(buttons).not.toContain('Share');
+    it('sends every field, with an id it made', async () => {
+      const { httpMock, type, submit } = await openAddDialog();
+      await type('item-name', 'Bread');
+      await type('item-note', 'Whole grain');
+      await type('item-quantity', '2');
+      await type('item-unit-price', '7.5');
+
+      submit();
+
+      const request = httpMock.expectOne('api/shopping-lists/list-1/items');
+      expect(request.request.body).toEqual({
+        itemId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        name: 'Bread',
+        note: 'Whole grain',
+        quantity: 2,
+        unit: 'Piece',
+        unitPrice: 7.5,
+      });
+    });
+
+    it('sends only the name when that is all there is', async () => {
+      const { httpMock, type, submit } = await openAddDialog();
+      await type('item-name', 'Bread');
+
+      submit();
+
+      expect(httpMock.expectOne('api/shopping-lists/list-1/items').request.body).toEqual({
+        itemId: expect.any(String),
+        name: 'Bread',
+        note: null,
+        quantity: null,
+        unit: null,
+        unitPrice: null,
+      });
+    });
+
+    it('closes and shows the list the API answered with', async () => {
+      const { httpMock, type, submit, render, rows } = await openAddDialog();
+      await type('item-name', 'Bread');
+
+      submit();
+      httpMock
+        .expectOne('api/shopping-lists/list-1/items')
+        .flush(aList({ items: [anItem({ id: 'bread', name: 'Bread' })] }));
+      await render();
+
+      expect(dialog('Add item')).toBeUndefined();
+      expect(rows('To buy').map((row) => row[1])).toEqual(['Bread']);
+      expect(toastTitles()).toEqual(['Added Bread']);
+    });
+
+    it('keeps the dialog open with the reason when the API refuses', async () => {
+      const { httpMock, type, submit, render } = await openAddDialog();
+      await type('item-name', 'Bread');
+
+      submit();
+      httpMock
+        .expectOne('api/shopping-lists/list-1/items')
+        .flush({}, { status: 400, statusText: 'Bad Request' });
+      TestBed.tick();
+      httpMock.expectOne('api/shopping-lists/list-1').flush(aList());
+      await render();
+
+      expect(dialog('Add item')?.querySelector('[role="alert"]')?.textContent).toContain(
+        'Check the values and try again.',
+      );
+    });
+
+    it('asks for a name before sending anything', async () => {
+      const { httpMock, submit, render, open } = await openAddDialog();
+
+      submit();
+      await render();
+
+      httpMock.expectNone('api/shopping-lists/list-1/items');
+      expect(open.textContent).toContain('Give the item a name.');
+    });
+  });
+
+  describe('editing an item', () => {
+    const priced = aList({
+      items: [anItem({ id: 'eggs', name: 'Eggs', quantity: 3, unit: 'Piece' })],
+    });
+
+    async function openEditor() {
+      const page = await setup(priced);
+      await page.openItemMenu('Eggs');
+      menuItem('Edit')!.click();
+      await page.render();
+      const open = dialog('Edit item')!;
+      const field = (id: string) => open.querySelector<HTMLInputElement>(`#${id}`)!;
+      const type = async (id: string, value: string) => {
+        field(id).value = value;
+        field(id).dispatchEvent(new Event('input'));
+        await page.render();
+      };
+      return { ...page, open, field, type };
+    }
+
+    it('starts from the item', async () => {
+      const { field } = await openEditor();
+
+      expect(field('item-name').value).toBe('Eggs');
+      expect(field('item-quantity').value).toBe('3');
+    });
+
+    it('fills the total from the unit price and the quantity', async () => {
+      const { field, type } = await openEditor();
+
+      await type('item-unit-price', '5');
+
+      expect(field('item-total').value).toBe('15');
+    });
+
+    it('fills the unit price from a total', async () => {
+      const { field, type } = await openEditor();
+
+      await type('item-total', '15');
+
+      expect(field('item-unit-price').value).toBe('5');
+    });
+
+    it('rounds a unit price that does not divide evenly to the currency', async () => {
+      const { field, type } = await openEditor();
+
+      await type('item-total', '10');
+
+      expect(field('item-unit-price').value).toBe('3.33');
+    });
+
+    it('updates the total when the quantity changes', async () => {
+      const { field, type } = await openEditor();
+      await type('item-unit-price', '5');
+
+      await type('item-quantity', '4');
+
+      expect(field('item-total').value).toBe('20');
+    });
+
+    it('saves only what changed', async () => {
+      const { open, httpMock, type } = await openEditor();
+      await type('item-total', '15');
+
+      open.querySelector('form[aria-label="Edit item"]')!.dispatchEvent(new Event('submit'));
+
+      const request = httpMock.expectOne('api/shopping-lists/list-1/items/eggs');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ unitPrice: 5 });
+    });
+
+    it('closes without a request when nothing changed', async () => {
+      const { open, httpMock, render } = await openEditor();
+
+      open.querySelector('form[aria-label="Edit item"]')!.dispatchEvent(new Event('submit'));
+      await render();
+
+      httpMock.expectNone('api/shopping-lists/list-1/items/eggs');
+      expect(dialog('Edit item')).toBeUndefined();
+    });
+  });
+
+  describe('as the owner', () => {
+    async function openListMenu() {
+      const page = await setup(shopping);
+      button(page.element, 'More list actions')!.click();
+      await page.render();
+      return page;
+    }
+
+    it('offers the settings and deleting in the list menu', async () => {
+      await openListMenu();
+
+      expect(menuItemNames()).toEqual(['List settings', 'Delete list']);
+    });
+
+    it('saves the settings with the list version', async () => {
+      const { httpMock, render } = await openListMenu();
+      menuItem('List settings')!.click();
+      await render();
+      const open = dialog('List settings')!;
+      const name = open.querySelector<HTMLInputElement>('#list-name')!;
+      name.value = 'Party';
+      name.dispatchEvent(new Event('input'));
+
+      open.querySelector('form[aria-label="List settings"]')!.dispatchEvent(new Event('submit'));
+
+      const request = httpMock.expectOne('api/shopping-lists/list-1');
+      expect(request.request.method).toBe('PATCH');
+      expect(request.request.body).toEqual({ name: 'Party', store: 'Market', clearStore: false });
+      expect(request.request.headers.get('If-Match')).toBe(`"${shopping.version}"`);
+    });
+
+    it('deletes the list only once confirmed', async () => {
+      const { httpMock, render } = await openListMenu();
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      menuItem('Delete list')!.click();
+      await render();
+      httpMock.expectNone({ method: 'DELETE', url: 'api/shopping-lists/list-1' });
+      const confirm = dialog(`Delete ${shopping.name}?`)!;
+      button(confirm, 'Delete list')!.click();
+      httpMock.expectOne({ method: 'DELETE', url: 'api/shopping-lists/list-1' }).flush(null);
+      await render();
+
+      expect(navigate).toHaveBeenCalledWith(['/lists']);
+      expect(toastTitles()).toEqual([`Deleted ${shopping.name}`]);
+    });
+
+    it('shares the list in a dialog', async () => {
+      const { fixture, element, httpMock } = await setup(shopping);
+
+      button(element, 'Share')!.click();
+      fixture.detectChanges();
+      httpMock.expectOne('api/shopping-lists/list-1/invitations').flush([]);
+      await fixture.whenStable();
+
+      const share = dialog(`Share ${shopping.name}`);
+      expect(share?.querySelector('form[aria-label="Invite"]')).not.toBeNull();
+    });
+  });
+
+  describe('as a member', () => {
+    const shared = {
+      ...shopping,
+      members: [
+        { userId: 2, joinedAtUtc: '2026-11-17T12:00:00Z', user: { id: 2, name: 'Grace Hopper' } },
+      ],
+    };
+
+    it('changes items and leaves, but does not manage the list', async () => {
+      const { element } = await setup(shared, 2);
+
+      expect(element.textContent).toContain('Shared by Ada Lovelace');
+      expect(button(element, 'Add item')).toBeDefined();
+      expect((element.querySelector('#item-apples') as HTMLInputElement).disabled).toBe(false);
+      expect(button(element, 'Leave list')).toBeDefined();
+      expect(button(element, 'Share')).toBeUndefined();
+      expect(button(element, 'More list actions')).toBeUndefined();
+    });
+
+    it('leaves only once confirmed', async () => {
+      const { element, httpMock, render } = await setup(shared, 2);
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+
+      button(element, 'Leave list')!.click();
+      await render();
+      httpMock.expectNone('api/shopping-lists/list-1/members/me');
+      button(dialog(`Leave ${shared.name}?`)!, 'Leave list')!.click();
+      httpMock.expectOne('api/shopping-lists/list-1/members/me').flush(null);
+      await render();
+
+      expect(navigate).toHaveBeenCalledWith(['/lists']);
+    });
   });
 
   it('names who checked an item on a shared list, or a former member', async () => {
-    const { element } = await setup({
+    const { rows } = await setup({
       ...shopping,
       items: [
         anItem({ id: 'milk', name: 'Milk', isChecked: true, checkedBy: 2 }),
@@ -154,95 +450,7 @@ describe('ListDetailPage', () => {
       ],
     });
 
-    expect(element.textContent).toContain('by Grace Hopper');
-    expect(element.textContent).toContain('by a former member');
-  });
-
-  describe('the item editor', () => {
-    const priced = aList({
-      items: [anItem({ id: 'eggs', name: 'Eggs', quantity: 3, unit: 'Piece' })],
-    });
-
-    async function openEditor() {
-      const page = await setup(priced);
-      (page.element.querySelector('[aria-label="Edit Eggs"]') as HTMLButtonElement).click();
-      await page.render();
-      const field = (name: string) =>
-        page.element.querySelector(
-          `form[aria-label="Edit Eggs"] [formControlName="${name}"]`,
-        ) as HTMLInputElement;
-      const type = async (name: string, value: string) => {
-        field(name).value = value;
-        field(name).dispatchEvent(new Event('input'));
-        await page.render();
-      };
-      return { ...page, field, type };
-    }
-
-    it('fills the total from the unit price and the quantity', async () => {
-      const { field, type } = await openEditor();
-
-      await type('unitPrice', '5');
-
-      expect(field('total').value).toBe('15');
-    });
-
-    it('fills the unit price from a total', async () => {
-      const { field, type } = await openEditor();
-
-      await type('total', '15');
-
-      expect(field('unitPrice').value).toBe('5');
-    });
-
-    it('rounds a unit price that does not divide evenly to the currency', async () => {
-      const { field, type } = await openEditor();
-
-      await type('total', '10');
-
-      expect(field('unitPrice').value).toBe('3.33');
-    });
-
-    it('updates the total when the quantity changes', async () => {
-      const { field, type } = await openEditor();
-      await type('unitPrice', '5');
-
-      await type('quantity', '4');
-
-      expect(field('total').value).toBe('20');
-    });
-
-    it('saves only the unit price', async () => {
-      const { element, httpMock, type } = await openEditor();
-      await type('total', '15');
-
-      (element.querySelector('form[aria-label="Edit Eggs"]') as HTMLFormElement).dispatchEvent(
-        new Event('submit'),
-      );
-
-      const request = httpMock.expectOne('api/shopping-lists/list-1/items/eggs');
-      expect(request.request.method).toBe('PATCH');
-      expect(request.request.body).toEqual({ unitPrice: 5 });
-    });
-
-    it('shows a priced item as a receipt line', async () => {
-      const { element } = await setup(
-        aList({
-          items: [
-            anItem({
-              id: 'potatoes',
-              name: 'Potatoes',
-              quantity: 2.083,
-              unit: 'Kilogram',
-              unitPrice: 5.99,
-              lineTotal: 12.48,
-            }),
-          ],
-        }),
-      );
-
-      const text = element.querySelector('section[aria-label="To buy"]')?.textContent ?? '';
-      expect(text).toMatch(/2\.083 kg × R\$\s?5[.,]99\/kg = R\$\s?12[.,]48/);
-    });
+    const who = rows('In the cart').map((row) => row[5]);
+    expect(who).toEqual(['Grace Hopper', 'a former member']);
   });
 });
