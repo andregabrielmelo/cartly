@@ -100,6 +100,23 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind?
   - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
 
+- [ ] **Review `EntityTags`: ETags and `If-Match`.**
+  - **Today:**
+    - `Web/Extensions/EntityTags` writes a list's version as a strong ETag (`SetETag`, `"7"`; GET, create and every write that returns the list).
+    - `ExpectedVersion(ifMatch)` reads `If-Match` back into an `int?`:
+      - `null` when it's absent or `*` (no precondition);
+      - `Unmatchable` (0, since versions start at 1) when it's weak or malformed, so it's a 412 instead of being ignored;
+      - otherwise the version.
+    - Only list PATCH and DELETE read it. The use case compares it with the loaded version (`ConcurrencyResults.Matches`) and answers 412, separate from the 409 for a lost race at save time (ADRs 020 and 024).
+    - **In progress locally:** `SetETag` is being inlined into its callers (`CreateEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format would be written in two places and parsed in a third.
+  - **Questions:**
+    - **Hand-rolled or ASP.NET Core's typed headers?** `Microsoft.Net.Http.Headers.EntityTagHeaderValue`, `Request.GetTypedHeaders().IfMatch` and `Response.GetTypedHeaders().ETag` parse quoting, weak tags, `*` and lists. Today a list (`If-Match: "6", "7"`) counts as unmatchable, although RFC 9110 allows one and asks for a match against any of them.
+    - **One home for the format:** should the format (write) and the parsing (read) stay together, or is it fine for each endpoint to write it inline? If inline, what keeps them in step: a test that a GET's ETag is accepted by PATCH's `If-Match`?
+    - **`Unmatchable`:** is a sentinel `0` the right way to say "malformed, never matches", or should parsing return a result (`None`, `Any`, `Tags`) the use case can't misread?
+    - **Scope:** should item writes and member changes honor `If-Match` too, or keep relying on the 409 at save time? Should GET support `If-None-Match` with 304 for cheap reloads?
+    - **Placement:** is the 412 check better in the use case (today) or in a reusable endpoint pre-processor, given it needs the loaded aggregate's version?
+  - Keep strong comparison for `If-Match`, 412 and 409 distinct, and the functional tests green (`ShoppingListPatch`, `ShoppingListDelete`, the ETag assertions). Record the choice in ADR 020's update and `CLAUDE.md`.
+
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
   - **Questions:**
