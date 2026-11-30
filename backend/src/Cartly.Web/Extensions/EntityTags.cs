@@ -11,11 +11,8 @@ public static class EntityTags
     /// <summary>A version no aggregate has (versions start at 1), so it never matches.</summary>
     public const int Unmatchable = 0;
 
-    public static string For(int version) =>
-        $"\"{version.ToString(CultureInfo.InvariantCulture)}\"";
-
     public static void SetETag(this HttpResponse response, int version) =>
-        response.Headers.ETag = For(version);
+        response.Headers.ETag = $"\"{version.ToString(CultureInfo.InvariantCulture)}\"";
 
     /// <summary>
     /// The version <paramref name="ifMatch"/> names: <c>null</c> when it's absent or <c>*</c> (no
