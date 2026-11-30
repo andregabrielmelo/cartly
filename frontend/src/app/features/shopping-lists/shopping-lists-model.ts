@@ -184,3 +184,23 @@ export function newItemId(now: number = Date.now()): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
+
+/** When a list last changed, relative to now in the reader's locale ("5 minutes ago", "yesterday"). */
+export function formatUpdated(isoDate: string, now: number = Date.now()): string {
+  const seconds = Math.round((new Date(isoDate).getTime() - now) / 1000);
+  const format = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  const steps: [Intl.RelativeTimeFormatUnit, number][] = [
+    ['second', 60],
+    ['minute', 60],
+    ['hour', 24],
+    ['day', 7],
+  ];
+  let value = seconds;
+  for (const [unit, size] of steps) {
+    if (Math.abs(value) < size) {
+      return unit === 'second' ? format.format(0, 'second') : format.format(value, unit);
+    }
+    value = Math.round(value / size);
+  }
+  return new Date(isoDate).toLocaleDateString();
+}

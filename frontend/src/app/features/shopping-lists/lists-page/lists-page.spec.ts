@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
 import { ListsPage, PAGE_SIZE } from './lists-page';
 import { ShoppingListSummary } from '../shopping-lists-model';
+import { button, dialog, option } from '../../../shared/testing/overlay';
+import { clearToasts, toastTitles } from '../../../shared/testing/toasts';
+import { aList } from '../testing';
 
 function aSummary(overrides: Partial<ShoppingListSummary> = {}): ShoppingListSummary {
   return {
@@ -24,6 +28,8 @@ function aSummary(overrides: Partial<ShoppingListSummary> = {}): ShoppingListSum
 }
 
 describe('ListsPage', () => {
+  afterEach(() => clearToasts());
+
   async function setup(items: ShoppingListSummary[]) {
     TestBed.configureTestingModule({
       imports: [ListsPage],
@@ -36,63 +42,166 @@ describe('ListsPage', () => {
       .expectOne(`api/shopping-lists?page=1&per_page=${PAGE_SIZE}`)
       .flush({ items, page: 1, perPage: PAGE_SIZE, totalCount: items.length, totalPages: 1 });
     await fixture.whenStable();
-    fixture.detectChanges();
-    return { fixture, httpMock, element: fixture.nativeElement as HTMLElement };
+    const element = fixture.nativeElement as HTMLElement;
+    const rows = () =>
+      [...element.querySelectorAll('table[aria-label="Shopping lists"] tbody tr')].map((row) =>
+        [...row.querySelectorAll('td')].map((cell) => (cell.textContent ?? '').trim()),
+      );
+    return { fixture, httpMock, element, rows };
   }
 
-  it('shows the lists with their progress and total', async () => {
-    const { element } = await setup([aSummary()]);
+  it('shows each list as a row with its progress and total', async () => {
+    const { element, rows } = await setup([aSummary()]);
 
-    expect(element.textContent).toContain('Groceries');
-    expect(element.textContent).toContain('1/3 items');
-    expect(element.textContent).toMatch(/95[.,]00/);
-    expect(element.querySelector('form[aria-label="New list"]')).not.toBeNull();
+    const [name, store, inCart, total, owner] = rows()[0];
+    expect(name).toBe('Groceries');
+    expect(store).toBe('');
+    expect(inCart).toBe('1/3');
+    expect(total).toMatch(/95[.,]00/);
+    expect(owner).toBe('You');
+    expect(element.querySelector('a[href="/lists/list-1"]')).not.toBeNull();
   });
 
   it('says when there are no lists yet', async () => {
-    const { element } = await setup([]);
+    const { rows } = await setup([]);
 
-    expect(element.textContent).toContain('No lists yet');
+    expect(rows()).toEqual([['No lists yet. Create your first list.']]);
   });
 
-  it('says who shared a list that is not yours', async () => {
-    const { element } = await setup([aSummary({ yourRole: 'Member', ownerName: 'Grace Hopper' })]);
+  it('says who owns a list shared with the user', async () => {
+    const { rows } = await setup([aSummary({ yourRole: 'Member', ownerName: 'Grace Hopper' })]);
 
-    expect(element.textContent).toContain('Shared by Grace Hopper');
+    expect(rows()[0][4]).toBe('Grace Hopper');
   });
 
-  async function submitNewList(element: HTMLElement, currency?: string) {
-    const form = element.querySelector('form[aria-label="New list"]') as HTMLFormElement;
-    const name = form.querySelector('input[formcontrolname="name"]') as HTMLInputElement;
+  it('filters the lists by name, store or owner', async () => {
+    const { fixture, element, rows } = await setup([
+      aSummary({ id: 'a', name: 'Groceries' }),
+      aSummary({ id: 'b', name: 'Party', store: 'Atacadão' }),
+    ]);
+    const filter = element.querySelector<HTMLInputElement>('input[aria-label="Filter lists"]')!;
+
+    filter.value = 'atac';
+    filter.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(rows().map((row) => row[0])).toEqual(['Party']);
+
+    filter.value = 'nothing like it';
+    filter.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(rows()).toEqual([['No lists match the filter.']]);
+  });
+
+  it('sorts by the total, largest first, when its header is clicked', async () => {
+    const { fixture, element, rows } = await setup([
+      aSummary({ id: 'a', name: 'Small', total: 5, updatedAtUtc: '2026-11-17T13:00:00Z' }),
+      aSummary({ id: 'b', name: 'Big', total: 300 }),
+    ]);
+    const header = [...element.querySelectorAll('th')].find((th) =>
+      th.textContent?.includes('Total'),
+    )!;
+
+    header.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(header.getAttribute('aria-sort')).toBe('descending');
+    expect(rows().map((row) => row[0])).toEqual(['Big', 'Small']);
+
+    header.querySelector('button')!.click();
+    await fixture.whenStable();
+
+    expect(header.getAttribute('aria-sort')).toBe('ascending');
+    expect(rows().map((row) => row[0])).toEqual(['Small', 'Big']);
+  });
+
+  async function openNewListDialog(
+    fixture: { whenStable(): Promise<unknown> },
+    element: HTMLElement,
+  ) {
+    button(element, 'New list')!.click();
+    await fixture.whenStable();
+    const open = dialog('New list');
+    expect(open).toBeDefined();
+    return open!;
+  }
+
+  async function submitNewList(
+    fixture: { whenStable(): Promise<unknown> },
+    open: HTMLElement,
+    currency?: string,
+  ) {
+    const name = open.querySelector<HTMLInputElement>('#new-list-name')!;
     name.value = 'Weekly';
     name.dispatchEvent(new Event('input'));
     if (currency) {
-      const select = form.querySelector('select[formcontrolname="currency"]') as HTMLSelectElement;
-      select.value = currency;
-      select.dispatchEvent(new Event('change'));
+      open.querySelector<HTMLButtonElement>('#new-list-currency')!.click();
+      await fixture.whenStable();
+      option(currency)!.click();
+      await fixture.whenStable();
     }
-    form.dispatchEvent(new Event('submit'));
+    open.querySelector('form[aria-label="New list"]')!.dispatchEvent(new Event('submit'));
   }
 
-  it('creates a list in BRL by default', async () => {
-    const { element, httpMock } = await setup([]);
+  it('creates a list in BRL by default, then opens it with a toast', async () => {
+    const { fixture, element, httpMock } = await setup([]);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const open = await openNewListDialog(fixture, element);
 
-    await submitNewList(element);
+    await submitNewList(fixture, open);
+    const request = httpMock.expectOne({ method: 'POST', url: 'api/shopping-lists' });
+    expect(request.request.body).toEqual({ name: 'Weekly', store: null, currency: 'BRL' });
+    request.flush(aList({ id: 'new-list', name: 'Weekly' }));
+    await fixture.whenStable();
 
-    expect(httpMock.expectOne({ method: 'POST', url: 'api/shopping-lists' }).request.body).toEqual({
-      name: 'Weekly',
-      store: null,
-      currency: 'BRL',
-    });
+    expect(navigate).toHaveBeenCalledWith(['/lists', 'new-list']);
+    expect(toastTitles()).toEqual(['Created Weekly']);
+    expect(dialog('New list')).toBeUndefined();
   });
 
   it('creates a list in the currency chosen', async () => {
-    const { element, httpMock } = await setup([]);
+    const { fixture, element, httpMock } = await setup([]);
+    const open = await openNewListDialog(fixture, element);
 
-    await submitNewList(element, 'USD');
+    await submitNewList(fixture, open, 'USD');
 
     expect(
       httpMock.expectOne({ method: 'POST', url: 'api/shopping-lists' }).request.body.currency,
     ).toBe('USD');
+  });
+
+  it('keeps the dialog open with the error when the API refuses', async () => {
+    const { fixture, element, httpMock } = await setup([]);
+    const open = await openNewListDialog(fixture, element);
+
+    await submitNewList(fixture, open);
+    httpMock
+      .expectOne({ method: 'POST', url: 'api/shopping-lists' })
+      .flush({ title: 'Bad Request' }, { status: 400, statusText: 'Bad Request' });
+    await fixture.whenStable();
+
+    expect(dialog('New list')?.querySelector('[role="alert"]')?.textContent).toContain(
+      'Check the name.',
+    );
+  });
+
+  it('asks for a name before sending anything', async () => {
+    const { fixture, element, httpMock } = await setup([]);
+    const open = await openNewListDialog(fixture, element);
+
+    open.querySelector('form[aria-label="New list"]')!.dispatchEvent(new Event('submit'));
+    await fixture.whenStable();
+
+    httpMock.expectNone({ method: 'POST', url: 'api/shopping-lists' });
+    expect(open.textContent).toContain('Give the list a name.');
+  });
+
+  it('closes on Cancel', async () => {
+    const { fixture, element } = await setup([]);
+    const open = await openNewListDialog(fixture, element);
+
+    button(open, 'Cancel')!.click();
+    await fixture.whenStable();
+
+    expect(dialog('New list')).toBeUndefined();
   });
 });

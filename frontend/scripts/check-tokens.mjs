@@ -20,7 +20,6 @@ const notYetRestyled = new Set([
   'features/invitations/invite-page/invite-page.html',
   'features/profile/profile-page.html',
   'features/shopping-lists/list-detail-page/list-detail-page.html',
-  'features/shopping-lists/lists-page/lists-page.html',
   'features/shopping-lists/share-panel/share-panel.html',
   'features/users/users-page.html',
 ]);

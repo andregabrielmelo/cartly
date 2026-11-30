@@ -1,64 +1,106 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { HttpErrorResponse } from '@angular/common/http';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
-import { DEFAULT_CURRENCY, formatMoney, SUPPORTED_CURRENCIES } from '../shopping-lists-model';
+import { RouterLink } from '@angular/router';
+import { createColumnHelper, injectTable, type SortingState } from '@tanstack/angular-table';
+import { HlmInput } from '@spartan-ng/helm/input';
+import {
+  DataTable,
+  type DataTableFeatures,
+  dataTableFeatures,
+} from '../../../shared/data-table/data-table';
+import { formatMoney, formatUpdated, type ShoppingListSummary } from '../shopping-lists-model';
 import { ShoppingListsService } from '../shopping-lists-service';
+import { CreateListDialog } from './create-list-dialog';
 
 /** Lists per page. */
 export const PAGE_SIZE = 50;
 
+const column = createColumnHelper<DataTableFeatures, ShoppingListSummary>();
+
 /** The user's lists, theirs and the ones shared with them, most recently changed first. */
 @Component({
   selector: 'app-lists-page',
-  imports: [RouterLink, ReactiveFormsModule],
+  imports: [RouterLink, HlmInput, DataTable, CreateListDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lists-page.html',
 })
 export class ListsPage {
   private readonly service = inject(ShoppingListsService);
-  private readonly router = inject(Router);
-  private readonly fb = inject(NonNullableFormBuilder);
-
-  protected readonly formatMoney = formatMoney;
-  protected readonly currencies = SUPPORTED_CURRENCIES;
 
   protected readonly lists = rxResource({
     stream: () => this.service.list(1, PAGE_SIZE),
   });
+  private readonly rows = computed(() => (this.lists.hasValue() ? this.lists.value().items : []));
 
-  protected readonly creating = signal(false);
-  protected readonly error = signal<string | null>(null);
+  protected readonly filter = signal('');
+  private readonly sorting = signal<SortingState>([{ id: 'updatedAtUtc', desc: true }]);
 
-  protected readonly createForm = this.fb.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
-    store: ['', Validators.maxLength(100)],
-    currency: [DEFAULT_CURRENCY as string, Validators.required],
-  });
+  private readonly nameCell = viewChild.required<TemplateRef<unknown>>('nameCell');
+  private readonly updatedCell = viewChild.required<TemplateRef<unknown>>('updatedCell');
 
-  create(): void {
-    if (this.createForm.invalid) {
-      this.createForm.markAllAsTouched();
-      return;
-    }
-    const value = this.createForm.getRawValue();
-    this.creating.set(true);
-    this.error.set(null);
-    const request = {
-      name: value.name.trim(),
-      store: value.store.trim() || null,
-      currency: value.currency,
-    };
-    this.service.create(request).subscribe({
-      next: (list) => {
-        this.creating.set(false);
-        this.router.navigate(['/lists', list.id]);
-      },
-      error: (error: HttpErrorResponse) => {
-        this.creating.set(false);
-        this.error.set(error.status === 400 ? 'Check the name.' : 'Could not create the list.');
-      },
-    });
+  private readonly columns = column.columns([
+    column.accessor('name', { header: 'Name', sortFn: 'text', cell: () => this.nameCell() }),
+    column.accessor((list) => list.store ?? '', {
+      id: 'store',
+      header: 'Store',
+      enableSorting: false,
+    }),
+    column.accessor((list) => `${list.checkedItemCount}/${list.itemCount}`, {
+      id: 'items',
+      header: 'In cart',
+      enableSorting: false,
+      enableGlobalFilter: false,
+    }),
+    column.accessor('total', {
+      header: 'Total',
+      sortFn: 'basic',
+      enableGlobalFilter: false,
+      cell: (info) => formatMoney(info.getValue(), info.row.original.currency),
+    }),
+    column.accessor((list) => (list.yourRole === 'Owner' ? 'You' : list.ownerName), {
+      id: 'owner',
+      header: 'Owner',
+      enableSorting: false,
+    }),
+    column.accessor('updatedAtUtc', {
+      header: 'Updated',
+      sortFn: 'text',
+      enableGlobalFilter: false,
+      cell: () => this.updatedCell(),
+    }),
+  ]);
+
+  protected readonly table = injectTable(() => ({
+    features: dataTableFeatures,
+    columns: this.columns,
+    data: this.rows(),
+    getRowId: (list) => list.id,
+    globalFilterFn: 'includesString',
+    state: { globalFilter: this.filter(), sorting: this.sorting() },
+    onGlobalFilterChange: (next) =>
+      typeof next === 'function' ? this.filter.update(next) : this.filter.set(next),
+    onSortingChange: (next) =>
+      typeof next === 'function' ? this.sorting.update(next) : this.sorting.set(next),
+  }));
+
+  protected readonly emptyMessage = computed(() =>
+    this.filter().trim() !== ''
+      ? 'No lists match the filter.'
+      : 'No lists yet. Create your first list.',
+  );
+
+  protected readonly formatUpdated = formatUpdated;
+  protected readonly fullDate = (isoDate: string) => new Date(isoDate).toLocaleString();
+
+  protected onFilter(event: Event): void {
+    this.filter.set((event.target as HTMLInputElement).value);
   }
 }
