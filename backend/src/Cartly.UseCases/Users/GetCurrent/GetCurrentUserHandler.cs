@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Interfaces;
@@ -24,11 +25,11 @@ public class GetCurrentUserHandler(IRepository<User> repository, IIdentityServic
             cancellationToken
         );
         if (user is null)
-            return Result.NotFound();
+            return UserErrors.NotFound;
 
         var account = await identity.GetUserAsync(user.Id, cancellationToken);
         if (account is null)
-            return Result.NotFound();
+            return UserErrors.NotFound;
 
         return new CurrentUserDto(user.Id, user.Name, account.Email);
     }

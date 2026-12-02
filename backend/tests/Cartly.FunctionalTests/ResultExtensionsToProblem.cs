@@ -103,6 +103,20 @@ public class ResultExtensionsToProblem
     }
 
     [Fact]
+    public async Task PassesOnTheUseCaseMessageOfUnauthorized()
+    {
+        var (_, withMessage) = await ExecuteAsync(
+            Result.Unauthorized("Wrong password").ToProblem()
+        );
+        var (_, without) = await ExecuteAsync(Result.Unauthorized().ToProblem());
+
+        Assert.Equal("Wrong password", withMessage.GetProperty("detail").GetString());
+        Assert.False(
+            without.TryGetProperty("detail", out var detail) && detail.GetString() is not null
+        );
+    }
+
+    [Fact]
     public void ThrowsGivenASuccessfulResult() =>
         Assert.Throws<InvalidOperationException>(() => Result.Success().ToProblem());
 }

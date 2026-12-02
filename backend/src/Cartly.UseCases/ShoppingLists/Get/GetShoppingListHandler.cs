@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
@@ -30,7 +31,7 @@ public class GetShoppingListHandler(
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result<ShoppingListDto>.NotFound();
+            return ShoppingListErrors.NotFound;
         }
 
         // Reading the list names its owner and members (writes leave the names out).
