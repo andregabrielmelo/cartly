@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
 using Cartly.UseCases.Interfaces;
@@ -33,7 +34,7 @@ public class DeleteShoppingListHandler(
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result.NotFound();
+            return ShoppingListErrors.NotFound;
         }
 
         if (!list.IsOwnedBy(userId))

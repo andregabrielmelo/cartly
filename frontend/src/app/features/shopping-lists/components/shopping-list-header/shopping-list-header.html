@@ -1,0 +1,61 @@
+<a hlmBtn variant="ghost" size="sm" routerLink="/lists" aria-label="Back to lists" class="-ms-2">
+  <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+  Lists
+</a>
+
+<header class="mt-4 flex flex-wrap items-start justify-between gap-4">
+  <div class="min-w-0">
+    <h1 class="truncate text-2xl font-semibold tracking-tight">{{ list().name }}</h1>
+    <p class="text-muted-foreground text-sm">
+      @if (!isOwner()) {
+        Shared by {{ list().owner?.name }}
+        @if (list().store) {
+          ·
+        }
+      }
+      @if (list().store) {
+        {{ list().store }}
+      }
+    </p>
+  </div>
+
+  <div class="flex flex-wrap items-center gap-2">
+    @if (isOwner()) {
+      <button hlmBtn variant="outline" type="button" (click)="share.emit()">
+        <ng-icon name="lucideShare2" aria-hidden="true" />
+        Share
+      </button>
+      <button
+        hlmBtn
+        variant="outline"
+        size="icon"
+        type="button"
+        aria-label="More list actions"
+        hlmTooltip="More list actions"
+        align="end"
+        [hlmDropdownMenuTrigger]="listMenu"
+      >
+        <ng-icon name="lucideEllipsis" aria-hidden="true" />
+      </button>
+    } @else {
+      <button hlmBtn variant="outline" type="button" (click)="leave.emit()">
+        <ng-icon name="lucideLogOut" aria-hidden="true" />
+        Leave list
+      </button>
+    }
+  </div>
+</header>
+
+<ng-template #listMenu>
+  <hlm-dropdown-menu class="w-44">
+    <button hlmDropdownMenuItem type="button" (triggered)="settings.emit()">
+      <ng-icon name="lucideSettings" aria-hidden="true" />
+      List settings
+    </button>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="delete.emit()">
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Delete list
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>

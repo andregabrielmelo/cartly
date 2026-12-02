@@ -1,0 +1,173 @@
+@if (loadError() && !list()) {
+  <p class="text-destructive text-sm" role="alert">Could not load this list.</p>
+}
+
+@if (list(); as list) {
+  <div class="space-y-6">
+    <app-shopping-list-header
+      [list]="list"
+      [isOwner]="isOwner()"
+      (share)="share()"
+      (settings)="openSettings()"
+      (delete)="confirmDelete()"
+      (leave)="confirmLeave()"
+    />
+
+    @if (message(); as text) {
+      <p class="bg-muted rounded-lg border px-3 py-2 text-sm" role="alert">{{ text }}</p>
+    }
+
+    <section aria-label="Totals" class="grid max-w-md grid-cols-2 gap-4">
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">Total</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.total) }}</p>
+        @if (list.totals.pricedItemCount < list.totals.itemCount) {
+          <p class="text-muted-foreground text-xs">
+            {{ list.totals.pricedItemCount }} of {{ list.totals.itemCount }} items priced
+          </p>
+        }
+      </div>
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">In cart</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.cartTotal) }}</p>
+      </div>
+    </section>
+
+    <app-shopping-list-item-quick-add (add)="quickAdd($event)" (details)="addWithDetails($event)" />
+
+    <section class="space-y-2" aria-labelledby="to-buy-heading">
+      <h2 id="to-buy-heading" class="text-lg font-semibold">To buy</h2>
+      @if (items().toBuy.length > 0) {
+        <ul class="divide-y rounded-lg border" aria-label="To buy">
+          @for (item of items().toBuy; track item.id) {
+            <li>
+              <app-shopping-list-item-row
+                [item]="item"
+                [list]="list"
+                (toggled)="toggle($event)"
+                (edit)="editItem($event)"
+                (remove)="remove($event)"
+              />
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="text-muted-foreground rounded-lg border px-3 py-6 text-center text-sm">
+          {{ toBuyEmpty() }}
+        </p>
+      }
+    </section>
+
+    @if (items().inCart.length > 0) {
+      <section class="space-y-2" aria-labelledby="in-cart-heading">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="in-cart-heading" class="text-lg font-semibold">
+            <button
+              type="button"
+              class="-ms-1 inline-flex items-center gap-1 rounded-md px-1"
+              aria-controls="in-cart-items"
+              [attr.aria-expanded]="cartOpen()"
+              (click)="cartOpen.set(!cartOpen())"
+            >
+              <ng-icon
+                [name]="cartOpen() ? 'lucideChevronDown' : 'lucideChevronRight'"
+                aria-hidden="true"
+              />
+              In the cart ({{ items().inCart.length }})
+            </button>
+          </h2>
+          <div class="flex gap-1">
+            <button hlmBtn variant="ghost" size="sm" type="button" (click)="uncheckAll()">
+              <ng-icon name="lucideRotateCcw" aria-hidden="true" />
+              Uncheck all
+            </button>
+            <button
+              hlmBtn
+              variant="ghost"
+              size="sm"
+              type="button"
+              class="text-destructive"
+              (click)="confirmRemoveChecked()"
+            >
+              <ng-icon name="lucideTrash2" aria-hidden="true" />
+              Remove checked items
+            </button>
+          </div>
+        </div>
+        <div id="in-cart-items" [hidden]="!cartOpen()">
+          <ul class="divide-y rounded-lg border" aria-label="In the cart">
+            @for (item of items().inCart; track item.id) {
+              <li>
+                <app-shopping-list-item-row
+                  [item]="item"
+                  [list]="list"
+                  (toggled)="toggle($event)"
+                  (edit)="editItem($event)"
+                  (remove)="remove($event)"
+                />
+              </li>
+            }
+          </ul>
+        </div>
+      </section>
+    }
+  </div>
+
+  <app-shopping-list-item-dialog [list]="list" (saved)="replaceList($event)" (failed)="reload()" />
+
+  <hlm-alert-dialog #removeCheckedDialog="hlmAlertDialog">
+    <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+      <hlm-alert-dialog-header>
+        <h2 hlmAlertDialogTitle>{{ removeCheckedTitle() }}</h2>
+        <p hlmAlertDialogDescription>
+          They're removed from the list for everyone on it, with their prices.
+        </p>
+      </hlm-alert-dialog-header>
+      <hlm-alert-dialog-footer>
+        <button hlmAlertDialogCancel variant="outline">Cancel</button>
+        <button hlmAlertDialogAction variant="destructive" (click)="removeChecked(ctx.close)">
+          Remove items
+        </button>
+      </hlm-alert-dialog-footer>
+    </hlm-alert-dialog-content>
+  </hlm-alert-dialog>
+
+  @if (isOwner()) {
+    <app-shopping-list-form-dialog (saved)="replaceList($event)" (failed)="reload()" />
+    <app-shopping-list-share-dialog (changed)="replaceList($event)" />
+
+    <hlm-alert-dialog #deleteDialog="hlmAlertDialog">
+      <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+        <hlm-alert-dialog-header>
+          <h2 hlmAlertDialogTitle>Delete {{ list.name }}?</h2>
+          <p hlmAlertDialogDescription>
+            The list and its items are deleted for everyone on it. This can't be undone.
+          </p>
+        </hlm-alert-dialog-header>
+        <hlm-alert-dialog-footer>
+          <button hlmAlertDialogCancel variant="outline">Cancel</button>
+          <button hlmAlertDialogAction variant="destructive" (click)="deleteList(ctx.close)">
+            Delete list
+          </button>
+        </hlm-alert-dialog-footer>
+      </hlm-alert-dialog-content>
+    </hlm-alert-dialog>
+  } @else {
+    <hlm-alert-dialog #leaveDialog="hlmAlertDialog">
+      <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+        <hlm-alert-dialog-header>
+          <h2 hlmAlertDialogTitle>Leave {{ list.name }}?</h2>
+          <p hlmAlertDialogDescription>
+            You won't see the list any more. {{ list.owner?.name }} can invite you again.
+          </p>
+        </hlm-alert-dialog-header>
+        <hlm-alert-dialog-footer>
+          <button hlmAlertDialogCancel variant="outline">Cancel</button>
+          <button hlmAlertDialogAction variant="destructive" (click)="leave(ctx.close)">
+            Leave list
+          </button>
+        </hlm-alert-dialog-footer>
+      </hlm-alert-dialog-content>
+    </hlm-alert-dialog>
+  }
+}

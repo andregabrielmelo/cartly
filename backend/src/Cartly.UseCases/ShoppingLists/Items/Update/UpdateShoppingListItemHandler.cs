@@ -36,7 +36,7 @@ public class UpdateShoppingListItemHandler(
         // Anyone on the list may change its items; someone not on it never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result<ShoppingListDto>.NotFound();
+            return ShoppingListErrors.NotFound;
         }
 
         var current = list.Items.FirstOrDefault(item => item.Id == command.ItemId);

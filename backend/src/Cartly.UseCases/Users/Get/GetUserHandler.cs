@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 
 namespace Cartly.UseCases.Users.Get;
@@ -16,6 +17,8 @@ public class GetUserHandler(IRepository<User> repository)
             cancellationToken
         );
 
-        return user is null ? Result.NotFound() : new UserDto(user.Id, user.Name, user.PhoneNumber);
+        return user is null
+            ? UserErrors.NotFound
+            : new UserDto(user.Id, user.Name, user.PhoneNumber);
     }
 }

@@ -1,6 +1,7 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
 
@@ -30,7 +31,7 @@ public class ListInvitationsHandler(
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result<IReadOnlyList<InvitationDto>>.NotFound();
+            return ShoppingListErrors.NotFound;
         }
         if (!list.IsOwnedBy(userId))
         {

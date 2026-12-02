@@ -14,7 +14,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 3. Protect the endpoint in the way that fits:
    - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
    - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
-4. Add it to `frontend/src/app/core/auth/permissions.ts`, so the UI can hide what the user can't do.
+4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
 ## Make an endpoint public
@@ -61,7 +61,7 @@ Emails that carry an Identity code (confirmation, password reset, and anything l
 2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link from `WebAppSettings.Link("/auth/your-page")` (`WebApp:Url`), with the code in its query.
 3. **The email:** add a template in `Infrastructure/Email/Templates/` and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`InvalidCodeResult`).
-5. **The page:** a route in `frontend/src/app/features/auth/auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `account-service.ts`.
+5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `services/account-service.ts`.
 6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkQueryTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
@@ -202,10 +202,10 @@ In Development, migrations apply on startup. In production, run a migration bund
 
 ## Add a page only some users can open
 
-1. Create the page in `features/<feature>/`, with its HTTP calls in the feature's service.
-2. Add a route in `app.routes.ts` with both guards: `canActivate: [authGuard, permissionGuard(Permission.X)]`. See the `users` route.
-3. Show the link only when it's allowed: in the component, `protected readonly canX = () => this.currentUser.hasPermission(Permission.X);`, then `@if (canX()) { ... }` in the template. See `features/home/home-page.ts`.
-4. Handle a 403 from the API anyway. The guard is a convenience, and the API is what enforces it (see `features/users/users-page.ts`).
+1. Create the page in `features/<feature>/pages/`, with its HTTP calls in the feature's service (`services/`).
+2. Add a route in the feature's `<feature>.routes.ts` with `canActivate: [permissionGuard(Permission.X)]`; `authGuard` already runs on every signed-in page (the `AppLayout` parent in `app.routes.ts`). See `features/users/users.routes.ts`.
+3. Show the link only when it's allowed: in the component, `protected readonly canX = () => this.currentUser.hasPermission(Permission.X);`, then `@if (canX()) { ... }` in the template. See `shared/components/app-header/app-header.ts` (the Users link).
+4. Handle a 403 from the API anyway. The guard is a convenience, and the API is what enforces it (see `features/users/pages/user-list-page/user-list-page.ts`).
 
 ## Call the API from a script or an app
 

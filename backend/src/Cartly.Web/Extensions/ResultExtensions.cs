@@ -62,7 +62,10 @@ public static class ResultExtensions
                     StatusCodes.Status412PreconditionFailed,
                     "The list has changed since you loaded it. Load it again and retry."
                 ),
-            ResultStatus.Unauthorized => Problem(StatusCodes.Status401Unauthorized, detail: null),
+            ResultStatus.Unauthorized => Problem(
+                StatusCodes.Status401Unauthorized,
+                MessagesOf(result)
+            ),
             ResultStatus.Forbidden => Problem(
                 StatusCodes.Status403Forbidden,
                 MessagesOf(result) ?? "You don't have permission to perform this operation."

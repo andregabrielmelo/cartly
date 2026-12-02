@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
 
@@ -24,7 +25,7 @@ public class RemoveMemberHandler(IRepository<ShoppingList> shoppingLists, ICurre
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result<ShoppingListDto>.NotFound();
+            return ShoppingListErrors.NotFound;
         }
         if (!list.IsOwnedBy(userId))
         {

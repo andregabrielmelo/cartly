@@ -19,6 +19,14 @@ public static class AccountErrors
     /// <summary>A new password that breaks one of Identity's password rules.</summary>
     public const string PasswordRejected = "Account.PasswordRejected";
 
+    /// <summary>
+    /// Signing in refused: the same answer for an unknown email, a wrong password and a locked-out
+    /// account, so it doesn't tell which emails have accounts (an <c>Unauthorized</c>, 401).
+    /// </summary>
+    public static readonly Result WrongCredentials = Result.Unauthorized(
+        "Wrong email or password. After 5 wrong attempts, wait 5 minutes or reset your password."
+    );
+
     public static readonly Result InvalidCodeResult = Result.Invalid(
         new ValidationError
         {

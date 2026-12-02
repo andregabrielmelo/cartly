@@ -9,7 +9,7 @@
 //
 // Docker-backed tests use your environment as they are (on Podman: DOCKER_HOST and
 // TESTCONTAINERS_RYUK_DISABLED=true, see CLAUDE.md). A stale backend/openapi/v1.json or
-// frontend/src/app/core/api/api-types.ts is regenerated and reported: review it and commit it.
+// frontend/src/app/core/types/api-types.ts is regenerated and reported: review it and commit it.
 // Output of a step is shown only when it fails.
 
 using System.Diagnostics;
@@ -108,7 +108,7 @@ if (runFrontend)
         await StaleFileStep(
             "frontend",
             "API types current",
-            Path.Combine(frontend, "src", "app", "core", "api", "api-types.ts"),
+            Path.Combine(frontend, "src", "app", "core", "types", "api-types.ts"),
             npm,
             "run api:generate",
             frontend

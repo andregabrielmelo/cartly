@@ -159,3 +159,11 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Printing and parsing inside `Money`.** Formatting is the reader's locale, so it belongs to the frontend (`Intl.NumberFormat`), and the API sends a decimal amount with the currency code. `Money.ToString` is for logs and tests only.
     - **Half-even (banker's) rounding.** Receipts round halves away from zero, and so does `Currency.Round` (documented on `Money`). Revisit only if Cartly ever has to match a system that rounds half to even.
   - **Already decided, for reference:** an amount more precise than the currency gets its own type, never a looser `Money` (backlog: unit prices more precise than the currency); splitting a cost uses `Money.Allocate(ratios)`, added with cost splitting (backlog).
+
+- [ ] **Add a autocomplete for shopping list items when user is writing the name based on a catalog.**
+- [ ] **Add frontend tests with playwright.**
+- [ ] **Add load tests.**
+- [ ] **Add turborepo or nx**
+- [ ] **Replace Result Class with new Union types if it is worth it**
+- [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
+- [ ] **Add the best patterns of this project back to its template AppTemplate**
