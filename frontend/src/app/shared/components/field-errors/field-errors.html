@@ -1,0 +1,7 @@
+@if (shown()) {
+  <ul [id]="for() + '-errors'" class="text-destructive mt-1 space-y-1 text-sm">
+    @for (error of state().errors(); track $index) {
+      <li>{{ error.message ?? 'Check this value.' }}</li>
+    }
+  </ul>
+}

@@ -3,17 +3,17 @@
  * find them in `document`, by role and accessible name (ADR 025).
  */
 
-/** The open menu's items, by their text. */
+/** The open menu's items (plain, checkbox or radio), by their text. */
 export function menuItemNames(): string[] {
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].map((item) =>
-    (item.textContent ?? '').trim(),
+  return [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].map((item) =>
+    item.textContent.trim(),
   );
 }
 
 /** The open menu's item with this text, if there is one. */
 export function menuItem(name: string): HTMLElement | undefined {
-  return [...document.querySelectorAll<HTMLElement>('[role="menuitem"]')].find(
-    (item) => (item.textContent ?? '').trim() === name,
+  return [...document.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find(
+    (item) => item.textContent.trim() === name,
   );
 }
 
@@ -27,14 +27,13 @@ export function dialog(title: string): HTMLElement | undefined {
 /** The open select's options, by their text. */
 export function option(name: string): HTMLElement | undefined {
   return [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (element) => (element.textContent ?? '').trim() === name,
+    (element) => element.textContent.trim() === name,
   );
 }
 
 /** A button in `root` whose text (or aria-label) is `name`. */
 export function button(root: ParentNode, name: string): HTMLButtonElement | undefined {
   return [...root.querySelectorAll<HTMLButtonElement>('button')].find(
-    (element) =>
-      (element.getAttribute('aria-label') ?? (element.textContent ?? '').trim()) === name,
+    (element) => (element.getAttribute('aria-label') ?? element.textContent.trim()) === name,
   );
 }

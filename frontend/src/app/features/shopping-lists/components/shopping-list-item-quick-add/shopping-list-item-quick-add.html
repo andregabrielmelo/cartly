@@ -1,0 +1,31 @@
+<form novalidate (submit)="onSubmit($event)" aria-label="Add an item" class="grid gap-1">
+  <div class="flex gap-2">
+    <label class="sr-only" for="new-item-name">Add an item</label>
+    <input
+      #nameInput
+      hlmInput
+      id="new-item-name"
+      autocomplete="off"
+      placeholder="Add an item…"
+      class="min-w-0 flex-1"
+      [formField]="form.name"
+      aria-describedby="new-item-name-errors"
+    />
+    <button hlmBtn type="submit">
+      <ng-icon name="lucidePlus" aria-hidden="true" />
+      Add
+    </button>
+    <button
+      hlmBtn
+      variant="outline"
+      size="icon"
+      type="button"
+      aria-label="Add with details"
+      hlmTooltip="Add with details"
+      (click)="addWithDetails()"
+    >
+      <ng-icon name="lucideListPlus" aria-hidden="true" />
+    </button>
+  </div>
+  <app-field-errors [field]="form.name" for="new-item-name" />
+</form>

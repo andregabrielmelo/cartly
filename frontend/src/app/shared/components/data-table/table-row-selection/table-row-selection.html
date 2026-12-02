@@ -1,0 +1,5 @@
+<hlm-checkbox
+  aria-label="Select row"
+  [checked]="row().getIsSelected()"
+  (checkedChange)="row().toggleSelected($event)"
+/>

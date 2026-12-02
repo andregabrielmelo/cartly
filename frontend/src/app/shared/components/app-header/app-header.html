@@ -1,0 +1,73 @@
+<header class="bg-background/95 sticky top-0 z-40 border-b backdrop-blur">
+  <nav aria-label="Main" class="mx-auto flex h-14 max-w-5xl items-center gap-2 px-4 sm:px-6">
+    <a routerLink="/home" class="me-2 flex items-center gap-2 font-semibold">
+      <ng-icon name="lucideShoppingCart" aria-hidden="true" />
+      Cartly
+    </a>
+    <a
+      hlmBtn
+      variant="ghost"
+      size="sm"
+      routerLink="/lists"
+      routerLinkActive="bg-muted"
+      ariaCurrentWhenActive="page"
+    >
+      Lists
+    </a>
+    @if (canManageUsers()) {
+      <a
+        hlmBtn
+        variant="ghost"
+        size="sm"
+        routerLink="/users"
+        routerLinkActive="bg-muted"
+        ariaCurrentWhenActive="page"
+      >
+        Users
+      </a>
+    }
+
+    <div class="ms-auto flex items-center gap-1">
+      <app-theme-toggle />
+      <button
+        type="button"
+        class="focus-visible:ring-ring/50 rounded-full outline-none focus-visible:ring-3"
+        aria-label="Open account menu"
+        hlmTooltip="Open account menu"
+        align="end"
+        [hlmDropdownMenuTrigger]="accountMenu"
+      >
+        <span hlmAvatar size="sm">
+          <span hlmAvatarFallback>{{ initials() }}</span>
+        </span>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<ng-template #accountMenu>
+  <hlm-dropdown-menu class="w-56">
+    <hlm-dropdown-menu-label>
+      <span class="text-muted-foreground block text-xs font-normal">Signed in as</span>
+      <span class="block truncate font-bold">{{ profile()?.name ?? profile()?.email }}</span>
+    </hlm-dropdown-menu-label>
+    <hlm-dropdown-menu-separator />
+    <hlm-dropdown-menu-group>
+      <a hlmDropdownMenuItem routerLink="/profile">
+        <ng-icon name="lucideUser" aria-hidden="true" />
+        Edit profile
+      </a>
+      @if (canManageUsers()) {
+        <a hlmDropdownMenuItem routerLink="/users">
+          <ng-icon name="lucideUsers" aria-hidden="true" />
+          Manage users
+        </a>
+      }
+    </hlm-dropdown-menu-group>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem type="button" (triggered)="signOut()">
+      <ng-icon name="lucideLogOut" aria-hidden="true" />
+      Sign out
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>

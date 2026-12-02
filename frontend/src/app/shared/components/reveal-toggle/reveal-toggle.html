@@ -1,0 +1,11 @@
+<button
+  hlmInputGroupButton
+  size="icon-xs"
+  [attr.aria-label]="label()"
+  [attr.aria-pressed]="revealed()"
+  [attr.aria-controls]="controls()"
+  [hlmTooltip]="label()"
+  (click)="revealed.set(!revealed())"
+>
+  <ng-icon [name]="revealed() ? 'lucideEyeOff' : 'lucideEye'" aria-hidden="true" />
+</button>

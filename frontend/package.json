@@ -7,11 +7,12 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "lint": "ng lint && npm run lint:tokens",
+    "lint": "ng lint && npm run lint:tokens && npm run lint:structure",
     "format": "prettier --write \"src/**/*.{ts,html,css}\"",
     "format:check": "prettier --check \"src/**/*.{ts,html,css}\"",
-    "api:generate": "openapi-typescript ../backend/openapi/v1.json --output src/app/core/api/api-types.ts && prettier --write src/app/core/api/api-types.ts",
-    "lint:tokens": "node scripts/check-tokens.mjs"
+    "api:generate": "openapi-typescript ../backend/openapi/v1.json --output src/app/core/types/api-types.ts && prettier --write src/app/core/types/api-types.ts",
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "lint:structure": "node scripts/check-structure.mjs"
   },
   "private": true,
   "packageManager": "npm@12.0.1",

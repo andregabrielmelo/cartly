@@ -1,0 +1,67 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-md">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>{{ title() }}</h2>
+      <p hlmDialogDescription>
+        @if (editing() === null) {
+          Name it after the trip. The currency can't be changed later.
+        } @else {
+          The currency is fixed once a list is created.
+        }
+      </p>
+    </hlm-dialog-header>
+
+    <form novalidate (submit)="onSubmit($event)" [attr.aria-label]="title()" class="grid gap-4">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+
+      <hlm-field>
+        <label hlmFieldLabel for="list-name">Name</label>
+        <input
+          hlmInput
+          id="list-name"
+          placeholder="Weekly groceries"
+          [formField]="form.name"
+          aria-describedby="list-name-errors"
+        />
+        <app-field-errors [field]="form.name" for="list-name" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="list-store">Store (optional)</label>
+        <input
+          hlmInput
+          id="list-store"
+          [formField]="form.store"
+          aria-describedby="list-store-errors"
+        />
+        <app-field-errors [field]="form.store" for="list-store" />
+      </hlm-field>
+
+      @if (editing() === null) {
+        <hlm-field>
+          <label hlmFieldLabel for="list-currency">Currency</label>
+          <hlm-select [formField]="form.currency">
+            <hlm-select-trigger buttonId="list-currency" class="w-full">
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              @for (currency of currencies; track currency) {
+                <hlm-select-item [value]="currency">{{ currency }}</hlm-select-item>
+              }
+            </hlm-select-content>
+          </hlm-select>
+          <app-field-errors [field]="form.currency" for="list-currency" />
+        </hlm-field>
+      }
+
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
+          {{ editing() === null ? 'Create list' : 'Save' }}
+        </button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

@@ -1,0 +1,92 @@
+<div class="max-w-md space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight">Your profile</h1>
+    @if (profile(); as profile) {
+      <p class="text-muted-foreground text-sm">{{ profile.email }}</p>
+    }
+  </header>
+
+  <section hlmCard aria-labelledby="profile-heading">
+    <div hlmCardHeader>
+      <h2 id="profile-heading" hlmCardTitle>Profile</h2>
+      <p hlmCardDescription>The name the people you share lists with see.</p>
+    </div>
+    <div hlmCardContent>
+      <form novalidate (submit)="save($event)" class="space-y-4">
+        <div>
+          <label for="name" hlmLabel>Name</label>
+          <input
+            id="name"
+            type="text"
+            autocomplete="name"
+            [formField]="form.name"
+            aria-describedby="name-errors"
+            hlmInput
+            class="mt-2"
+          />
+          <app-field-errors [field]="form.name" for="name" />
+        </div>
+
+        @if (errorMessage(); as message) {
+          <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+        }
+        @if (status() === 'saved') {
+          <p class="text-sm" role="status">Profile saved.</p>
+        }
+
+        <button type="submit" [disabled]="form().submitting()" hlmBtn>
+          {{ form().submitting() ? 'Saving…' : 'Save' }}
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <section hlmCard aria-labelledby="password-heading">
+    <div hlmCardHeader>
+      <h2 id="password-heading" hlmCardTitle>Change your password</h2>
+      <p hlmCardDescription>Your other devices are signed out once it's changed.</p>
+    </div>
+    <div hlmCardContent>
+      <form novalidate (submit)="changePassword($event)" class="space-y-4">
+        <div>
+          <label for="currentPassword" hlmLabel>Current password</label>
+          <input
+            id="currentPassword"
+            type="password"
+            autocomplete="current-password"
+            [formField]="passwordForm.currentPassword"
+            aria-describedby="currentPassword-errors"
+            hlmInput
+            class="mt-2"
+          />
+          <app-field-errors [field]="passwordForm.currentPassword" for="currentPassword" />
+        </div>
+
+        <div>
+          <label for="newPassword" hlmLabel>New password</label>
+          <input
+            id="newPassword"
+            type="password"
+            autocomplete="new-password"
+            [formField]="passwordForm.newPassword"
+            aria-describedby="newPassword-errors"
+            hlmInput
+            class="mt-2"
+          />
+          <app-field-errors [field]="passwordForm.newPassword" for="newPassword" />
+        </div>
+
+        @if (passwordMessage(); as message) {
+          <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+        }
+        @if (passwordStatus() === 'saved') {
+          <p class="text-sm" role="status">Password changed. Your other devices are signed out.</p>
+        }
+
+        <button type="submit" [disabled]="passwordForm().submitting()" hlmBtn>
+          {{ passwordForm().submitting() ? 'Changing…' : 'Change password' }}
+        </button>
+      </form>
+    </div>
+  </section>
+</div>
