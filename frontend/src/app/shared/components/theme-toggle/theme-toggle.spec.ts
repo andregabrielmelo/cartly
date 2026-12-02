@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Theme } from '../../../core/enums/theme';
 import { ThemeStorageKey } from '../../../core/services/theme-service';
 import type { FakeSystemTheme } from '../../testing/fake-system-theme';
 import { fakeSystemTheme } from '../../testing/fake-system-theme';
@@ -32,7 +33,7 @@ describe('ThemeToggle', () => {
     await fixture.whenStable();
 
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem(ThemeStorageKey)).toBe('dark');
+    expect(localStorage.getItem(ThemeStorageKey)).toBe(Theme.Dark);
     expect(button().getAttribute('aria-label')).toBe('Switch to light theme');
   });
 });

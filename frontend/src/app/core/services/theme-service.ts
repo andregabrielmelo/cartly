@@ -1,6 +1,5 @@
 import { DOCUMENT, DestroyRef, Injectable, computed, effect, inject, signal } from '@angular/core';
-
-export type Theme = 'light' | 'dark';
+import { Theme, isTheme } from '../enums/theme';
 
 /** Where the user's choice is kept on this device; public/theme-init.js reads the same key. */
 export const ThemeStorageKey = 'cartly.theme';
@@ -21,7 +20,9 @@ export class ThemeService {
   private readonly systemDark = signal(this.media?.matches ?? false);
   private readonly chosen = signal<Theme | null>(this.readChoice());
 
-  readonly theme = computed<Theme>(() => this.chosen() ?? (this.systemDark() ? 'dark' : 'light'));
+  readonly theme = computed<Theme>(
+    () => this.chosen() ?? (this.systemDark() ? Theme.Dark : Theme.Light),
+  );
 
   constructor() {
     const media = this.media;
@@ -30,12 +31,15 @@ export class ThemeService {
       media.addEventListener('change', follow);
       inject(DestroyRef).onDestroy(() => media.removeEventListener('change', follow));
     }
-    effect(() => this.document.documentElement.classList.toggle('dark', this.theme() === 'dark'));
+    // The `dark` class is the one styles.css switches the tokens with.
+    effect(() =>
+      this.document.documentElement.classList.toggle('dark', this.theme() === Theme.Dark),
+    );
   }
 
   /** Switches to the other theme and keeps it as the user's choice. */
   toggle(): void {
-    const next: Theme = this.theme() === 'dark' ? 'light' : 'dark';
+    const next = this.theme() === Theme.Dark ? Theme.Light : Theme.Dark;
     this.chosen.set(next);
     try {
       this.document.defaultView?.localStorage.setItem(ThemeStorageKey, next);
@@ -47,7 +51,7 @@ export class ThemeService {
   private readChoice(): Theme | null {
     try {
       const stored = this.document.defaultView?.localStorage.getItem(ThemeStorageKey);
-      return stored === 'light' || stored === 'dark' ? stored : null;
+      return isTheme(stored) ? stored : null;
     } catch {
       return null;
     }

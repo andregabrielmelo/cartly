@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ThemeService, ThemeStorageKey } from './theme-service';
+import { Theme } from '../enums/theme';
 import type { FakeSystemTheme } from '../../shared/testing/fake-system-theme';
 import { fakeSystemTheme } from '../../shared/testing/fake-system-theme';
 
@@ -21,7 +22,7 @@ describe('ThemeService', () => {
 
     const service = create();
 
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe(Theme.Dark);
     expect(isDarkOnHtml()).toBe(true);
   });
 
@@ -32,7 +33,7 @@ describe('ThemeService', () => {
     system.setDark(true);
     TestBed.tick();
 
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe(Theme.Dark);
     expect(isDarkOnHtml()).toBe(true);
   });
 
@@ -44,18 +45,18 @@ describe('ThemeService', () => {
     system.setDark(false);
     TestBed.tick();
 
-    expect(service.theme()).toBe('dark');
+    expect(service.theme()).toBe(Theme.Dark);
     expect(isDarkOnHtml()).toBe(true);
-    expect(localStorage.getItem(ThemeStorageKey)).toBe('dark');
+    expect(localStorage.getItem(ThemeStorageKey)).toBe(Theme.Dark);
   });
 
   it('starts from the stored choice over the system theme', () => {
     system = fakeSystemTheme(true);
-    localStorage.setItem(ThemeStorageKey, 'light');
+    localStorage.setItem(ThemeStorageKey, Theme.Light);
 
     const service = create();
 
-    expect(service.theme()).toBe('light');
+    expect(service.theme()).toBe(Theme.Light);
     expect(isDarkOnHtml()).toBe(false);
   });
 
@@ -63,6 +64,6 @@ describe('ThemeService', () => {
     system = fakeSystemTheme(true);
     localStorage.setItem(ThemeStorageKey, 'sepia');
 
-    expect(create().theme()).toBe('dark');
+    expect(create().theme()).toBe(Theme.Dark);
   });
 });
