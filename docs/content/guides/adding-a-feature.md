@@ -488,7 +488,7 @@ Handlers never touch HTTP, EF Core or the `DbContext`. They return a `Result` fo
    public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");
    ```
 2. **`UseCases/Authorization/Role.cs`**: nothing to do for `Admin`, which gets `[.. Permission.List]`. A role that should have only some permissions lists them in its instance. Users get the new permission at their next sign-in or security stamp check, within 30 minutes.
-3. **`frontend/src/app/core/auth/permissions.ts`**: `ProjectsRead: 'projects:read'`, so the UI can show or hide things.
+3. **`frontend/src/app/core/enums/permissions.ts`**: `ProjectsRead: 'projects:read'`, so the UI can show or hide things.
 
 ## 6. Web: the endpoints
 
@@ -733,16 +733,26 @@ scripts/export-openapi.sh
 cd frontend && npm run api:generate
 ```
 
-`backend/openapi/v1.json` gains the `/projects` paths, and `frontend/src/app/core/api/api-types.ts` gains `ProjectRecord`, `CreateProjectRequest`, `RenameProjectRequest` and `PagedResultOfProjectRecord`. Commit both files. CI fails when either is stale.
+`backend/openapi/v1.json` gains the `/projects` paths, and `frontend/src/app/core/types/api-types.ts` gains `ProjectRecord`, `CreateProjectRequest`, `RenameProjectRequest` and `PagedResultOfProjectRecord`. Commit both files. CI fails when either is stale.
 
 ## 8. Frontend: the Angular feature
 
-Everything here lives in `frontend/src/app/features/projects/`. It mirrors `features/users/`.
+Everything here lives in `frontend/src/app/features/projects/`, laid out like every feature ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}}); `npm run lint` checks it):
 
-**Types**, `projects-model.ts`. Aliases of the generated schemas, so a renamed field fails the build:
+```
+features/projects/
+  projects.routes.ts
+  pages/project-list-page/      project-list-page.ts, .html, .spec.ts
+  services/projects-service.ts  and its spec
+  types/projects-model.ts
+```
+
+It mirrors `features/users/`. A collection's page is named `<entity>-list-page` (or the plural, `shopping-lists-page`), and each component has its own folder, as `ng generate component features/projects/pages/project-list-page` creates. Add `components/` when the page grows a part worth extracting (a dialog, a row with its own state), named for the entity and what it does (`project-form-dialog`), and nothing else until a file needs it.
+
+**Types**, `types/projects-model.ts`. Aliases of the generated schemas, so a renamed field fails the build:
 
 ```ts
-import { ApiSchema } from '../../core/api/api-schema';
+import { ApiSchema } from '../../../core/types/api-schema';
 
 // Shapes returned by the Web API's /projects endpoints, generated from its OpenAPI document.
 export type Project = ApiSchema<'ProjectRecord'>;
@@ -751,14 +761,19 @@ export type CreateProjectRequest = ApiSchema<'CreateProjectRequest'>;
 export type RenameProjectRequest = ApiSchema<'RenameProjectRequest'>;
 ```
 
-**HTTP calls**, `projects-service.ts`. Components never inject `HttpClient`, and ESLint enforces it:
+**HTTP calls**, `services/projects-service.ts`. Components never inject `HttpClient`, and ESLint enforces it:
 
 ```ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateProjectRequest, Project, ProjectPage, RenameProjectRequest } from './projects-model';
-import { API_BASE } from '../../core/api/api-paths';
+import { API_BASE } from '../../../core/constants/api-paths';
+import {
+  CreateProjectRequest,
+  Project,
+  ProjectPage,
+  RenameProjectRequest,
+} from '../types/projects-model';
 
 const BASE = `${API_BASE}/projects`;
 
@@ -787,7 +802,7 @@ export class ProjectsService {
 
 The browser sends the session cookie for you, and HttpClient adds the antiforgery token to requests other than GET.
 
-**The page**, `projects-page.ts`. It keeps the page number in the URL (`?page=2`, bound as an input by `withComponentInputBinding`), loads the list with `rxResource`, uses a reactive form, and reads validation messages from the problem details `errors` object:
+**The page**, `pages/project-list-page/project-list-page.ts`. It keeps the page number in the URL (`?page=2`, bound as an input by `withComponentInputBinding`), loads the list with `rxResource`, and creates a project with a Signal Form (ADR 026), which shows the API's field errors under their fields:
 
 ```ts
 import {
@@ -798,12 +813,16 @@ import {
   numberAttribute,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { Project } from './projects-model';
-import { ProjectsService } from './projects-service';
+import { firstValueFrom } from 'rxjs';
+import { problemMessage } from '../../../../core/types/problem';
+import { FieldErrors } from '../../../../shared/components/field-errors/field-errors';
+import { fieldErrorsFrom } from '../../../../shared/validators/server-errors';
+import { Project } from '../../types/projects-model';
+import { ProjectsService } from '../../services/projects-service';
 
 const PAGE_SIZE = 10;
 
@@ -815,14 +834,13 @@ function toPage(value: unknown): number {
 
 /** The signed-in user's own projects: list, create and delete. */
 @Component({
-  selector: 'app-projects-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  selector: 'app-project-list-page',
+  imports: [FormField, FieldErrors, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './projects-page.html',
+  templateUrl: './project-list-page.html',
 })
-export class ProjectsPage {
+export class ProjectListPage {
   private readonly projectsService = inject(ProjectsService);
-  private readonly formBuilder = inject(FormBuilder);
 
   readonly page = input(1, { transform: toPage });
 
@@ -834,29 +852,35 @@ export class ProjectsPage {
 
   protected readonly errorMessage = signal<string | null>(null);
 
-  readonly form = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
+  readonly model = signal({ name: '' });
+  readonly form = form(this.model, (path) => {
+    required(path.name, { message: 'Give the project a name.' });
+    maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
   });
 
-  create(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.projectsService.create({ name: this.form.getRawValue().name.trim() }).subscribe({
-      next: () => {
+  create(event: Event): Promise<boolean> {
+    event.preventDefault();
+    // Touches every field and runs only when the form is valid.
+    return submit(this.form, async () => {
+      this.errorMessage.set(null);
+      try {
+        await firstValueFrom(this.projectsService.create({ name: this.model().name.trim() }));
         this.projects.reload();
-        this.form.reset();
-      },
-      error: (error: HttpErrorResponse) =>
-        this.errorMessage.set(
-          // A 400 is problem details with an `errors` object keyed by field name.
-          error.status === 400
-            ? (error.error?.errors?.name?.[0] ?? 'Check the name and try again.')
-            : 'The project could not be created. Please try again later.',
-        ),
+        this.form().reset({ name: '' });
+        return undefined;
+      } catch (error) {
+        if (!(error instanceof HttpErrorResponse)) {
+          throw error;
+        }
+        // A 400 is problem details with an `errors` object keyed by field name: each message
+        // shows under its field until the field changes. Anything else shows the API's own
+        // message (its `detail`), or this fallback when there is none.
+        const fieldErrors = fieldErrorsFrom(error, { name: this.form.name });
+        if (fieldErrors.length === 0) {
+          this.errorMessage.set(problemMessage(error, 'Could not create the project. Try again.'));
+        }
+        return fieldErrors;
+      }
     });
   }
 
@@ -864,34 +888,50 @@ export class ProjectsPage {
     this.errorMessage.set(null);
     this.projectsService.delete(project.id).subscribe({
       next: () => this.projects.reload(),
-      error: () => this.errorMessage.set(`Could not delete ${project.name}.`),
+      error: (error: unknown) =>
+        this.errorMessage.set(problemMessage(error, `Could not delete ${project.name}. Try again.`)),
     });
   }
 }
 ```
 
-**The template**, `projects-page.html`, follows `features/profile/profile-page.html`:
-- a form with a labelled input
-- an error tied to the input with `aria-describedby`
-- `role="alert"` on the error message
+**The template**, `pages/project-list-page/project-list-page.html`, follows `features/profile/pages/profile-page/profile-page.html`:
+- a `<form novalidate (submit)="create($event)">` with a labelled input bound by `[formField]="form.name"`
+- `<app-field-errors [field]="form.name" for="name" />` under it, named by the input's `aria-describedby="name-errors"`
+- `role="alert"` on the page's own error message
 - an `@for` list over `projects.value().items` (inside `@if (projects.hasValue())`) with an `@empty` row, and "Could not load your projects." when `projects.error()` is set
-- Previous/Next links (`[routerLink]="[]"` with `[queryParams]="{ page: page() + 1 }"`) and "Page x of y" when there is more than one page, as in `features/users/users-page.html`
+- Previous/Next links (`[routerLink]="[]"` with `[queryParams]="{ page: page() + 1 }"`) and "Page x of y" when there is more than one page, as in `features/users/pages/user-list-page/user-list-page.html`
 
 Use no inline scripts or event-handler attributes: the content security policy blocks them.
 
-**The route**, in `frontend/src/app/app.routes.ts`:
+**The routes**, in the feature's `projects.routes.ts`:
+
+```ts
+import { Routes } from '@angular/router';
+
+/** The signed-in user's projects (under the app layout, at /projects). */
+export const PROJECTS_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/project-list-page/project-list-page').then((m) => m.ProjectListPage),
+  },
+];
+```
+
+`frontend/src/app/app.routes.ts` loads them among the `children` of the signed-in parent route (the one with `AppLayout`, whose `canActivateChild` is `authGuard`), so every page of the feature gets the top bar and is guarded:
 
 ```ts
 {
   path: 'projects',
-  canActivate: [authGuard],
-  loadComponent: () => import('./features/projects/projects-page').then((m) => m.ProjectsPage),
+  loadChildren: () =>
+    import('./features/projects/projects.routes').then((m) => m.PROJECTS_ROUTES),
 },
 ```
 
-For a page only some users may open, add `permissionGuard(Permission.X)` next to `authGuard`, as the `users` route does. Guards only decide what to show; the API enforces every rule itself.
+For a page only some users may open, add `canActivate: [permissionGuard(Permission.X)]` to its route, as `users.routes.ts` does. Guards only decide what to show; the API enforces every rule itself.
 
-**A link to it** on `features/home/home-page.html`: `<a routerLink="/projects">Projects</a>`, styled like its neighbours.
+**A link to it** in the top bar, `shared/components/app-header/app-header.html`, next to Lists: a ghost `hlmBtn` with `routerLink="/projects"` and `routerLinkActive`, like its neighbours.
 
 ## 9. Tests
 
@@ -1013,7 +1053,7 @@ public class ProjectGetById(CustomWebApplicationFactory<Program> factory)
   - a missing id (404)
   - for lists: paging, and that callers see only their own rows
 
-**Frontend specs** live next to their files: `projects-service.spec.ts` checks URLs, methods and bodies with `HttpTestingController`; `projects-page.spec.ts` checks the rendered list, the page from the URL (`fixture.componentRef.setInput('page', 2)`), creating a project, and showing a 400's field message. The list loads through `rxResource`, so run `TestBed.tick()` before expecting its request and `await fixture.whenStable()` after flushing it. Mirror `users-service.spec.ts` and `users-page.spec.ts`.
+**Frontend specs** live next to their files: `services/projects-service.spec.ts` checks URLs, methods and bodies with `HttpTestingController`; `pages/project-list-page/project-list-page.spec.ts` checks the rendered list, the page from the URL (`fixture.componentRef.setInput('page', 2)`), creating a project, and showing a 400's field message. The list loads through `rxResource`, so run `TestBed.tick()` before expecting its request and `await fixture.whenStable()` after flushing it. Mirror `users-service.spec.ts` and `user-list-page.spec.ts`.
 
 Some tests need no changes:
 - The **architecture tests** check that the new endpoints live in a feature namespace under `Cartly.Web`, that the handlers live in UseCases, and that the names end in `Command` or `Query`.

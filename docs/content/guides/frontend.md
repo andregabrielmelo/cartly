@@ -13,25 +13,37 @@ The UI is built from [Spartan](https://www.spartan.ng) components, vendored into
 
 ### Where things live
 
-- `core/layout`: `AppLayout` (the top bar, `AppHeader`, with the sections, the theme toggle and the account menu) for signed-in pages, and `AuthLayout` (the logo, the toggle and a centered page) for the account pages and the invitation. `app.routes.ts` nests the pages under one of them.
-- `core/theme`: `ThemeService` and the `ThemeToggle` button. `public/theme-init.js` applies the theme before Angular starts.
-- `shared/ui`: Spartan's Helm components, generated; `shared/data-table`: the table every collection uses; `shared/testing`: spec helpers for the overlay and toasts.
+The layout follows [Ismaestro/angular-example-app](https://github.com/Ismaestro/angular-example-app) ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}})); the frontend rules have the full tree and where a new file goes.
+
+- `core/`: what the app runs on. `services/` (`AuthService`, `CurrentUserService`, `ThemeService`), `router/` (the guards), `interceptors/`, `enums/` (`Permission`), `constants/` (`API_BASE`) and `types/` (the generated API types and `problem.ts`).
+- `shared/components/`: `AppLayout` (the top bar, `AppHeader`, with the sections, the theme toggle and the account menu) for signed-in pages, and `AuthLayout` (the logo, the toggle and a centered page) for the account pages and the invitation; `data-table`, the table every collection uses; `field-errors` and `reveal-toggle` for forms. `app.routes.ts` nests each feature's routes under one of the layouts. `public/theme-init.js` applies the theme before Angular starts.
+- `shared/validators/` (`fieldErrorsFrom`), `shared/ui/` (Spartan's Helm components, generated) and `shared/testing/` (spec helpers for the overlay and toasts).
+- `features/<feature>/`: its `<feature>.routes.ts`, `pages/`, `components/`, `services/`, `types/` and `testing/`.
 
 ### A table
 
-A page defines its columns and its table, and `app-data-table` renders it with sortable headers, a loading row and an empty row:
+A page defines its columns and its table; `app-data-table` renders it with sortable headers, a loading row and an empty row, and turns on what the page asks for: a filter, a column picker, pagination, and selection when the columns start with `selectColumn()`. The lists page uses all of them:
 
 ```ts
 const column = createColumnHelper<DataTableFeatures, ShoppingListSummary>();
 
-export class ListsPage {
-  private readonly nameCell = viewChild.required<TemplateRef<unknown>>('nameCell');
+export class ShoppingListsPage {
+  private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
   private readonly columns = column.columns([
-    column.accessor('name', { header: 'Name', sortFn: 'text', cell: () => this.nameCell() }),
+    selectColumn<ShoppingListSummary>(),
+    column.accessor('name', { header: 'Name', sortFn: 'text' }),
     column.accessor('total', {
       header: 'Total',
       sortFn: 'basic',
+      enableGlobalFilter: false,
       cell: (info) => formatMoney(info.getValue(), info.row.original.currency),
+    }),
+    column.display({
+      id: 'actions',
+      header: () => this.actionsHeader(), // an sr-only "Actions"
+      cell: () => this.actionsCell(), // the "…" button and its menu
+      enableHiding: false,
+      enableSorting: false,
     }),
   ]);
   protected readonly table = injectTable(() => ({
@@ -39,39 +51,58 @@ export class ListsPage {
     columns: this.columns,
     data: this.rows(),
     getRowId: (list) => list.id,
+    globalFilterFn: 'includesString',
+    initialState: { sorting: [{ id: 'name', desc: false }], pagination: { pageIndex: 0, pageSize: 10 } },
   }));
+  protected readonly selected = computed(() =>
+    this.table.getSelectedRowModel().rows.map((row) => row.original),
+  );
 }
 ```
 
 ```html
-<app-data-table label="Shopping lists" [table]="table" [loading]="lists.isLoading()" emptyMessage="No lists yet." />
-
-<ng-template #nameCell let-context>
-  <a [routerLink]="['/lists', context.row.original.id]">{{ context.row.original.name }}</a>
-</ng-template>
+<app-data-table
+  label="Shopping lists"
+  filterPlaceholder="Filter lists…"
+  emptyMessage="No lists yet."
+  columnToggle
+  paginated
+  [table]="table"
+  [loading]="lists.isLoading()"
+>
+  @if (selected().length > 0) {
+    <button dataTableToolbar hlmBtn variant="destructive" (click)="confirmBulk()">
+      Delete or leave ({{ selected().length }})
+    </button>
+  }
+</app-data-table>
 ```
 
-Keep the columns in a field, not inside `injectTable`'s function, and the data a `computed`, so the table only recomputes when they change.
+A table that needs less leaves the inputs out: the users table filters and picks columns but keeps the API's paging, and every row shows when `paginated` is off. A list's items aren't a table at all: they're a checklist of `shopping-list-item-row`s, built for a phone in the store. Keep the columns in a field, not inside `injectTable`'s function, and the data a `computed`, so the table only recomputes when they change.
 
 ### A dialog
 
-A create or edit dialog is a component with the form, which saves and closes itself:
+A create or edit dialog is a component with the form, which saves and closes itself. `shopping-list-form-dialog` does both: the page calls `openToCreate()` from its "New list" button, or `openToEdit(list)` from a row's menu, through `viewChild`. Trimmed to creating:
 
 ```html
 <hlm-dialog>
-  <button hlmBtn hlmDialogTrigger type="button">New list</button>
-  <hlm-dialog-content *hlmDialogPortal="let ctx">
+  <hlm-dialog-content *hlmDialogPortal>
     <hlm-dialog-header>
       <h2 hlmDialogTitle>New list</h2>
     </hlm-dialog-header>
-    <form [formGroup]="form" (ngSubmit)="create(ctx.close)" aria-label="New list">
+    <form novalidate (submit)="onSubmit($event)" aria-label="New list">
       @if (error(); as message) {
         <p class="text-destructive text-sm" role="alert">{{ message }}</p>
       }
       <hlm-field>
-        <label hlmFieldLabel for="new-list-name">Name</label>
-        <input hlmInput id="new-list-name" formControlName="name" />
-        <hlm-field-error validator="required">Give the list a name.</hlm-field-error>
+        <label hlmFieldLabel for="list-name">Name</label>
+        <input
+          hlmInput
+          id="list-name"
+          [formField]="form.name"
+          aria-describedby="list-name-errors"
+        />
+        <app-field-errors [field]="form.name" for="list-name" />
       </hlm-field>
       <hlm-dialog-footer>
         <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
@@ -82,11 +113,51 @@ A create or edit dialog is a component with the form, which saves and closes its
 </hlm-dialog>
 ```
 
-On success it calls `ctx.close()` and `toast.success(...)`; on an error it sets `error` and stays open. A destructive action uses `hlm-alert-dialog` the same way, with `hlmAlertDialogCancel` and a `destructive` `hlmAlertDialogAction`.
+On success it closes and calls `toast.success(...)`; on an error it stays open, with the API's field errors under their fields or its own message. The form is a Signal Form:
+
+```ts
+protected readonly model = signal({ name: '', store: '', currency: 'BRL' });
+protected readonly form = form(this.model, (path) => {
+  required(path.name, { message: 'Give the list a name.' });
+  maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
+});
+
+private readonly dialog = viewChild.required(HlmDialog);
+
+openToCreate(): void {
+  this.model.set({ name: '', store: '', currency: 'BRL' });
+  this.dialog().open();
+}
+
+onSubmit(event: Event): Promise<boolean> {
+  event.preventDefault();
+  return submit(this.form, async () => {
+    try {
+      const list = await firstValueFrom(this.service.create(this.model()));
+      this.dialog().close();
+      toast.success(`Created ${list.name}`);
+      return undefined;
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse)) {
+        throw error;
+      }
+      // A 400's field errors go under their fields, every message of each; anything else is
+      // the dialog's own message: the API's, or the fallback written here.
+      const fieldErrors = fieldErrorsFrom(error, { name: this.form.name });
+      if (fieldErrors.length === 0) {
+        this.error.set(problemMessage(error, 'Could not create the list. Try again.'));
+      }
+      return fieldErrors;
+    }
+  });
+}
+```
+
+`submit()` touches every field first, so an empty form shows each field's errors instead of sending anything. `app-field-errors` lists every message a field has (`errors()`), its validators' and the API's, and an API message goes away once the field is edited. A destructive action uses `hlm-alert-dialog` the same way, with `hlmAlertDialogCancel` and a `destructive` `hlmAlertDialogAction`.
 
 ## Reaching the API
 
-There is no `environment.ts` and no API URL to configure. The app calls **relative URLs**, built from `API_BASE` (`frontend/src/app/core/api/api-paths.ts`, which is `'api'`), so every request goes to the origin that served the app:
+There is no `environment.ts` and no API URL to configure. The app calls **relative URLs**, built from `API_BASE` (`frontend/src/app/core/constants/api-paths.ts`, which is `'api'`), so every request goes to the origin that served the app:
 
 | Where | Who serves the app | Who forwards `/api` |
 |---|---|---|
@@ -98,7 +169,7 @@ Keep it that way:
 - **Build feature URLs from `API_BASE`** (`` `${API_BASE}/users/${id}` ``), never from an absolute URL. A different API address belongs in the proxy's configuration, not in the app's code or build.
 - **One origin is what makes the security work.** The session cookie is `SameSite=Strict` and HttpOnly, and the API has no CORS. The browser sends the cookie only because `/api` shares the app's origin, and the app never sees or stores a credential (nothing in `localStorage`).
 - **The antiforgery token is automatic.** At startup and after signing in, `AuthService.fetchAntiforgeryToken()` calls `GET api/auth/antiforgery-token`, which sets the `XSRF-TOKEN` cookie. `withXsrfConfiguration` (in `app.config.ts`) makes `HttpClient` send it as `X-XSRF-TOKEN` on every unsafe request. Use `HttpClient` with relative URLs and you get it for free.
-- **Types come from the API's contract.** `npm run api:generate` writes `src/app/core/api/api-types.ts` from `backend/openapi/v1.json`, so requests and responses are typed from what the API actually accepts ([API reference]({{< relref "api-reference" >}})).
+- **Types come from the API's contract.** `npm run api:generate` writes `src/app/core/types/api-types.ts` from `backend/openapi/v1.json`, so requests and responses are typed from what the API actually accepts ([API reference]({{< relref "api-reference" >}})).
 
 ## What errors look like
 
@@ -121,10 +192,20 @@ Both 400 shapes carry the same `errors` object, so a form shows field messages t
 
 The pages follow one pattern. Keep to it in new features:
 
-1. **Map the status to a message the user can act on**, specific to what they were doing: "You don't have permission to delete users." beats "Error 403". The auth pages share one helper, `describeAuthError` (`features/auth/auth-messages.ts`). Add one per feature when several pages need the same messages.
-2. **On 400, show the field messages** from `error.error.errors`, next to the field they name (`errors['currentPassword']?.[0]`, `errors['name']?.[0]`), with a general fallback when the field isn't on the form.
-3. **Never show the raw body or a 500's text.** The API keeps internal details out of responses; the UI shouldn't invent them either.
-4. **Leave 401 alone.** `core/auth/auth-interceptor.ts` handles it everywhere outside `api/auth/*`: it forgets the user and sends them to `/auth/login?returnUrl=...`. Pages don't need their own 401 handling.
-5. **Hide what the user can't do, but still handle 403.** `permissionGuard` and `CurrentUserService.hasPermission` hide pages and actions, but the API always decides, so a 403 can still arrive (for example after a role change, until the session's next security stamp check).
+1. **Show the API's message, with a fallback written in place.** `problemMessage(error, fallback)` (`core/types/problem.ts`) returns the problem's `detail`, or the fallback when the body has none or isn't a problem (a proxy's 502, a network failure):
 
-Examples to copy: `features/profile/profile-page.ts` (field errors on 400, a general message otherwise), `features/users/users-page.ts` (a specific 403 message), `features/auth/reset-password-page/reset-password-page.ts` (a 400 on `code` means an expired link).
+   ```ts
+   error: (error: unknown) =>
+     this.error.set(problemMessage(error, 'Could not delete the list. Try again.')),
+   ```
+
+   The use cases write their messages for people ("This list doesn't exist or isn't shared with you.", "Wrong email or password. …"), so the page doesn't map statuses to sentences. When a message is missing or unhelpful, fix it in the backend's `Result` error, where every client gets it, not in a `describe…Error` function. `readProblem(error)` gives the whole typed `Problem` (`status`, `title`, `detail`, `errors`) and never throws, for code that needs more than the message.
+2. **Let the status decide what to do, never the text:** reload on 409 or 412, offer to resend the confirmation on a 403 at sign-in, treat a 400 on `code` as an expired link.
+3. **On 400, show the field messages** under their fields: `fieldErrorsFrom(error, { apiField: form.x })` (`shared/validators/server-errors.ts`) in a `submit()` action, every message of each field. A 400 without a field the form has falls back to the message above.
+4. **Never show the raw body or a 500's text.** The API keeps internal details out of responses; the UI shouldn't invent them either.
+5. **Leave 401 alone.** `core/interceptors/auth-interceptor.ts` handles it everywhere outside `api/auth/*`: it forgets the user and sends them to `/auth/login?returnUrl=...`. Pages don't need their own 401 handling.
+6. **Hide what the user can't do, but still handle 403.** `permissionGuard` and `CurrentUserService.hasPermission` hide pages and actions, but the API always decides, so a 403 can still arrive (for example after a role change, until the session's next security stamp check).
+
+Success bodies are typed by the generated API types at compile time only; nothing checks them at runtime, since the API and the app ship from one contract (`v1.json`, checked for staleness in CI).
+
+Examples to copy: `features/profile/pages/profile-page/profile-page.ts` (field errors on 400, the API's message otherwise), `features/shopping-lists/pages/shopping-list-detail-page/shopping-list-detail-page.ts` (a 409 or 412 reloads the list), `features/auth/pages/reset-password-page/reset-password-page.ts` (a 400 on `code` means an expired link).
