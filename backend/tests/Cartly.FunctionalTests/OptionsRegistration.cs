@@ -54,6 +54,8 @@ public class OptionsValidationAtStartup
 {
     [Theory]
     [InlineData("Mailserver:FromAddress", "", "FromAddress")]
+    [InlineData("Mailserver:Username", "resend", "Mailserver:Password")]
+    [InlineData("Mailserver:Password", "re_test", "Mailserver:Username")]
     [InlineData("WebApp:Url", "", "WebApp:Url")]
     [InlineData("WebApp:Url", "/relative", "WebApp:Url")]
     [InlineData("RateLimiting:AuthenticationPermitLimit", "0", "RateLimiting")]

@@ -27,6 +27,10 @@ public static class OptionConfigurations
                     && System.Net.Mail.MailAddress.TryCreate(mail.FromAddress, out _),
                 "Mailserver needs a Hostname, a Port between 1 and 65535, and a FromAddress."
             )
+            .Validate(
+                mail => mail.CredentialsAreComplete,
+                "Mailserver:Username and Mailserver:Password are set together, or not at all."
+            )
             .ValidateOnStart();
 
         services
