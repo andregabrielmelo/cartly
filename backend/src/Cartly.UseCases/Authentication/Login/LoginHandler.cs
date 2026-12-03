@@ -24,7 +24,7 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
 
         if (!account.IsSuccess)
         {
-            return Result.Unauthorized();
+            return AccountErrors.WrongCredentials;
         }
 
         await identity.SignInAsync(account.Value.Id, cancellationToken);

@@ -1,0 +1,88 @@
+<section hlmCard>
+  <div hlmCardContent>
+    @if (registeredEmail(); as email) {
+      <h1 class="mb-2 text-2xl font-semibold tracking-tight">Check your email</h1>
+      <p class="text-muted-foreground mb-4 text-sm" role="status">
+        We've sent a link to {{ email }}. Open it to confirm your address, then sign in.
+      </p>
+      <div class="mb-4">
+        <app-resend-confirmation [email]="email" label="Nothing arrived? Send it again" />
+      </div>
+      <a
+        routerLink="/auth/login"
+        queryParamsHandling="preserve"
+        class="text-sm font-medium underline underline-offset-4"
+      >
+        Back to sign in
+      </a>
+    } @else {
+      <h1 class="mb-2 text-2xl font-semibold tracking-tight">Create an account</h1>
+      <p class="text-muted-foreground mb-6 text-sm">
+        Already have an account?
+        <a
+          routerLink="/auth/login"
+          queryParamsHandling="preserve"
+          class="font-medium underline underline-offset-4"
+        >
+          Sign in
+        </a>
+      </p>
+
+      <form novalidate (submit)="onSubmit($event)" class="space-y-4">
+        <div>
+          <label for="name" hlmLabel>Name</label>
+          <input
+            id="name"
+            type="text"
+            autocomplete="name"
+            [formField]="form.name"
+            aria-describedby="name-errors"
+            hlmInput
+            class="mt-2"
+          />
+          <app-field-errors [field]="form.name" for="name" />
+        </div>
+
+        <div>
+          <label for="email" hlmLabel>Email</label>
+          <input
+            id="email"
+            type="email"
+            autocomplete="email"
+            [formField]="form.email"
+            aria-describedby="email-errors"
+            hlmInput
+            class="mt-2"
+          />
+          <app-field-errors [field]="form.email" for="email" />
+        </div>
+
+        <div>
+          <label for="password" hlmLabel>Password</label>
+          <div hlmInputGroup class="mt-2">
+            <input
+              hlmInputGroupInput
+              id="password"
+              [type]="showPassword() ? 'text' : 'password'"
+              autocomplete="new-password"
+              [formField]="form.password"
+              aria-describedby="password-errors"
+            />
+            <hlm-input-group-addon align="inline-end">
+              <app-reveal-toggle [(revealed)]="showPassword" controls="password" />
+            </hlm-input-group-addon>
+          </div>
+          <app-field-errors [field]="form.password" for="password" />
+        </div>
+
+        @if (errorMessage(); as message) {
+          <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+        }
+
+        <button type="submit" [disabled]="form().submitting()" hlmBtn class="w-full">
+          Create account
+        </button>
+      </form>
+    }
+  </div>
+</section>

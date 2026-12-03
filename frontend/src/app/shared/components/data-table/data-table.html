@@ -1,0 +1,161 @@
+<div class="space-y-3">
+  @if (filterPlaceholder() || columnToggle()) {
+    <div class="flex flex-wrap items-center gap-2">
+      @if (filterPlaceholder(); as placeholder) {
+        <input
+          hlmInput
+          type="search"
+          class="w-full sm:max-w-xs"
+          [attr.aria-label]="filterLabel()"
+          [placeholder]="placeholder"
+          [value]="filterValue()"
+          (input)="onFilter($event)"
+        />
+      }
+      <ng-content select="[dataTableToolbar]" />
+      @if (columnToggle()) {
+        <button
+          hlmBtn
+          variant="outline"
+          type="button"
+          class="ms-auto"
+          align="end"
+          [hlmDropdownMenuTrigger]="columnsMenu"
+        >
+          <ng-icon name="lucideSlidersHorizontal" aria-hidden="true" />
+          Columns
+        </button>
+      }
+    </div>
+  }
+
+  <div hlmTableContainer class="rounded-lg border">
+    <table hlmTable [attr.aria-label]="label()">
+      <thead hlmTHead>
+        @for (group of table().getHeaderGroups(); track group.id) {
+          <tr hlmTr>
+            @for (header of group.headers; track header.id) {
+              <th hlmTh [attr.aria-sort]="ariaSort(header)">
+                @if (!header.isPlaceholder) {
+                  @if (header.column.getCanSort()) {
+                    <button
+                      type="button"
+                      class="hover:bg-muted -ms-2 inline-flex items-center gap-1 rounded-md px-2 py-1"
+                      (click)="header.column.toggleSorting()"
+                    >
+                      <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                      <ng-icon
+                        [name]="sortIcon(header)"
+                        class="text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  } @else {
+                    <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
+                  }
+                }
+              </th>
+            }
+          </tr>
+        }
+      </thead>
+      <tbody hlmTBody>
+        @if (loading()) {
+          <tr hlmTr>
+            <td hlmTd [attr.colspan]="columnCount()" class="text-muted-foreground h-24 text-center">
+              Loading…
+            </td>
+          </tr>
+        } @else {
+          @for (row of rows(); track row.id) {
+            <tr hlmTr [attr.data-state]="row.getIsSelected() ? 'selected' : null">
+              @for (cell of row.getVisibleCells(); track cell.id) {
+                <td hlmTd>
+                  <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr hlmTr>
+              <td
+                hlmTd
+                [attr.colspan]="columnCount()"
+                class="text-muted-foreground h-24 text-center"
+              >
+                {{ empty() }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  @if (selectable() || paginated()) {
+    <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
+      <p class="text-muted-foreground" aria-live="polite">
+        @if (selectable()) {
+          {{ selectedCount() }} of {{ rowCount() }} row(s) selected
+        }
+      </p>
+      @if (paginated()) {
+        <div class="flex flex-wrap items-center gap-4">
+          <div class="flex items-center gap-2">
+            <label class="text-muted-foreground" [for]="pageSizeId">Rows per page</label>
+            <hlm-select [value]="pagination().pageSize" (valueChange)="onPageSize($event)">
+              <hlm-select-trigger size="sm" [buttonId]="pageSizeId">
+                <hlm-select-value />
+              </hlm-select-trigger>
+              <hlm-select-content *hlmSelectPortal>
+                @for (size of pageSizes; track size) {
+                  <hlm-select-item [value]="size">{{ size }}</hlm-select-item>
+                }
+              </hlm-select-content>
+            </hlm-select>
+          </div>
+          <span>Page {{ pagination().pageIndex + 1 }} of {{ table().getPageCount() || 1 }}</span>
+          <div class="flex gap-2">
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="!table().getCanPreviousPage()"
+              (click)="table().previousPage()"
+            >
+              <ng-icon name="lucideChevronLeft" aria-hidden="true" />
+              Previous
+            </button>
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="!table().getCanNextPage()"
+              (click)="table().nextPage()"
+            >
+              Next
+              <ng-icon name="lucideChevronRight" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<ng-template #columnsMenu>
+  <hlm-dropdown-menu class="w-44">
+    @for (column of hidableColumns(); track column.id) {
+      <button
+        hlmDropdownMenuCheckbox
+        type="button"
+        [checked]="column.getIsVisible()"
+        (triggered)="column.toggleVisibility()"
+      >
+        <hlm-dropdown-menu-checkbox-indicator />
+        {{ columnName(column) }}
+      </button>
+    }
+  </hlm-dropdown-menu>
+</ng-template>

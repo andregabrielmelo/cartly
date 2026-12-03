@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { HlmToaster } from '@spartan-ng/helm/sonner';
-import { ThemeService } from './core/theme/theme-service';
+import { ThemeService } from './core/services/theme-service';
 
 @Component({
   selector: 'app-root',

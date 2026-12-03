@@ -1,4 +1,5 @@
-﻿using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
@@ -28,7 +29,7 @@ public class UpdateUserHandler(
     {
         var user = await repository.GetByIdAsync(command.UserId, cancellationToken);
         if (user == null)
-            return Result<UserDto>.NotFound();
+            return UserErrors.NotFound;
 
         var isOwnProfile = currentUser.Id == user.Id;
         if (!isOwnProfile && !currentUser.HasPermission(Permission.UsersWrite))

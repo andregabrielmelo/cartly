@@ -15,6 +15,9 @@ public static class ListInvitationErrors
         "This invitation is not valid. Ask for a new one."
     );
 
+    /// <summary>An invitation the owner is managing that's gone (revoked or expired away).</summary>
+    public static readonly Result NotFound = Result.NotFound("This invitation no longer exists.");
+
     public static readonly Result WrongEmail = Result.Forbidden(
         "This invitation was sent to another email address. Sign in with that address, and confirm it, to accept."
     );

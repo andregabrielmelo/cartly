@@ -13,7 +13,7 @@ The document is also **committed** as `backend/openapi/v1.json`, so a contract c
 
 1. Change an endpoint, request or response.
 2. Run `scripts/export-openapi.sh` from the repo root. It starts the API briefly on a loopback port, before anything connects to Postgres, and writes the document. The output is byte-identical across runs.
-3. Run `npm run api:generate` in `frontend/`. [openapi-typescript](https://openapi-ts.dev/) writes `src/app/core/api/api-types.ts`.
+3. Run `npm run api:generate` in `frontend/`. [openapi-typescript](https://openapi-ts.dev/) writes `src/app/core/types/api-types.ts`.
 4. Commit both files.
 
 Feature services keep using Angular's `HttpClient`. They get **types**, not a generated client: models are aliases such as `ApiSchema<'UserRecord'>`, so a renamed or removed field becomes a compile error. CI regenerates both files and fails if either differs from what is committed.

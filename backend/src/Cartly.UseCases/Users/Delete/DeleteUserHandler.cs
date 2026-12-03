@@ -1,4 +1,5 @@
-﻿using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.UseCases.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
 
@@ -15,7 +16,7 @@ public class DeleteUserHandler(IRepository<User> repository, HybridCache cache)
     {
         var user = await repository.GetByIdAsync(request.UserId, cancellationToken);
         if (user == null)
-            return Result.NotFound();
+            return UserErrors.NotFound;
 
         await repository.DeleteAsync(user, cancellationToken);
         await cache.RemoveByTagAsync(

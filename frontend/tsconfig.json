@@ -29,7 +29,9 @@
       "@spartan-ng/helm/sonner": ["./src/app/shared/ui/sonner/src/index.ts"],
       "@spartan-ng/helm/tooltip": ["./src/app/shared/ui/tooltip/src/index.ts"],
       "@spartan-ng/helm/card": ["./src/app/shared/ui/card/src/index.ts"],
-      "@spartan-ng/helm/badge": ["./src/app/shared/ui/badge/src/index.ts"]
+      "@spartan-ng/helm/badge": ["./src/app/shared/ui/badge/src/index.ts"],
+      "@spartan-ng/helm/input-group": ["./src/app/shared/ui/input-group/src/index.ts"],
+      "@spartan-ng/helm/textarea": ["./src/app/shared/ui/textarea/src/index.ts"]
     }
   },
   "angularCompilerOptions": {

@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
@@ -29,7 +30,7 @@ public class AddShoppingListItemHandler(
         // Anyone on the list may change its items; someone not on it never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result<ShoppingListDto>.NotFound();
+            return ShoppingListErrors.NotFound;
         }
 
         var itemId = command.ItemId ?? ShoppingListItemId.New();

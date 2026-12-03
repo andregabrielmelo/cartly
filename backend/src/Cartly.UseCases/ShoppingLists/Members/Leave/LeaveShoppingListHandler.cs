@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
 
@@ -26,7 +27,7 @@ public class LeaveShoppingListHandler(
         // Someone not on the list never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return Result.NotFound();
+            return ShoppingListErrors.NotFound;
         }
         var left = list.RemoveMember(userId.Value);
         if (!left.IsSuccess)
