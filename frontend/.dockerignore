@@ -1,0 +1,7 @@
+# The image build (aspire publish, the generated angular.Dockerfile) runs npm ci itself and then
+# copies the folder: keep local installs and build output out of the build context.
+node_modules
+dist
+.angular
+coverage
+.vscode
