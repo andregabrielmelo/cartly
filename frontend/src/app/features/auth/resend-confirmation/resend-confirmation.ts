@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { AccountService } from '../account-service';
+import { HlmButton } from '@spartan-ng/helm/button';
 
 /** A "send the confirmation link again" button, for the sign-in and registration pages. */
 @Component({
   selector: 'app-resend-confirmation',
+  imports: [HlmButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './resend-confirmation.html',
 })

@@ -1263,22 +1263,23 @@
       "cartly.core": {
         "type": "Project",
         "dependencies": {
-          "Cartly.SharedKernel": "[1.0.0, )",
           "Ardalis.GuardClauses": "[5.0.0, )",
           "Ardalis.Result": "[10.1.0, )",
+          "Ardalis.SmartEnum": "[8.2.0, )",
+          "Cartly.SharedKernel": "[1.0.0, )",
           "Vogen": "[8.0.7, )"
         }
       },
       "cartly.infrastructure": {
         "type": "Project",
         "dependencies": {
-          "Cartly.Core": "[1.0.0, )",
-          "Cartly.UseCases": "[1.0.0, )",
           "Ardalis.GuardClauses": "[5.0.0, )",
           "Ardalis.Specification": "[9.3.1, )",
           "Ardalis.Specification.EntityFrameworkCore": "[9.3.1, )",
           "Aspire.Npgsql.EntityFrameworkCore.PostgreSQL": "[13.6.5, )",
           "Aspire.StackExchange.Redis.DistributedCaching": "[13.6.5, )",
+          "Cartly.Core": "[1.0.0, )",
+          "Cartly.UseCases": "[1.0.0, )",
           "EFCore.NamingConventions": "[10.0.1, )",
           "MailKit": "[4.17.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[10.0.14, )",
@@ -1314,22 +1315,22 @@
       "cartly.usecases": {
         "type": "Project",
         "dependencies": {
-          "Cartly.Core": "[1.0.0, )",
           "Ardalis.Result": "[10.1.0, )",
           "Ardalis.SmartEnum": "[8.2.0, )",
+          "Cartly.Core": "[1.0.0, )",
           "Microsoft.Extensions.Caching.Hybrid": "[10.8.0, )"
         }
       },
       "cartly.web": {
         "type": "Project",
         "dependencies": {
+          "Ardalis.GuardClauses": "[5.0.0, )",
+          "Ardalis.Result": "[10.1.0, )",
           "Cartly.Core": "[1.0.0, )",
           "Cartly.Infrastructure": "[1.0.0, )",
           "Cartly.ServiceDefaults": "[1.0.0, )",
           "Cartly.SharedKernel": "[1.0.0, )",
           "Cartly.UseCases": "[1.0.0, )",
-          "Ardalis.GuardClauses": "[5.0.0, )",
-          "Ardalis.Result": "[10.1.0, )",
           "FastEndpoints": "[8.3.0, )",
           "FastEndpoints.Swagger": "[8.3.0, )",
           "Mediator.Abstractions": "[3.0.2, )",

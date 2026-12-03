@@ -30,19 +30,11 @@ public static class OptionConfigurations
             .ValidateOnStart();
 
         services
-            .AddOptions<AccountLinkSettings>()
-            .Bind(configuration.GetSection(AccountLinkSettings.SectionName))
+            .AddOptions<WebAppSettings>()
+            .Bind(configuration.GetSection(WebAppSettings.SectionName))
             .Validate(
-                links =>
-                    Uri.TryCreate(links.ClientUrl, UriKind.Absolute, out var url)
-                    && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
-                "AccountLinks:ClientUrl must be the web app's absolute http(s) URL."
-            )
-            .Validate(
-                links =>
-                    links.ConfirmEmailPath.StartsWith('/')
-                    && links.ResetPasswordPath.StartsWith('/'),
-                "AccountLinks paths must start with '/'."
+                WebAppSettings.IsValid,
+                "WebApp:Url must be the web app's absolute http(s) URL."
             )
             .ValidateOnStart();
 
@@ -54,7 +46,8 @@ public static class OptionConfigurations
                     limits.Window > TimeSpan.Zero
                     && limits.AuthenticatedPermitLimit > 0
                     && limits.AnonymousPermitLimit > 0
-                    && limits.AuthenticationPermitLimit > 0,
+                    && limits.AuthenticationPermitLimit > 0
+                    && limits.InvitationPermitLimit > 0,
                 "RateLimiting needs a positive Window and permit limits."
             )
             .ValidateOnStart();
@@ -90,14 +83,13 @@ public static class OptionConfigurations
             )
             .ValidateOnStart();
 
-        // Bearer tokens (ADR 018): the key is required outside Development, where a random one is
-        // made up per process when none is set.
+        // Bearer tokens (ADR 018): the key is always required. The AppHost passes it (a random one
+        // per run in Development); running the API alone, set it in user secrets.
         services
             .AddOptions<JwtSettings>()
             .Bind(configuration.GetSection(JwtSettings.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
-        services.AddSingleton<IPostConfigureOptions<JwtSettings>, DevelopmentJwtSigningKey>();
 
         logger.LogInformation("{Project} were configured", "Options");
 

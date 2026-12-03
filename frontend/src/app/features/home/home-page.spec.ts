@@ -1,60 +1,46 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { of } from 'rxjs';
-import { vi } from 'vitest';
 import { HomePage } from './home-page';
-import { AuthService } from '../../core/auth/auth-service';
 import { CurrentUserService } from '../../core/auth/current-user-service';
-import { Permission } from '../../core/auth/permissions';
 
 describe('HomePage', () => {
-  const logout = vi.fn();
-
-  function setup(permissions: string[]) {
-    logout.mockClear();
+  async function render() {
     TestBed.configureTestingModule({
       imports: [HomePage],
       providers: [
         provideRouter([]),
         {
-          provide: AuthService,
-          useValue: { logout },
-        },
-        {
           provide: CurrentUserService,
           useValue: {
-            load: () => of(null),
-            profile: signal({ id: 7, name: 'Ada Lovelace', email: 'ada@example.com', permissions }),
-            hasPermission: (p: string) => permissions.includes(p),
+            profile: signal({ id: 7, name: 'Ada Lovelace', email: 'ada@example.com' }),
           },
         },
       ],
     });
     const fixture = TestBed.createComponent(HomePage);
-    fixture.detectChanges();
-    return { fixture, text: (fixture.nativeElement as HTMLElement).textContent };
+    await fixture.whenStable();
+    return fixture.nativeElement as HTMLElement;
   }
 
-  it('shows the name and profile from the API', () => {
-    const { text } = setup([]);
+  it('welcomes the user by name', async () => {
+    const element = await render();
 
-    expect(text).toContain('Ada Lovelace');
-    expect(text).toContain('Profile #7');
+    expect(element.querySelector('h1')?.textContent).toContain('Welcome, Ada Lovelace!');
+    expect(element.textContent).toContain('Signed in as ada@example.com');
   });
 
-  it('offers user management only with users:read', () => {
-    expect(setup([]).text).not.toContain('Manage users');
+  it('links to the lists', async () => {
+    const element = await render();
 
-    TestBed.resetTestingModule();
-    expect(setup([Permission.UsersRead]).text).toContain('Manage users');
+    const link = element.querySelector<HTMLAnchorElement>('a[href="/lists"]');
+    expect(link?.textContent).toContain('Go to lists');
   });
 
-  it('logs out through the auth service', () => {
-    const { fixture } = setup([]);
+  it('leaves the account actions to the top bar', async () => {
+    const element = await render();
 
-    fixture.componentInstance.logout();
-
-    expect(logout).toHaveBeenCalled();
+    expect(element.textContent).not.toContain('Log out');
+    expect(element.textContent).not.toContain('Edit profile');
   });
 });

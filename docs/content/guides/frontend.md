@@ -7,6 +7,83 @@ weight: 35
 
 How the Angular app reaches the API without any per-environment configuration, and how it should show the errors the API returns. For the API's side of the error contract, see [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 
+## UI kit and theme
+
+The UI is built from [Spartan](https://www.spartan.ng) components, vendored into `src/app/shared/ui` (add one with `ng g @spartan-ng/cli:ui <name>` from `frontend/`). Colors come only from the theme's tokens, so every screen works in light and dark, and the app follows the system theme until the user toggles it. [ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}}) records why, and `.github/instructions/frontend.instructions.md` lists the rules: layouts, page headers, dialogs, alert dialogs, toasts, data tables and icons.
+
+### Where things live
+
+- `core/layout`: `AppLayout` (the top bar, `AppHeader`, with the sections, the theme toggle and the account menu) for signed-in pages, and `AuthLayout` (the logo, the toggle and a centered page) for the account pages and the invitation. `app.routes.ts` nests the pages under one of them.
+- `core/theme`: `ThemeService` and the `ThemeToggle` button. `public/theme-init.js` applies the theme before Angular starts.
+- `shared/ui`: Spartan's Helm components, generated; `shared/data-table`: the table every collection uses; `shared/testing`: spec helpers for the overlay and toasts.
+
+### A table
+
+A page defines its columns and its table, and `app-data-table` renders it with sortable headers, a loading row and an empty row:
+
+```ts
+const column = createColumnHelper<DataTableFeatures, ShoppingListSummary>();
+
+export class ListsPage {
+  private readonly nameCell = viewChild.required<TemplateRef<unknown>>('nameCell');
+  private readonly columns = column.columns([
+    column.accessor('name', { header: 'Name', sortFn: 'text', cell: () => this.nameCell() }),
+    column.accessor('total', {
+      header: 'Total',
+      sortFn: 'basic',
+      cell: (info) => formatMoney(info.getValue(), info.row.original.currency),
+    }),
+  ]);
+  protected readonly table = injectTable(() => ({
+    features: dataTableFeatures,
+    columns: this.columns,
+    data: this.rows(),
+    getRowId: (list) => list.id,
+  }));
+}
+```
+
+```html
+<app-data-table label="Shopping lists" [table]="table" [loading]="lists.isLoading()" emptyMessage="No lists yet." />
+
+<ng-template #nameCell let-context>
+  <a [routerLink]="['/lists', context.row.original.id]">{{ context.row.original.name }}</a>
+</ng-template>
+```
+
+Keep the columns in a field, not inside `injectTable`'s function, and the data a `computed`, so the table only recomputes when they change.
+
+### A dialog
+
+A create or edit dialog is a component with the form, which saves and closes itself:
+
+```html
+<hlm-dialog>
+  <button hlmBtn hlmDialogTrigger type="button">New list</button>
+  <hlm-dialog-content *hlmDialogPortal="let ctx">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>New list</h2>
+    </hlm-dialog-header>
+    <form [formGroup]="form" (ngSubmit)="create(ctx.close)" aria-label="New list">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+      <hlm-field>
+        <label hlmFieldLabel for="new-list-name">Name</label>
+        <input hlmInput id="new-list-name" formControlName="name" />
+        <hlm-field-error validator="required">Give the list a name.</hlm-field-error>
+      </hlm-field>
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit">Create list</button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>
+```
+
+On success it calls `ctx.close()` and `toast.success(...)`; on an error it sets `error` and stays open. A destructive action uses `hlm-alert-dialog` the same way, with `hlmAlertDialogCancel` and a `destructive` `hlmAlertDialogAction`.
+
 ## Reaching the API
 
 There is no `environment.ts` and no API URL to configure. The app calls **relative URLs**, built from `API_BASE` (`frontend/src/app/core/api/api-paths.ts`, which is `'api'`), so every request goes to the origin that served the app:

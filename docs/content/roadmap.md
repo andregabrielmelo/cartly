@@ -7,7 +7,7 @@ weight: 5
 
 ## Context
 
-Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket. It keeps a history of past trips, and an optional price and quantity for each item. Generating lists from receipts and invoices is in the [backlog]({{< relref "backlog" >}}).
+Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket, with an optional price and quantity for each item and the list's total. Generating lists from receipts and invoices is in the [backlog]({{< relref "backlog" >}}).
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`. An earlier version of this roadmap targeted the full template (Keycloak with a backend for frontend, `/v1` routes, an outbox, auditing, Hangfire, S3). This version is rewritten for the simple base, which has:
 
@@ -15,7 +15,7 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 - Cookie sign-in with ASP.NET Core Identity, accounts with email confirmation, roles and permissions as smart enums, and rate limiting.
 - HybridCache with Redis, email through MailKit (Mailpit in development), Angular with Tailwind, all orchestrated by Aspire.
 
-Follow `AGENTS.md`, `CLAUDE.md` and the guides, plus Gitflow and Conventional Commits.
+Follow `AGENTS.md`, `CLAUDE.md` and the guides (endpoints: [Designing the API]({{< relref "guides/api-design" >}})), plus Gitflow and Conventional Commits.
 
 ### Feature research (summary)
 
@@ -29,98 +29,83 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 
 ## 1. Domain
 
+Cartly starts as a **simple shopping list**: create lists, share them, edit them together, add, change, check and remove items the way a paper list works, and see the total. Everything else that an earlier version had (budgets, completing trips and the history, archiving, "shop again", currencies, categories, reordering, Editor/Viewer roles, the mine/shared filter and price per kg) is in the [backlog]({{< relref "backlog" >}}), to come back one at a time when it's needed.
+
 ### Primitives
 
-- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ItemName` (1–100), `StoreName` (≤ 100), `ItemNote` (≤ 500).
-- **SmartEnum** for closed sets with behavior, stored by `Name` (ADR 019): `Currency`, `Unit`, `PriceBasis`, `ListStatus`, `ItemState`, `ItemCategory`, `BudgetStatus`, `ListRole`.
+- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100, plain text until stores become an aggregate, see `TODO.md`), `ShoppingListItemNote` (≤ 500).
+- **Closed sets, stored by name** (ADR 019): SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
 
 ### Money, quantity and price
 
-- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. Each list has one currency, chosen when it's created; the default is the `Cartly:DefaultCurrency` setting (BRL). It can change only while no item has a price, so prices are never converted silently. Reports never add different currencies together.
-- `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws. Stored as `numeric(12,2)`; items use the list's currency.
-- `Unit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`, each with a `Dimension` (Count, Mass, Volume), a `ToBaseFactor` (g → kg is 0.001) and `AllowsFraction` (false for Piece and Pack).
-- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for units without fractions. Stored as `numeric(12,3)`. Optional on an item; a missing quantity counts as 1 Piece in totals.
-- `ItemPrice(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
-- Line totals are rounded `AwayFromZero` to the currency's minor units, as receipts do. List totals add the rounded line totals. The aggregate keeps each item's `LineTotal` and `PricePerBaseUnit` (per kg, l or piece; null without a quantity) as columns, so later analytics can use plain SQL.
+- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is chosen when it's created (the form offers BRL first) and fixed from then on; every price on it is in that currency.
+- `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws.
+- `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`).
+- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals.
+- **Prices follow a fiscal receipt** (NFC-e: QTD, UN, VL UNIT, VL TOTAL).
+  - An item's optional `UnitPrice` is a plain `Money`: the price of one unit of its measurement unit ("Milk 2 pc × R$ 5.99 = R$ 11.98", "Potato 2.083 kg × R$ 5.99/kg = R$ 12.48").
+  - The line total is always calculated, never entered on its own: unit price × quantity, rounded to the currency's minor units, halves away from zero (`Money.Times`).
+- **Rounding when a total is typed:**
+  - the editor shows a unit price and a total, each filled in from the other;
+  - only the unit price is stored, as the total ÷ quantity rounded to the currency (`Money.PerUnit`);
+  - so R$ 10.00 for 3 is 3.33 each and 9.99 for the line. This is a deliberate simplification: NF-e allows unit prices up to 10 decimals, and more precision is in the backlog.
+- **Currency-aware domain, locale-aware presentation, nothing country-specific.**
+  - Precision and rounding come from the currency (ISO 4217 minor units), never a fixed 2.
+  - Formatting is `Intl.NumberFormat` in the reader's locale.
+  - A kilogram means the same everywhere.
+- An item stores its `Quantity` and `UnitPrice` whole (EF Core complex types), and its `LineTotal`'s amount (`LineTotalAmount`, column `line_total`), so list summaries add it up in SQL. In the domain, `LineTotal` is a `Money` and the totals add it with `Money.Add`.
 
-### Budget and totals
+### Items and totals
 
-The budget is an optional `Money` > 0 in the list's currency. It only warns. The list DTO carries:
-
-- `PlannedTotal`: items that are not `NotPurchased`.
-- `CartTotal`: items that are `InCart` or `Purchased`.
-- `PricedItemCount` and `ItemCount` ("total of 5 of 8 items").
-- `BudgetStatus` on `PlannedTotal`: `NoBudget`, `Unknown` (nothing priced), `Under`, `Near` (≥ 90%), `Over`.
-
-### Lifecycle
-
-| From → To | Method | Who | Effect |
-|---|---|---|---|
-| Active → Completed | `Complete(shoppedOn, carryOver)` | owner, editor | Needs ≥ 1 item `InCart`. `InCart` → `Purchased`, `ToBuy` → `NotPurchased`, and with carry-over those are also copied to a new Active list. Records `CompletedAtUtc`, `CompletedBy` and `ShoppedOn` (the user's local date). |
-| Completed → Active | `Reopen()` | owner | Reverses the mapping; the list leaves the history. |
-| Active / Completed → Archived | `Archive()` | owner | Set aside. Archived lists are never in the history. |
-| Archived → previous | `Restore()` | owner | Back to Active or Completed. |
-| any → deleted | `Delete` | owner | Hard delete, cascading to items, members and invitations. |
-| any → new Active | `Duplicate` | any member | "Shop this again": copies the items as `ToBuy`, without check data. |
-
-`ItemState`: `ToBuy` and `InCart` on Active lists, `Purchased` and `NotPurchased` on Completed ones. Check and uncheck are absolute operations, never toggles, so they're idempotent.
-
-**Completed lists can be corrected**, because prices are often entered later from the receipt: price, quantity and unit, and Purchased ↔ NotPurchased. Adding, removing, reordering or renaming needs a reopen. The history only uses Completed lists and their `ShoppedOn`.
-
-### Item fields
-
-`Id` (may be client-supplied, which makes add idempotent), `Name`, `NormalizedName` (lowercase, no accents, collapsed spaces), `Category` (Produce, Bakery, Meat, Dairy, Frozen, Pantry, Beverages, Household, PersonalCare, Other, in that order), `Note`, `Quantity?`, `Price?`, the derived `LineTotal?` and `PricePerBaseUnit?`, `State`, `Position` (a `double`, the midpoint between neighbors on a move, rebalanced below a 1e-9 gap), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
+- **Item fields:** `Id` (may come from the client, which makes adding idempotent), `Name`, `Note?`, `Quantity?`, `UnitPrice?`, `LineTotal?`, `IsChecked`, `Position` (the order it was added in), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
+- **Like a paper list:** add an item at the end, edit it at any time, check it when it goes in the cart (absolute, never a toggle, so repeating it is harmless), and remove it. Checked items show at the bottom.
+- **Totals:** `Total` (every priced item), `CartTotal` (the checked ones), and `PricedItemCount` of `ItemCount` ("total of 5 of 8 items").
 
 ---
 
 ## 2. Concurrency (ADR 020)
 
-The aggregate's version is the list root's Postgres `xmin`, and every change to the aggregate touches the root row (`UpdatedAtUtc`), so the version covers the items too.
+The aggregate's version is an application-managed `int` on the list root (ADR 024): every change to the aggregate, even to one item, increases it, so the root row is written and the version covers the items too.
 
 | Operation | Examples | If-Match | On a race |
 |---|---|---|---|
-| Item intents | add (client ID), check, uncheck, remove, move, edit item | not used | The server discards its changes, reloads and applies the intent again, up to 3 times, then 409. Removing an item that's already gone succeeds; editing or checking one gives 404. |
-| List metadata and lifecycle | rename, store, budget, currency, complete, reopen, archive, restore | optional, honored | A stale If-Match gives 412; a race without it gives 409. |
+| Item intents | add (client ID), edit, check, uncheck, remove | not used | The server discards its changes, reloads and applies the intent again, up to 3 times, then 409. Removing an item that's already gone succeeds; editing or checking one gives 404. |
+| List changes | rename, change the store, delete | optional, honored | A stale If-Match gives 412; a race without it gives 409. |
 
-Reads and writes that return a list send its `ETag`. The client uses the list returned by each write, and on 409 or 412 refetches and says "the list changed". Per-item ETags and a required If-Match (428) were left out on purpose; they can come with real time.
+Reads and writes that return a list send its `ETag`. The client uses the list returned by each write, and on 409 or 412 refetches and says "the list changed".
 
 ---
 
 ## 3. Sharing and security (ADR 021)
 
-### Authorization matrix
+### Authorization
 
-Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no new permissions.
+Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrentUser`); no new permissions.
 
-| Action | Owner | Editor | Viewer | Non-member |
-|---|---|---|---|---|
-| Read the list or its history, duplicate | ✓ | ✓ | ✓ | **404** |
-| Change items, complete, correct prices | ✓ | ✓ | 403 | 404 |
-| Rename, budget, currency, reopen, archive, restore, delete | ✓ | 403 | 403 | 404 |
-| Invite, revoke invites, change roles, remove members | ✓ | 403 | 403 | 404 |
-| Leave | — (delete instead; transferring ownership is in the backlog) | ✓ | ✓ | 404 |
+| Action | Owner | Member | Anyone else |
+|---|---|---|---|
+| Read the list, add, change, check and remove items | ✓ | ✓ | **404** |
+| Rename, change the store, delete | ✓ | 403 | 404 |
+| Invite, list and revoke invitations, remove members | ✓ | 403 | 404 |
+| Leave | — (delete instead) | ✓ | 404 |
 
 - Membership is checked against the database on every request. List queries are never cached.
 - Deleting a user deletes the lists they own and their memberships (foreign keys with cascade).
 
 ### Invitations (`ListInvitation` aggregate)
 
-- **Token:** 32 random bytes from `RandomNumberGenerator`, base64url. Only its SHA-256 hash is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
-- **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). Role Editor or Viewer, never Owner. At most 20 open invitations and 50 members per list.
+- **Token:** 32 random bytes, base64url, made and hashed by UseCases' `InvitationTokens`. Only its SHA-256 hash is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
+- **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
-- **Accept:** `POST /invitations/accept { token }`, signed in, never a `GET`. One save increments `Uses` under the invitation's `xmin`, so two people can't both use a single-use token. Idempotent: an existing member gets 200 and keeps their role.
-- **Preview:** `POST /invitations/preview { token }` returns only the list name, the inviter's name and the role.
+- **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's version, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.
+- **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
-- **Rate limits:** `invitation-create` and `invitation-accept` policies, partitioned by user.
-- **Email delivery:** a `ListInvitationCreatedEvent` is dispatched after the save, and its Core handler sends the email through `IEmailSender`. There is no outbox in this base: a failed send is logged, and the owner can still create a link. The token is never logged.
+- **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
+- **Email delivery:** after the save, the use case asks `IEmailNotificationService` (a UseCases port) for the invitation email; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
 
 ### Removing a member
 
-A removed member (or one who leaves) gets 404 on their next request and loses the list's history too; a shared list's data belongs to the list. Items they added stay, shown as "former member".
-
-### Personal and shared history
-
-The history shows Completed lists the user can currently access, tagged "Mine" or "Shared by <owner>", with a filter. Analytics (Milestone 2) will add a `PersonalScope` (items the user added or checked, on lists they can access) and a `ListScope`, and never anything global.
+A removed member (or one who leaves) gets 404 on their next request; a shared list's data belongs to the list. Items they added stay, shown as "former member".
 
 ---
 
@@ -133,26 +118,27 @@ Each phase is a `feature/*` branch with a PR into `develop`, a full vertical sli
 **Phase 0: Bootstrap** — done.
 Started from the simple template at `e7d6364`, renamed to Cartly, with this roadmap and the backlog.
 
-**Phase 1: Personal lists (`feature/shopping-lists`)** — in progress.
-Sections 1 and 2: the domain, concurrency, persistence, endpoints, and the frontend (lists page with Active, Completed and Archived tabs; list page with quick add, category groups, check-off, item editor, totals and budget bar, the complete-trip dialog, and corrections). The Completed tab is the history, sorted by `ShoppedOn`, with "shop this again".
+**Phase 1: Personal lists (`feature/shopping-lists`)** — done.
+Sections 1 and 2: the domain, concurrency, persistence, endpoints, and the frontend (the lists page with each list's total; the list page with quick add, check-off with the cart at the bottom, the item editor and the totals). Simplified afterwards to the essentials; the extras it first had are in the backlog.
 
-**Phase 2: Sharing (`feature/list-sharing`)** — planned.
-Section 3: members and roles, email and link invitations, accept and preview, revoke, leave and remove; a share dialog, the `/invite` page, and the Mine/Shared filter on the history.
+**Phase 2: Sharing (`feature/list-sharing`)** — done.
+Section 3: members, email and link invitations, accept and preview, revoke, leave and remove; a share panel and the `/invite` page.
 
 **Phase 3: Real time (`feature/realtime-lists`)** — next.
 A SignalR hub that only sends `ListChanged { listId, version }` and `AccessRevoked { listId }`; changes stay on the HTTP endpoints. This base has no backend for frontend, so the hub authenticates with the session cookie: WebSockets only, an exact-match `Origin` check on the upgrade (cookies make cross-site WebSocket hijacking possible), a membership check on `JoinList`, at most 10 joined lists per connection, and a 4 KB message limit. Removing a member drops their connections from the list's group. Needs a Redis backplane and a connection registry for more than one instance, and an ADR.
 
 **Phase 4: A usable app (`feature/mvp-polish`)**
-Replace the template's home page and branding, finish the phone layout, and extend the Playwright journey: A creates a list and invites B, B accepts, B checks an item and A sees it, A adds prices and completes the trip, A removes B and B loses access.
+Replace the template's home page and branding, finish the phone layout, and extend the Playwright journey: A creates a list and invites B, B accepts, B checks an item and A sees it, A adds prices and sees the total, A removes B and B loses access.
 
 Milestone 1 is done when that journey passes and two phones can shop one list together.
 
 ### Milestone 2: Insights
 
-- Autocomplete: `GET /items/suggestions?q=&scope=`, ranked by how often and how recently an item was bought.
-- Price history per `NormalizedName`, comparing `PricePerBaseUnit` within one `Dimension`, with a sparkline.
-- Spending per month and category, per currency.
-- An index on `normalized_name` filtered to Completed lists.
+Each needs something the simple list left out, brought back from the backlog first:
+
+- Autocomplete: `GET /items/suggestions?q=`, ranked by how often and how recently an item was added (needs a normalized item name).
+- Price history per item, comparing prices per kilogram, liter or piece (needs units with a dimension and a price per base unit, and the history of completed trips).
+- Spending per month (needs completed trips).
 
 ### Milestone 3: Backlog
 

@@ -15,6 +15,19 @@ Commands, project layout and the full architecture overview are in [`CLAUDE.md`]
 - Look at the related tests, DI registrations (`Web/Configurations/`, `Infrastructure/InfrastructureServiceExtensions.cs`) and configuration before creating something new.
 - Keep changes small and focused. Don't refactor unrelated code while implementing a feature.
 
+## Design principles ([Principles](docs/content/principles.md))
+
+Follow these in every change; when two designs both work, choose the simpler one and say which principle decided it.
+
+- **KISS:** the simplest design that meets today's requirement. Plain code over a pattern, and a loop over a library, until the simple version actually hurts.
+- **YAGNI:** no speculative columns, ports, options, extension points or generic helpers. Build them when a real requirement or a second case arrives; the roadmap isn't a requirement until its phase starts.
+- **DRY:** one home for each piece of *knowledge* (a rule, a limit, a message), not for each look-alike line. Tolerate a second copy and extract on the third, or on the second when the copies must change together.
+- **SOLID, as Clean Architecture applies it:** one reason to change per class; ports only at real boundaries (database, email, clock, identity); small interfaces; no inheritance between endpoints or handlers.
+- **CQS:** a method either changes state or answers a question. Aggregate actions return `Result` or `void`, never `this`.
+- **Fail fast:** throw (`Guard.Against`) for programming errors no input can cause; return a `Result` for refusals a user can cause.
+- **Protect invariants where they live:** the domain enforces its own rules even when a request validator repeats them. This is the one place duplication is expected.
+- **When principles collide:** correctness and security first; then KISS and YAGNI; DRY yields to KISS when removing a duplicate needs flags or parameters, and to YAGNI when the second case is only predicted; OCP yields to YAGNI. Explain a deliberate exception in a comment, an ADR or the relevant guide.
+
 ## 2. Architecture boundaries ([ADR 001](docs/content/architecture-decisions/adr-001-clean-architecture-layering.md))
 
 Dependencies point inward:
@@ -22,7 +35,7 @@ Dependencies point inward:
 | Project | Contains | May depend on |
 |---|---|---|
 | `Cartly.SharedKernel` | Stable base types: `EntityBase`, domain event interfaces and dispatch, `IRepository<T>` | nothing in the solution |
-| `Cartly.Core` | Aggregates, Vogen value objects, domain events, specifications; every domain event handler, next to its aggregate (`Core/Aggregates/<Aggregate>/Handlers/`); ports for external resources in `Core/Interfaces` (`IEmailSender`) | SharedKernel |
+| `Cartly.Core` | Aggregates, Vogen value objects, domain events, specifications; every domain event handler, next to its aggregate (`Core/Aggregates/<Aggregate>/Handlers/`); ports for external resources in `Core/Interfaces` (`ILoggerAdapter`) | SharedKernel |
 | `Cartly.UseCases` | Mediator commands, queries and their handlers; list query-service interfaces (`IListUsersQueryService`), the accounts port and the request context (`UseCases/Interfaces`: `IIdentityService`, `ICurrentUser`), the `Role`/`Permission` smart enums, and the caching contract (`ICacheable`, `CacheTags`, `CacheProfile`) | Core, SharedKernel |
 | `Cartly.Infrastructure` | EF Core and Npgsql, repository and query-service implementations, MailKit, ASP.NET Core Identity (`ApplicationUser`, `IdentityService`) | Core, UseCases, SharedKernel |
 | `Cartly.Web` | FastEndpoints endpoints, request validation, HTTP mapping, middleware, Mediator pipeline behaviors (`Web/Behaviors`: logging, and caching `ICacheable` queries), the antiforgery check, composition root | everything above |
@@ -38,7 +51,9 @@ Dependencies point inward:
 ## 3. API endpoints ([ADR 003](docs/content/architecture-decisions/adr-003-fastendpoints-mediator.md))
 
 - FastEndpoints with the REPR pattern only. No MVC controllers and no Minimal API handlers for feature endpoints.
-- One endpoint class per HTTP operation, under `Web/Endpoints/<Feature>/`, in the namespace `Cartly.Web.Endpoints.<Feature>`. The request DTO, the FluentValidation `Validator<T>` and the `Mapper` live in the same file as the endpoint (see `GetByIdEndpoint.cs`).
+- Design routes by [Designing the API](docs/content/guides/api-design.md), which follows the Zalando RESTful API guidelines and Vinay Sahni's pragmatic guide ([ADR 022](docs/content/architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints.md)). Prefer resources and HTTP methods, and avoid action routes: for an operation that isn't CRUD, try a field changed with PATCH, then a sub-resource with PUT/DELETE, then a new resource in a related collection. Add an action route only when none fits, and record it with its reason in the guide's Exceptions table. Never put a secret in a URL.
+- One endpoint class per HTTP operation, in its own folder `Web/Endpoints/<Feature>/<Endpoint>/`, in the namespace `Cartly.Web.Endpoints.<Feature>.<Endpoint>` ([ADR 023](docs/content/architecture-decisions/adr-023-a-folder-per-endpoint.md)). The folder holds the endpoint's own request DTO and FluentValidation `Validator<T>`, and any response or `Mapper` only it uses (see `Users/GetById/`). Never share a request or validator between endpoints, and never make endpoints inherit from each other. Response records that several endpoints return live at `Web/Endpoints/<Feature>/`.
+- Avoid putting more than one type in a file, and name the file after its type. A second type is fine only when it can't be used on its own (a nested or file-local type).
 - Endpoints are thin: translate the request into a command or query, `await mediator.Send(..., cancellationToken)`, and map the `Result` with `Web/Extensions/ResultExtensions.cs` (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`). The return type is `Results<Ok<T>, ProblemHttpResult>` (or `Created`, `NoContent`, `Accepted`). No business logic, EF Core or external SDKs in endpoints.
 - Use case failures become RFC 9457 problem details through `ResultExtensions`; request validation failures are FastEndpoints' `ErrorResponse`, with the same `errors` field map ([ADR 009](docs/content/architecture-decisions/adr-009-problem-details-error-contract.md)). Never build an error response by hand or `switch` on `ResultStatus` in an endpoint.
 - Request and response types are dedicated DTOs. Never expose an entity, aggregate or value object.
@@ -55,6 +70,7 @@ Dependencies point inward:
 - One folder per use case, command or query alike: `UseCases/<Feature>/<UseCase>/` (`Users/Register/`). Domain event handlers live only in Core, next to their aggregate (`Core/Aggregates/<Aggregate>/Handlers/`, such as `UserRegisteredEventHandler`), and use only Core ports; `ConventionTests` enforces it. A reaction that needs a UseCases port (an account email through `IIdentityService`) goes in the use case itself, as `RegisterUserHandler` sends the confirmation email.
 - Guard method arguments and invariants with `Ardalis.GuardClauses` (`Guard.Against.Null`, `NullOrWhiteSpace`, `InvalidInput`, `NotFound`) in SharedKernel, Core and Infrastructure. Value objects keep Vogen's `Validate`, and expected failures stay `Result`s. The command or query record has its own file (`UpdateUserCommand.cs`) next to its handler (`UpdateUserHandler.cs`).
 - Handlers return `Ardalis.Result`. Use `Result.NotFound()`, `Result.Forbidden()`, `Result.Conflict()` or `Result.Invalid(...)` for expected outcomes; their messages reach the caller. `Result.Error()` and `Result.Unavailable()` become a generic 500 or 503, so log the details in the handler. Throw only for unexpected failures.
+- A rule violation an aggregate reports is a `public static readonly Result` on its `<Aggregate>Errors` class (`Aggregates/<Aggregate>/Errors/`), with its status and message, returned as is: `return ShoppingListErrors.NotActive;`, never `Result.Conflict(ShoppingListErrors.NotActive)`. Ardalis.Result converts it to any `Result<T>`, so it works in methods that return a value too. Keep the messages caller-facing: they become the problem details' `detail`.
 - Resource-based authorization ("may update their own profile, or anyone's with `users:write`") lives in the handler, through `ICurrentUser`, and returns `Result.Forbidden()`.
 - **Repository or query service?**
   - Use `IRepository<T>` with an `Ardalis.Specification` for aggregate-oriented writes: load, change through domain methods, save.
@@ -126,6 +142,7 @@ See [`.github/instructions/frontend.instructions.md`](.github/instructions/front
 - Log through `ILoggerAdapter<T>` (`Core/Interfaces`), in every layer, with PascalCase placeholders; `T` is the class that logs. Before the host exists (`Program.cs` and the `Add...Configurations` methods), use the hand-built `ILoggerAdapter<Program>` that startup passes in. Use `ILogger<T>` only in Web or Infrastructure, and only for what the adapter lacks, which today is log scopes (`UserContextEnrichmentMiddleware`). Only Infrastructure's `LoggerAdapter<T>` and Web's logging setup use `Microsoft.Extensions.Logging` (`LayerDependencyTests`); SharedKernel's `MediatorDomainEventDispatcher` keeps `ILogger`, since it can't see Core. CA1848 and CA1873 are suggestions for that reason. Compare strings with an explicit `StringComparison` (CA1310); pass `CultureInfo.InvariantCulture` for anything parsed back or stored (CA1305 is a suggestion).
 - After changing a package version, run `dotnet restore` and commit the regenerated `packages.lock.json` files.
 - Inject `ILoggerAdapter<T>` and use message templates (`"{UserId} created"`), never string interpolation. Log ids and names, never tokens, passwords, personal data, request bodies, commands or DTOs (`{@Command}` or a record's `ToString()` prints every property): nothing redacts logs. See `docs/content/best-practices.md`, Logging.
+- Check for null explicitly. Don't use an empty property pattern to null-check and capture a value: no `x is { } y`, `x is not { } y`, or nested `Prop: { } y`. Write `is null` / `is not null`, then use the variable; for a nullable value type, read `.Value` after the check (`if (currentUser.Id is null) return ...; var userId = currentUser.Id.Value;`). Property patterns that test members (`account is { EmailConfirmed: true }`) and type patterns (`ex is PostgresException postgres`) are fine. `CodeStyleTests` (architecture tests) enforces it.
 - Comments explain *why*, not *what*. Don't add a dependency when the framework or an existing library already solves the problem.
 
 ## 12. Git workflow
@@ -156,6 +173,7 @@ Or run all of it, as CI does, with `dotnet scripts/BuildTestFormat.cs` from the 
 If you changed an endpoint, request or response, also run `scripts/export-openapi.sh` and `npm run api:generate`, and commit `backend/openapi/v1.json` and `frontend/src/app/core/api/api-types.ts`. CI fails when either is stale.
 
 Then:
+- Check the change against the design principles above: it adds nothing speculative, and any duplication or abstraction it adds is one they justify.
 - Read the diff for unrelated changes, secrets and generated artifacts.
 - Update the docs: CLAUDE.md, this file, `docs/content/`, and an ADR for any significant decision.
 - Report what changed, the trade-offs, and the commands you ran with their results.

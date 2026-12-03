@@ -5,7 +5,7 @@ type: "docs"
 
 # Cartly
 
-Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, a running total against an optional budget, completed trips kept as history, and lists shared with other people as editors or viewers. See the [Roadmap]({{< relref "roadmap" >}}) and the [Backlog]({{< relref "backlog" >}}).
+Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. See the [Roadmap]({{< relref "roadmap" >}}) and the [Backlog]({{< relref "backlog" >}}).
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`, and keeps that template's guides, design decisions and ADRs; Cartly's own decisions start at ADR 019.
 

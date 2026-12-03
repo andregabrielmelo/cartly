@@ -1,10 +1,13 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
 import { CurrentUserService } from '../../core/auth/current-user-service';
 import { AuthService } from '../../core/auth/auth-service';
 import { UsersService } from '../users/users-service';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
 
 type Status = 'idle' | 'saving' | 'saved';
 
@@ -14,7 +17,7 @@ type Status = 'idle' | 'saving' | 'saved';
  */
 @Component({
   selector: 'app-profile-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, HlmButton, HlmCardImports, HlmInput, HlmLabel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
 })

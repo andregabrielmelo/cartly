@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
+using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Logging;
 using Microsoft.AspNetCore.Identity;
@@ -43,9 +43,11 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
     }
 
     /// <summary>The Infrastructure services on a database: one per instance of the app.</summary>
+    /// <param name="configure">Last changes to the services, such as replacing the clock.</param>
     public static Task<ServiceProvider> ServicesForAsync(
         string connectionString,
-        RecordingEmailSender emails
+        RecordingEmailSender emails,
+        Action<IServiceCollection>? configure = null
     )
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
@@ -58,13 +60,15 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
 
         var services = builder.Services;
         services.Replace(ServiceDescriptor.Scoped(_ => Substitute.For<IDomainEventDispatcher>()));
-        // What Web provides: the email sender, account links, the token settings, and the
+        // What Web provides: the email sender, the web app's address, the token settings, and the
         // authentication services SignInManager is built with (it issues nothing here).
         services.AddSingleton<IEmailSender>(emails);
-        services.Configure<AccountLinkSettings>(links => links.ClientUrl = ClientUrl);
+        services.Configure<WebAppSettings>(webApp => webApp.Url = ClientUrl);
+        services.Configure<MailserverConfiguration>(mail => mail.FromAddress = "noreply@app.test");
         services.Configure<JwtSettings>(jwt => jwt.SigningKey = JwtSigningKey);
         services.AddAuthentication();
         services.AddHttpContextAccessor();
+        configure?.Invoke(services);
         return Task.FromResult(services.BuildServiceProvider());
     }
 

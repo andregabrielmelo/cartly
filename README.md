@@ -5,10 +5,9 @@
 
 Cartly manages your shopping list for the supermarket.
 
-- **Lists and items:** quantities and units, prices (per unit or for the whole line), categories, notes, and a drag-to-reorder list where checked items drop to the bottom.
-- **Totals and budget:** the planned total, what's already in the cart, and a warning as you get near your budget.
-- **Trips and history:** complete a trip on the day you shopped, carry what you didn't find over to a new list, fix prices afterwards from the receipt, and shop a past list again.
-- **Sharing:** invite people by email or link, as editors or viewers.
+- **Lists and items:** add items as you think of them, with an optional quantity and unit (pieces, kg, liters…), price per unit and note, and the line total worked out as on a receipt; check them off as they go in the cart, and they drop to the bottom.
+- **Totals:** the list's total and what's already in the cart.
+- **Sharing:** invite people by email or link, and edit the same list together while you shop.
 
 See the [roadmap](docs/content/roadmap.md) for what's built and what's next, and the [backlog](docs/content/backlog.md) for later ideas.
 

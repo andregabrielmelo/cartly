@@ -5,6 +5,10 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth-service';
 import { describeAuthError, safeReturnUrl } from '../auth-messages';
 import { ResendConfirmation } from '../resend-confirmation/resend-confirmation';
+import { HlmButton } from '@spartan-ng/helm/button';
+import { HlmCardImports } from '@spartan-ng/helm/card';
+import { HlmInput } from '@spartan-ng/helm/input';
+import { HlmLabel } from '@spartan-ng/helm/label';
 
 /**
  * Registration. It doesn't sign in: the API emails a confirmation link, so the page then asks
@@ -12,7 +16,15 @@ import { ResendConfirmation } from '../resend-confirmation/resend-confirmation';
  */
 @Component({
   selector: 'app-register-page',
-  imports: [ReactiveFormsModule, RouterLink, ResendConfirmation],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    ResendConfirmation,
+    HlmButton,
+    HlmCardImports,
+    HlmInput,
+    HlmLabel,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './register-page.html',
 })

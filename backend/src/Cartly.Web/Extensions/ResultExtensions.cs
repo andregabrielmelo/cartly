@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Cartly.UseCases.Concurrency;
 
 namespace Cartly.Web.Extensions;
 
@@ -55,6 +56,12 @@ public static class ResultExtensions
                     Status = StatusCodes.Status400BadRequest,
                 }
             ),
+            // A stale If-Match (ADR 020): the caller saw an older version of the resource.
+            ResultStatus.Error when result.Errors.Contains(ConcurrencyResults.PreconditionFailed) =>
+                Problem(
+                    StatusCodes.Status412PreconditionFailed,
+                    "The list has changed since you loaded it. Load it again and retry."
+                ),
             ResultStatus.Unauthorized => Problem(StatusCodes.Status401Unauthorized, detail: null),
             ResultStatus.Forbidden => Problem(
                 StatusCodes.Status403Forbidden,

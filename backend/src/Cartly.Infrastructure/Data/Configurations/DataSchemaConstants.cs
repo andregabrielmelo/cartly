@@ -2,5 +2,6 @@
 
 public static class DataSchemaConstants
 {
-    public const int DefaultNameLength = 100;
+    public const int DefaultEnumNameLength = 32;
+    public const int EmailMaxLength = 320;
 }

@@ -15,38 +15,18 @@ export interface paths {
      * Get a user by Id
      * @description Get a user with the specified Id.
      */
-    get: operations['CartlyWebEndpointsUsersGetByIdEndpoint'];
+    get: operations['CartlyWebEndpointsUsersGetByIdGetByIdEndpoint'];
     /**
      * Update a user
      * @description Updates a user's name and, optionally, phone number. Phone fields left out keep their saved value; the ones sent replace it. A user without a phone number must send both the country code and the number. Send an empty extension to remove it. Users may update their own profile; updating anyone else's requires the users:write permission.
      */
-    put: operations['CartlyWebEndpointsUsersUpdateEndpoint'];
+    put: operations['CartlyWebEndpointsUsersUpdateUpdateEndpoint'];
     post?: never;
     /**
      * Delete a user
      * @description Deletes a user with the specified id.
      */
-    delete: operations['CartlyWebEndpointsUsersDeleteEndpoint'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/users': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * List users with pagination
-     * @description Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.
-     */
-    get: operations['CartlyWebEndpointsUsersListEndpoint'];
-    put?: never;
-    post?: never;
-    delete?: never;
+    delete: operations['CartlyWebEndpointsUsersDeleteDeleteEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
@@ -63,7 +43,7 @@ export interface paths {
      * Get the current user
      * @description Returns the authenticated caller's profile and the permissions their roles grant.
      */
-    get: operations['CartlyWebEndpointsUsersMeEndpoint'];
+    get: operations['CartlyWebEndpointsUsersMeMeEndpoint'];
     put?: never;
     post?: never;
     delete?: never;
@@ -72,7 +52,7 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/auth/antiforgery-token': {
+  '/users': {
     parameters: {
       query?: never;
       header?: never;
@@ -80,10 +60,10 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * Get an antiforgery token
-     * @description Sets the XSRF-TOKEN cookie. Signed-in requests other than GET must send its value as the X-XSRF-TOKEN header. Fetch a new one after signing in.
+     * List users with pagination
+     * @description Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.
      */
-    get: operations['CartlyWebEndpointsAuthenticationAntiforgeryTokenEndpoint'];
+    get: operations['CartlyWebEndpointsUsersListListEndpoint'];
     put?: never;
     post?: never;
     delete?: never;
@@ -92,7 +72,55 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/auth/change-password': {
+  '/shopping-lists/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get a shopping list
+     * @description A list with its items and totals. Its version is also the ETag header, to send back as If-Match on changes.
+     */
+    get: operations['CartlyWebEndpointsShoppingListsGetByIdGetByIdEndpoint'];
+    put?: never;
+    post?: never;
+    /**
+     * Delete a shopping list
+     * @description Deletes a list and its items for good. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsDeleteDeleteEndpoint'];
+    options?: never;
+    head?: never;
+    /**
+     * Change a shopping list
+     * @description Changes the list's name or store, like a PATCH: fields left out keep their value. Owner only.
+     */
+    patch: operations['CartlyWebEndpointsShoppingListsUpdateUpdateEndpoint'];
+    trace?: never;
+  };
+  '/shopping-lists/{id}/members/{userId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove a member
+     * @description Takes someone off the list: they lose access at once, history included. Items they added stay. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsMembersRemoveMemberRemoveMemberEndpoint'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/shopping-lists/{id}/members': {
     parameters: {
       query?: never;
       header?: never;
@@ -102,37 +130,85 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Change the password
-     * @description Checks the current password and sets the new one. Other sessions end within minutes; this one stays signed in.
+     * Join a list with an invitation
+     * @description Accepts an invitation: makes you a member of the list with the invitation's role. Joining a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.
      */
-    post: operations['CartlyWebEndpointsAuthenticationChangePasswordEndpoint'];
+    post: operations['CartlyWebEndpointsShoppingListsMembersAddMemberAddMemberEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/auth/confirm-email': {
+  '/shopping-lists': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * List your shopping lists
+     * @description A page of the lists you own or that are shared with you, with their totals, most recently changed first.
+     */
+    get: operations['CartlyWebEndpointsShoppingListsListListEndpoint'];
     put?: never;
     /**
-     * Confirm an email address
-     * @description Takes the userId and code from the link in the confirmation email. The account can sign in afterwards.
+     * Create a shopping list
+     * @description Creates a list that you own, in the currency given.
      */
-    post: operations['CartlyWebEndpointsAuthenticationConfirmEmailEndpoint'];
+    post: operations['CartlyWebEndpointsShoppingListsCreateCreateEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/auth/forgot-password': {
+  '/shopping-lists/{id}/members/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Leave a list shared with you
+     * @description Ends your own membership: you lose access at once. The owner deletes the list instead.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsLeaveLeaveEndpoint'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/shopping-lists/{id}/items/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove an item
+     * @description Removes an item from the list. Removing one that's already gone succeeds.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsItemsRemoveRemoveShoppingListItemEndpoint'];
+    options?: never;
+    head?: never;
+    /**
+     * Change an item
+     * @description Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.
+     */
+    patch: operations['CartlyWebEndpointsShoppingListsItemsUpdateUpdateShoppingListItemEndpoint'];
+    trace?: never;
+  };
+  '/shopping-lists/{id}/items': {
     parameters: {
       query?: never;
       header?: never;
@@ -142,17 +218,37 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Ask for a password reset
-     * @description Emails a link to POST /auth/reset-password if the address has a confirmed account. Answers 202 either way.
+     * Add an item
+     * @description Adds an item at the end of the list, and returns the list.
      */
-    post: operations['CartlyWebEndpointsAuthenticationForgotPasswordEndpoint'];
+    post: operations['CartlyWebEndpointsShoppingListsItemsAddAddShoppingListItemEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/auth/login': {
+  '/shopping-lists/{id}/invitations/{invitationId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Revoke an invitation
+     * @description Makes the invitation unusable at once. Owner only.
+     */
+    delete: operations['CartlyWebEndpointsInvitationsRevokeRevokeEndpoint'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/invitations/preview': {
     parameters: {
       query?: never;
       header?: never;
@@ -162,90 +258,34 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Sign in
-     * @description Sets the session cookie (HttpOnly, SameSite=Strict), which signs in every later request from this browser.
+     * Preview an invitation
+     * @description The list's id and name and who invited you, before you join it. A POST, so the token stays out of URLs, and link previews and prefetching never see it.
      */
-    post: operations['CartlyWebEndpointsAuthenticationLoginEndpoint'];
+    post: operations['CartlyWebEndpointsInvitationsPreviewPreviewEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
     trace?: never;
   };
-  '/auth/logout': {
+  '/shopping-lists/{id}/invitations': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    /**
+     * List a list's open invitations
+     * @description The invitations that can still be used, without tokens. Owner only.
+     */
+    get: operations['CartlyWebEndpointsInvitationsListListEndpoint'];
     put?: never;
     /**
-     * Sign out
-     * @description Ends this session by deleting its cookie.
+     * Invite someone to a list
+     * @description Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now; share it as /invite#t={token}. Owner only.
      */
-    post: operations['CartlyWebEndpointsAuthenticationLogoutEndpoint'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/register': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Register
-     * @description Creates an account and emails a link that confirms the address. Sign in (POST /auth/login) once it's confirmed.
-     */
-    post: operations['CartlyWebEndpointsAuthenticationRegisterEndpoint'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/resend-confirmation': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Resend the confirmation email
-     * @description Emails a new confirmation link if the address has an unconfirmed account. Answers 202 either way.
-     */
-    post: operations['CartlyWebEndpointsAuthenticationResendConfirmationEndpoint'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/reset-password': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Reset the password
-     * @description Takes the email and code from the reset link and the new password. Signs out every session at its next refresh, and lifts a lockout.
-     */
-    post: operations['CartlyWebEndpointsAuthenticationResetPasswordEndpoint'];
+    post: operations['CartlyWebEndpointsInvitationsCreateCreateEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -265,7 +305,187 @@ export interface paths {
      * Get a bearer token
      * @description Checks the credentials as signing in does and returns a short-lived JWT, for clients that can't hold the session cookie. Send it as `Authorization: Bearer <token>`; nothing revokes it before it expires.
      */
-    post: operations['CartlyWebEndpointsAuthenticationTokenEndpoint'];
+    post: operations['CartlyWebEndpointsAuthenticationTokenTokenEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/reset-password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Reset the password
+     * @description Takes the email and code from the reset link and the new password. Signs out every session at its next refresh, and lifts a lockout.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationResetPasswordResetPasswordEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/resend-confirmation': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Resend the confirmation email
+     * @description Emails a new confirmation link if the address has an unconfirmed account. Answers 202 either way.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationResendConfirmationResendConfirmationEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/register': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Register
+     * @description Creates an account and emails a link that confirms the address. Sign in (POST /auth/login) once it's confirmed.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationRegisterRegisterEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/logout': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign out
+     * @description Ends this session by deleting its cookie.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationLogoutLogoutEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/login': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in
+     * @description Sets the session cookie (HttpOnly, SameSite=Strict), which signs in every later request from this browser.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationLoginLoginEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/forgot-password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Ask for a password reset
+     * @description Emails a link to POST /auth/reset-password if the address has a confirmed account. Answers 202 either way.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationForgotPasswordForgotPasswordEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/confirm-email': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Confirm an email address
+     * @description Takes the userId and code from the link in the confirmation email. The account can sign in afterwards.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationConfirmEmailConfirmEmailEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/change-password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Change the password
+     * @description Checks the current password and sets the new one. Other sessions end within minutes; this one stays signed in.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationChangePasswordChangePasswordEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/antiforgery-token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an antiforgery token
+     * @description Sets the XSRF-TOKEN cookie. Signed-in requests other than GET must send its value as the X-XSRF-TOKEN header. Fetch a new one after signing in.
+     */
+    get: operations['CartlyWebEndpointsAuthenticationAntiforgeryTokenAntiforgeryTokenEndpoint'];
+    put?: never;
+    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -276,6 +496,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
   schemas: {
+    UpdateUserResponse: {
+      user: components['schemas']['UserRecord'];
+    };
+    UserRecord: {
+      /** Format: int32 */
+      id: number;
+      name: string;
+      phoneNumber?: string | null;
+    };
     ProblemDetails: {
       type?: string | null;
       title?: string | null;
@@ -285,38 +514,6 @@ export interface components {
       instance?: string | null;
     } & {
       [key: string]: unknown;
-    };
-    DeleteUserRequest: Record<string, never>;
-    UserRecord: {
-      /** Format: int32 */
-      id: number;
-      name: string;
-      phoneNumber?: string | null;
-    };
-    GetUserByIdRequest: Record<string, never>;
-    UserListResponse: components['schemas']['PagedResultOfUserRecord'] & Record<string, never>;
-    PagedResultOfUserRecord: {
-      items: components['schemas']['UserRecord'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      perPage: number;
-      /** Format: int32 */
-      totalCount: number;
-      /** Format: int32 */
-      totalPages: number;
-    };
-    ListUsersRequest: Record<string, never>;
-    CurrentUserResponse: {
-      /** Format: int32 */
-      id: number;
-      name: string;
-      email: string;
-      /** @description What the caller may do - lets clients show or hide actions. The API still enforces every permission itself. */
-      permissions: string[];
-    };
-    UpdateUserResponse: {
-      user: components['schemas']['UserRecord'];
     };
     /**
      * @example {
@@ -345,107 +542,386 @@ export interface components {
        */
       phoneExtension?: string | null;
     };
+    CurrentUserResponse: {
+      /** Format: int32 */
+      id: number;
+      name: string;
+      email: string;
+      /** @description What the caller may do - lets clients show or hide actions. The API still enforces every permission itself. */
+      permissions: string[];
+    };
+    UserListResponse: components['schemas']['PagedResultOfUserRecord'] & Record<string, never>;
+    PagedResultOfUserRecord: {
+      items: components['schemas']['UserRecord'][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      perPage: number;
+      /** Format: int32 */
+      totalCount: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    ListUsersRequest: Record<string, never>;
+    GetUserByIdRequest: Record<string, never>;
+    DeleteUserRequest: Record<string, never>;
     /**
-     * @example {
-     *       "currentPassword": "correct horse battery staple",
-     *       "newPassword": "a new and longer passphrase"
-     *     }
+     * @description A list: its properties, items, totals and members. version is also sent as the
+     *     ETag header. owner and each member's user carry their names when the list is
+     *     read (GET), and are null in a write's response. An item's addedBy or checkedBy
+     *     who is neither the owner nor a member is a former member.
      */
-    ChangePasswordRequest: {
-      /** @example correct horse battery staple */
-      currentPassword: string;
-      /** @example a new and longer passphrase */
-      newPassword: string;
+    ShoppingListRecord: {
+      /** Format: guid */
+      id: string;
+      /** Format: int32 */
+      ownerId: number;
+      name: string;
+      store?: string | null;
+      currency: string;
+      /** Format: date-time */
+      createdAtUtc: string;
+      /** Format: date-time */
+      updatedAtUtc: string;
+      /** Format: int32 */
+      version: number;
+      totals: components['schemas']['ShoppingListTotalsRecord'];
+      owner?: components['schemas']['UserRecord'] | null;
+      items: components['schemas']['ShoppingListItemRecord'][];
+      members: components['schemas']['ShoppingListMemberRecord'][];
+    };
+    /**
+     * @description A list's totals: total adds up every priced item, cartTotal the checked ones, and
+     *     pricedItemCount of itemCount says how complete the total is.
+     */
+    ShoppingListTotalsRecord: {
+      /** Format: decimal */
+      total: number;
+      /** Format: decimal */
+      cartTotal: number;
+      /** Format: int32 */
+      itemCount: number;
+      /** Format: int32 */
+      pricedItemCount: number;
+    };
+    /**
+     * @description An item; isChecked means it's in the cart. unitPrice is the price of one unit of
+     *     unit, and lineTotal is it times the quantity, rounded to the currency.
+     */
+    ShoppingListItemRecord: {
+      /** Format: guid */
+      id: string;
+      name: string;
+      note?: string | null;
+      /** Format: decimal */
+      quantity?: number | null;
+      unit?: string | null;
+      /** Format: decimal */
+      unitPrice?: number | null;
+      /** Format: decimal */
+      lineTotal?: number | null;
+      isChecked: boolean;
+      /** Format: int32 */
+      addedBy: number;
+      /** Format: date-time */
+      addedAtUtc: string;
+      /** Format: int32 */
+      checkedBy?: number | null;
+      /** Format: date-time */
+      checkedAtUtc?: string | null;
+    };
+    /** @description Someone the list is shared with. user is null in a write's response. */
+    ShoppingListMemberRecord: {
+      /** Format: int32 */
+      userId: number;
+      /** Format: date-time */
+      joinedAtUtc: string;
+      user?: components['schemas']['UserRecord'] | null;
     };
     /**
      * @example {
-     *       "userId": 1,
-     *       "code": "Q2ZESjhB..."
+     *       "ifMatch": null,
+     *       "name": "Party",
+     *       "store": null,
+     *       "clearStore": false
      *     }
      */
-    ConfirmEmailRequest: {
+    UpdateShoppingListRequest: {
+      /**
+       * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
+       * @example null
+       */
+      ifMatch?: string | null;
+      /** @example Party */
+      name?: string | null;
+      /** @example null */
+      store?: string | null;
+      /**
+       * @description Removes the store.
+       * @example false
+       */
+      clearStore: boolean;
+    };
+    RemoveMemberRequest: Record<string, never>;
+    /** @description the dto used to send an error response to the client */
+    ErrorResponse: {
       /**
        * Format: int32
-       * @example 1
+       * @description the http status code sent to the client. default is 400.
+       * @default 400
        */
+      statusCode: number;
+      /**
+       * @description the message for the error response
+       * @default One or more errors occurred!
+       */
+      message: string;
+      /** @description the collection of errors for the current context */
+      errors: {
+        [key: string]: string[];
+      };
+    };
+    /** @description Your membership of the list: the list, you, and your role on it. */
+    AddMemberResponse: {
+      /** Format: guid */
+      listId: string;
+      /** Format: int32 */
       userId: number;
-      /** @example Q2ZESjhB... */
-      code: string;
+      role: string;
     };
     /**
+     * @description Joins the list with an invitation. The token stays in the body: it never goes in a URL.
      * @example {
-     *       "email": "ada@example.com"
+     *       "invitationToken": "token-from-the-link"
      *     }
      */
-    ForgotPasswordRequest: {
+    AddMemberRequest: {
       /**
-       * Format: email
-       * @example ada@example.com
+       * @description The token from the invitation's link.
+       * @example token-from-the-link
        */
-      email: string;
+      invitationToken: string;
     };
+    ShoppingListListResponse: components['schemas']['PagedResultOfShoppingListSummaryRecord'] &
+      Record<string, never>;
+    PagedResultOfShoppingListSummaryRecord: {
+      items: components['schemas']['ShoppingListSummaryRecord'][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      perPage: number;
+      /** Format: int32 */
+      totalCount: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    /** @description A list on the lists page: its totals, without its items. */
+    ShoppingListSummaryRecord: {
+      /** Format: guid */
+      id: string;
+      name: string;
+      store?: string | null;
+      currency: string;
+      /** Format: date-time */
+      updatedAtUtc: string;
+      /** Format: int32 */
+      itemCount: number;
+      /** Format: int32 */
+      checkedItemCount: number;
+      /** Format: int32 */
+      pricedItemCount: number;
+      /** Format: decimal */
+      total: number;
+      /** Format: decimal */
+      cartTotal: number;
+      yourRole: string;
+      ownerName: string;
+    };
+    ListShoppingListsRequest: Record<string, never>;
+    LeaveShoppingListRequest: Record<string, never>;
     /**
      * @example {
-     *       "email": "ada@example.com",
-     *       "password": "correct horse battery staple"
+     *       "name": null,
+     *       "note": null,
+     *       "clearNote": false,
+     *       "quantity": null,
+     *       "unit": null,
+     *       "clearQuantity": false,
+     *       "unitPrice": 10.49,
+     *       "clearUnitPrice": false,
+     *       "checked": true
      *     }
      */
-    LoginRequest: {
+    UpdateShoppingListItemRequest: {
+      /** @example null */
+      name?: string | null;
+      /** @example null */
+      note?: string | null;
+      /** @example false */
+      clearNote: boolean;
       /**
-       * Format: email
-       * @example ada@example.com
+       * Format: decimal
+       * @description A new quantity; sent alone, it keeps the unit.
+       * @example null
        */
-      email: string;
-      /** @example correct horse battery staple */
-      password: string;
+      quantity?: number | null;
+      /**
+       * @description A new unit; sent alone, it keeps the quantity.
+       * @example null
+       */
+      unit?: string | null;
+      /** @example false */
+      clearQuantity: boolean;
+      /**
+       * Format: decimal
+       * @description The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+       *     list's currency, as on a receipt; the line total is this times the quantity.
+       * @example 10.49
+       */
+      unitPrice?: number | null;
+      /**
+       * @description Removes the unit price.
+       * @example false
+       */
+      clearUnitPrice: boolean;
+      /**
+       * @description True puts the item in the cart, false takes it out. Absolute, so sending it twice changes
+       *     nothing.
+       * @example true
+       */
+      checked?: boolean | null;
+    };
+    RemoveShoppingListItemRequest: Record<string, never>;
+    /**
+     * @example {
+     *       "itemId": null,
+     *       "name": "Apples",
+     *       "note": null,
+     *       "quantity": 1.5,
+     *       "unit": "Kilogram",
+     *       "unitPrice": 9.99
+     *     }
+     */
+    AddShoppingListItemRequest: {
+      /**
+       * Format: guid
+       * @description Optional: the item's id, a UUID you make (v7 preferred). Sending the same id again
+       *     changes nothing, so a retried request never adds a second item.
+       * @example null
+       */
+      itemId?: string | null;
+      /** @example Apples */
+      name: string;
+      /** @example null */
+      note?: string | null;
+      /**
+       * Format: decimal
+       * @example 1.5
+       */
+      quantity?: number | null;
+      /**
+       * @description Piece (default), Pack, Kilogram, Gram, Liter or Milliliter.
+       * @example Kilogram
+       */
+      unit?: string | null;
+      /**
+       * Format: decimal
+       * @description The price of one unit of the quantity's unit (per piece, pack, kilogram, liter…), in the
+       *     list's currency, as on a receipt; the line total is this times the quantity.
+       * @example 9.99
+       */
+      unitPrice?: number | null;
+    };
+    GetShoppingListRequest: Record<string, never>;
+    DeleteShoppingListRequest: {
+      /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
+      ifMatch?: string | null;
     };
     /**
      * @example {
-     *       "name": "Ada Lovelace",
-     *       "email": "ada@example.com",
-     *       "password": "correct horse battery staple"
+     *       "name": "Weekly groceries",
+     *       "store": "Corner market",
+     *       "currency": "BRL"
      *     }
      */
-    RegisterRequest: {
-      /** @example Ada Lovelace */
+    CreateShoppingListRequest: {
+      /** @example Weekly groceries */
       name: string;
       /**
-       * Format: email
-       * @example ada@example.com
+       * @description Where you'll shop, as plain text.
+       * @example Corner market
        */
-      email: string;
-      /** @example correct horse battery staple */
-      password: string;
+      store?: string | null;
+      /**
+       * @description The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly
+       *     supports (BRL, USD or EUR).
+       * @example BRL
+       */
+      currency: string;
+    };
+    RevokeInvitationRequest: Record<string, never>;
+    /** @description What an invitation is for. listId is where to join: POST /shopping-lists/{listId}/members. */
+    InvitationPreviewResponse: {
+      /** Format: guid */
+      listId: string;
+      listName: string;
+      invitedBy?: string | null;
+      forEmail: boolean;
+    };
+    /** @description An invitation's token, in the body: never in a URL, and never on a GET. */
+    PreviewInvitationRequest: {
+      token: string;
+    };
+    /** @description An open invitation. The token is never listed: it exists only in the link. */
+    InvitationRecord: {
+      /** Format: guid */
+      id: string;
+      inviteeEmail?: string | null;
+      /** Format: date-time */
+      createdAtUtc: string;
+      /** Format: date-time */
+      expiresAtUtc: string;
+      /** Format: int32 */
+      maxUses: number;
+      /** Format: int32 */
+      uses: number;
+    };
+    ListInvitationsRequest: Record<string, never>;
+    /**
+     * @description A new invitation with its token, returned this once. The app's link is
+     *     /invite#t={token}; the token goes in the fragment so it never reaches a server log.
+     */
+    CreatedInvitationResponse: {
+      invitation: components['schemas']['InvitationRecord'];
+      token: string;
+      emailSent: boolean;
     };
     /**
      * @example {
-     *       "email": "ada@example.com"
+     *       "email": "bea@example.com",
+     *       "expiresInDays": null,
+     *       "maxUses": null
      *     }
      */
-    ResendConfirmationRequest: {
+    CreateInvitationRequest: {
       /**
        * Format: email
-       * @example ada@example.com
+       * @description Invite this address (single use, emailed to it); leave it out for a link.
+       * @example bea@example.com
        */
-      email: string;
-    };
-    /**
-     * @example {
-     *       "email": "ada@example.com",
-     *       "code": "Q2ZESjhB...",
-     *       "newPassword": "correct horse battery staple"
-     *     }
-     */
-    ResetPasswordRequest: {
+      email?: string | null;
       /**
-       * Format: email
-       * @example ada@example.com
+       * Format: int32
+       * @description 1–30 days; 7 by default.
+       * @example null
        */
-      email: string;
-      /** @example Q2ZESjhB... */
-      code: string;
-      /** @example correct horse battery staple */
-      newPassword: string;
+      expiresInDays?: number | null;
+      /**
+       * Format: int32
+       * @description For a link: how many people may use it, 1–20 (default 1).
+       * @example null
+       */
+      maxUses?: number | null;
     };
     /** @description A bearer token: send it as Authorization: Bearer {AccessToken}. */
     TokenResponse: {
@@ -474,6 +950,108 @@ export interface components {
       /** @example correct horse battery staple */
       password: string;
     };
+    /**
+     * @example {
+     *       "email": "ada@example.com",
+     *       "code": "Q2ZESjhB...",
+     *       "newPassword": "correct horse battery staple"
+     *     }
+     */
+    ResetPasswordRequest: {
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+      /** @example Q2ZESjhB... */
+      code: string;
+      /** @example correct horse battery staple */
+      newPassword: string;
+    };
+    /**
+     * @example {
+     *       "email": "ada@example.com"
+     *     }
+     */
+    ResendConfirmationRequest: {
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+    };
+    /**
+     * @example {
+     *       "name": "Ada Lovelace",
+     *       "email": "ada@example.com",
+     *       "password": "correct horse battery staple"
+     *     }
+     */
+    RegisterRequest: {
+      /** @example Ada Lovelace */
+      name: string;
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+      /** @example correct horse battery staple */
+      password: string;
+    };
+    /**
+     * @example {
+     *       "email": "ada@example.com",
+     *       "password": "correct horse battery staple"
+     *     }
+     */
+    LoginRequest: {
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+      /** @example correct horse battery staple */
+      password: string;
+    };
+    /**
+     * @example {
+     *       "email": "ada@example.com"
+     *     }
+     */
+    ForgotPasswordRequest: {
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+    };
+    /**
+     * @example {
+     *       "userId": 1,
+     *       "code": "Q2ZESjhB..."
+     *     }
+     */
+    ConfirmEmailRequest: {
+      /**
+       * Format: int32
+       * @example 1
+       */
+      userId: number;
+      /** @example Q2ZESjhB... */
+      code: string;
+    };
+    /**
+     * @example {
+     *       "currentPassword": "correct horse battery staple",
+     *       "newPassword": "a new and longer passphrase"
+     *     }
+     */
+    ChangePasswordRequest: {
+      /** @example correct horse battery staple */
+      currentPassword: string;
+      /** @example a new and longer passphrase */
+      newPassword: string;
+    };
   };
   responses: never;
   parameters: never;
@@ -483,7 +1061,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  CartlyWebEndpointsUsersGetByIdEndpoint: {
+  CartlyWebEndpointsUsersGetByIdGetByIdEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -545,7 +1123,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersUpdateEndpoint: {
+  CartlyWebEndpointsUsersUpdateUpdateEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -618,7 +1196,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersDeleteEndpoint: {
+  CartlyWebEndpointsUsersDeleteDeleteEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -673,7 +1251,55 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersListEndpoint: {
+  CartlyWebEndpointsUsersMeMeEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current user returned successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": 1,
+           *       "name": "Sample User",
+           *       "email": "sample@example.com",
+           *       "permissions": [
+           *         "users:read"
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['CurrentUserResponse'];
+        };
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The user was deleted */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsUsersListListEndpoint: {
     parameters: {
       query: {
         /**
@@ -744,44 +1370,43 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersMeEndpoint: {
+  CartlyWebEndpointsShoppingListsGetByIdGetByIdEndpoint: {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
     responses: {
-      /** @description Current user returned successfully */
+      /** @description The list */
       200: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          /**
-           * @example {
-           *       "id": 1,
-           *       "name": "Sample User",
-           *       "email": "sample@example.com",
-           *       "permissions": [
-           *         "users:read"
-           *       ]
-           *     }
-           */
-          'application/json': components['schemas']['CurrentUserResponse'];
+          'application/json': components['schemas']['ShoppingListRecord'];
         };
       };
-      /** @description Not signed in */
-      401: {
+      /** @description Bad Request */
+      400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
+          'application/problem+json': components['schemas']['ErrorResponse'];
         };
       };
-      /** @description The user was deleted */
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
       404: {
         headers: {
           [name: string]: unknown;
@@ -792,45 +1417,108 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationAntiforgeryTokenEndpoint: {
+  CartlyWebEndpointsShoppingListsDeleteDeleteEndpoint: {
     parameters: {
       query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The response sets the token cookies */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
+      header?: {
+        /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
+        'if-Match'?: string | null;
       };
-    };
-  };
-  CartlyWebEndpointsAuthenticationChangePasswordEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
+      path: {
+        id: string;
+      };
       cookie?: never;
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['ChangePasswordRequest'];
+        '*/*': components['schemas']['DeleteShoppingListRequest'];
       };
     };
     responses: {
-      /** @description Changed; this session stays signed in */
+      /** @description Deleted */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid request data, a wrong current password, or a weak one */
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsUpdateUpdateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: {
+        /**
+         * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
+         * @example null
+         */
+        'if-Match'?: string | null;
+      };
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['UpdateShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description The changed list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
       400: {
         headers: {
           [name: string]: unknown;
@@ -839,8 +1527,42 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description Not signed in */
+      /** @description Unauthorized */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list changed at the same time */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The If-Match version is stale */
+      412: {
         headers: {
           [name: string]: unknown;
         };
@@ -850,7 +1572,186 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationConfirmEmailEndpoint: {
+  CartlyWebEndpointsShoppingListsMembersRemoveMemberRemoveMemberEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        userId: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description That's the owner */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsMembersAddMemberAddMemberEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /**
+         * @description The list's id, from the route; the one the invitation preview returned.
+         * @example 00000000-0000-0000-0000-000000000000
+         */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['AddMemberRequest'];
+      };
+    };
+    responses: {
+      /** @description You're on the list */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AddMemberResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The invitation is for another email address */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The invitation is not valid (unknown, expired, revoked, used up, or for another list) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsListListEndpoint: {
+    parameters: {
+      query: {
+        /** @description 1-based page index (default 1) */
+        page: number;
+        per_page: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page of lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListListResponse'];
+        };
+      };
+      /** @description Invalid pagination parameters */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsCreateCreateEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -859,18 +1760,604 @@ export interface operations {
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['ConfirmEmailRequest'];
+        '*/*': components['schemas']['CreateShoppingListRequest'];
       };
     };
     responses: {
-      /** @description Confirmed */
+      /** @description The new list */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsLeaveLeaveEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description You left */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid request data, or a wrong or expired code */
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not shared with you */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description You're the owner */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsItemsRemoveRemoveShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list without the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list kept changing at the same time; load it again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsItemsUpdateUpdateShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['UpdateShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the changed item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list kept changing at the same time; load it again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsItemsAddAddShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /**
+         * @description The list's id, from the route.
+         * @example 00000000-0000-0000-0000-000000000000
+         */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['AddShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list is full */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsRevokeRevokeEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        invitationId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Revoked */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list or invitation, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsPreviewPreviewEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['PreviewInvitationRequest'];
+      };
+    };
+    responses: {
+      /** @description The invitation */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationPreviewResponse'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The invitation is not valid (unknown, expired, revoked or used up) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsListListEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The open invitations */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InvitationRecord'][];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsInvitationsCreateCreateEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['CreateInvitationRequest'];
+      };
+    };
+    responses: {
+      /** @description The invitation and its token */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CreatedInvitationResponse'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description You aren't the owner */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many open invitations */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many invitations; try again later */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsAuthenticationTokenTokenEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['TokenRequest'];
+      };
+    };
+    responses: {
+      /** @description The token and when it expires */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TokenResponse'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Wrong email or password, or too many failed attempts */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The password is right, but the email isn't confirmed yet */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsAuthenticationResetPasswordResetPasswordEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['ResetPasswordRequest'];
+      };
+    };
+    responses: {
+      /** @description The password is changed */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request data, a wrong or expired code, or a weak password */
       400: {
         headers: {
           [name: string]: unknown;
@@ -890,7 +2377,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationForgotPasswordEndpoint: {
+  CartlyWebEndpointsAuthenticationResendConfirmationResendConfirmationEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -899,11 +2386,11 @@ export interface operations {
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['ForgotPasswordRequest'];
+        '*/*': components['schemas']['ResendConfirmationRequest'];
       };
     };
     responses: {
-      /** @description If the account exists, the email is on its way */
+      /** @description If the account exists and needs it, the email is on its way */
       202: {
         headers: {
           [name: string]: unknown;
@@ -930,7 +2417,83 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationLoginEndpoint: {
+  CartlyWebEndpointsAuthenticationRegisterRegisterEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['RegisterRequest'];
+      };
+    };
+    responses: {
+      /** @description Account created; the confirmation email is on its way */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description An account with this email already exists */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsAuthenticationLogoutLogoutEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Signed out */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsAuthenticationLoginLoginEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -988,34 +2551,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationLogoutEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Signed out */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Not signed in */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsAuthenticationRegisterEndpoint: {
+  CartlyWebEndpointsAuthenticationForgotPasswordForgotPasswordEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1024,60 +2560,11 @@ export interface operations {
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['RegisterRequest'];
+        '*/*': components['schemas']['ForgotPasswordRequest'];
       };
     };
     responses: {
-      /** @description Account created; the confirmation email is on its way */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Invalid request data */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description An account with this email already exists */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many attempts from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsAuthenticationResendConfirmationEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        '*/*': components['schemas']['ResendConfirmationRequest'];
-      };
-    };
-    responses: {
-      /** @description If the account exists and needs it, the email is on its way */
+      /** @description If the account exists, the email is on its way */
       202: {
         headers: {
           [name: string]: unknown;
@@ -1104,7 +2591,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationResetPasswordEndpoint: {
+  CartlyWebEndpointsAuthenticationConfirmEmailConfirmEmailEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1113,18 +2600,18 @@ export interface operations {
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['ResetPasswordRequest'];
+        '*/*': components['schemas']['ConfirmEmailRequest'];
       };
     };
     responses: {
-      /** @description The password is changed */
+      /** @description Confirmed */
       204: {
         headers: {
           [name: string]: unknown;
         };
         content?: never;
       };
-      /** @description Invalid request data, a wrong or expired code, or a weak password */
+      /** @description Invalid request data, or a wrong or expired code */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1144,7 +2631,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsAuthenticationTokenEndpoint: {
+  CartlyWebEndpointsAuthenticationChangePasswordChangePasswordEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1153,20 +2640,18 @@ export interface operations {
     };
     requestBody: {
       content: {
-        '*/*': components['schemas']['TokenRequest'];
+        '*/*': components['schemas']['ChangePasswordRequest'];
       };
     };
     responses: {
-      /** @description The token and when it expires */
-      200: {
+      /** @description Changed; this session stays signed in */
+      204: {
         headers: {
           [name: string]: unknown;
         };
-        content: {
-          'application/json': components['schemas']['TokenResponse'];
-        };
+        content?: never;
       };
-      /** @description Invalid request data */
+      /** @description Invalid request data, a wrong current password, or a weak one */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1175,7 +2660,7 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description Wrong email or password, or too many failed attempts */
+      /** @description Not signed in */
       401: {
         headers: {
           [name: string]: unknown;
@@ -1184,23 +2669,23 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description The password is right, but the email isn't confirmed yet */
-      403: {
+    };
+  };
+  CartlyWebEndpointsAuthenticationAntiforgeryTokenAntiforgeryTokenEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The response sets the token cookies */
+      204: {
         headers: {
           [name: string]: unknown;
         };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many attempts from this address */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
+        content?: never;
       };
     };
   };

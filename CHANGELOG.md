@@ -6,6 +6,11 @@ All notable changes to Cartly are documented here. Format follows [Keep a Change
 
 ### Added
 
+- Shopping lists (roadmap Phase 1), kept simple: lists with an optional store, items with an optional note, quantity and unit, and a price per unit with the line total calculated as on a receipt; checking items as they go in the cart; the list's total and cart total. Budgets, completed trips and their history, archiving, "shop again", currencies, categories and reordering are in the backlog. API under `/shopping-lists`, designed around resources with a few deliberate action routes (ADR 022), one folder per endpoint (ADR 023); pages at `/lists` and `/lists/:id`.
+- Optimistic concurrency for lists: the row's `xmin` as a strong ETag, `If-Match` on list changes (412 when stale), retries for item changes, and a lost race answered with 409 by one middleware (ADR 020).
+- Domain enums stored by name, SmartEnums for the currency and units, application-made UUIDv7 ids (ADR 019), and an item's quantity and price stored whole as EF Core complex types.
+- Sharing (roadmap Phase 2): an owner and members who edit the list together, invitations by email or link (token kept only as a hash, link token in the URL fragment, email ones bound to the confirmed address), preview and accept, revoke, remove members and leave; a share panel and the `/invite` page (ADR 021).
+- One email sender with a template per kind of email, links from `WebApp:Url`, and design principles (KISS, YAGNI, DRY, SOLID, CQS) in `AGENTS.md` and `docs/content/principles.md`.
 - Project started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
 
 [Unreleased]: https://github.com/andregabrielmelo/cartly/commits/main

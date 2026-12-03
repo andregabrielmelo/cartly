@@ -16,7 +16,7 @@ namespace Cartly.Infrastructure.Identity;
 /// The claims come from the session's own factory (<see cref="ApplicationClaimsPrincipalFactory"/>),
 /// so a token authorizes exactly what the cookie does, minus the security stamp, which nothing
 /// checks in a token and which a readable token shouldn't reveal. Times come from
-/// <see cref="TimeProvider"/>, which <see cref="TokenAuthentication"/> also checks them with.
+/// <see cref="TimeProvider"/>, which the JwtBearer options in <c>AddInfrastructureServices</c> also check them with.
 /// </summary>
 public sealed class IdentityTokenClaimService(
     UserManager<ApplicationUser> userManager,
@@ -28,8 +28,8 @@ public sealed class IdentityTokenClaimService(
 {
     private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly IUserClaimsPrincipalFactory<ApplicationUser> _claimsFactory = claimsFactory;
-    private readonly IOptions<IdentityOptions> _identityOptions = identityOptions;
-    private readonly IOptions<JwtSettings> _jwtSettings = jwtSettings;
+    private readonly IdentityOptions _identityOptions = identityOptions.Value;
+    private readonly JwtSettings _jwtSettings = jwtSettings.Value;
     private readonly TimeProvider _time = time;
 
     private static readonly JsonWebTokenHandler TokenHandler = new();
@@ -43,25 +43,27 @@ public sealed class IdentityTokenClaimService(
                 cancellationToken
             )
         );
-        var principal = await _claimsFactory.CreateAsync(account);
-        var stampClaimType = _identityOptions.Value.ClaimsIdentity.SecurityStampClaimType;
 
-        var settings = _jwtSettings.Value;
+        var claimsPrincipal = await _claimsFactory.CreateAsync(account);
+
         var now = _time.GetUtcNow();
-        var expiresAt = now + settings.TokenLifetime;
+        var expiresAt = now + _jwtSettings.TokenLifetime;
+
         var token = TokenHandler.CreateToken(
             new SecurityTokenDescriptor
             {
                 Subject = new ClaimsIdentity(
-                    principal.Claims.Where(claim => claim.Type != stampClaimType)
+                    claimsPrincipal.Claims.Where(claim =>
+                        claim.Type != _identityOptions.ClaimsIdentity.SecurityStampClaimType
+                    )
                 ),
-                Issuer = settings.Issuer,
-                Audience = settings.Audience,
+                Issuer = _jwtSettings.Issuer,
+                Audience = _jwtSettings.Audience,
                 IssuedAt = now.UtcDateTime,
                 NotBefore = now.UtcDateTime,
                 Expires = expiresAt.UtcDateTime,
                 SigningCredentials = new SigningCredentials(
-                    settings.SecurityKey(),
+                    _jwtSettings.SecurityKey(),
                     SecurityAlgorithms.HmacSha256
                 ),
             }

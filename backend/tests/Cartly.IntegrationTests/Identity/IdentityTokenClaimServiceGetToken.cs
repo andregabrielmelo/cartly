@@ -45,7 +45,7 @@ public class IdentityTokenClaimServiceGetToken(PostgresDatabaseFixture database)
     {
         var parameters = Services
             .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
-            .Get(TokenAuthentication.BearerScheme)
+            .Get(JwtBearerDefaults.AuthenticationScheme)
             .TokenValidationParameters;
         var result = await new JsonWebTokenHandler().ValidateTokenAsync(token, parameters);
         result.IsValid.ShouldBeTrue(result.Exception?.Message);
@@ -60,7 +60,7 @@ public class IdentityTokenClaimServiceGetToken(PostgresDatabaseFixture database)
         var token = await Tokens.GetTokenAsync(userId, TestContext.Current.CancellationToken);
 
         var identity = await ValidateAsync(token.Token);
-        identity.AuthenticationType.ShouldBe(TokenAuthentication.BearerScheme);
+        identity.AuthenticationType.ShouldBe(JwtBearerDefaults.AuthenticationScheme);
         identity
             .FindFirst(AppClaimTypes.UserId)
             ?.Value.ShouldBe(
@@ -105,7 +105,7 @@ public class IdentityTokenClaimServiceGetToken(PostgresDatabaseFixture database)
         var token = await Tokens.GetTokenAsync(userId, TestContext.Current.CancellationToken);
         var parameters = Services
             .GetRequiredService<IOptionsMonitor<JwtBearerOptions>>()
-            .Get(TokenAuthentication.BearerScheme)
+            .Get(JwtBearerDefaults.AuthenticationScheme)
             .TokenValidationParameters.Clone();
         parameters.IssuerSigningKey = new SymmetricSecurityKey(new byte[32]);
 

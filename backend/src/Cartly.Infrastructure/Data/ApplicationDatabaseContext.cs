@@ -1,5 +1,8 @@
 using System.Reflection;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Infrastructure.Data.Configurations;
 using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
@@ -20,6 +23,10 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
 {
     public DbSet<User> UserProfiles => Set<User>();
 
+    public DbSet<ShoppingList> ShoppingLists => Set<ShoppingList>();
+
+    public DbSet<ListInvitation> ListInvitations => Set<ListInvitation>();
+
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     // Override OnModelCreating to apply class configurations from the assembly
@@ -37,6 +44,13 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
         modelBuilder.Entity<IdentityUserToken<int>>().ToTable("asp_net_user_tokens");
         modelBuilder.Entity<IdentityRoleClaim<int>>().ToTable("asp_net_role_claims");
         modelBuilder.ApplyConfigurationsFromAssembly(Assembly.GetExecutingAssembly());
+    }
+
+    // Domain enums and SmartEnums are stored by name, model-wide (ADR 019).
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        base.ConfigureConventions(configurationBuilder);
+        configurationBuilder.AddEnumConverters();
     }
 
     // Override SaveChanges to ensure that all changes are saved asynchronously

@@ -1,0 +1,24 @@
+namespace Cartly.Core.Aggregates.ShoppingListAggregate;
+
+[ValueObject<string>(conversions: Conversions.SystemTextJson)]
+public readonly partial struct StoreName
+{
+    public const int MaxLength = 100;
+
+    private static Validation Validate(in string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return Validation.Invalid("A store name cannot be empty.");
+        }
+
+        if (value.Length > MaxLength)
+        {
+            return Validation.Invalid(
+                $"A store name cannot be longer than {MaxLength} characters."
+            );
+        }
+
+        return Validation.Ok;
+    }
+}

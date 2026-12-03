@@ -1,0 +1,84 @@
+---
+title: "Designing the API"
+weight: 25
+---
+
+# Designing the API
+
+Read this before you add or change an endpoint. An API is a user interface for developers: aim for one a client can guess, with resources and standard HTTP methods. A rule below is a default, not a law. Where a different design serves the client better, use it and record why under [Exceptions](#exceptions). [ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}}) records the decision.
+
+Two references sit behind this page:
+
+- **The [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/):** the detailed rules. The numbers in brackets below, such as [141], are its rule numbers.
+- **Vinay Sahni's [Best practices for a pragmatic RESTful API](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api):** how to weigh those rules in practice, especially for operations that aren't create, read, update or delete.
+
+## Operations that aren't CRUD
+
+Many operations don't map neatly to a method on a resource: check an item, archive something, copy it, accept an invitation. Try these designs in order:
+
+1. **A field of the resource, changed with PATCH.** Fits an operation with no parameters of its own that sets something the resource already has. Checking an item is `PATCH /shopping-lists/{id}/items/{itemId} { "checked": true }`.
+2. **A sub-resource that is added with PUT and removed with DELETE.** Fits a state that is on or off and can be reversed, like GitHub's `PUT`/`DELETE /gists/{id}/star`: archiving a list would be `PUT /shopping-lists/{id}/archival`, and restoring it `DELETE` on the same URL (Cartly had this before the simple list, see the backlog). Both are idempotent: repeating one changes nothing.
+3. **Creating something in a related collection with POST.** Fits an operation whose result is a new thing:
+   - A copy is a new resource: `POST /shopping-lists/{id}/copies`, as GitHub's `POST /repos/{owner}/{repo}/forks`.
+   - Accepting an invitation makes a membership: `POST /shopping-lists/{id}/members { "invitationToken": "…" }`.
+4. **An action route,** such as `POST /invitations/preview`, only when none of the above fits. That happens when the operation:
+   - takes its own parameters;
+   - has side effects beyond one resource;
+   - isn't idempotent;
+   - or when the resource's natural URL can't be used.
+
+   Add every action route to [Exceptions](#exceptions), with its reason.
+
+Don't invent a noun just to avoid a verb. A `POST /invitation-previews` that creates nothing is harder to understand than an honest `POST /invitations/preview`.
+
+## Rules we follow
+
+### URLs
+
+- **Paths use nouns, never verbs** [141][138]. The method says what happens; the path says to what.
+- **Use plural, kebab-case names from the domain** [134][129][142]: `/shopping-lists`, `/invitations`. Avoid generic names such as `/lists` or `/items` at the top level.
+- **A sub-resource is a path segment under its owner** [143], at most 3 levels deep [147]. For example, `/shopping-lists/{id}/items/{itemId}/position`.
+- **`me` names the caller's own resource:** `/users/me` and `/shopping-lists/{id}/members/me`.
+- **Query parameters are snake_case** [130]: `per_page`.
+- **Secrets never go in a URL,** whether in the path or the query. URLs reach server and proxy logs, browser history and `Referer` headers. A request that needs a secret sends it in a POST body ([ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}})), even for a read, as Zalando allows when a GET would need a body.
+
+### Methods and status codes
+
+| Method | Use | Success |
+|---|---|---|
+| `GET` | Read; never changes anything | 200 |
+| `POST` | Create in a collection; or, rarely, an action route | 201 with `Location` and the new resource; 200 for an action |
+| `PUT` | Create or replace the whole resource at a URL the client knows; idempotent | 200 with the resource |
+| `PATCH` | Change only the fields sent (`Optional<T>` in the use case) | 200 with the resource |
+| `DELETE` | Remove; idempotent | 204, or 200 with the parent the client is showing |
+
+- **Writes return the resource they changed,** so the client never needs a second request. A list write returns the whole list with its `ETag`.
+- **Adding an item to a list is POST with a client-made id** (UUIDv7), so sending it twice still adds one item. The item has no URL of its own to GET, so this isn't a PUT.
+
+| Status | When |
+|---|---|
+| 400 | Request validation failed: problem details with `errors` by field ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})) |
+| 401 | Not signed in |
+| 403 | Signed in, and the caller can see the resource, but their role doesn't allow the change |
+| 404 | Doesn't exist, or the caller may not know it exists (a list you aren't on is 404, never 403) |
+| 409 | The resource's state doesn't allow the change, or a race was lost |
+| 412 | The `If-Match` version is stale ([ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}})) [182] |
+| 429 | Rate limited, with `Retry-After` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})) |
+
+### Bodies
+
+- **JSON field names are camelCase,** as ASP.NET Core writes them by default.
+- **Money is a decimal amount with the list's currency,** never a float or a number of cents. Dates are `YYYY-MM-DD`, and instants are ISO 8601 in UTC.
+- **Errors are always problem details** (RFC 9457), never a body built by hand.
+
+## Exceptions
+
+Where Cartly departs from the guidelines on purpose. Add a row whenever you do.
+
+| Exception | Why | Follow-up |
+|---|---|---|
+| `POST /invitations/preview` | Reading an invitation is keyed by its secret token, which can't go in a URL. The token goes in a POST body instead, and the action name says that nothing is created. | — |
+| `/auth/*` (`login`, `logout`, `register`, `token`, `confirm-email`, …) | Inherited from the template, and shaped like ASP.NET Core Identity's own endpoints. The Angular app, the rate-limit policies and the emailed links all use them, and renaming them to resources (sessions, accounts, password resets) would change all of those for no gain to a client. | Decided: kept |
+| `me` instead of Zalando's `self` [143] | Matches the template's existing `/users/me`. | — |
+| Enum values in PascalCase (`Kilogram`, `Piece`), not UPPER_SNAKE_CASE [240] | They are the C# names, stored by name in the database too (ADR 019); changing them would add a mapping everywhere and gain clients nothing. | — |
+| PATCH bodies sent as `application/json`, not `application/merge-patch+json` | They work like merge-patch: a field not sent is left unchanged. The difference is that a value is removed with a `clear…` flag (`clearNote`) instead of `null`, which clients find easier to send and read. | — |

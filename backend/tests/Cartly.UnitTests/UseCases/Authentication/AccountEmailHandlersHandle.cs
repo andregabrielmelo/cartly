@@ -1,3 +1,4 @@
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authentication.ConfirmEmail;
 using Cartly.UseCases.Authentication.ForgotPassword;
 using Cartly.UseCases.Authentication.ResendConfirmation;
@@ -13,13 +14,11 @@ public class AccountEmailHandlersHandle
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ConfirmEmailPassesOnTheIdentityResult()
+    public async Task ConfirmEmailNamesTheCodeOfAnInvalidCode()
     {
         _identity
             .ConfirmEmailAsync(UserId.From(3), "code", Arg.Any<CancellationToken>())
-            .Returns(
-                Result.Invalid(new ValidationError { Identifier = "code", ErrorMessage = "x" })
-            );
+            .Returns(AccountErrors.InvalidCodeResult);
 
         var result = await new ConfirmEmailHandler(_identity).Handle(
             new ConfirmEmailCommand(UserId.From(3), "code"),
@@ -27,6 +26,7 @@ public class AccountEmailHandlersHandle
         );
 
         result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("code");
     }
 
     [Fact]
@@ -75,5 +75,29 @@ public class AccountEmailHandlersHandle
         );
 
         result.IsSuccess.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(AccountErrors.InvalidCode, "code")]
+    [InlineData(AccountErrors.PasswordRejected, "newPassword")]
+    public async Task ResetPasswordNamesTheFieldOfARefusal(string errorCode, string field)
+    {
+        _identity
+            .ResetPasswordAsync(
+                TestUsers.Email,
+                "code",
+                "new-password",
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(
+                Result.Invalid(new ValidationError { ErrorCode = errorCode, ErrorMessage = "x" })
+            );
+
+        var result = await new ResetPasswordHandler(_identity).Handle(
+            new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),
+            Cancellation
+        );
+
+        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe(field);
     }
 }

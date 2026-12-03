@@ -17,8 +17,8 @@ public partial class ConventionTests
     [Fact]
     public void Endpoints_LiveInWebFeatureNamespaces()
     {
-        // Web/Endpoints/<Feature>/ uses the namespace Cartly.Web.<Feature>, never one of
-        // Web's infrastructure namespaces.
+        // Web/Endpoints/<Feature>/<Endpoint>/ uses the namespace
+        // Cartly.Web.Endpoints.<Feature>.<Endpoint>, never one of Web's infrastructure namespaces.
         var result = Types
             .InAssembly(Layers.Web)
             .That()
@@ -31,7 +31,8 @@ public partial class ConventionTests
 
         Assert.True(
             result.IsSuccessful,
-            "Endpoints belong under Web/Endpoints/<Feature>/ (namespace Cartly.Web.<Feature>): "
+            "Endpoints belong under Web/Endpoints/<Feature>/<Endpoint>/ (namespace "
+                + "Cartly.Web.Endpoints.<Feature>.<Endpoint>): "
                 + string.Join(", ", result.FailingTypeNames ?? [])
         );
     }

@@ -7,6 +7,7 @@ using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;
 
@@ -25,7 +26,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     /// <summary>The password of users made by <see cref="CreateUserAsync"/>.</summary>
     public const string Password = "correct horse battery staple";
 
-    /// <summary>Where account emails link to (AccountLinks:ClientUrl).</summary>
+    /// <summary>Where account emails link to (WebApp:Url).</summary>
     public const string ClientUrl = "https://app.test";
 
     /// <summary>The bearer tokens' signing key (Authentication:Jwt:SigningKey), random per run.</summary>
@@ -35,6 +36,12 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
     protected string? ConnectionString { get; set; }
 
+    /// <summary>HybridCache's L2: the shared Redis, unless a factory brings its own.</summary>
+    protected string? RedisConnectionString { get; set; }
+
+    // This host's prefix for its keys in the shared Redis (RedisTestCache).
+    private readonly string _cacheInstanceName = $"tests-{Guid.NewGuid():N}:";
+
     public FakeEmailSender EmailSender { get; } = new();
 
     /// <summary>Starts at the real time; only moves when a test advances it.</summary>
@@ -43,6 +50,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     public virtual async ValueTask InitializeAsync()
     {
         ConnectionString = await PostgresTestDatabase.NewDatabaseConnectionStringAsync();
+        RedisConnectionString ??= await RedisTestCache.ConnectionStringAsync();
 
         using var scope = Services.CreateScope();
         await scope
@@ -60,8 +68,9 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
                     "The factory is used before InitializeAsync - use it as an xUnit fixture."
                 )
         );
+        builder.UseSetting("ConnectionStrings:cache", RedisConnectionString);
         builder.UseSetting("Mailserver:FromAddress", "noreply@app.test");
-        builder.UseSetting("AccountLinks:ClientUrl", ClientUrl);
+        builder.UseSetting("WebApp:Url", ClientUrl);
         builder.UseSetting("Authentication:Jwt:SigningKey", JwtSigningKey);
         // Tests sign in many times from one address; RateLimitingTests set their own limits.
         builder.UseSetting("RateLimiting:AnonymousPermitLimit", "100000");
@@ -70,11 +79,15 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<IEmailSender>();
-            services.AddSingleton<IEmailSender>(EmailSender);
+            services.RemoveAll<Infrastructure.Email.IEmailSender>();
+            services.AddSingleton<Infrastructure.Email.IEmailSender>(EmailSender);
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
+
+            services.Configure<RedisCacheOptions>(options =>
+                options.InstanceName = _cacheInstanceName
+            );
 
             // Hashing is deliberately slow; tests create many accounts.
             services.Configure<PasswordHasherOptions>(options => options.IterationCount = 1_000);

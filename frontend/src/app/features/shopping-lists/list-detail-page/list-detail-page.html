@@ -1,0 +1,218 @@
+<div class="space-y-6">
+  <a hlmBtn variant="ghost" size="sm" routerLink="/lists" aria-label="Back to lists" class="-ms-2">
+    <ng-icon name="lucideArrowLeft" aria-hidden="true" />
+    Lists
+  </a>
+
+  @if (loadError() && !list()) {
+    <p class="text-destructive text-sm" role="alert">Could not load this list.</p>
+  }
+
+  @if (list(); as list) {
+    <header class="flex flex-wrap items-start justify-between gap-4">
+      <div class="min-w-0">
+        <h1 class="truncate text-2xl font-semibold tracking-tight">{{ list.name }}</h1>
+        <p class="text-muted-foreground text-sm">
+          @if (!isOwner()) {
+            Shared by {{ ownerName() }}
+            @if (list.store) {
+              ·
+            }
+          }
+          @if (list.store) {
+            {{ list.store }}
+          }
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button hlmBtn type="button" (click)="addItem()">
+          <ng-icon name="lucidePlus" aria-hidden="true" />
+          Add item
+        </button>
+        @if (isOwner()) {
+          <hlm-dialog>
+            <button hlmBtn hlmDialogTrigger variant="outline" type="button">
+              <ng-icon name="lucideShare2" aria-hidden="true" />
+              Share
+            </button>
+            <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+              <hlm-dialog-header>
+                <h2 hlmDialogTitle>Share {{ list.name }}</h2>
+                <p hlmDialogDescription>
+                  People on the list add, change and check items. Only you manage the list.
+                </p>
+              </hlm-dialog-header>
+              <app-share-panel [list]="list" (changed)="replaceList($event)" />
+            </hlm-dialog-content>
+          </hlm-dialog>
+          <button
+            hlmBtn
+            variant="outline"
+            size="icon"
+            type="button"
+            aria-label="More list actions"
+            hlmTooltip="More list actions"
+            align="end"
+            [hlmDropdownMenuTrigger]="listMenu"
+          >
+            <ng-icon name="lucideEllipsis" aria-hidden="true" />
+          </button>
+        } @else {
+          <button hlmBtn variant="outline" type="button" (click)="confirmLeave()">
+            <ng-icon name="lucideLogOut" aria-hidden="true" />
+            Leave list
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (message(); as text) {
+      <p class="bg-muted rounded-lg border px-3 py-2 text-sm" role="alert">{{ text }}</p>
+    }
+
+    <section aria-label="Totals" class="grid max-w-md grid-cols-2 gap-4">
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">Total</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.total) }}</p>
+        @if (list.totals.pricedItemCount < list.totals.itemCount) {
+          <p class="text-muted-foreground text-xs">
+            {{ list.totals.pricedItemCount }} of {{ list.totals.itemCount }} items priced
+          </p>
+        }
+      </div>
+      <div class="bg-card rounded-lg border p-4">
+        <p class="text-muted-foreground text-sm">In cart</p>
+        <p class="text-xl font-semibold">{{ money(list.totals.cartTotal) }}</p>
+      </div>
+    </section>
+
+    <section class="space-y-2" aria-labelledby="to-buy-heading">
+      <h2 id="to-buy-heading" class="text-lg font-semibold">To buy</h2>
+      <app-data-table label="To buy" [table]="toBuyTable" [emptyMessage]="toBuyEmpty()" />
+    </section>
+
+    @if (items().inCart.length > 0) {
+      <section class="space-y-2" aria-labelledby="in-cart-heading">
+        <h2 id="in-cart-heading" class="text-lg font-semibold">In the cart</h2>
+        <app-data-table label="In the cart" [table]="inCartTable" />
+      </section>
+    }
+
+    <app-item-dialog [list]="list" (saved)="replaceList($event)" (failed)="reload()" />
+
+    @if (isOwner()) {
+      <app-list-settings-dialog [list]="list" (saved)="replaceList($event)" (failed)="reload()" />
+
+      <hlm-alert-dialog #deleteDialog="hlmAlertDialog">
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle>Delete {{ list.name }}?</h2>
+            <p hlmAlertDialogDescription>
+              The list and its items are deleted for everyone on it. This can't be undone.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline">Cancel</button>
+            <button hlmAlertDialogAction variant="destructive" (click)="deleteList(ctx.close)">
+              Delete list
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    } @else {
+      <hlm-alert-dialog #leaveDialog="hlmAlertDialog">
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            <h2 hlmAlertDialogTitle>Leave {{ list.name }}?</h2>
+            <p hlmAlertDialogDescription>
+              You won't see the list any more. {{ ownerName() }} can invite you again.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline">Cancel</button>
+            <button hlmAlertDialogAction variant="destructive" (click)="leave(ctx.close)">
+              Leave list
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    }
+  }
+</div>
+
+<!-- The item tables' cells (columns in list-detail-page.ts). -->
+
+<ng-template #checkHeader>
+  <span class="sr-only">In the cart</span>
+</ng-template>
+
+<ng-template #checkCell let-context>
+  <input
+    type="checkbox"
+    class="accent-primary size-4 align-middle"
+    [id]="'item-' + context.row.original.id"
+    [checked]="context.row.original.isChecked"
+    (change)="toggle(context.row.original)"
+  />
+</ng-template>
+
+<ng-template #itemCell let-context>
+  <label [for]="'item-' + context.row.original.id" class="block min-w-40 whitespace-normal">
+    <span
+      [class.line-through]="context.row.original.isChecked"
+      [class.text-muted-foreground]="context.row.original.isChecked"
+    >
+      {{ context.row.original.name }}
+    </span>
+    @if (context.row.original.note) {
+      <span class="text-muted-foreground block text-xs">{{ context.row.original.note }}</span>
+    }
+  </label>
+</ng-template>
+
+<ng-template #actionsHeader>
+  <span class="sr-only">Actions</span>
+</ng-template>
+
+<ng-template #actionsCell let-context>
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    align="end"
+    [attr.aria-label]="'Actions for ' + context.row.original.name"
+    [hlmDropdownMenuTrigger]="itemMenu"
+    [hlmDropdownMenuTriggerData]="{ $implicit: context.row.original }"
+  >
+    <ng-icon name="lucideEllipsis" aria-hidden="true" />
+  </button>
+</ng-template>
+
+<ng-template #itemMenu let-item>
+  <hlm-dropdown-menu class="w-36">
+    <button hlmDropdownMenuItem type="button" (triggered)="editItem(item)">
+      <ng-icon name="lucidePencil" aria-hidden="true" />
+      Edit
+    </button>
+    <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="remove(item)">
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Remove
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>
+
+<ng-template #listMenu>
+  <hlm-dropdown-menu class="w-44">
+    <button hlmDropdownMenuItem type="button" (triggered)="openSettings()">
+      <ng-icon name="lucideSettings" aria-hidden="true" />
+      List settings
+    </button>
+    <hlm-dropdown-menu-separator />
+    <button hlmDropdownMenuItem variant="destructive" type="button" (triggered)="confirmDelete()">
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Delete list
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>

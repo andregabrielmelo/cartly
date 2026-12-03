@@ -53,6 +53,7 @@ Update these (via `scripts/rename-template.sh` for the title, directly for the d
 
 ## API conventions
 
-- **REPR pattern** - one FastEndpoints class per endpoint (`Web/Endpoints/<Feature>/`), each with its own `Validator<T>` in the same file. See [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}).
+- **REPR pattern** - one FastEndpoints class per endpoint, in its own folder (`Web/Endpoints/<Feature>/<Endpoint>/`) with its own request and `Validator<T>`, one type per file. See [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}) and [ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}}).
+- **Resource-oriented routes** - nouns and HTTP methods, with a few deliberate action routes. See [Designing the API]({{< relref "guides/api-design" >}}) and [ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}}).
 - **Errors** - a use case failure is an [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details response (`application/problem+json`); request validation is FastEndpoints' `ErrorResponse`; 401, 403 and 404 have empty bodies. Both 400 shapes carry an `errors` object of camelCase field name to messages. Handlers return `Ardalis.Result`, and `Web/Extensions/ResultExtensions.cs` is the only place that maps it to a status code. See [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 - **Routes** - endpoints are unversioned (`/users`), and the browser calls them as `/api/users` through the Angular dev server's proxy (or the production host). When the API gets outside clients and needs breaking changes, add FastEndpoints' URL versioning; the full template's ADR 015 shows how.

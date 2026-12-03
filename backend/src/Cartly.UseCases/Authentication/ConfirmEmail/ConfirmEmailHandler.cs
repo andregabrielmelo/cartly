@@ -9,5 +9,8 @@ public class ConfirmEmailHandler(IIdentityService identity)
     public async ValueTask<Result> Handle(
         ConfirmEmailCommand command,
         CancellationToken cancellationToken
-    ) => await identity.ConfirmEmailAsync(command.UserId, command.Code, cancellationToken);
+    ) =>
+        (
+            await identity.ConfirmEmailAsync(command.UserId, command.Code, cancellationToken)
+        ).ForField("code", AccountErrors.InvalidCode);
 }

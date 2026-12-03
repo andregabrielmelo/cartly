@@ -22,6 +22,30 @@ By Milan Jovanović:
 - [HybridCache in ASP.NET Core](https://learn.microsoft.com/en-us/aspnet/core/performance/caching/hybrid?view=aspnetcore-10.0) and [Milan Jovanović's introduction to it](https://milanjovanovic.tech/blog/hybrid-cache-in-aspnetcore-new-caching-library): HybridCache with Redis as L2 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})).
 - The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), lists the articles behind its outbox, inbox, background jobs, audit log and caching, for when a project adds them.
 
+## Design principles
+
+- [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Alistair Cockburn): ports and adapters, the idea behind `IEmailNotificationService`: the use case owns the port, and Infrastructure's adapter decides how the email looks and is sent.
+- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "principles" >}})).
+- [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
+
+## API design
+
+- [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/): the detailed rules behind [Designing the API]({{< relref "guides/api-design" >}}), such as resource names, methods, status codes and query parameters.
+- [Best practices for a pragmatic RESTful API](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) (Vinay Sahni): how to weigh those rules, especially for operations that aren't CRUD. It's the source of the order the guide follows: a field, a sub-resource, a related collection, and only then an action route ([ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}})).
+
+## Concurrency
+
+- [Handling concurrency – Aggregate Pattern and EF Core](https://www.kamilgrzybek.com/blog/posts/handling-concurrency-aggregate-pattern-ef-core) (Kamil Grzybek) and [its sample](https://github.com/kgrzybek/efcore-concurrency-handling): one version for the whole aggregate, increased by any change inside it ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}})).
+- [Handling concurrency conflicts](https://learn.microsoft.com/en-us/ef/core/saving/concurrency) (EF Core docs): native and application-managed concurrency tokens, and resolving `DbUpdateConcurrencyException`.
+
+## Money and units
+
+- [NF-e/NFC-e technical layout](https://www.nfe.fazenda.gov.br/portal/principal.aspx) (SEFAZ): Brazil's fiscal receipt, the model for an item's quantity (`qCom`), unit price (`vUnCom`) and line total (`vProd`).
+- [ISO 4217 at SIX](https://www.six-group.com/en/products-services/financial-information/market-reference-data/data-standards.html): currency codes and their minor units, which decide `Money`'s precision and rounding.
+- [UNECE Recommendation 20](https://unece.org/trade/uncefact/cl-recommendations): standard codes for units of measure, for when `MeasurementUnit` grows.
+- [Money](https://martinfowler.com/eaaCatalog/money.html), [Quantity](https://martinfowler.com/eaaDev/quantity.html) and [Value Object](https://martinfowler.com/bliki/ValueObject.html) (Martin Fowler): `Money` and `Quantity` as immutable values with their currency or unit, arithmetic that refuses to mix them, and allocation that keeps every cent. `TODO.md` lists what of them Cartly leaves out on purpose.
+- [Intl.NumberFormat](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) (MDN): locale-aware money formatting in the frontend, and the currency's digits (`currencyDigits`).
+
 ## Blogs worth checking when in doubt
 
 - [Milan Jovanović](https://milanjovanovic.tech/blog): practical .NET architecture, EF Core and messaging patterns.

@@ -9,7 +9,9 @@ namespace Cartly.UseCases.Interfaces;
 /// Accounts: credentials, email confirmation, password reset, roles and lockout. Implemented in
 /// Infrastructure over ASP.NET Core Identity (ADR 013); nothing here exposes an Identity type.
 /// An account belongs to one <see cref="User"/> profile and is addressed by its <see cref="UserId"/>.
-/// Identity's own failures come back as <c>Error</c> (IdentityResultExtensions).
+/// Refusals a client can act on come back as <see cref="AccountErrors"/>, which name no request
+/// field (the use case does, with <c>ResultFields.ForField</c>); anything else Identity refuses is
+/// a generic <c>Error</c>.
 /// </summary>
 public interface IIdentityService
 {
@@ -18,9 +20,9 @@ public interface IIdentityService
 
     /// <summary>
     /// Creates the profile and its unconfirmed account, with no roles, in one save: a refused
-    /// account leaves no profile behind. <c>Error</c> when Identity refuses the account (a taken
-    /// email, a password it rejects); <c>Conflict</c> when a concurrent registration took the
-    /// email first. Add roles with <see cref="AddToRolesAsync"/>.
+    /// account leaves no profile behind. <c>UserErrors.EmailNotUnique</c> (a <c>Conflict</c>) for
+    /// a taken email, including when a concurrent registration took it first, and
+    /// <see cref="AccountErrors.PasswordRejected"/> for a password Identity's rules refuse. Add roles with <see cref="AddToRolesAsync"/>.
     /// </summary>
     Task<Result<UserId>> CreateUserAsync(
         UserName name,
@@ -30,7 +32,8 @@ public interface IIdentityService
     );
 
     /// <summary>
-    /// Adds the account to <paramref name="roles"/>, skipping those it already has.
+    /// Adds the account to <paramref name="roles"/>, skipping those it already has. A role listed
+    /// twice is a caller's mistake, refused with <c>Error</c> before anything changes;
     /// <c>NotFound</c> for an unknown user. The other sessions get the new permissions at their
     /// next security stamp check.
     /// </summary>
@@ -75,14 +78,16 @@ public interface IIdentityService
     /// </summary>
     Task SendEmailConfirmationAsync(EmailAddress email, CancellationToken cancellationToken);
 
-    /// <summary><c>Invalid</c> (<c>code</c>) for an unknown account or a wrong or expired code.</summary>
+    /// <summary><see cref="AccountErrors.InvalidCode"/> for an unknown account or a wrong, expired or malformed code.</summary>
     Task<Result> ConfirmEmailAsync(UserId userId, string code, CancellationToken cancellationToken);
 
     /// <summary>Emails a password reset link to a confirmed account; otherwise does nothing.</summary>
     Task SendPasswordResetAsync(EmailAddress email, CancellationToken cancellationToken);
 
     /// <summary>
-    /// Sets a new password with a reset code, and lifts any lockout. Changes the security stamp,
+    /// Sets a new password with a reset code, and lifts any lockout.
+    /// <see cref="AccountErrors.InvalidCode"/> for a wrong, expired or malformed code, and
+    /// <see cref="AccountErrors.PasswordRejected"/> for a password Identity's rules refuse. Changes the security stamp,
     /// so Identity ends every session at its next stamp check.
     /// </summary>
     Task<Result> ResetPasswordAsync(
@@ -93,7 +98,8 @@ public interface IIdentityService
     );
 
     /// <summary>
-    /// <c>Invalid</c> (<c>currentPassword</c>) for a wrong current password. Changes the
+    /// <see cref="AccountErrors.CurrentPasswordIncorrect"/> for a wrong current password, and
+    /// <see cref="AccountErrors.PasswordRejected"/> for a new one Identity's rules refuse. Changes the
     /// security stamp, so Identity ends every session at its next stamp check.
     /// </summary>
     Task<Result> ChangePasswordAsync(

@@ -13,7 +13,7 @@ Dependencies point inward: SharedKernel ← Core ← UseCases ← Infrastructure
 
 ## REPR endpoints
 
-One class per endpoint, with its Request, the Endpoint and its Response together (and its validator in the same file), instead of controllers with many actions: `Web/Endpoints/<Feature>/`, on [FastEndpoints](https://fast-endpoints.com/). [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}), [DevIQ: REPR](https://deviq.com/design-patterns/repr-design-pattern).
+One class per endpoint, with its own Request, the Endpoint and its Response together in the endpoint's folder (and its own validator, one type per file), instead of controllers with many actions: `Web/Endpoints/<Feature>/<Endpoint>/`, on [FastEndpoints](https://fast-endpoints.com/). [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}), [ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}}), [DevIQ: REPR](https://deviq.com/design-patterns/repr-design-pattern).
 
 ## Mediator, commands and queries
 
@@ -47,7 +47,7 @@ An aggregate records what happened (`RegisterDomainEvent`), and handlers react a
 
 Core and UseCases declare what they need from the outside world as interfaces (**ports**), and Infrastructure implements them (**adapters**):
 
-- `Core/Interfaces/IEmailSender` → `Infrastructure/Email/MimeKitEmailSender`
+- `UseCases/Interfaces/IEmailNotificationService` → `Infrastructure/Email/EmailNotificationService`, which renders the email's template and delivers it through `Infrastructure/Email/IEmailSender` (`MimeKitEmailSender`)
 - `Core/Interfaces/ILoggerAdapter<T>` → `Infrastructure/Logging/LoggerAdapter<T>`, eShopOnWeb's logger adapter: no layer depends on `Microsoft.Extensions.Logging`
 - `UseCases/Interfaces/IIdentityService` → `Infrastructure/Identity/IdentityService`, over ASP.NET Core Identity ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}))
 - `UseCases/Interfaces/ITokenClaimsService` → `Infrastructure/Identity/IdentityTokenClaimService`, eShopOnWeb's token service ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}}))

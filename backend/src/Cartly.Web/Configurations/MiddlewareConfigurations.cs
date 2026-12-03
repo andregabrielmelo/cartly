@@ -35,6 +35,9 @@ public static class MiddlewareConfigurations
             .UseSessionAntiforgery()
             .UseAuthorization();
 
+        // A write that lost a race to another write is 409 (ADR 020), not a 500.
+        app.UseMiddleware<ConcurrencyConflictMiddleware>();
+
         app.UseFastEndpoints();
 
         if (app.Environment.IsDevelopment())
