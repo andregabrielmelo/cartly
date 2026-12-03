@@ -45,7 +45,7 @@ aspire do prepare-compose      # from the repository root; asks for the paramete
   - `/api/*` to the API with the prefix stripped, and `/api/_test_url_cache_` blocked;
   - everything else to the static website, with `index.html` for Angular's routes.
   - Only Caddy publishes ports (80 and 443).
-- **Parameters:** `site-address` (the domain, such as `cartly.example.com`), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address` and `jwt-signing-key`. Postgres and Redis get generated passwords.
+- **Parameters:** `site-address` (the domain, such as `cartly.example.com`), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address`, `mailserver-username`, `mailserver-password` (a secret: for Resend, an API key) and `jwt-signing-key`. Postgres and Redis get generated passwords.
 - **The Caddyfile's path:** `CADDY_BINDMOUNT_0` in the `.env` file is the Caddyfile's absolute path on the machine that ran the command. Set it to where the file is on the server.
 - **Still yours to do:**
   - apply the migrations (section 4) before the first start;
@@ -75,7 +75,7 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 | `ASPNETCORE_ENVIRONMENT` | yes | `Production`. Never `Development`: it seeds demo accounts and maps the health probes and API reference without protection. |
 | `ConnectionStrings__cartly` | yes | Postgres. A secret: keep it in your platform's secret store, not in an image or a file in the repository. |
 | `ConnectionStrings__cache` | yes | Redis for HybridCache's L2, shared by every instance. The API doesn't start without it; while Redis is down, reads fall back to each instance's memory and writes that invalidate entries answer 500 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
-| `Mailserver__Hostname`, `Mailserver__Port`, `Mailserver__FromAddress` | yes | The sender connects without credentials (`MimeKitEmailSender`, `SecureSocketOptions.Auto`). Use a relay that accepts the API, or add a user name and password to `MailserverConfiguration` first. |
+| `Mailserver__Hostname`, `Mailserver__Port`, `Mailserver__FromAddress`, `Mailserver__Username`, `Mailserver__Password` | yes (the login: both or neither) | The SMTP provider. With a user name and password the sender logs in, and only ever over TLS: on port 465 from the first byte, on any other port through STARTTLS, which is then required (`MimeKitEmailSender.SocketOptionsFor`). Without them it connects without a login, as to Mailpit. For Resend: `smtp.resend.com`, port `465`, user name `resend`, an API key as the password (a secret), and a `FromAddress` on a domain you've verified in Resend (with its SPF and DKIM records), such as `no-reply@example.com`. |
 | `WebApp__Url` | yes | The public URL of the app (`https://app.example.com`). Confirmation, reset and list invitation links open it. |
 | `Authentication__Jwt__SigningKey` | yes | Signs the bearer tokens of `POST /auth/token` ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})). At least 32 random bytes (`openssl rand -base64 32`), the same on every instance. A secret: anyone holding it can sign a token for any user. Rotating it invalidates every token. |
 | `Authentication__Jwt__TokenLifetimeMinutes` | no | 15 by default. Tokens can't be revoked before they expire, so keep it short. |
