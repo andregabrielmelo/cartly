@@ -29,6 +29,29 @@ The AppHost runs everything locally ([ADR 002]({{< relref "architecture-decision
 
 The SPA and the API share **one origin**. The session cookie is `SameSite=Strict` and the API has no CORS, so the browser must see `/api` on the same scheme, host and port as the app. The proxy strips `/api` before forwarding, exactly as the Angular dev server's proxy does (`frontend/proxy.conf.mjs`). The [best practices]({{< relref "best-practices#production-deployment" >}}) describe the same-site alternative (`app.` and `api.` subdomains) and why fully cross-site isn't supported.
 
+## With Docker Compose, from the AppHost
+
+The AppHost can write this whole shape as a Docker Compose deployment:
+
+```bash
+aspire do prepare-compose      # from the repository root; asks for the parameters below
+```
+
+- **Output:** `backend/src/Cartly.AppHost/aspire-output/`, with `docker-compose.yaml` and `.env.Production`. The latter holds the secrets, so it's gitignored: copy it to the server, never commit it.
+- **Images:** `web`, built with .NET's container publishing; `angular`, the `ng build` output on a YARP static-file image; and Postgres, Redis, the Aspire dashboard and Caddy.
+- **Caddy is the reverse proxy below,** configured by `backend/src/Cartly.AppHost/Caddyfile`:
+  - TLS for `site-address`, with its certificates in the `caddy-data` volume;
+  - the security headers;
+  - `/api/*` to the API with the prefix stripped, and `/api/_test_url_cache_` blocked;
+  - everything else to the static website, with `index.html` for Angular's routes.
+  - Only Caddy publishes ports (80 and 443).
+- **Parameters:** `site-address` (the domain, such as `cartly.example.com`), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address` and `jwt-signing-key`. Postgres and Redis get generated passwords.
+- **The Caddyfile's path:** `CADDY_BINDMOUNT_0` in the `.env` file is the Caddyfile's absolute path on the machine that ran the command. Set it to where the file is on the server.
+- **Still yours to do:**
+  - apply the migrations (section 4) before the first start;
+  - back up the volumes (section 7).
+  - The rest of this guide still applies.
+
 ## 1. Build the artifacts
 
 - **The API:** `dotnet publish backend/src/Cartly.Web -c Release -o out/api`, or a container image (`dotnet publish ... /t:PublishContainer`). It listens on HTTP behind the proxy (`ASPNETCORE_URLS=http://+:8080`); the proxy speaks HTTPS to the browser.
