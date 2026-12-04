@@ -151,10 +151,16 @@ else
     var mailserverHostname = builder.AddParameter("mailserver-hostname");
     var mailserverPort = builder.AddParameter("mailserver-port");
     var mailserverFromAddress = builder.AddParameter("mailserver-from-address");
+    // The provider's SMTP login (for Resend: the user name `resend` and an API key), sent only
+    // over TLS (MimeKitEmailSender.SocketOptionsFor).
+    var mailserverUsername = builder.AddParameter("mailserver-username");
+    var mailserverPassword = builder.AddParameter("mailserver-password", secret: true);
 
     api.WithEnvironment("Mailserver__Hostname", mailserverHostname)
         .WithEnvironment("Mailserver__Port", mailserverPort)
-        .WithEnvironment("Mailserver__FromAddress", mailserverFromAddress);
+        .WithEnvironment("Mailserver__FromAddress", mailserverFromAddress)
+        .WithEnvironment("Mailserver__Username", mailserverUsername)
+        .WithEnvironment("Mailserver__Password", mailserverPassword);
 
     // The key that signs the bearer tokens (ADR 018), a secret.
     var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
