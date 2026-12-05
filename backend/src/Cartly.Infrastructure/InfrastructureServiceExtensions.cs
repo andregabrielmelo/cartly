@@ -81,12 +81,7 @@ public static class InfrastructureServiceExtensions
             .AddScoped<IListUsersQueryService, ListUsersQueryService>()
             .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
 
-        // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017). Redis is
-        // required, but an outage never fails a read: HybridCache logs and skips a failing L2,
-        // falling back to L1 and the handler. While the client knows it's disconnected, FailFast
-        // fails each command at once instead of queueing it until the timeout; the client
-        // reconnects by itself. Aspire's own Redis health check is off, so an outage doesn't fail
-        // /health either. Removing entries by tag does fail while Redis is down (a 500).
+        // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017)
         builder.AddRedisDistributedCache(
             "cache",
             settings => settings.DisableHealthChecks = true,
@@ -107,18 +102,13 @@ public static class InfrastructureServiceExtensions
 
         logger.LogInformation("{Project} were configured", "HybridCache with Redis");
 
-        // Confirmation and reset codes are protected with Data Protection's keys; keeping them in
-        // Postgres makes links survive restarts and work on every instance.
-        // The application name keeps every instance on the same key purposes, whatever its
-        // content root.
+        // Confirmation and reset codes are protected with Data Protection's keys
         builder
             .Services.AddDataProtection()
             .SetApplicationName("Cartly")
             .PersistKeysToDbContext<ApplicationDatabaseContext>();
 
-        // ASP.NET Core Identity for accounts (ADR 013) and sessions (ADR 015): AddIdentity
-        // registers its cookie schemes, makes the application cookie the default scheme, and
-        // validates each cookie's security stamp.
+        // ASP.NET Core Identity for accounts (ADR 013) and sessions (ADR 015)
         builder
             .Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
             {
@@ -158,11 +148,7 @@ public static class InfrastructureServiceExtensions
             };
         });
 
-        // Bearer tokens for non-browser clients, next to the cookie (ADR 018). A policy scheme
-        // replaces AddIdentity's defaults for authenticating, challenging and forbidding: a
-        // request with "Authorization: Bearer ..." is authenticated by JwtBearer, any other by
-        // Identity's session cookie (ADR 015). Signing in and out, and the security stamp checks,
-        // stay on the cookie scheme.
+        // Bearer tokens for non-browser clients, next to the cookie (ADR 018).
         builder
             .Services.AddAuthentication(options =>
             {
