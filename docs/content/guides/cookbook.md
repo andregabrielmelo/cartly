@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -26,7 +26,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Filter or sort a list
 
-1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/List/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
+1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/ListUsers/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
 2. Pass them through the query record to the query-service interface.
 3. **Filters** go in the query service's `FromSqlRaw` SQL as `WHERE` conditions, with each value as a `{n}` placeholder, which EF sends as a parameter:
    ```csharp

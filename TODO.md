@@ -19,24 +19,14 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
   - Compare ardalis/CleanArchitecture, jasontaylordev/CleanArchitecture, NimblePros/eShopOnWeb and Vaughn Vernon's aggregate design rules. Record the answer in `AGENTS.md` §5 and an ADR, then bring the aggregates in line.
 
 - [ ] **Review how aggregates and their relations are structured in the use cases and endpoints.**
-  - **Today:**
-    - **UseCases:** one top-level folder per aggregate (`Users/`, `ShoppingLists/`, `Invitations/`), with the list's children nested under it (`ShoppingLists/Items/{Add,Update,Remove}`, `ShoppingLists/Members/{Leave,Remove}`).
-    - **Web:** `Endpoints/ShoppingLists/Items/{Add,Update,Remove}` and `Endpoints/ShoppingLists/Members/{AddMember,RemoveMember}` follow the same nesting.
-    - **Routes:** children are sub-resources of the list: `/shopping-lists/{id}/items/...`, `/shopping-lists/{id}/members/...`, `/shopping-lists/{id}/invitations`.
-    - **Mismatches between the layers:**
-      - leaving is `UseCases/ShoppingLists/Members/Leave` but `Web/Endpoints/ShoppingLists/Leave`;
-      - accepting an invitation is `UseCases/Invitations/Accept` but `Web/Endpoints/ShoppingLists/Members/AddMember` (`POST /shopping-lists/{id}/members`);
-      - invitations are their own aggregate and top-level in UseCases and Web, but their routes live under the list (`/shopping-lists/{id}/invitations`);
-      - the children's folders are named differently (`Items/Add` against `Members/AddMember`).
-    - **The DTOs:** `ShoppingListDto` is the list's properties and relations (items, members, the owner and the members' users as `UserDto`), with the users filled in only when the list is read.
-  - **Questions:**
-    - What decides a folder's place: the aggregate (Core), the use case's subject, or the route? Should all three layers always match, and which one wins when they can't?
-    - How are children named and nested (`Items/Add` or `Items/AddItem`), and are they the same in UseCases and Web?
-    - Where does an operation that touches two aggregates live (accepting an invitation uses it and adds a member to the list)?
-    - Is an aggregate that only exists for another (`ListInvitation` for `ShoppingList`) nested under it in UseCases and Web, as its routes are, or top-level as an aggregate?
-    - How do a DTO's relations to other aggregates look (ids only, a `UserDto`, a summary), when are they loaded, and who fills them in?
+  - **Decided (folders, 2026-12-05; ADR 023's update, `AGENTS.md`):**
+    - a top-level folder per aggregate root (`Users`, `ShoppingLists`, `Invitations`), with one flat verb+noun folder per use case inside it, named after its command or query (`ShoppingLists/AddShoppingListItem`, `ShoppingLists/RemoveMember`), and no sub-folders for the aggregate's children;
+    - the same folder names in UseCases and `Web/Endpoints`; routes follow the resources and don't change with the folders;
+    - accepting an invitation is `ShoppingLists/AddMember` in both layers (it creates a membership), leaving is `ShoppingLists/LeaveShoppingList` in both, and `Invitations` stays top-level, since `ListInvitation` is its own aggregate.
+  - **Still open:**
+    - **The DTOs:** `ShoppingListDto` is the list's properties and relations (items, members, the owner and the members' users as `UserDto`), with the users filled in only when the list is read. How do a DTO's relations to other aggregates look (ids only, a `UserDto`, a summary), when are they loaded, and who fills them in?
     - How do the frontend's features (`features/shopping-lists`, `features/invitations`) map to the same structure?
-  - Settle it together with the aggregate shape task above. Compare ardalis/CleanArchitecture (folders by aggregate), jasontaylordev/CleanArchitecture (`TodoLists` and `TodoItems` side by side) and NimblePros/eShopOnWeb. Record the rule in `AGENTS.md`, `docs/content/guides/project-map.md` and an ADR, then move the folders that don't follow it.
+  - Settle the rest together with the aggregate shape task above. Compare ardalis/CleanArchitecture, jasontaylordev/CleanArchitecture and NimblePros/eShopOnWeb.
 
 - [ ] **Review the concurrency handling (ADR 020).**
   - **Today:**
@@ -97,7 +87,17 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - Is the use case the right place to name the field, or should the endpoint do it (it's the one that knows the request's shape), or a Mediator behavior keyed by the command?
     - Would the domain and `AccountErrors` be better off returning a semantic error (an error code alone) and leaving all field naming to Web, as the account errors already half do?
     - Should the request validators cover every case so the domain's `Invalid` never reaches a client, keeping `ResultFields` only as a safety net?
-    - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind?
+    - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind? `nameof` gives `Quantity`, but the API's fields are camelCase (`quantity`), and the name belongs to the request contract, not the C# property.
+    - **Naming:** `ForField` only names errors that have no field yet. Would `WithField` say that better, or is the rename not worth it?
+    - **Metadata:** rebuilding each `ValidationError` copies only the message, code and severity. If errors gain more metadata later, does the copy keep it?
+    - **Errors about several inputs:** `Quantity.Create(value, unit)` can fail because of the unit, not the value, yet `ForField("quantity")` names every error `quantity`. Use the `errorCode` overload there, or let a value object name the input it knows is wrong?
+  - **Leaning: keep it.** The part that finds an error (`Money`, `Quantity`, `IIdentityService`) doesn't know which request field the value came from; the use case does. Naming the field there keeps value objects and Infrastructure free of HTTP field names, much as ModelState and FluentValidation name a field where they know it. The layers' jobs:
+    - value objects and entities return errors without a field;
+    - Infrastructure returns errors describing its own failures;
+    - the use case names the command's field;
+    - Web turns the errors into a 400 problem.
+
+    The alternatives are worse: passing field names into the factories ties them to the request, and validators alone would repeat the domain's checks without replacing them.
   - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
 
 - [ ] **Review `EntityTags`: ETags and `If-Match`.**
@@ -108,7 +108,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
       - `Unmatchable` (0, since versions start at 1) when it's weak or malformed, so it's a 412 instead of being ignored;
       - otherwise the version.
     - Only list PATCH and DELETE read it. The use case compares it with the loaded version (`ConcurrencyResults.Matches`) and answers 412, separate from the 409 for a lost race at save time (ADRs 020 and 024).
-    - `SetETag` was inlined into its callers (`CreateEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format is written in two places and parsed in a third.
+    - `SetETag` was inlined into its callers (`CreateShoppingListEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format is written in two places and parsed in a third.
   - **Questions:**
     - **Hand-rolled or ASP.NET Core's typed headers?** `Microsoft.Net.Http.Headers.EntityTagHeaderValue`, `Request.GetTypedHeaders().IfMatch` and `Response.GetTypedHeaders().ETag` parse quoting, weak tags, `*` and lists. Today a list (`If-Match: "6", "7"`) counts as unmatchable, although RFC 9110 allows one and asks for a match against any of them.
     - **One home for the format:** should the format (write) and the parsing (read) stay together, or is it fine for each endpoint to write it inline? If inline, what keeps them in step: a test that a GET's ETag is accepted by PATCH's `If-Match`?
@@ -168,6 +168,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 - [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
 - [ ] **Add the best patterns of this project back to its template AppTemplate**
 - [ ] **Migrate the AppHost off the obsolete `Aspire.AppHost.Sdk` (ASPIRE012).** Aspire 17 replaces it with `Microsoft.NET.Sdk` plus `Aspire.Hosting.AppHost` (the API already uses `Aspire.Hosting.Dotnet`'s `AddDotnetProject`). The dashboard and DCP then come from the installed Aspire CLI bundle, so every machine and CI agent that builds the AppHost (the Aspire tests too) needs the Aspire CLI. The warning is suppressed with a reason until then (`Cartly.AppHost.csproj`). See https://aka.ms/aspire/diagnostics/aspire012.
+- [ ] **Decide how the Compose deployment serves the Angular app (TBA in `deploying.md`).** `07d4c83` removed `PublishAsStaticWebsite` and Caddy from the AppHost, so `aspire publish` now writes no `angular` service, and only the dashboard publishes a port. Options: restore the static site (YARP on 5000, forwarding `/api`, the docs' previous shape), bring back a reverse proxy such as Caddy, or leave the SPA to the server's own proxy and say so. Then replace the TBA in `docs/content/guides/deploying.md` and CLAUDE.md (Publishing), and check the result with `aspire publish -o <folder>`.
 - [ ] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step**
 - [ ] **Study the project's dependencies.**
   - **For each one, learn:**
@@ -203,4 +204,5 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
       - Angular (signals, Signal Forms, standalone components, the router);
       - Spartan, Tailwind CSS 4, TanStack Table, Vitest, openapi-typescript.
   - **Order:** study them in the order a request uses them: FastEndpoints → Mediator → the domain libraries → EF Core and Postgres → Identity and authentication → caching → email → logging and telemetry → Aspire and Docker → the tests.
+  - **Start from the docs' [stack pages](docs/content/stack/_index.md):** one per major tool (FastEndpoints, Mediator, EF Core and Postgres, Aspire, Identity and authentication, HybridCache and Redis, the domain toolkit, testing). Add what you learn there, and give a tool a page of its own when its paragraph on the section's index outgrows it.
   - **Sources:** each library's official docs, the ADRs in `docs/content/architecture-decisions/`, and `docs/content/further-reading.md`. Note what you learn in the docs site where it explains a decision.

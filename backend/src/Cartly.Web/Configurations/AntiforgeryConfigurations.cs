@@ -31,7 +31,8 @@ public static class AntiforgeryConfigurations
             options.Cookie.Name = "cartly_antiforgery";
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            // UseSecurityHeaders sends X-Frame-Options: DENY on every response.
+            // Antiforgery would add X-Frame-Options: SAMEORIGIN to the token response. Framing is
+            // the host's call: it sends X-Frame-Options: DENY on every response (best-practices.md).
             options.SuppressXFrameOptionsHeader = true;
         });
 

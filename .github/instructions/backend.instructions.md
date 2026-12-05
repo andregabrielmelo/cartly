@@ -8,7 +8,7 @@ These extend [`AGENTS.md`](../../AGENTS.md); read it first. This file covers onl
 
 ## Endpoint shape
 
-Model every endpoint on `backend/src/Cartly.Web/Endpoints/Users/GetByIdEndpoint.cs` (namespace `Cartly.Web.Endpoints.Users`):
+Model every endpoint on `backend/src/Cartly.Web/Endpoints/Users/GetUser/GetUserEndpoint.cs` (namespace `Cartly.Web.Endpoints.Users.GetUser`):
 
 ```csharp
 public sealed class GetUserByIdRequest            // dedicated request DTO, no Data Annotations
@@ -16,7 +16,7 @@ public sealed class GetUserByIdRequest            // dedicated request DTO, no D
     public int Id { get; set; }
 }
 
-public class GetByIdEndpoint(IMediator mediator)
+public class GetUserEndpoint(IMediator mediator)
     : Endpoint<GetUserByIdRequest, Results<Ok<UserRecord>, ProblemHttpResult>, GetUserByIdMapper>
 {
     public override void Configure()
@@ -50,7 +50,9 @@ public sealed class GetUserByIdMapper : Mapper<GetUserByIdRequest, UserRecord, U
 ## Use case shape
 
 ```
-UseCases/<Feature>/<UseCase>/   // one folder per use case, command or query alike
+UseCases/<Feature>/<UseCase>/   // one folder per use case, command or query alike;
+                                // <Feature>: an aggregate root (ShoppingLists); <UseCase>: flat verb+noun
+                                // (AddShoppingListItem), the same name as the endpoint's folder
   <UseCase>Command.cs   // or <UseCase>Query.cs: record : ICommand<Result<T>> / IQuery<Result<T>>
   <UseCase>Handler.cs   // ICommandHandler / IQueryHandler, one Handle method
 Core/Aggregates/<Aggregate>/Handlers/   // domain event handlers, Core only (ConventionTests)
@@ -71,7 +73,7 @@ Core/Aggregates/<Aggregate>/Handlers/   // domain event handlers, Core only (Con
 ## Functional tests
 
 - **Setup:**
-  - One class per route and verb in `tests/Cartly.FunctionalTests/ApiEndpoints/`, named like `UserGetById` or `AuthLoginPost`.
+  - One class per route and verb in a folder per feature under `tests/Cartly.FunctionalTests/` (`User/`, `Auth/`, `ShoppingLists/`), named like `UserGetById` or `AuthLoginPost`.
   - Use `IClassFixture<CustomWebApplicationFactory<Program>>`, and add `[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`.
   - Sign in for real: `var (user, session) = await factory.CreateSignedInSessionAsync(Role.Admin);`, then call the API with `session.Client`.
 - **What to test:** for each endpoint, cover the success path, invalid input (400), no permission (403), a missing resource (404) and any conflict (409). Assert status codes with `Ardalis.HttpClientTestExtensions` (`GetAndEnsureNotFoundAsync`, ...), and, where it matters, `errors`/`detail`, with Shouldly.

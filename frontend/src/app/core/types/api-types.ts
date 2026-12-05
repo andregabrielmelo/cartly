@@ -15,38 +15,18 @@ export interface paths {
      * Get a user by Id
      * @description Get a user with the specified Id.
      */
-    get: operations['CartlyWebEndpointsUsersGetByIdGetByIdEndpoint'];
+    get: operations['CartlyWebEndpointsUsersGetUserGetUserEndpoint'];
     /**
      * Update a user
      * @description Updates a user's name and, optionally, phone number. Phone fields left out keep their saved value; the ones sent replace it. A user without a phone number must send both the country code and the number. Send an empty extension to remove it. Users may update their own profile; updating anyone else's requires the users:write permission.
      */
-    put: operations['CartlyWebEndpointsUsersUpdateUpdateEndpoint'];
+    put: operations['CartlyWebEndpointsUsersUpdateUserUpdateUserEndpoint'];
     post?: never;
     /**
      * Delete a user
      * @description Deletes a user with the specified id.
      */
-    delete: operations['CartlyWebEndpointsUsersDeleteDeleteEndpoint'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/users/me': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get the current user
-     * @description Returns the authenticated caller's profile and the permissions their roles grant.
-     */
-    get: operations['CartlyWebEndpointsUsersMeMeEndpoint'];
-    put?: never;
-    post?: never;
-    delete?: never;
+    delete: operations['CartlyWebEndpointsUsersDeleteUserDeleteUserEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
@@ -63,13 +43,57 @@ export interface paths {
      * List users with pagination
      * @description Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.
      */
-    get: operations['CartlyWebEndpointsUsersListListEndpoint'];
+    get: operations['CartlyWebEndpointsUsersListUsersListUsersEndpoint'];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/users/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get the current user
+     * @description Returns the authenticated caller's profile and the permissions their roles grant.
+     */
+    get: operations['CartlyWebEndpointsUsersGetCurrentUserGetCurrentUserEndpoint'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/shopping-lists/{id}/items/{itemId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Remove an item
+     * @description Removes an item from the list. Removing one that's already gone succeeds.
+     */
+    delete: operations['CartlyWebEndpointsShoppingListsRemoveShoppingListItemRemoveShoppingListItemEndpoint'];
+    options?: never;
+    head?: never;
+    /**
+     * Change an item
+     * @description Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.
+     */
+    patch: operations['CartlyWebEndpointsShoppingListsUpdateShoppingListItemUpdateShoppingListItemEndpoint'];
     trace?: never;
   };
   '/shopping-lists/{id}': {
@@ -83,21 +107,21 @@ export interface paths {
      * Get a shopping list
      * @description A list with its items and totals. Its version is also the ETag header, to send back as If-Match on changes.
      */
-    get: operations['CartlyWebEndpointsShoppingListsGetByIdGetByIdEndpoint'];
+    get: operations['CartlyWebEndpointsShoppingListsGetShoppingListGetShoppingListEndpoint'];
     put?: never;
     post?: never;
     /**
      * Delete a shopping list
      * @description Deletes a list and its items for good. Owner only.
      */
-    delete: operations['CartlyWebEndpointsShoppingListsDeleteDeleteEndpoint'];
+    delete: operations['CartlyWebEndpointsShoppingListsDeleteShoppingListDeleteShoppingListEndpoint'];
     options?: never;
     head?: never;
     /**
      * Change a shopping list
      * @description Changes the list's name or store, like a PATCH: fields left out keep their value. Owner only.
      */
-    patch: operations['CartlyWebEndpointsShoppingListsUpdateUpdateEndpoint'];
+    patch: operations['CartlyWebEndpointsShoppingListsUpdateShoppingListUpdateShoppingListEndpoint'];
     trace?: never;
   };
   '/shopping-lists/{id}/members/{userId}': {
@@ -114,27 +138,7 @@ export interface paths {
      * Remove a member
      * @description Takes someone off the list: they lose access at once, history included. Items they added stay. Owner only.
      */
-    delete: operations['CartlyWebEndpointsShoppingListsMembersRemoveMemberRemoveMemberEndpoint'];
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/shopping-lists/{id}/members': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Join a list with an invitation
-     * @description Accepts an invitation: makes you a member of the list with the invitation's role. Joining a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.
-     */
-    post: operations['CartlyWebEndpointsShoppingListsMembersAddMemberAddMemberEndpoint'];
-    delete?: never;
+    delete: operations['CartlyWebEndpointsShoppingListsRemoveMemberRemoveMemberEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
@@ -151,13 +155,13 @@ export interface paths {
      * List your shopping lists
      * @description A page of the lists you own or that are shared with you, with their totals, most recently changed first.
      */
-    get: operations['CartlyWebEndpointsShoppingListsListListEndpoint'];
+    get: operations['CartlyWebEndpointsShoppingListsListShoppingListsListShoppingListsEndpoint'];
     put?: never;
     /**
      * Create a shopping list
      * @description Creates a list that you own, in the currency given.
      */
-    post: operations['CartlyWebEndpointsShoppingListsCreateCreateEndpoint'];
+    post: operations['CartlyWebEndpointsShoppingListsCreateShoppingListCreateShoppingListEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -178,34 +182,10 @@ export interface paths {
      * Leave a list shared with you
      * @description Ends your own membership: you lose access at once. The owner deletes the list instead.
      */
-    delete: operations['CartlyWebEndpointsShoppingListsLeaveLeaveEndpoint'];
+    delete: operations['CartlyWebEndpointsShoppingListsLeaveShoppingListLeaveShoppingListEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
-    trace?: never;
-  };
-  '/shopping-lists/{id}/items/{itemId}': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    post?: never;
-    /**
-     * Remove an item
-     * @description Removes an item from the list. Removing one that's already gone succeeds.
-     */
-    delete: operations['CartlyWebEndpointsShoppingListsItemsRemoveRemoveShoppingListItemEndpoint'];
-    options?: never;
-    head?: never;
-    /**
-     * Change an item
-     * @description Changes only the fields sent; the Clear flags remove the note, quantity or unit price, and checked puts the item in the cart or takes it out.
-     */
-    patch: operations['CartlyWebEndpointsShoppingListsItemsUpdateUpdateShoppingListItemEndpoint'];
     trace?: never;
   };
   '/shopping-lists/{id}/items': {
@@ -221,7 +201,27 @@ export interface paths {
      * Add an item
      * @description Adds an item at the end of the list, and returns the list.
      */
-    post: operations['CartlyWebEndpointsShoppingListsItemsAddAddShoppingListItemEndpoint'];
+    post: operations['CartlyWebEndpointsShoppingListsAddShoppingListItemAddShoppingListItemEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/shopping-lists/{id}/members': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Join a list with an invitation
+     * @description Accepts an invitation: makes you a member of the list with the invitation's role. Joining a list you're already on changes nothing. An email invitation needs your confirmed email to be the invitee's.
+     */
+    post: operations['CartlyWebEndpointsShoppingListsAddMemberAddMemberEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -242,7 +242,7 @@ export interface paths {
      * Revoke an invitation
      * @description Makes the invitation unusable at once. Owner only.
      */
-    delete: operations['CartlyWebEndpointsInvitationsRevokeRevokeEndpoint'];
+    delete: operations['CartlyWebEndpointsInvitationsRevokeInvitationRevokeInvitationEndpoint'];
     options?: never;
     head?: never;
     patch?: never;
@@ -261,7 +261,7 @@ export interface paths {
      * Preview an invitation
      * @description The list's id and name and who invited you, before you join it. A POST, so the token stays out of URLs, and link previews and prefetching never see it.
      */
-    post: operations['CartlyWebEndpointsInvitationsPreviewPreviewEndpoint'];
+    post: operations['CartlyWebEndpointsInvitationsPreviewInvitationPreviewInvitationEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -279,33 +279,13 @@ export interface paths {
      * List a list's open invitations
      * @description The invitations that can still be used, without tokens. Owner only.
      */
-    get: operations['CartlyWebEndpointsInvitationsListListEndpoint'];
+    get: operations['CartlyWebEndpointsInvitationsListInvitationsListInvitationsEndpoint'];
     put?: never;
     /**
      * Invite someone to a list
      * @description Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now; share it as /invite#t={token}. Owner only.
      */
-    post: operations['CartlyWebEndpointsInvitationsCreateCreateEndpoint'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/token': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Get a bearer token
-     * @description Checks the credentials as signing in does and returns a short-lived JWT, for clients that can't hold the session cookie. Send it as `Authorization: Bearer <token>`; nothing revokes it before it expires.
-     */
-    post: operations['CartlyWebEndpointsAuthenticationTokenTokenEndpoint'];
+    post: operations['CartlyWebEndpointsInvitationsCreateInvitationCreateInvitationEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -412,6 +392,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/auth/antiforgery-token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Get an antiforgery token
+     * @description Sets the XSRF-TOKEN cookie. Signed-in requests other than GET must send its value as the X-XSRF-TOKEN header. Fetch a new one after signing in.
+     */
+    get: operations['CartlyWebEndpointsAuthenticationGetAntiforgeryTokenGetAntiforgeryTokenEndpoint'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/auth/forgot-password': {
     parameters: {
       query?: never;
@@ -426,6 +426,26 @@ export interface paths {
      * @description Emails a link to POST /auth/reset-password if the address has a confirmed account. Answers 202 either way.
      */
     post: operations['CartlyWebEndpointsAuthenticationForgotPasswordForgotPasswordEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/auth/token': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Get a bearer token
+     * @description Checks the credentials as signing in does and returns a short-lived JWT, for clients that can't hold the session cookie. Send it as `Authorization: Bearer <token>`; nothing revokes it before it expires.
+     */
+    post: operations['CartlyWebEndpointsAuthenticationCreateTokenCreateTokenEndpoint'];
     delete?: never;
     options?: never;
     head?: never;
@@ -466,26 +486,6 @@ export interface paths {
      * @description Checks the current password and sets the new one. Other sessions end within minutes; this one stays signed in.
      */
     post: operations['CartlyWebEndpointsAuthenticationChangePasswordChangePasswordEndpoint'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
-  '/auth/antiforgery-token': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    /**
-     * Get an antiforgery token
-     * @description Sets the XSRF-TOKEN cookie. Signed-in requests other than GET must send its value as the X-XSRF-TOKEN header. Fetch a new one after signing in.
-     */
-    get: operations['CartlyWebEndpointsAuthenticationAntiforgeryTokenAntiforgeryTokenEndpoint'];
-    put?: never;
-    post?: never;
     delete?: never;
     options?: never;
     head?: never;
@@ -542,14 +542,6 @@ export interface components {
        */
       phoneExtension?: string | null;
     };
-    CurrentUserResponse: {
-      /** Format: int32 */
-      id: number;
-      name: string;
-      email: string;
-      /** @description What the caller may do - lets clients show or hide actions. The API still enforces every permission itself. */
-      permissions: string[];
-    };
     UserListResponse: components['schemas']['PagedResultOfUserRecord'] & Record<string, never>;
     PagedResultOfUserRecord: {
       items: components['schemas']['UserRecord'][];
@@ -564,6 +556,14 @@ export interface components {
     };
     ListUsersRequest: Record<string, never>;
     GetUserByIdRequest: Record<string, never>;
+    CurrentUserResponse: {
+      /** Format: int32 */
+      id: number;
+      name: string;
+      email: string;
+      /** @description What the caller may do - lets clients show or hide actions. The API still enforces every permission itself. */
+      permissions: string[];
+    };
     DeleteUserRequest: Record<string, never>;
     /**
      * @description A list: its properties, items, totals and members. version is also sent as the
@@ -640,107 +640,6 @@ export interface components {
     };
     /**
      * @example {
-     *       "ifMatch": null,
-     *       "name": "Party",
-     *       "store": null,
-     *       "clearStore": false
-     *     }
-     */
-    UpdateShoppingListRequest: {
-      /**
-       * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
-       * @example null
-       */
-      ifMatch?: string | null;
-      /** @example Party */
-      name?: string | null;
-      /** @example null */
-      store?: string | null;
-      /**
-       * @description Removes the store.
-       * @example false
-       */
-      clearStore: boolean;
-    };
-    RemoveMemberRequest: Record<string, never>;
-    /** @description the dto used to send an error response to the client */
-    ErrorResponse: {
-      /**
-       * Format: int32
-       * @description the http status code sent to the client. default is 400.
-       * @default 400
-       */
-      statusCode: number;
-      /**
-       * @description the message for the error response
-       * @default One or more errors occurred!
-       */
-      message: string;
-      /** @description the collection of errors for the current context */
-      errors: {
-        [key: string]: string[];
-      };
-    };
-    /** @description Your membership of the list: the list, you, and your role on it. */
-    AddMemberResponse: {
-      /** Format: guid */
-      listId: string;
-      /** Format: int32 */
-      userId: number;
-      role: string;
-    };
-    /**
-     * @description Joins the list with an invitation. The token stays in the body: it never goes in a URL.
-     * @example {
-     *       "invitationToken": "token-from-the-link"
-     *     }
-     */
-    AddMemberRequest: {
-      /**
-       * @description The token from the invitation's link.
-       * @example token-from-the-link
-       */
-      invitationToken: string;
-    };
-    ShoppingListListResponse: components['schemas']['PagedResultOfShoppingListSummaryRecord'] &
-      Record<string, never>;
-    PagedResultOfShoppingListSummaryRecord: {
-      items: components['schemas']['ShoppingListSummaryRecord'][];
-      /** Format: int32 */
-      page: number;
-      /** Format: int32 */
-      perPage: number;
-      /** Format: int32 */
-      totalCount: number;
-      /** Format: int32 */
-      totalPages: number;
-    };
-    /** @description A list on the lists page: its totals, without its items. */
-    ShoppingListSummaryRecord: {
-      /** Format: guid */
-      id: string;
-      name: string;
-      store?: string | null;
-      currency: string;
-      /** Format: date-time */
-      updatedAtUtc: string;
-      /** Format: int32 */
-      itemCount: number;
-      /** Format: int32 */
-      checkedItemCount: number;
-      /** Format: int32 */
-      pricedItemCount: number;
-      /** Format: decimal */
-      total: number;
-      /** Format: decimal */
-      cartTotal: number;
-      yourRole: string;
-      ownerName: string;
-    };
-    ListShoppingListsRequest: Record<string, never>;
-    LeaveShoppingListRequest: Record<string, never>;
-    /**
-     * @example {
      *       "name": null,
      *       "note": null,
      *       "clearNote": false,
@@ -791,7 +690,114 @@ export interface components {
        */
       checked?: boolean | null;
     };
+    /**
+     * @example {
+     *       "ifMatch": null,
+     *       "name": "Party",
+     *       "store": null,
+     *       "clearStore": false
+     *     }
+     */
+    UpdateShoppingListRequest: {
+      /**
+       * @description The ETag you loaded the list with. When sent and stale, nothing changes (412).
+       * @example null
+       */
+      ifMatch?: string | null;
+      /** @example Party */
+      name?: string | null;
+      /** @example null */
+      store?: string | null;
+      /**
+       * @description Removes the store.
+       * @example false
+       */
+      clearStore: boolean;
+    };
     RemoveShoppingListItemRequest: Record<string, never>;
+    /** @description the dto used to send an error response to the client */
+    ErrorResponse: {
+      /**
+       * Format: int32
+       * @description the http status code sent to the client. default is 400.
+       * @default 400
+       */
+      statusCode: number;
+      /**
+       * @description the message for the error response
+       * @default One or more errors occurred!
+       */
+      message: string;
+      /** @description the collection of errors for the current context */
+      errors: {
+        [key: string]: string[];
+      };
+    };
+    RemoveMemberRequest: Record<string, never>;
+    ShoppingListListResponse: components['schemas']['PagedResultOfShoppingListSummaryRecord'] &
+      Record<string, never>;
+    PagedResultOfShoppingListSummaryRecord: {
+      items: components['schemas']['ShoppingListSummaryRecord'][];
+      /** Format: int32 */
+      page: number;
+      /** Format: int32 */
+      perPage: number;
+      /** Format: int32 */
+      totalCount: number;
+      /** Format: int32 */
+      totalPages: number;
+    };
+    /** @description A list on the lists page: its totals, without its items. */
+    ShoppingListSummaryRecord: {
+      /** Format: guid */
+      id: string;
+      name: string;
+      store?: string | null;
+      currency: string;
+      /** Format: date-time */
+      updatedAtUtc: string;
+      /** Format: int32 */
+      itemCount: number;
+      /** Format: int32 */
+      checkedItemCount: number;
+      /** Format: int32 */
+      pricedItemCount: number;
+      /** Format: decimal */
+      total: number;
+      /** Format: decimal */
+      cartTotal: number;
+      yourRole: string;
+      ownerName: string;
+    };
+    ListShoppingListsRequest: Record<string, never>;
+    LeaveShoppingListRequest: Record<string, never>;
+    GetShoppingListRequest: Record<string, never>;
+    DeleteShoppingListRequest: {
+      /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
+      ifMatch?: string | null;
+    };
+    /**
+     * @example {
+     *       "name": "Weekly groceries",
+     *       "store": "Corner market",
+     *       "currency": "BRL"
+     *     }
+     */
+    CreateShoppingListRequest: {
+      /** @example Weekly groceries */
+      name: string;
+      /**
+       * @description Where you'll shop, as plain text.
+       * @example Corner market
+       */
+      store?: string | null;
+      /**
+       * @description The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly
+       *     supports (BRL, USD or EUR).
+       * @example BRL
+       */
+      currency: string;
+    };
     /**
      * @example {
      *       "itemId": null,
@@ -832,32 +838,26 @@ export interface components {
        */
       unitPrice?: number | null;
     };
-    GetShoppingListRequest: Record<string, never>;
-    DeleteShoppingListRequest: {
-      /** @description The ETag you loaded the list with. When sent and stale, nothing is deleted (412). */
-      ifMatch?: string | null;
+    /** @description Your membership of the list: the list, you, and your role on it. */
+    AddMemberResponse: {
+      /** Format: guid */
+      listId: string;
+      /** Format: int32 */
+      userId: number;
+      role: string;
     };
     /**
+     * @description Joins the list with an invitation. The token stays in the body: it never goes in a URL.
      * @example {
-     *       "name": "Weekly groceries",
-     *       "store": "Corner market",
-     *       "currency": "BRL"
+     *       "invitationToken": "token-from-the-link"
      *     }
      */
-    CreateShoppingListRequest: {
-      /** @example Weekly groceries */
-      name: string;
+    AddMemberRequest: {
       /**
-       * @description Where you'll shop, as plain text.
-       * @example Corner market
+       * @description The token from the invitation's link.
+       * @example token-from-the-link
        */
-      store?: string | null;
-      /**
-       * @description The currency of every price on the list, fixed once it's created: an ISO 4217 code Cartly
-       *     supports (BRL, USD or EUR).
-       * @example BRL
-       */
-      currency: string;
+      invitationToken: string;
     };
     RevokeInvitationRequest: Record<string, never>;
     /** @description What an invitation is for. listId is where to join: POST /shopping-lists/{listId}/members. */
@@ -922,33 +922,6 @@ export interface components {
        * @example null
        */
       maxUses?: number | null;
-    };
-    /** @description A bearer token: send it as Authorization: Bearer {AccessToken}. */
-    TokenResponse: {
-      /** @description The signed JWT. */
-      accessToken: string;
-      /** @description Always Bearer. */
-      tokenType: string;
-      /**
-       * Format: date-time
-       * @description When the token stops being accepted; sign in again for a new one.
-       */
-      expiresAt: string;
-    };
-    /**
-     * @example {
-     *       "email": "ada@example.com",
-     *       "password": "correct horse battery staple"
-     *     }
-     */
-    TokenRequest: {
-      /**
-       * Format: email
-       * @example ada@example.com
-       */
-      email: string;
-      /** @example correct horse battery staple */
-      password: string;
     };
     /**
      * @example {
@@ -1025,6 +998,33 @@ export interface components {
        */
       email: string;
     };
+    /** @description A bearer token: send it as Authorization: Bearer {AccessToken}. */
+    TokenResponse: {
+      /** @description The signed JWT. */
+      accessToken: string;
+      /** @description Always Bearer. */
+      tokenType: string;
+      /**
+       * Format: date-time
+       * @description When the token stops being accepted; sign in again for a new one.
+       */
+      expiresAt: string;
+    };
+    /**
+     * @example {
+     *       "email": "ada@example.com",
+     *       "password": "correct horse battery staple"
+     *     }
+     */
+    TokenRequest: {
+      /**
+       * Format: email
+       * @example ada@example.com
+       */
+      email: string;
+      /** @example correct horse battery staple */
+      password: string;
+    };
     /**
      * @example {
      *       "userId": 1,
@@ -1061,7 +1061,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-  CartlyWebEndpointsUsersGetByIdGetByIdEndpoint: {
+  CartlyWebEndpointsUsersGetUserGetUserEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1123,7 +1123,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersUpdateUpdateEndpoint: {
+  CartlyWebEndpointsUsersUpdateUserUpdateUserEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1196,7 +1196,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersDeleteDeleteEndpoint: {
+  CartlyWebEndpointsUsersDeleteUserDeleteUserEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1251,55 +1251,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsUsersMeMeEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description Current user returned successfully */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          /**
-           * @example {
-           *       "id": 1,
-           *       "name": "Sample User",
-           *       "email": "sample@example.com",
-           *       "permissions": [
-           *         "users:read"
-           *       ]
-           *     }
-           */
-          'application/json': components['schemas']['CurrentUserResponse'];
-        };
-      };
-      /** @description Not signed in */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The user was deleted */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsUsersListListEndpoint: {
+  CartlyWebEndpointsUsersListUsersListUsersEndpoint: {
     parameters: {
       query: {
         /**
@@ -1370,7 +1322,175 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsGetByIdGetByIdEndpoint: {
+  CartlyWebEndpointsUsersGetCurrentUserGetCurrentUserEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Current user returned successfully */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          /**
+           * @example {
+           *       "id": 1,
+           *       "name": "Sample User",
+           *       "email": "sample@example.com",
+           *       "permissions": [
+           *         "users:read"
+           *       ]
+           *     }
+           */
+          'application/json': components['schemas']['CurrentUserResponse'];
+        };
+      };
+      /** @description Not signed in */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The user was deleted */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsRemoveShoppingListItemRemoveShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The list without the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list kept changing at the same time; load it again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsUpdateShoppingListItemUpdateShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        id: string;
+        /** @example 00000000-0000-0000-0000-000000000000 */
+        itemId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['UpdateShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the changed item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list or item, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list kept changing at the same time; load it again */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsGetShoppingListGetShoppingListEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1417,7 +1537,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsDeleteDeleteEndpoint: {
+  CartlyWebEndpointsShoppingListsDeleteShoppingListDeleteShoppingListEndpoint: {
     parameters: {
       query?: never;
       header?: {
@@ -1487,7 +1607,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsUpdateUpdateEndpoint: {
+  CartlyWebEndpointsShoppingListsUpdateShoppingListUpdateShoppingListEndpoint: {
     parameters: {
       query?: never;
       header?: {
@@ -1572,7 +1692,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsMembersRemoveMemberRemoveMemberEndpoint: {
+  CartlyWebEndpointsShoppingListsRemoveMemberRemoveMemberEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1638,7 +1758,205 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsMembersAddMemberAddMemberEndpoint: {
+  CartlyWebEndpointsShoppingListsListShoppingListsListShoppingListsEndpoint: {
+    parameters: {
+      query: {
+        /** @description 1-based page index (default 1) */
+        page: number;
+        per_page: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The page of lists */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListListResponse'];
+        };
+      };
+      /** @description Invalid pagination parameters */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsCreateShoppingListCreateShoppingListEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['CreateShoppingListRequest'];
+      };
+    };
+    responses: {
+      /** @description The new list */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsLeaveShoppingListLeaveShoppingListEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description You left */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Bad Request */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ErrorResponse'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not shared with you */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description You're the owner */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsAddShoppingListItemAddShoppingListItemEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /**
+         * @description The list's id, from the route.
+         * @example 00000000-0000-0000-0000-000000000000
+         */
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['AddShoppingListItemRequest'];
+      };
+    };
+    responses: {
+      /** @description The list with the item */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ShoppingListRecord'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Unauthorized */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No such list, or not yours */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The list is full */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsShoppingListsAddMemberAddMemberEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -1711,325 +2029,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsShoppingListsListListEndpoint: {
-    parameters: {
-      query: {
-        /** @description 1-based page index (default 1) */
-        page: number;
-        per_page: number;
-      };
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The page of lists */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShoppingListListResponse'];
-        };
-      };
-      /** @description Invalid pagination parameters */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  CartlyWebEndpointsShoppingListsCreateCreateEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        '*/*': components['schemas']['CreateShoppingListRequest'];
-      };
-    };
-    responses: {
-      /** @description The new list */
-      201: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShoppingListRecord'];
-        };
-      };
-      /** @description Invalid request data */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  CartlyWebEndpointsShoppingListsLeaveLeaveEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description You left */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No such list, or not shared with you */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description You're the owner */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsShoppingListsItemsRemoveRemoveShoppingListItemEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        id: string;
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The list without the item */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShoppingListRecord'];
-        };
-      };
-      /** @description Bad Request */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ErrorResponse'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No such list, or not yours */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The list kept changing at the same time; load it again */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsShoppingListsItemsUpdateUpdateShoppingListItemEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /** @example 00000000-0000-0000-0000-000000000000 */
-        id: string;
-        /** @example 00000000-0000-0000-0000-000000000000 */
-        itemId: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        '*/*': components['schemas']['UpdateShoppingListItemRequest'];
-      };
-    };
-    responses: {
-      /** @description The list with the changed item */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShoppingListRecord'];
-        };
-      };
-      /** @description Invalid request data */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No such list or item, or not yours */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The list kept changing at the same time; load it again */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsShoppingListsItemsAddAddShoppingListItemEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path: {
-        /**
-         * @description The list's id, from the route.
-         * @example 00000000-0000-0000-0000-000000000000
-         */
-        id: string;
-      };
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        '*/*': components['schemas']['AddShoppingListItemRequest'];
-      };
-    };
-    responses: {
-      /** @description The list with the item */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['ShoppingListRecord'];
-        };
-      };
-      /** @description Invalid request data */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Unauthorized */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-      /** @description No such list, or not yours */
-      404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The list is full */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsInvitationsRevokeRevokeEndpoint: {
+  CartlyWebEndpointsInvitationsRevokeInvitationRevokeInvitationEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -2084,7 +2084,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsInvitationsPreviewPreviewEndpoint: {
+  CartlyWebEndpointsInvitationsPreviewInvitationPreviewInvitationEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -2142,7 +2142,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsInvitationsListListEndpoint: {
+  CartlyWebEndpointsInvitationsListInvitationsListInvitationsEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -2198,7 +2198,7 @@ export interface operations {
       };
     };
   };
-  CartlyWebEndpointsInvitationsCreateCreateEndpoint: {
+  CartlyWebEndpointsInvitationsCreateInvitationCreateInvitationEndpoint: {
     parameters: {
       query?: never;
       header?: never;
@@ -2267,66 +2267,6 @@ export interface operations {
         };
       };
       /** @description Too many invitations; try again later */
-      429: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-    };
-  };
-  CartlyWebEndpointsAuthenticationTokenTokenEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        '*/*': components['schemas']['TokenRequest'];
-      };
-    };
-    responses: {
-      /** @description The token and when it expires */
-      200: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/json': components['schemas']['TokenResponse'];
-        };
-      };
-      /** @description Invalid request data */
-      400: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Wrong email or password, or too many failed attempts */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description The password is right, but the email isn't confirmed yet */
-      403: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          'application/problem+json': components['schemas']['ProblemDetails'];
-        };
-      };
-      /** @description Too many attempts from this address */
       429: {
         headers: {
           [name: string]: unknown;
@@ -2551,6 +2491,24 @@ export interface operations {
       };
     };
   };
+  CartlyWebEndpointsAuthenticationGetAntiforgeryTokenGetAntiforgeryTokenEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The response sets the token cookies */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   CartlyWebEndpointsAuthenticationForgotPasswordForgotPasswordEndpoint: {
     parameters: {
       query?: never;
@@ -2573,6 +2531,66 @@ export interface operations {
       };
       /** @description Invalid request data */
       400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many attempts from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsAuthenticationCreateTokenCreateTokenEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        '*/*': components['schemas']['TokenRequest'];
+      };
+    };
+    responses: {
+      /** @description The token and when it expires */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TokenResponse'];
+        };
+      };
+      /** @description Invalid request data */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Wrong email or password, or too many failed attempts */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description The password is right, but the email isn't confirmed yet */
+      403: {
         headers: {
           [name: string]: unknown;
         };
@@ -2668,24 +2686,6 @@ export interface operations {
         content: {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
-      };
-    };
-  };
-  CartlyWebEndpointsAuthenticationAntiforgeryTokenAntiforgeryTokenEndpoint: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody?: never;
-    responses: {
-      /** @description The response sets the token cookies */
-      204: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
     };
   };

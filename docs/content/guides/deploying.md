@@ -31,22 +31,15 @@ The SPA and the API share **one origin**. The session cookie is `SameSite=Strict
 
 ## With Docker Compose, from the AppHost
 
-The AppHost can write this whole shape as a Docker Compose deployment:
+The AppHost writes part of this shape as a Docker Compose deployment, for now without the Angular app (see TBA below):
 
 ```bash
 aspire do prepare-compose      # from the repository root; asks for the parameters below
 ```
 
 - **Output:** `backend/src/Cartly.AppHost/aspire-output/`, with `docker-compose.yaml` and `.env.Production`. The latter holds the secrets, so it's gitignored: copy it to the server, never commit it.
-- **Images:** `web`, built with .NET's container publishing; `angular`, the `ng build` output on a YARP static-file image; and Postgres, Redis and the Aspire dashboard.
-- **The static site is the entry point:**
-  - it serves the Angular build and forwards `/api` to the API with the prefix stripped, so the app and the API share one origin;
-  - it publishes the only port (plain HTTP on 5000), and the API publishes none.
-- **Put a reverse proxy in front of it** (this guide's proxy, section 2), which the static site doesn't replace:
-  - TLS and the security headers;
-  - the `index.html` fallback for Angular's routes: the static site answers 404 for a deep link such as `/lists/…` opened directly or reloaded;
-  - blocking `/api/_test_url_cache_`;
-  - the caller's address: the API sees the static site's, so rate limiting needs `X-Forwarded-For` passed on and the static site's address in `ForwardedHeaders:KnownProxies` (section 2).
+- **Services:** `web` (built with .NET's container publishing), Postgres, Redis and the Aspire dashboard. Only the dashboard publishes a port.
+- **TBA: the Angular app.** The Compose output has no `angular` service yet: the AppHost no longer publishes it as a static site (`PublishAsStaticWebsite`, removed with Caddy in `07d4c83`), and nothing replaces it. Until that's decided, build and serve the SPA yourself (section 1) behind your reverse proxy (section 2), which also needs to reach `web`, since it publishes no port either.
 - **Parameters:** `webapp-url` (the app's public address, such as `https://cartly.example.com`, used for the links in emails), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address`, `mailserver-username`, `mailserver-password` (a secret: for Resend, an API key) and `jwt-signing-key`. Postgres and Redis get generated passwords.
 - **Still yours to do:**
   - apply the migrations (section 4) before the first start;
