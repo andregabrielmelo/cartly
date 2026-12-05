@@ -38,15 +38,16 @@ aspire do prepare-compose      # from the repository root; asks for the paramete
 ```
 
 - **Output:** `backend/src/Cartly.AppHost/aspire-output/`, with `docker-compose.yaml` and `.env.Production`. The latter holds the secrets, so it's gitignored: copy it to the server, never commit it.
-- **Images:** `web`, built with .NET's container publishing; `angular`, the `ng build` output on a YARP static-file image; and Postgres, Redis, the Aspire dashboard and Caddy.
-- **Caddy is the reverse proxy below,** configured by `backend/src/Cartly.AppHost/Caddyfile`:
-  - TLS for `site-address`, with its certificates in the `caddy-data` volume;
-  - the security headers;
-  - `/api/*` to the API with the prefix stripped, and `/api/_test_url_cache_` blocked;
-  - everything else to the static website, with `index.html` for Angular's routes.
-  - Only Caddy publishes ports (80 and 443).
-- **Parameters:** `site-address` (the domain, such as `cartly.example.com`), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address`, `mailserver-username`, `mailserver-password` (a secret: for Resend, an API key) and `jwt-signing-key`. Postgres and Redis get generated passwords.
-- **The Caddyfile's path:** `CADDY_BINDMOUNT_0` in the `.env` file is the Caddyfile's absolute path on the machine that ran the command. Set it to where the file is on the server.
+- **Images:** `web`, built with .NET's container publishing; `angular`, the `ng build` output on a YARP static-file image; and Postgres, Redis and the Aspire dashboard.
+- **The static site is the entry point:**
+  - it serves the Angular build and forwards `/api` to the API with the prefix stripped, so the app and the API share one origin;
+  - it publishes the only port (plain HTTP on 5000), and the API publishes none.
+- **Put a reverse proxy in front of it** (this guide's proxy, section 2), which the static site doesn't replace:
+  - TLS and the security headers;
+  - the `index.html` fallback for Angular's routes: the static site answers 404 for a deep link such as `/lists/…` opened directly or reloaded;
+  - blocking `/api/_test_url_cache_`;
+  - the caller's address: the API sees the static site's, so rate limiting needs `X-Forwarded-For` passed on and the static site's address in `ForwardedHeaders:KnownProxies` (section 2).
+- **Parameters:** `webapp-url` (the app's public address, such as `https://cartly.example.com`, used for the links in emails), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address`, `mailserver-username`, `mailserver-password` (a secret: for Resend, an API key) and `jwt-signing-key`. Postgres and Redis get generated passwords.
 - **Still yours to do:**
   - apply the migrations (section 4) before the first start;
   - back up the volumes (section 7).
