@@ -1,7 +1,6 @@
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ForgotPassword;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.ForgotPassword;
 

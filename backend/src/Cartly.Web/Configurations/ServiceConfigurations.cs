@@ -8,7 +8,7 @@ public static class ServiceConfigurations
 {
     public static IServiceCollection AddServiceConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger,
+        ILogger<Program> logger,
         WebApplicationBuilder builder
     )
     {

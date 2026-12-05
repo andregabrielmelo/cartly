@@ -1,6 +1,5 @@
 using Cartly.UseCases.Authentication.ChangePassword;
 using Cartly.UseCases.Interfaces;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.ChangePassword;
 

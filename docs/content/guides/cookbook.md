@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -26,7 +26,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Filter or sort a list
 
-1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/List/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
+1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/ListUsers/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
 2. Pass them through the query record to the query-service interface.
 3. **Filters** go in the query service's `FromSqlRaw` SQL as `WHERE` conditions, with each value as a `{n}` placeholder, which EF sends as a parameter:
    ```csharp
@@ -76,10 +76,10 @@ public sealed record UserRegisteredDomainEvent(UserId UserId, UserName Name, Ema
     : DomainEventBase;
 
 // Core/Aggregates/UserAggregate/Handlers/UserRegisteredEventHandler.cs
-public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandler> logger)
+public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logger)
     : INotificationHandler<UserRegisteredDomainEvent>
 {
-    private readonly ILoggerAdapter<UserRegisteredEventHandler> _logger = logger;
+    private readonly ILogger<UserRegisteredEventHandler> _logger = logger;
 
     public ValueTask Handle(
         UserRegisteredDomainEvent notification,
@@ -92,7 +92,7 @@ public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandle
 }
 ```
 
-`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports (`ILoggerAdapter`); `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
+`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
 - **Registration is automatic.** Mediator's source generator finds every handler.
@@ -142,7 +142,7 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `ILoggerAdapter.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**

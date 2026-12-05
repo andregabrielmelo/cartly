@@ -6,13 +6,11 @@ using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
-using Cartly.Infrastructure.Email;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 

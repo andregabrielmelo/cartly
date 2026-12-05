@@ -1,6 +1,6 @@
 using System.Net.Http.Headers;
-using Cartly.Web.Endpoints.Authentication.Token;
-using Cartly.Web.Endpoints.Users.Update;
+using Cartly.Web.Endpoints.Authentication.CreateToken;
+using Cartly.Web.Endpoints.Users.UpdateUser;
 
 namespace Cartly.FunctionalTests.Security;
 

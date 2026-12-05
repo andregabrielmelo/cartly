@@ -1,17 +1,17 @@
 ﻿using Cartly.Core.Interfaces;
 using MailKit.Net.Smtp;
-using MailKit.Security;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
 namespace Cartly.Infrastructure.Email;
 
 public sealed class MimeKitEmailSender(
-    ILoggerAdapter<MimeKitEmailSender> logger,
+    ILogger<MimeKitEmailSender> logger,
     IOptions<MailserverConfiguration> mailserverOptions
 ) : IEmailSender
 {
-    private readonly ILoggerAdapter<MimeKitEmailSender> _logger = logger;
+    private readonly ILogger<MimeKitEmailSender> _logger = logger;
     private readonly MailserverConfiguration _mailserver = mailserverOptions.Value;
 
     public async Task SendAsync(
@@ -32,9 +32,23 @@ public sealed class MimeKitEmailSender(
         await client.ConnectAsync(
             _mailserver.Hostname,
             _mailserver.Port,
-            SecureSocketOptions.Auto,
+            _mailserver.Security,
             cancellationToken
         );
+
+        // If the server requires authentication, authenticate with the provided credentials.
+        if (
+            !string.IsNullOrEmpty(_mailserver.Username)
+            && !string.IsNullOrEmpty(_mailserver.Password)
+        )
+        {
+            await client.AuthenticateAsync(
+                _mailserver.Username,
+                _mailserver.Password,
+                cancellationToken
+            );
+        }
+
         await client.SendAsync(message, cancellationToken);
         await client.DisconnectAsync(quit: true, cancellationToken);
 
