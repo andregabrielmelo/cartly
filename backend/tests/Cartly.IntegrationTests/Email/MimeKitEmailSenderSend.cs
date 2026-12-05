@@ -3,6 +3,7 @@ using System.Text.Json;
 using Cartly.Infrastructure.Email;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using MailKit.Security;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
@@ -10,7 +11,9 @@ namespace Cartly.IntegrationTests.Email;
 
 /// <summary>
 /// The SMTP sender against a real Mailpit (Testcontainers): mail goes through without a login,
-/// and with one it refuses to send the password where the server offers no TLS.
+/// and with one, secured as startup validation requires (<c>Mailserver:Security</c> SslOnConnect
+/// or StartTls, <c>OptionsValidationAtStartup</c>), it refuses to send the password where the
+/// server offers no TLS.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class MimeKitEmailSenderSend
@@ -23,7 +26,7 @@ public class MimeKitEmailSenderSend
     public async Task DeliversWithoutALogin()
     {
         await using var mailpit = await StartMailpitAsync();
-        var sender = SenderFor(mailpit, username: null, password: null);
+        var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
 
         await sender.SendAsync(
             "bea@example.com",
@@ -44,7 +47,12 @@ public class MimeKitEmailSenderSend
             ("MP_SMTP_AUTH", "resend:re_test"),
             ("MP_SMTP_AUTH_ALLOW_INSECURE", "true")
         );
-        var sender = SenderFor(mailpit, username: "resend", password: "re_test");
+        var sender = SenderFor(
+            mailpit,
+            username: "resend",
+            password: "re_test",
+            SecureSocketOptions.StartTls
+        );
 
         await Should.ThrowAsync<NotSupportedException>(() =>
             sender.SendAsync(
@@ -84,7 +92,8 @@ public class MimeKitEmailSenderSend
     private static MimeKitEmailSender SenderFor(
         IContainer mailpit,
         string? username,
-        string? password
+        string? password,
+        SecureSocketOptions security
     ) =>
         new(
             NullLogger<MimeKitEmailSender>.Instance,
@@ -96,6 +105,7 @@ public class MimeKitEmailSenderSend
                     FromAddress = "noreply@app.test",
                     Username = username,
                     Password = password,
+                    Security = security,
                 }
             )
         );

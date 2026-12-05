@@ -1,0 +1,10 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+
+namespace Cartly.UseCases.ShoppingLists.RemoveMember;
+
+/// <summary>
+/// Takes someone off the list: they lose access at once, history included. Items they added
+/// stay, shown as a former member's. Owner only.
+/// </summary>
+public record RemoveMemberCommand(ShoppingListId ListId, UserId UserId)
+    : ICommand<Result<ShoppingListDto>>;

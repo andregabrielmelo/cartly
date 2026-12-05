@@ -1,7 +1,6 @@
 using System.Globalization;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Endpoints.Users;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
 

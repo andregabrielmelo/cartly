@@ -1,5 +1,4 @@
 using Ardalis.Specification.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
 namespace Cartly.Infrastructure.Data;

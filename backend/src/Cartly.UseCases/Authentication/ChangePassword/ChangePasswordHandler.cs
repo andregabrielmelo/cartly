@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.Authentication.ChangePassword;
 
 /// <summary>

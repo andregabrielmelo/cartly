@@ -7,7 +7,6 @@ using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cartly.Infrastructure.Data;
 
@@ -33,6 +32,9 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
+
+        // The list query services search with unaccent(...) ILIKE, ignoring accents and case.
+        modelBuilder.HasPostgresExtension("unaccent");
 
         // Identity names its tables AspNet*; the snake_case convention only renames what it named
         // itself, so name them the same way as every other table.

@@ -1,6 +1,5 @@
 using Ardalis.SmartEnum;
 using Cartly.Core.Enumerations;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Cartly.Infrastructure.Data.Converters;
