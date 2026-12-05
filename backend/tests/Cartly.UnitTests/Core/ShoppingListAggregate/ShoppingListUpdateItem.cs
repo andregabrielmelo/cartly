@@ -1,3 +1,4 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;

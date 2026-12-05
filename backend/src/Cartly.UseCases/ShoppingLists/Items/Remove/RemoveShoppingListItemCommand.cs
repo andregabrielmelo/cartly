@@ -1,3 +1,5 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+
 namespace Cartly.UseCases.ShoppingLists.Items.Remove;
 
 /// <summary>Removes an item from an active list; removing one that's already gone succeeds.</summary>

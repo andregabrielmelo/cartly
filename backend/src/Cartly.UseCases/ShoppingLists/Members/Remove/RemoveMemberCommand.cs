@@ -1,3 +1,5 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+
 namespace Cartly.UseCases.ShoppingLists.Members.Remove;
 
 /// <summary>

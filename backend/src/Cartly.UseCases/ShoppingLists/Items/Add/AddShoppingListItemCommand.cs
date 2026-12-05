@@ -1,3 +1,4 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Add;
