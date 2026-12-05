@@ -1,8 +1,7 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.ValueObjects;
-using Cartly.UseCases.Users.Register;
+using Cartly.UseCases.Users.RegisterUser;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.Register;
 

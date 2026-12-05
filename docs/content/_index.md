@@ -19,6 +19,8 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 - **Cookie sessions** with ASP.NET Core Identity (HttpOnly, `SameSite=Strict`, antiforgery tokens), with role-based permissions
 - **.NET Aspire** to orchestrate the API, database, and frontend together in local dev
 
+[The stack]({{< relref "stack" >}}) has a page per major tool: why Cartly uses it, how it's configured, the project's conventions and the gotchas.
+
 ## Getting Started
 
 Use the **Use this template** button on GitHub, then head to [Getting Started]({{< relref "getting-started" >}}) to rename the solution and run it locally.

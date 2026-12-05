@@ -294,8 +294,10 @@ dotnet_diagnostic.CA1720.severity = suggestion
 dotnet_diagnostic.CA1725.severity = none
 
 # CA1848, CA1873: logging through LoggerMessage delegates, and arguments that are evaluated even
-# when the level is off. Every layer logs through ILoggerAdapter<T> (Core/Interfaces), whose adapter
-# checks the level before formatting; shown in the IDE, not enforced.
+# when the level is off. Only hot paths (every request or query) use source-generated messages, in
+# their project's LogMessages class; startup lines and rare events are plain ILogger calls
+# (ADR 028). An expensive argument goes inside `if (logger.IsEnabled(level))`, since arguments are
+# evaluated before any level check, generated or not. Shown in the IDE, not enforced.
 dotnet_diagnostic.CA1848.severity = suggestion
 dotnet_diagnostic.CA1873.severity = suggestion
 

@@ -1,7 +1,6 @@
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ResendConfirmation;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.ResendConfirmation;
 

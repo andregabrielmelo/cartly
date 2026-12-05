@@ -13,6 +13,7 @@ import type {
   UpdateItemRequest,
   UpdateShoppingListRequest,
 } from '../types/shopping-lists-model';
+import { type TableQuery, toQueryParams } from '../../../shared/components/data-table/table-query';
 
 const BASE = `${API_BASE}/shopping-lists`;
 
@@ -29,8 +30,9 @@ function ifMatch(version: number | undefined): { headers?: HttpHeaders } {
 export class ShoppingListsService {
   private readonly http = inject(HttpClient);
 
-  list(page: number, perPage: number): Observable<ShoppingListPage> {
-    return this.http.get<ShoppingListPage>(BASE, { params: { page, per_page: perPage } });
+  /** One page of the collection, sorted and searched by the API. */
+  list(query: TableQuery): Observable<ShoppingListPage> {
+    return this.http.get<ShoppingListPage>(BASE, { params: toQueryParams(query) });
   }
 
   get(id: string): Observable<ShoppingList> {

@@ -1,9 +1,10 @@
+using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
-using Cartly.Infrastructure.Logging;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
+using MailKit.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Hosting.Internal;
@@ -54,6 +55,8 @@ public class OptionsValidationAtStartup
 {
     [Theory]
     [InlineData("Mailserver:FromAddress", "", "FromAddress")]
+    [InlineData("Mailserver:Username", "resend", "Mailserver:Password")]
+    [InlineData("Mailserver:Password", "re_test", "Mailserver:Username")]
     [InlineData("WebApp:Url", "", "WebApp:Url")]
     [InlineData("WebApp:Url", "/relative", "WebApp:Url")]
     [InlineData("RateLimiting:AuthenticationPermitLimit", "0", "RateLimiting")]
@@ -87,6 +90,32 @@ public class OptionsValidationAtStartup
         );
 
         exception.Message.ShouldContain(named);
+    }
+
+    [Theory]
+    [InlineData(SecureSocketOptions.Auto)]
+    [InlineData(SecureSocketOptions.None)]
+    [InlineData(SecureSocketOptions.StartTlsWhenAvailable)]
+    public void FailsGivenALoginWithoutRequiredTls(SecureSocketOptions security)
+    {
+        // These fall back to plain text when the server (or anyone in between) offers no TLS.
+        using var provider = Register(WithLogin(security), Environments.Production);
+
+        Should
+            .Throw<OptionsValidationException>(() =>
+                provider.GetRequiredService<IStartupValidator>().Validate()
+            )
+            .Message.ShouldContain("Mailserver:Security");
+    }
+
+    [Theory]
+    [InlineData(SecureSocketOptions.SslOnConnect)]
+    [InlineData(SecureSocketOptions.StartTls)]
+    public void PassesGivenALoginOverRequiredTls(SecureSocketOptions security)
+    {
+        using var provider = Register(WithLogin(security), Environments.Production);
+
+        Should.NotThrow(() => provider.GetRequiredService<IStartupValidator>().Validate());
     }
 
     [Fact]
@@ -130,15 +159,29 @@ public class OptionsValidationAtStartup
             .Message.ShouldContain("Authentication:Jwt:SigningKey");
     }
 
+    /// <summary>Valid required settings plus an SMTP login secured by <paramref name="security"/>.</summary>
+    private static IConfiguration WithLogin(SecureSocketOptions security) =>
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Mailserver:FromAddress"] = "noreply@app.test",
+                    ["Mailserver:Username"] = "resend",
+                    ["Mailserver:Password"] = "re_test",
+                    ["Mailserver:Security"] = security.ToString(),
+                    ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["Authentication:Jwt:SigningKey"] =
+                        CustomWebApplicationFactory<Program>.JwtSigningKey,
+                }
+            )
+            .Build();
+
     /// <summary>The Web host's option registrations, in <paramref name="environment"/>.</summary>
     private static ServiceProvider Register(IConfiguration configuration, string environment) =>
         new ServiceCollection()
             .AddSingleton<IHostEnvironment>(
                 new HostingEnvironment { EnvironmentName = environment }
             )
-            .AddOptionConfigurations(
-                configuration,
-                new LoggerAdapter<Program>(NullLoggerFactory.Instance)
-            )
+            .AddOptionConfigurations(configuration, NullLogger<Program>.Instance)
             .BuildServiceProvider();
 }

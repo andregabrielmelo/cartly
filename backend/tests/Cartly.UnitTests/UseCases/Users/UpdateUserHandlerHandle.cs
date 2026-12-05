@@ -1,7 +1,7 @@
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.Update;
+using Cartly.UseCases.Users.UpdateUser;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UnitTests.UseCases.Users;

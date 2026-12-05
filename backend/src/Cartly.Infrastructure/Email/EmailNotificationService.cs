@@ -1,3 +1,4 @@
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email.Templates;
 using Cartly.UseCases.Interfaces;
 using Microsoft.Extensions.Options;

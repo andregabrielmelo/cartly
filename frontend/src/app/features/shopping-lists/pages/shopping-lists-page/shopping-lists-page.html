@@ -10,21 +10,20 @@
     </button>
   </header>
 
-  @if (lists.error()) {
-    <p class="text-destructive text-sm" role="alert">Could not load your lists.</p>
-  }
   @if (message(); as text) {
     <p class="bg-muted rounded-lg border px-3 py-2 text-sm" role="alert">{{ text }}</p>
   }
 
   <app-data-table
     label="Shopping lists"
-    filterPlaceholder="Filter lists…"
+    filterPlaceholder="Search lists…"
     emptyMessage="No lists yet. Create your first list."
+    noResultsMessage="No lists match your search."
     columnToggle
     paginated
     [table]="table"
     [loading]="lists.isLoading()"
+    [error]="loadError()"
   >
     @if (selected().length > 0) {
       <button dataTableToolbar hlmBtn variant="destructive" type="button" (click)="confirmBulk()">
@@ -85,12 +84,18 @@
 <!-- The table's cells (columns in lists-page.ts). -->
 
 <ng-template #nameCell let-context>
-  <span class="font-medium">{{ context.row.original.name }}</span>
+  <a
+    class="font-medium underline-offset-4 hover:underline"
+    [routerLink]="['/lists', context.row.original.id]"
+  >
+    {{ context.row.original.name }}
+  </a>
 </ng-template>
 
 <ng-template #updatedCell let-context>
-  <time [attr.datetime]="context.getValue()" [title]="fullDate(context.getValue())">
-    {{ formatUpdated(context.getValue()) }}
+  @let updated = context.row.original.updatedAtUtc;
+  <time [attr.datetime]="updated" [title]="fullDate(updated)">
+    {{ formatUpdated(updated) }}
   </time>
 </ng-template>
 
@@ -115,10 +120,6 @@
 
 <ng-template #listMenu let-list>
   <hlm-dropdown-menu class="w-40">
-    <button hlmDropdownMenuItem type="button" (triggered)="view(list)">
-      <ng-icon name="lucideEye" aria-hidden="true" />
-      View
-    </button>
     @if (isOwned(list)) {
       <button hlmDropdownMenuItem type="button" (triggered)="edit(list)">
         <ng-icon name="lucidePencil" aria-hidden="true" />

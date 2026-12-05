@@ -4,7 +4,6 @@ using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
