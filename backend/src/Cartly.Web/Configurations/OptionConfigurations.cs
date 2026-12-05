@@ -43,7 +43,7 @@ public static class OptionConfigurations
                     webAppSetting is not null
                     && Uri.TryCreate(webAppSetting.Url, UriKind.Absolute, out var url)
                     && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
-                "Invalid configuration for web application."
+                "WebApp:Url must be an absolute http or https URL."
             )
             .ValidateOnStart();
 
