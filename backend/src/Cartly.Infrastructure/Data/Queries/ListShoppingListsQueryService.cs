@@ -3,7 +3,6 @@ using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
 using Cartly.UseCases.ShoppingLists.List;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cartly.Infrastructure.Data.Queries;
 

@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.Authentication.ResetPassword;
 
 /// <summary>Sets a new password from a reset link; every existing session ends at its next refresh.</summary>

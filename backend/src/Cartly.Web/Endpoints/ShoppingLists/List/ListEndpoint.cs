@@ -1,6 +1,5 @@
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.ShoppingLists.List;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.List;
 

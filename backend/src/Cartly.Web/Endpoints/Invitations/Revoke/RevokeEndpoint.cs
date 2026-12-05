@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Invitations.Revoke;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Invitations.Revoke;
 

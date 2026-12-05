@@ -1,4 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;

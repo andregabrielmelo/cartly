@@ -3,7 +3,6 @@ using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
-using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Items.Add;
 

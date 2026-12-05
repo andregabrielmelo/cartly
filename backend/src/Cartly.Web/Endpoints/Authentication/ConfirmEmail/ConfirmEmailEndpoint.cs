@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Authentication.ConfirmEmail;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.ConfirmEmail;
 

@@ -1,8 +1,6 @@
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.Core.ValueObjects;
-using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.Users.GetCurrent;
 

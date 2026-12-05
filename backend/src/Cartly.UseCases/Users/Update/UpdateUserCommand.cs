@@ -1,6 +1,4 @@
-﻿using Cartly.Core.Aggregates.UserAggregate;
-
-namespace Cartly.UseCases.Users.Update;
+﻿namespace Cartly.UseCases.Users.Update;
 
 /// <summary>
 /// Updates a user's name and, like a PATCH, the parts of their phone number that are sent: a

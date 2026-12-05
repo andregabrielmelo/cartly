@@ -1,7 +1,6 @@
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Users.List;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Users.List;
 
