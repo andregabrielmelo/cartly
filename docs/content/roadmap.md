@@ -34,20 +34,30 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 ### Primitives
 
 - **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100, plain text until stores become an aggregate, see `TODO.md`), `ShoppingListItemNote` (≤ 500).
-- **Closed sets, stored by name** (ADR 019): the `PriceBasis` enum, and SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
+- **Closed sets, stored by name** (ADR 019): SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
 
 ### Money, quantity and price
 
-- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is the `ShoppingLists:DefaultCurrency` setting (BRL), fixed when it's created; every price on it is in that currency.
+- `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is chosen when it's created (the form offers BRL first) and fixed from then on; every price on it is in that currency.
 - `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws.
 - `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`).
 - `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals.
-- `Price(Money, PriceBasis)`, optional: `PerUnit` (R$ 12.99/kg, line total = amount × quantity) or `LineTotal` ("3 for R$ 10").
-- An item stores its `Quantity` and `Price` whole (EF Core complex types), and its derived `LineTotal`, rounded `AwayFromZero` to the currency as receipts are, so list summaries add it up in SQL.
+- **Prices follow a fiscal receipt** (NFC-e: QTD, UN, VL UNIT, VL TOTAL).
+  - An item's optional `UnitPrice` is a plain `Money`: the price of one unit of its measurement unit ("Milk 2 pc × R$ 5.99 = R$ 11.98", "Potato 2.083 kg × R$ 5.99/kg = R$ 12.48").
+  - The line total is always calculated, never entered on its own: unit price × quantity, rounded to the currency's minor units, halves away from zero (`Money.Times`).
+- **Rounding when a total is typed:**
+  - the editor shows a unit price and a total, each filled in from the other;
+  - only the unit price is stored, as the total ÷ quantity rounded to the currency (`Money.PerUnit`);
+  - so R$ 10.00 for 3 is 3.33 each and 9.99 for the line. This is a deliberate simplification: NF-e allows unit prices up to 10 decimals, and more precision is in the backlog.
+- **Currency-aware domain, locale-aware presentation, nothing country-specific.**
+  - Precision and rounding come from the currency (ISO 4217 minor units), never a fixed 2.
+  - Formatting is `Intl.NumberFormat` in the reader's locale.
+  - A kilogram means the same everywhere.
+- An item stores its `Quantity` and `UnitPrice` whole (EF Core complex types), and its `LineTotal`'s amount (`LineTotalAmount`, column `line_total`), so list summaries add it up in SQL. In the domain, `LineTotal` is a `Money` and the totals add it with `Money.Add`.
 
 ### Items and totals
 
-- **Item fields:** `Id` (may come from the client, which makes adding idempotent), `Name`, `Note?`, `Quantity?`, `Price?`, `LineTotal?`, `IsChecked`, `Position` (the order it was added in), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
+- **Item fields:** `Id` (may come from the client, which makes adding idempotent), `Name`, `Note?`, `Quantity?`, `UnitPrice?`, `LineTotal?`, `IsChecked`, `Position` (the order it was added in), `AddedBy`, `AddedAtUtc`, `CheckedBy?`, `CheckedAtUtc?`.
 - **Like a paper list:** add an item at the end, edit it at any time, check it when it goes in the cart (absolute, never a toggle, so repeating it is harmless), and remove it. Checked items show at the bottom.
 - **Totals:** `Total` (every priced item), `CartTotal` (the checked ones), and `PricedItemCount` of `ItemCount` ("total of 5 of 8 items").
 
@@ -55,7 +65,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 
 ## 2. Concurrency (ADR 020)
 
-The aggregate's version is the list root's Postgres `xmin`, and every change to the aggregate updates the root row (`TimestampInterceptor` moves its `UpdatedAtUtc` forward), so the version covers the items too.
+The aggregate's version is an application-managed `int` on the list root (ADR 024): every change to the aggregate, even to one item, increases it, so the root row is written and the version covers the items too.
 
 | Operation | Examples | If-Match | On a race |
 |---|---|---|---|
@@ -70,7 +80,7 @@ Reads and writes that return a list send its `ETag`. The client uses the list re
 
 ### Authorization
 
-Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no new permissions.
+Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrentUser`); no new permissions.
 
 | Action | Owner | Member | Anyone else |
 |---|---|---|---|
@@ -87,11 +97,11 @@ Enforced in the use cases through `ShoppingListAccess` and `ICurrentUser`; no ne
 - **Token:** 32 random bytes, base64url, made and hashed by UseCases' `InvitationTokens`. Only its SHA-256 hash is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
 - **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
-- **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's `xmin`, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.
+- **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's version, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.
 - **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
 - **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
-- **Email delivery:** after the save, the use case sends the `InvitationEmail` template through `IEmailSender`. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
+- **Email delivery:** after the save, the use case asks `IEmailNotificationService` (a UseCases port) for the invitation email; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
 
 ### Removing a member
 

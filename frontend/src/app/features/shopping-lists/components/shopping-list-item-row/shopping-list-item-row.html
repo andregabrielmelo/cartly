@@ -1,0 +1,73 @@
+<div class="flex items-center gap-3 px-3 py-2">
+  <label class="flex size-11 shrink-0 items-center justify-center" [for]="'item-' + item().id">
+    <span class="sr-only">{{ item().name }} in the cart</span>
+    <input
+      type="checkbox"
+      class="accent-primary size-5"
+      [id]="'item-' + item().id"
+      [checked]="item().isChecked"
+      (change)="toggled.emit(item())"
+    />
+  </label>
+
+  <div class="min-w-0 flex-1">
+    <button
+      type="button"
+      class="max-w-full truncate text-start font-medium hover:underline"
+      [class.line-through]="item().isChecked"
+      [class.text-muted-foreground]="item().isChecked"
+      [attr.aria-label]="'Edit ' + item().name"
+      (click)="edit.emit(item())"
+    >
+      {{ item().name }}
+    </button>
+    @if (item().note) {
+      <p class="text-muted-foreground truncate text-xs">{{ item().note }}</p>
+    }
+    @if (detail() || checkedBy()) {
+      <p class="text-muted-foreground text-xs">
+        {{ detail() }}
+        @if (detail() && checkedBy()) {
+          ·
+        }
+        @if (checkedBy()) {
+          by {{ checkedBy() }}
+        }
+      </p>
+    }
+  </div>
+
+  @if (total()) {
+    <span class="shrink-0 text-sm font-medium tabular-nums">{{ total() }}</span>
+  }
+
+  <button
+    hlmBtn
+    variant="ghost"
+    size="icon-sm"
+    type="button"
+    align="end"
+    [attr.aria-label]="'Actions for ' + item().name"
+    [hlmDropdownMenuTrigger]="itemMenu"
+  >
+    <ng-icon name="lucideEllipsis" aria-hidden="true" />
+  </button>
+</div>
+
+<ng-template #itemMenu>
+  <hlm-dropdown-menu class="w-36">
+    <button hlmDropdownMenuItem type="button" (triggered)="edit.emit(item())">
+      <ng-icon name="lucidePencil" aria-hidden="true" />
+      Edit
+    </button>
+    <button
+      hlmDropdownMenuItem
+      variant="destructive"
+      type="button"
+      (triggered)="remove.emit(item())"
+    >
+      <ng-icon name="lucideTrash2" aria-hidden="true" />
+      Remove
+    </button>
+  </hlm-dropdown-menu>
+</ng-template>

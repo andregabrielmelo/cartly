@@ -1,0 +1,25 @@
+<div class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight">
+      Welcome{{ profile()?.name ? ', ' + profile()?.name : '' }}!
+    </h1>
+    @if (profile(); as profile) {
+      <p class="text-muted-foreground text-sm">Signed in as {{ profile.email }}</p>
+    }
+  </header>
+
+  <section hlmCard class="max-w-md">
+    <div hlmCardHeader>
+      <h2 hlmCardTitle>Your shopping lists</h2>
+      <p hlmCardDescription>
+        Plan a trip to the supermarket, share it, and check items off as they go in the cart.
+      </p>
+    </div>
+    <div hlmCardFooter>
+      <a hlmBtn routerLink="/lists">
+        Go to lists
+        <ng-icon name="lucideArrowRight" aria-hidden="true" />
+      </a>
+    </div>
+  </section>
+</div>

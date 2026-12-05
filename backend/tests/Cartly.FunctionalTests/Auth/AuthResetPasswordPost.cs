@@ -70,7 +70,7 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
 
         var response = await Reset(user.Email.Value, "bm90LXRoZS1jb2Rl", NewPassword);
 
-        // Identity's InvalidToken maps to IdentityErrors.InvalidCodeResult (IdentityResultExtensions).
+        // Identity's InvalidToken maps to AccountErrors.InvalidCode (IdentityResultExtensions).
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)

@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Enumerations;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -19,7 +18,7 @@ public class ShoppingListUpdateItem
             .IsSuccess.ShouldBeTrue();
 
         item.Name.Value.ShouldBe("Oat milk");
-        item.Price!.Amount.Amount.ShouldBe(4.50m);
+        item.UnitPrice!.Amount.ShouldBe(4.50m);
         item.Quantity!.Value.ShouldBe(2m);
     }
 
@@ -37,7 +36,7 @@ public class ShoppingListUpdateItem
 
         item.Name.Value.ShouldBe("Milk");
         item.Note.ShouldBe(ShoppingListItemNote.From("Lactose free"));
-        item.LineTotal.ShouldBe(9.00m);
+        item.LineTotal!.Amount.ShouldBe(9.00m);
     }
 
     [Fact]
@@ -54,7 +53,7 @@ public class ShoppingListUpdateItem
             }
         );
 
-        item.LineTotal.ShouldBe(13.50m);
+        item.LineTotal!.Amount.ShouldBe(13.50m);
     }
 
     [Fact]
@@ -73,14 +72,14 @@ public class ShoppingListUpdateItem
     }
 
     [Fact]
-    public void RemovesThePriceGivenNull()
+    public void RemovesTheUnitPriceGivenNull()
     {
         var list = New();
         var item = Add(list, "Milk", price: 4.50m);
 
-        list.UpdateItem(item.Id, new ShoppingListItemChanges { Price = null });
+        list.UpdateItem(item.Id, new ShoppingListItemChanges { UnitPrice = null });
 
-        item.Price.ShouldBeNull();
+        item.UnitPrice.ShouldBeNull();
         item.LineTotal.ShouldBeNull();
     }
 
@@ -93,7 +92,7 @@ public class ShoppingListUpdateItem
         list.UpdateItem(item.Id, new ShoppingListItemChanges { Quantity = null });
 
         item.Quantity.ShouldBeNull();
-        item.LineTotal.ShouldBe(4.50m);
+        item.LineTotal!.Amount.ShouldBe(4.50m);
     }
 
     [Fact]
@@ -105,10 +104,7 @@ public class ShoppingListUpdateItem
         Should.Throw<InvalidOperationException>(() =>
             list.UpdateItem(
                 item.Id,
-                new ShoppingListItemChanges
-                {
-                    Price = new Price(Money.Create(1m, Currency.USD).Value, PriceBasis.PerUnit),
-                }
+                new ShoppingListItemChanges { UnitPrice = Money.Create(1m, Currency.USD).Value }
             )
         );
     }

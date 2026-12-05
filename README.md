@@ -5,7 +5,7 @@
 
 Cartly manages your shopping list for the supermarket.
 
-- **Lists and items:** add items as you think of them, with an optional quantity and unit, price (per unit or for the whole line) and note; check them off as they go in the cart, and they drop to the bottom.
+- **Lists and items:** add items as you think of them, with an optional quantity and unit (pieces, kg, liters…), price per unit and note, and the line total worked out as on a receipt; check them off as they go in the cart, and they drop to the bottom.
 - **Totals:** the list's total and what's already in the cart.
 - **Sharing:** invite people by email or link, and edit the same list together while you shop.
 

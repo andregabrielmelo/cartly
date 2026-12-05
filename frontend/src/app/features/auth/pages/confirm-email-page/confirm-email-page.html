@@ -1,0 +1,25 @@
+<section hlmCard>
+  <div hlmCardContent>
+    <h1 class="mb-4 text-2xl font-semibold tracking-tight">Confirm your email</h1>
+
+    @switch (status()) {
+      @case ('confirming') {
+        <p class="text-muted-foreground text-sm" role="status">Confirming…</p>
+      }
+      @case ('confirmed') {
+        <p class="mb-4 text-sm" role="status">Your email is confirmed. You can sign in now.</p>
+        <a routerLink="/auth/login" class="text-sm font-medium underline underline-offset-4"
+          >Sign in</a
+        >
+      }
+      @case ('failed') {
+        <p class="text-destructive mb-4 text-sm" role="alert">
+          This link is invalid or has expired. Sign in to have a new one sent.
+        </p>
+        <a routerLink="/auth/login" class="text-sm font-medium underline underline-offset-4"
+          >Go to sign in</a
+        >
+      }
+    }
+  </div>
+</section>

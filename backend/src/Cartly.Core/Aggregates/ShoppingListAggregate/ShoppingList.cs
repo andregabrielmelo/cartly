@@ -1,22 +1,26 @@
 using Ardalis.GuardClauses;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Enumerations;
 
 namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
 /// A shopping list and its items: the aggregate root, and the unit of consistency. Every change
-/// goes through a method here. When any part of it changes (even one item), Infrastructure's
-/// <c>TimestampInterceptor</c> moves the list's <c>UpdatedAtUtc</c> forward, so the list's row and
-/// its <see cref="Version"/> change in the same save. That version stands for the whole
-/// aggregate, and two writes that race are always detected (ADR 020).
+/// goes through a method here. Any change inside it, even to one item, raises the list's
+/// <see cref="Version"/> when it's saved (Infrastructure's <c>OptimisticLockInterceptor</c>), so
+/// EF Core's check on that version detects two writes that race (ADR 024).
 /// </summary>
 /// <remarks>
 /// A list is open until its owner deletes it. Items are added, edited, checked when they go in
 /// the cart and removed at any time; checking is absolute, never a toggle, so repeating it is
 /// harmless.
 /// </remarks>
-public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimestamps, IAggregateRoot
+public class ShoppingList
+    : EntityBase<ShoppingList, ShoppingListId>,
+        IHasTimestamps,
+        IAggregateRoot,
+        IHasOptimisticLock
 {
     public const int MaxItems = 500;
 
@@ -54,12 +58,15 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
 
     /// <summary>
     /// Moved forward by Infrastructure's <c>TimestampInterceptor</c> on every save that changes
-    /// the list or anything in it, which also changes <see cref="Version"/> (ADR 020).
+    /// the list or anything in it.
     /// </summary>
     public DateTimeOffset UpdatedAtUtc { get; private set; }
 
-    /// <summary>The row version (Postgres <c>xmin</c>), sent to clients as the list's ETag.</summary>
-    public uint Version { get; private set; }
+    /// <summary>
+    /// The aggregate's version (ADR 024), sent to clients as the list's ETag; raised on each save
+    /// that changes the list, never by the list itself.
+    /// </summary>
+    public int Version { get; private set; } = 1;
 
     private readonly List<ShoppingListItem> _items = [];
 
@@ -149,7 +156,7 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         ShoppingListItemName name,
         ShoppingListItemNote? note,
         Quantity? quantity,
-        Price? price,
+        Money? unitPrice,
         UserId addedBy,
         DateTimeOffset now
     )
@@ -162,12 +169,12 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             return ShoppingListErrors.TooManyItems;
         }
-        EnsureCurrency(price);
+        EnsureCurrency(unitPrice);
 
         var position = _items.Count == 0 ? 1d : _items.Max(item => item.Position) + 1d;
         var item = new ShoppingListItem(id, Id, name, position, addedBy, now);
         item.SetNote(note);
-        item.SetQuantityAndPrice(quantity, price);
+        item.SetQuantityAndUnitPrice(quantity, unitPrice);
         _items.Add(item);
         return Result.Success();
     }
@@ -181,9 +188,9 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             return ShoppingListErrors.ItemNotFound;
         }
-        if (changes.Price.TryGetValue(out var newPrice))
+        if (changes.UnitPrice.TryGetValue(out var newUnitPrice))
         {
-            EnsureCurrency(newPrice);
+            EnsureCurrency(newUnitPrice);
         }
 
         if (changes.Name.TryGetValue(out var name))
@@ -194,11 +201,11 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
         {
             item.SetNote(note);
         }
-        if (changes.Quantity.IsSpecified || changes.Price.IsSpecified)
+        if (changes.Quantity.IsSpecified || changes.UnitPrice.IsSpecified)
         {
-            item.SetQuantityAndPrice(
+            item.SetQuantityAndUnitPrice(
                 changes.Quantity.GetValueOr(item.Quantity),
-                changes.Price.GetValueOr(item.Price)
+                changes.UnitPrice.GetValueOr(item.UnitPrice)
             );
         }
         return Result.Success();
@@ -234,9 +241,12 @@ public class ShoppingList : EntityBase<ShoppingList, ShoppingListId>, IHasTimest
     private ShoppingListItem? FindItem(ShoppingListItemId id) =>
         _items.FirstOrDefault(item => item.Id == id);
 
-    private void EnsureCurrency(Price? price)
+    // Every price on a list is in the list's currency. Each item also stores its price's currency
+    // (unit_price_currency) for a simple mapping; this check, not the database, keeps the two
+    // the same.
+    private void EnsureCurrency(Money? unitPrice)
     {
-        if (price is not null && price.Amount.Currency != Currency)
+        if (unitPrice is not null && unitPrice.Currency != Currency)
         {
             throw new InvalidOperationException(
                 $"An item's price must be in the list's currency, {Currency.Code}."

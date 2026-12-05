@@ -1,17 +1,14 @@
-using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Diagnostics;
-using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace Cartly.Infrastructure.Data.Interceptors;
 
 /// <summary>
-/// Sets <see cref="IHasTimestamps"/> before each save: both timestamps on an added entity, and a
-/// later <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an aggregate (a list's
-/// item or member) also moves its root's <c>UpdatedAtUtc</c>, so the root's row is updated in the
-/// same save and its row version (<c>xmin</c>) covers the whole aggregate: two writes that race on
-/// any part of it conflict (ADR 020). <c>UpdatedAtUtc</c> always moves forward, by at least a
-/// microsecond (the smallest step Postgres keeps), so the row changes even when the clock hasn't.
+/// Sets <see cref="IHasTimestamps"/> before each save, to the save's time: both timestamps on an
+/// added entity, and <c>UpdatedAtUtc</c> on a changed one. A change to an entity inside an
+/// aggregate (a list's item or member) also sets its root's <c>UpdatedAtUtc</c>, so it says when the
+/// aggregate last changed. Concurrency isn't this interceptor's job:
+/// <see cref="OptimisticLockInterceptor"/> raises the aggregate's version (ADR 024), which writes
+/// the root's row even when the clock hasn't moved.
 /// </summary>
 internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInterceptor
 {
@@ -46,13 +43,10 @@ internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInter
         var entries = context.ChangeTracker.Entries().ToList();
 
         // Roots whose aggregate changed only through an entity inside it.
-        var touchedRoots = entries
-            .Where(entry =>
-                entry.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-                && entry.Entity is not IAggregateRoot
-            )
-            .SelectMany(child => RootsOf(child, entries))
-            .ToHashSet();
+        var touchedRoots = AggregateEntries.RootsChangedThroughChildren(
+            entries,
+            typeof(IHasTimestamps)
+        );
 
         foreach (var entry in entries.Where(entry => entry.Entity is IHasTimestamps))
         {
@@ -63,48 +57,8 @@ internal sealed class TimestampInterceptor(TimeProvider time) : SaveChangesInter
             }
             else if (entry.State == EntityState.Modified || touchedRoots.Contains(entry))
             {
-                var updated = entry.Property(nameof(IHasTimestamps.UpdatedAtUtc));
-                var current = (DateTimeOffset)updated.CurrentValue!;
-                updated.CurrentValue = now > current ? now : current.AddMicroseconds(1);
+                entry.Property(nameof(IHasTimestamps.UpdatedAtUtc)).CurrentValue = now;
             }
         }
     }
-
-    /// <summary>
-    /// The tracked roots <paramref name="child"/> belongs to: principals with timestamps that
-    /// navigate to it, as <c>ShoppingList.Items</c> does. A foreign key the principal doesn't
-    /// navigate along (a member's user) is a reference to another aggregate, not ownership.
-    /// </summary>
-    private static IEnumerable<EntityEntry> RootsOf(
-        EntityEntry child,
-        IReadOnlyList<EntityEntry> entries
-    )
-    {
-        foreach (var foreignKey in child.Metadata.GetForeignKeys())
-        {
-            if (
-                foreignKey.PrincipalToDependent is null
-                || !typeof(IHasTimestamps).IsAssignableFrom(foreignKey.PrincipalEntityType.ClrType)
-            )
-            {
-                continue;
-            }
-            var keyValues = foreignKey
-                .Properties.Select(property => child.Property(property.Name).CurrentValue)
-                .ToArray();
-            var root = entries.FirstOrDefault(entry =>
-                entry.Metadata == foreignKey.PrincipalEntityType
-                && KeyMatches(entry, foreignKey.PrincipalKey, keyValues)
-            );
-            if (root is not null)
-            {
-                yield return root;
-            }
-        }
-    }
-
-    private static bool KeyMatches(EntityEntry entry, IKey key, object?[] values) =>
-        key
-            .Properties.Select(property => entry.Property(property.Name).CurrentValue)
-            .SequenceEqual(values);
 }

@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.UseCases.Invitations.Accept;
+using Cartly.UseCases.ShoppingLists.AddMember;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.AddMember;
 
@@ -46,7 +45,7 @@ public class AddMemberEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new AcceptInvitationCommand(ShoppingListId.From(request.Id), request.InvitationToken),
+            new AddMemberCommand(ShoppingListId.From(request.Id), request.InvitationToken),
             cancellationToken
         );
         return result.ToCreatedResult(

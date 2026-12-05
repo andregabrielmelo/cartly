@@ -14,7 +14,7 @@ public static class ShoppingListApi
     ) =>
         session.Client.PostAndDeserializeAsync<ShoppingListRecord>(
             "/shopping-lists",
-            Body(extra ?? new { name })
+            Body(extra ?? new { name, currency = "BRL" })
         );
 
     public static Task<ShoppingListRecord> AddItemAsync(
@@ -45,8 +45,8 @@ public static class ShoppingListApi
     public static async Task<ShoppingListRecord> WithCheckedItemAsync(TestSession session)
     {
         var list = await CreateAsync(session);
-        list = await AddItemAsync(session, list.Id, new { name = "Milk", priceAmount = 4.50m });
-        list = await AddItemAsync(session, list.Id, new { name = "Eggs", priceAmount = 12m });
+        list = await AddItemAsync(session, list.Id, new { name = "Milk", unitPrice = 4.50m });
+        list = await AddItemAsync(session, list.Id, new { name = "Eggs", unitPrice = 12m });
         return await CheckAsync(session, list.Id, list.Items[0].Id);
     }
 

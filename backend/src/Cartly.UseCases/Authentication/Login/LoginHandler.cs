@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.Authentication.Login;
 
 /// <summary>
@@ -24,7 +22,7 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
 
         if (!account.IsSuccess)
         {
-            return Result.Unauthorized();
+            return AccountErrors.WrongCredentials;
         }
 
         await identity.SignInAsync(account.Value.Id, cancellationToken);

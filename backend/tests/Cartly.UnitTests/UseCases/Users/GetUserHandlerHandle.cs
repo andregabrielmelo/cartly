@@ -1,5 +1,5 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
-using Cartly.UseCases.Users.Get;
+using Cartly.UseCases.Users.GetUser;
 
 namespace Cartly.UnitTests.UseCases.Users;
 

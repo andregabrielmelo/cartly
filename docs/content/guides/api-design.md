@@ -71,6 +71,16 @@ Don't invent a noun just to avoid a verb. A `POST /invitation-previews` that cre
 - **Money is a decimal amount with the list's currency,** never a float or a number of cents. Dates are `YYYY-MM-DD`, and instants are ISO 8601 in UTC.
 - **Errors are always problem details** (RFC 9457), never a body built by hand.
 
+### Sorting and searching collections
+
+A collection the API pages also sorts and searches it, so a client never sorts or filters one page as if it were the whole collection ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})). The parameters follow Vinay Sahni's guide:
+
+- **`sort=<field>` sorts ascending, and `sort=-<field>` descending,** by one field from the list the endpoint documents (`GET /users`: `id`, the default, and `name`; `GET /shopping-lists`: `name`, `store` and `updated`, whose default is `-updated`). A leading `+` isn't used, since it means a space in a query string. Missing values sort last either way, and every order ends with the id, so equal values keep a stable order from page to page. Totals aren't sortable while lists can be in different currencies, since a BRL amount and a USD amount don't compare (TODO.md).
+- **`q=<text>` searches,** case- and accent-insensitively, for the text anywhere in the fields the endpoint documents (the user's name; the list's name and store). It's at most 100 characters, and `%`, `_` and `\` in it are matched literally. In Postgres it's `unaccent(column) ILIKE '%' || unaccent({0}) || '%'`, in the query service's `FromSqlRaw`.
+- **Both apply before paging,** and the count is the count of what matches. The `Link` header's page links keep them (`HttpContextExtensions.AddPaginationLinks`).
+- **An unknown sort field is a 400 on `sort`,** naming the fields it accepts, and a `q` that's too long is a 400 on `q`. Several sort fields (`sort=-updated,name`) aren't accepted until a client needs them.
+- **The use case gets them typed:** an enum of the sortable fields (`UserSortField`), a `SortOrder<TField>` (`UseCases/Sorting`) parsed by `SortParameter` (`Web/Extensions`), and the search text. A cached query puts both in its cache key.
+
 ## Exceptions
 
 Where Cartly departs from the guidelines on purpose. Add a row whenever you do.
@@ -80,5 +90,5 @@ Where Cartly departs from the guidelines on purpose. Add a row whenever you do.
 | `POST /invitations/preview` | Reading an invitation is keyed by its secret token, which can't go in a URL. The token goes in a POST body instead, and the action name says that nothing is created. | — |
 | `/auth/*` (`login`, `logout`, `register`, `token`, `confirm-email`, …) | Inherited from the template, and shaped like ASP.NET Core Identity's own endpoints. The Angular app, the rate-limit policies and the emailed links all use them, and renaming them to resources (sessions, accounts, password resets) would change all of those for no gain to a client. | Decided: kept |
 | `me` instead of Zalando's `self` [143] | Matches the template's existing `/users/me`. | — |
-| Enum values in PascalCase (`PerUnit`, `Kilogram`), not UPPER_SNAKE_CASE [240] | They are the C# names, stored by name in the database too (ADR 019); changing them would add a mapping everywhere and gain clients nothing. | — |
+| Enum values in PascalCase (`Kilogram`, `Piece`), not UPPER_SNAKE_CASE [240] | They are the C# names, stored by name in the database too (ADR 019); changing them would add a mapping everywhere and gain clients nothing. | — |
 | PATCH bodies sent as `application/json`, not `application/merge-patch+json` | They work like merge-patch: a field not sent is left unchanged. The difference is that a value is removed with a `clear…` flag (`clearNote`) instead of `null`, which clients find easier to send and read. | — |

@@ -22,12 +22,29 @@ The AppHost runs everything locally ([ADR 002]({{< relref "architecture-decision
                                │
              ┌─────────────────┼──────────────┬──────────────────┐
              ▼                 ▼              ▼                  ▼
-         PostgreSQL       Redis (optional)   SMTP relay    OpenTelemetry collector
+         PostgreSQL       Redis              SMTP relay    OpenTelemetry collector
      (data + Data         (HybridCache L2)                 (logs, traces, metrics)
       Protection keys)
 ```
 
 The SPA and the API share **one origin**. The session cookie is `SameSite=Strict` and the API has no CORS, so the browser must see `/api` on the same scheme, host and port as the app. The proxy strips `/api` before forwarding, exactly as the Angular dev server's proxy does (`frontend/proxy.conf.mjs`). The [best practices]({{< relref "best-practices#production-deployment" >}}) describe the same-site alternative (`app.` and `api.` subdomains) and why fully cross-site isn't supported.
+
+## With Docker Compose, from the AppHost
+
+The AppHost writes part of this shape as a Docker Compose deployment, for now without the Angular app (see TBA below):
+
+```bash
+aspire do prepare-compose      # from the repository root; asks for the parameters below
+```
+
+- **Output:** `backend/src/Cartly.AppHost/aspire-output/`, with `docker-compose.yaml` and `.env.Production`. The latter holds the secrets, so it's gitignored: copy it to the server, never commit it.
+- **Services:** `web` (built with .NET's container publishing), Postgres, Redis and the Aspire dashboard. Only the dashboard publishes a port.
+- **TBA: the Angular app.** The Compose output has no `angular` service yet: the AppHost no longer publishes it as a static site (`PublishAsStaticWebsite`, removed with Caddy in `07d4c83`), and nothing replaces it. Until that's decided, build and serve the SPA yourself (section 1) behind your reverse proxy (section 2), which also needs to reach `web`, since it publishes no port either.
+- **Parameters:** `webapp-url` (the app's public address, such as `https://cartly.example.com`, used for the links in emails), `mailserver-hostname`, `mailserver-port`, `mailserver-from-address`, `mailserver-security` (`SslOnConnect` or `StartTls` with a login), `mailserver-username`, `mailserver-password` (a secret: for Resend, an API key) and `jwt-signing-key`. Postgres and Redis get generated passwords.
+- **Still yours to do:**
+  - apply the migrations (section 4) before the first start;
+  - back up the volumes (section 7).
+  - The rest of this guide still applies.
 
 ## 1. Build the artifacts
 
@@ -51,15 +68,14 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 |---|---|---|
 | `ASPNETCORE_ENVIRONMENT` | yes | `Production`. Never `Development`: it seeds demo accounts and maps the health probes and API reference without protection. |
 | `ConnectionStrings__cartly` | yes | Postgres. A secret: keep it in your platform's secret store, not in an image or a file in the repository. |
-| `ConnectionStrings__cache` | no | Redis for HybridCache's L2. Without it, each instance caches in memory only. With several instances, set it, or another instance may serve a stale entry for up to the local lifetime. |
-| `Mailserver__Hostname`, `Mailserver__Port`, `Mailserver__FromAddress` | yes | The sender connects without credentials (`MimeKitEmailSender`, `SecureSocketOptions.Auto`). Use a relay that accepts the API, or add a user name and password to `MailserverConfiguration` first. |
+| `ConnectionStrings__cache` | yes | Redis for HybridCache's L2, shared by every instance. The API doesn't start without it; while Redis is down, reads fall back to each instance's memory and writes that invalidate entries answer 500 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
+| `Mailserver__Hostname`, `Mailserver__Port`, `Mailserver__FromAddress`, `Mailserver__Security`, `Mailserver__Username`, `Mailserver__Password` | yes (the login: both or neither) | The SMTP provider. `Security` is MailKit's `SecureSocketOptions` (`Auto` by default). With a user name and password the sender logs in, and only ever over TLS: startup fails unless `Security` is `SslOnConnect` (port 465, TLS from the first byte) or `StartTls` (port 587, STARTTLS required). Without them it connects without a login, as to Mailpit. For Resend: `smtp.resend.com`, port `465`, `Security` `SslOnConnect`, user name `resend`, an API key as the password (a secret), and a `FromAddress` on a domain you've verified in Resend (with its SPF and DKIM records), such as `no-reply@example.com`. |
 | `WebApp__Url` | yes | The public URL of the app (`https://app.example.com`). Confirmation, reset and list invitation links open it. |
 | `Authentication__Jwt__SigningKey` | yes | Signs the bearer tokens of `POST /auth/token` ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})). At least 32 random bytes (`openssl rand -base64 32`), the same on every instance. A secret: anyone holding it can sign a token for any user. Rotating it invalidates every token. |
 | `Authentication__Jwt__TokenLifetimeMinutes` | no | 15 by default. Tokens can't be revoked before they expire, so keep it short. |
 | `ForwardedHeaders__KnownProxies__0`, ... | behind a proxy | The proxy's addresses. |
 | `RateLimiting__*` | no | Defaults: 600/min per user, 120/min per address, 5/min on the account endpoints, 20/min per user on invitations (`RateLimiting__InvitationPermitLimit`). They count per instance. |
 | `Caching__Expiration`, `Caching__LocalExpiration`, `Caching__Profiles__{Name}__*` | no | Cache lifetimes ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
-| `ShoppingLists__DefaultCurrency` | no | The currency of a list created without one: `BRL` (default), `USD` or `EUR`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | Sends logs, traces and metrics to an OpenTelemetry collector (`ServiceDefaults`). |
 | `Database__ApplyMigrationsOnStartup` | no | Leave it off in production (next step). |
 

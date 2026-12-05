@@ -1,3 +1,4 @@
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authentication.ChangePassword;
 using Cartly.UseCases.Interfaces;
 
@@ -39,17 +40,9 @@ public class ChangePasswordHandlerHandle
     }
 
     [Fact]
-    public async Task PassesOnAWrongCurrentPasswordWithoutRefreshingTheSession()
+    public async Task NamesAWrongCurrentPasswordWithoutRefreshingTheSession()
     {
-        ChangeReturns(
-            Result.Invalid(
-                new ValidationError
-                {
-                    Identifier = "currentPassword",
-                    ErrorMessage = "Incorrect password.",
-                }
-            )
-        );
+        ChangeReturns(AccountErrors.CurrentPasswordIncorrectResult);
 
         var result = await Change();
 
@@ -58,5 +51,17 @@ public class ChangePasswordHandlerHandle
         await _identity
             .DidNotReceiveWithAnyArgs()
             .RefreshSignInAsync(UserId.From(1), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task NamesARefusedNewPassword()
+    {
+        ChangeReturns(AccountErrors.PasswordRejectedResult(["Too short.", "Needs a digit."]));
+
+        var result = await Change();
+
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ValidationErrors.ShouldAllBe(error => error.Identifier == "newPassword");
+        result.ValidationErrors.Count().ShouldBe(2);
     }
 }

@@ -1,0 +1,29 @@
+<section hlmCard>
+  <div hlmCardContent>
+    <h1 class="mb-4 text-2xl font-semibold tracking-tight">Invitation</h1>
+
+    @if (error(); as message) {
+      <p class="text-destructive mb-4 text-sm" role="alert">{{ message }}</p>
+      <a routerLink="/lists" class="text-sm font-medium underline underline-offset-4">
+        Go to your lists
+      </a>
+    }
+
+    @if (preview(); as invitation) {
+      <p class="mb-2">
+        {{ invitation.invitedBy ?? 'Someone' }} invited you to the shopping list
+        <strong>{{ invitation.listName }}</strong
+        >.
+      </p>
+      <p class="text-muted-foreground mb-6 text-sm">
+        You'll be able to add, change and check items.
+      </p>
+      <div class="flex gap-3">
+        <button hlmBtn type="button" [disabled]="busy()" (click)="accept()">Join the list</button>
+        <button hlmBtn variant="outline" type="button" (click)="decline()">No, thanks</button>
+      </div>
+    } @else if (!error()) {
+      <p class="text-muted-foreground text-sm">Opening the invitation…</p>
+    }
+  </div>
+</section>

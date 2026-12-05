@@ -1,0 +1,245 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+    @if (list(); as list) {
+      <hlm-dialog-header>
+        <h2 hlmDialogTitle>Share {{ list.name }}</h2>
+        <p hlmDialogDescription>
+          People on the list add, change and check items. Only you manage the list.
+        </p>
+      </hlm-dialog-header>
+      <div class="grid gap-6 text-sm">
+        @if (error(); as message) {
+          <p class="text-destructive" role="alert">{{ message }}</p>
+        }
+
+        <section aria-labelledby="invite-email-heading" class="grid gap-2">
+          <h3 id="invite-email-heading" class="font-medium">Invite by email</h3>
+          <form
+            novalidate
+            (submit)="inviteByEmail($event)"
+            aria-label="Invite by email"
+            class="grid gap-1"
+          >
+            <div class="flex gap-2">
+              <input
+                hlmInput
+                id="invite-email"
+                type="email"
+                autocomplete="off"
+                aria-label="Email address"
+                placeholder="name@example.com"
+                class="min-w-0 flex-1"
+                [formField]="emailForm.email"
+                aria-describedby="invite-email-errors"
+              />
+              <button hlmBtn type="submit" [disabled]="emailForm().submitting()">
+                <ng-icon name="lucideMail" aria-hidden="true" />
+                Invite
+              </button>
+            </div>
+            <app-field-errors [field]="emailForm.email" for="invite-email" />
+          </form>
+          <p class="text-muted-foreground text-xs">
+            They get an email with a link; only their account can use it. It expires in 7 days.
+          </p>
+
+          @if (unsentEmailLink(); as link) {
+            <div class="bg-muted grid gap-2 rounded-lg p-3" role="status">
+              <p>We couldn't send the email. Copy their invite link and send it yourself:</p>
+              <div class="flex gap-2">
+                <label class="sr-only" for="unsent-email-link">Invite link</label>
+                <input
+                  hlmInput
+                  id="unsent-email-link"
+                  readonly
+                  [value]="link"
+                  class="min-w-0 flex-1"
+                />
+                <button hlmBtn variant="outline" type="button" (click)="copy(link)">
+                  <ng-icon name="lucideCopy" aria-hidden="true" />
+                  Copy invite link
+                </button>
+              </div>
+            </div>
+          }
+        </section>
+
+        <section aria-labelledby="people-heading" class="grid gap-2">
+          <h3 id="people-heading" class="font-medium">People with access</h3>
+          <ul class="divide-y rounded-lg border">
+            <li class="flex items-center justify-between gap-2 px-3 py-2">
+              <span>{{ ownerName() }} (you)</span>
+              <span hlmBadge variant="secondary">Owner</span>
+            </li>
+            @for (member of members(); track member.userId) {
+              <li class="flex items-center justify-between gap-2 px-3 py-2">
+                <span class="min-w-0 truncate">{{ name(member) }}</span>
+                <span class="flex items-center gap-2">
+                  <span hlmBadge variant="outline">Member</span>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [attr.aria-label]="'Remove ' + name(member)"
+                    (click)="confirmRemove(member)"
+                  >
+                    <ng-icon name="lucideUserMinus" aria-hidden="true" />
+                    Remove
+                  </button>
+                </span>
+              </li>
+            }
+            @for (invitation of pendingEmails(); track invitation.id) {
+              <li class="flex items-center justify-between gap-2 px-3 py-2">
+                <span class="min-w-0">
+                  <span class="block truncate">{{ invitation.inviteeEmail }}</span>
+                  <span class="text-muted-foreground block text-xs">
+                    Expires {{ formatDate(invitation.expiresAtUtc) }}
+                  </span>
+                </span>
+                <span class="flex items-center gap-2">
+                  <span hlmBadge variant="outline">Pending invite</span>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    [attr.aria-label]="'Cancel the invite to ' + invitation.inviteeEmail"
+                    (click)="revoke(invitation)"
+                  >
+                    Cancel invite
+                  </button>
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+
+        <section aria-labelledby="invite-link-heading" class="grid gap-3">
+          <div>
+            <h3 id="invite-link-heading" class="font-medium">Invite link</h3>
+            <p class="text-muted-foreground">
+              Anyone with the link can join this list, up to the number of people you choose, until
+              it expires.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-end gap-3">
+            <div class="grid gap-1">
+              <label class="text-muted-foreground text-xs" for="link-uses">Can be used by</label>
+              <hlm-select
+                [value]="maxUses()"
+                [itemToString]="peopleText"
+                (valueChange)="setMaxUses($event)"
+              >
+                <hlm-select-trigger buttonId="link-uses" size="sm" class="w-32">
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal>
+                  @for (uses of linkUses; track uses) {
+                    <hlm-select-item [value]="uses">{{ peopleText(uses) }}</hlm-select-item>
+                  }
+                </hlm-select-content>
+              </hlm-select>
+            </div>
+            <div class="grid gap-1">
+              <label class="text-muted-foreground text-xs" for="link-days">Expires after</label>
+              <hlm-select
+                [value]="expiresInDays()"
+                [itemToString]="daysText"
+                (valueChange)="setExpiresInDays($event)"
+              >
+                <hlm-select-trigger buttonId="link-days" size="sm" class="w-32">
+                  <hlm-select-value />
+                </hlm-select-trigger>
+                <hlm-select-content *hlmSelectPortal>
+                  @for (count of linkDays; track count) {
+                    <hlm-select-item [value]="count">{{ daysText(count) }}</hlm-select-item>
+                  }
+                </hlm-select-content>
+              </hlm-select>
+            </div>
+            <button
+              hlmBtn
+              variant="outline"
+              size="sm"
+              type="button"
+              [disabled]="creatingLink()"
+              (click)="createLink()"
+            >
+              <ng-icon name="lucideLink" aria-hidden="true" />
+              Create link
+            </button>
+          </div>
+
+          <p class="text-muted-foreground text-xs" aria-live="polite">{{ linkSummary() }}</p>
+
+          @if (newLink(); as link) {
+            <div class="bg-muted grid gap-2 rounded-lg p-3" role="status">
+              <div class="flex gap-2">
+                <label class="sr-only" for="invitation-link">Invite link</label>
+                <input
+                  hlmInput
+                  id="invitation-link"
+                  readonly
+                  [value]="link"
+                  class="min-w-0 flex-1"
+                />
+                <button hlmBtn variant="outline" type="button" (click)="copy(link)">
+                  <ng-icon name="lucideCopy" aria-hidden="true" />
+                  Copy link
+                </button>
+              </div>
+              <p class="text-muted-foreground text-xs">
+                Copy it now: for your safety, it's shown only once.
+              </p>
+            </div>
+          }
+
+          @if (openLinks().length > 0) {
+            <ul class="divide-y rounded-lg border" aria-label="Open invite links">
+              @for (invitation of openLinks(); track invitation.id) {
+                <li class="flex items-center justify-between gap-2 px-3 py-2">
+                  <span>
+                    Link · used {{ invitation.uses }} of {{ invitation.maxUses }} · expires
+                    {{ formatDate(invitation.expiresAtUtc) }}
+                  </span>
+                  <button
+                    hlmBtn
+                    variant="ghost"
+                    size="sm"
+                    type="button"
+                    (click)="revoke(invitation)"
+                  >
+                    Revoke
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </section>
+      </div>
+
+      <hlm-alert-dialog #removeDialog="hlmAlertDialog">
+        <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+          <hlm-alert-dialog-header>
+            @if (removing(); as member) {
+              <h2 hlmAlertDialogTitle>Remove {{ name(member) }}?</h2>
+            }
+            <p hlmAlertDialogDescription>
+              They won't see the list any more. The items they added stay. You can invite them
+              again.
+            </p>
+          </hlm-alert-dialog-header>
+          <hlm-alert-dialog-footer>
+            <button hlmAlertDialogCancel variant="outline">Cancel</button>
+            <button hlmAlertDialogAction variant="destructive" (click)="remove(ctx.close)">
+              Remove
+            </button>
+          </hlm-alert-dialog-footer>
+        </hlm-alert-dialog-content>
+      </hlm-alert-dialog>
+    }
+  </hlm-dialog-content>
+</hlm-dialog>

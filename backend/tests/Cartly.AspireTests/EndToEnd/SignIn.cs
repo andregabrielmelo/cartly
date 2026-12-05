@@ -26,8 +26,8 @@ public class SignIn(AppHostFixture app)
         try
         {
             await page.GotoAsync("/auth/login");
-            await page.GetByLabel("Email").FillAsync(AdminEmail);
-            await page.GetByLabel("Password").FillAsync(AdminPassword);
+            await page.GetByLabel("Email", new() { Exact = true }).FillAsync(AdminEmail);
+            await page.GetByLabel("Password", new() { Exact = true }).FillAsync(AdminPassword);
             await page.GetByRole(AriaRole.Button, new() { Name = "Sign in" }).ClickAsync();
 
             // Signed in: the session cookie is set and the app leaves the login page.
@@ -38,7 +38,7 @@ public class SignIn(AppHostFixture app)
             await page.GotoAsync("/users");
             await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Users" }))
                 .ToBeVisibleAsync();
-            await Expect(page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "· Admin" }))
+            await Expect(page.GetByRole(AriaRole.Row).Filter(new() { HasText = "Admin" }))
                 .ToBeVisibleAsync();
         }
         catch

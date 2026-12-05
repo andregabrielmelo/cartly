@@ -1,4 +1,4 @@
-using Cartly.Web.Endpoints.Invitations.Preview;
+using Cartly.Web.Endpoints.Invitations.PreviewInvitation;
 using Cartly.Web.Endpoints.ShoppingLists.AddMember;
 using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
@@ -34,7 +34,9 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
         response
             .Headers.Location!.ToString()
             .ShouldBe($"/shopping-lists/{list.Id}/members/{member.UserId}");
-        (await GetAsync(guest, list.Id)).YourRole.ShouldBe("Member");
+        (await GetAsync(guest, list.Id))
+            .Members.ShouldHaveSingleItem()
+            .UserId.ShouldBe(member.UserId);
     }
 
     [Fact]
@@ -48,7 +50,7 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
             await AcceptAsync(memberSession, listId, secondInvitation.Token)
         ).EnsureSuccessStatusCode();
 
-        (await GetAsync(memberSession, listId)).YourRole.ShouldBe("Member");
+        (await GetAsync(memberSession, listId)).Members.ShouldHaveSingleItem();
         // Not used up: the invitation is still there for someone else.
         var (_, other) = await factory.CreateSignedInSessionAsync();
         (await AcceptAsync(other, listId, secondInvitation.Token)).EnsureSuccessStatusCode();
@@ -84,8 +86,12 @@ public class ShoppingListMembersPost(CustomWebApplicationFactory<Program> factor
             AcceptAsync(second, list.Id, invitation.Token)
         );
 
+        // The loser either lost the race to save (409) or read the invitation already used (404).
         responses.Count(response => response.IsSuccessStatusCode).ShouldBe(1);
-        responses.Count(response => response.StatusCode == HttpStatusCode.NotFound).ShouldBe(1);
+        responses
+            .Single(response => !response.IsSuccessStatusCode)
+            .StatusCode.ShouldBeOneOf(HttpStatusCode.Conflict, HttpStatusCode.NotFound);
+        (await GetAsync(owner, list.Id)).Members.ShouldHaveSingleItem();
     }
 
     [Fact]

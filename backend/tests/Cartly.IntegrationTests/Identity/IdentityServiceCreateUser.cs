@@ -1,5 +1,6 @@
 using Ardalis.Result;
 using Cartly.IntegrationTests.Data;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 
@@ -67,7 +68,9 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
         );
 
         created.Status.ShouldBe(ResultStatus.Invalid);
-        created.ValidationErrors.ShouldAllBe(error => error.Identifier == "password");
+        created.ValidationErrors.ShouldAllBe(error =>
+            error.ErrorCode == AccountErrors.PasswordRejected
+        );
         (await DbContext.UserProfiles.CountAsync(cancellationToken)).ShouldBe(profiles);
     }
 
@@ -151,7 +154,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
 
         var added = await Identity.AddToRolesAsync(
             id,
-            [Role.Member, Role.Admin, Role.Admin],
+            [Role.Member, Role.Admin],
             cancellationToken
         );
 
@@ -160,6 +163,22 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             [Role.Admin.Name, Role.Member.Name],
             ignoreOrder: true
         );
+    }
+
+    [Fact]
+    public async Task AddToRolesRefusesARoleListedTwiceAndChangesNothing()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var id = await CreateAsync(cancellationToken);
+
+        var added = await Identity.AddToRolesAsync(
+            id,
+            [Role.Member, Role.Admin, Role.Admin],
+            cancellationToken
+        );
+
+        added.Status.ShouldBe(ResultStatus.Error);
+        (await Identity.GetUserAsync(id, cancellationToken))!.Roles.ShouldBeEmpty();
     }
 
     [Fact]

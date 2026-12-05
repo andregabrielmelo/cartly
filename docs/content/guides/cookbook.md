@@ -12,9 +12,9 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
-4. Add it to `frontend/src/app/core/auth/permissions.ts`, so the UI can hide what the user can't do.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
+4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
 ## Make an endpoint public
@@ -26,7 +26,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Filter or sort a list
 
-1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/List/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
+1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/ListUsers/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
 2. Pass them through the query record to the query-service interface.
 3. **Filters** go in the query service's `FromSqlRaw` SQL as `WHERE` conditions, with each value as a `{n}` placeholder, which EF sends as a parameter:
    ```csharp
@@ -43,26 +43,25 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Send an email
 
-`IEmailSender` (`Core/Interfaces/IEmailSender.cs`) sends through MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost. Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
+Everything about email is in `Infrastructure/Email/`. A use case only says what to tell whom, through the `IEmailNotificationService` port (`UseCases/Interfaces`); Infrastructure builds the links, renders the template, and delivers it through the one `IEmailSender` (`MimeKitEmailSender`, over MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost). Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
 
-There is one sender, and one template per kind of email; there's no sender per kind.
-
-1. **The template:** add a static class to `Core/Email/Templates/` (like `InvitationEmail`) with the email's `Subject` and a `Body(...)` that takes the values it needs. Plain string building, no dependencies.
-2. **The send:** inject `IEmailSender` into the handler that decides to send, and pass the template's strings straight to `SendAsync(to, from, subject, body, cancellationToken)`. The From address is `Mailserver:FromAddress` (`EmailSettings` in UseCases, `MailserverConfiguration` in Infrastructure).
-3. **Links:** build them from `WebAppSettings.Link(path)` (`WebApp:Url`), never from the request.
-4. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`, as the recipe below does.
-5. Don't log the email address or body. They're personal data, and nothing redacts logs.
+1. **The model and the port:** add a record to `UseCases/Interfaces/` with what the email says (like `InvitationEmailModel`: the data, not a link or any wording), and a method to `IEmailNotificationService` (`SendInvitationAsync`).
+2. **The template:** add an `internal static` class to `Infrastructure/Email/Templates/` (like `InvitationEmail`) with the `Subject` and a `Body(...)`. Plain text and string building; reach for a template engine only when HTML or translations are needed.
+3. **The implementation:** implement the method in `Infrastructure/Email/EmailNotificationService.cs`: build any link with `WebAppSettings.Link(path)` (`WebApp:Url`, never the request's `Host` or `Origin`), render the template, and call `IEmailSender.SendAsync(to, from, subject, body, cancellationToken)` with `Mailserver:FromAddress`.
+4. **The use case** injects `IEmailNotificationService` and calls the method; its unit test substitutes the port (`CreateInvitationHandlerHandle`).
+5. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`, as the recipe below does.
+6. Don't log the email address or body. They're personal data, and nothing redacts logs.
 
 Sending inside the request adds the SMTP round trip to its time, and a failure isn't retried. For mail that must arrive, use a transactional outbox (see the full template).
 
 ## Send an account email
 
-Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) go through ASP.NET Core Identity, not straight through `IEmailSender` ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
+Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) go through ASP.NET Core Identity's `IEmailSender<ApplicationUser>` (`Infrastructure/Email/AccountEmailSender.cs`), not the notification port ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
 1. **Port:** add a method to `UseCases/Interfaces/IIdentityService.cs`, taking and returning only the application's types (`UserId`, `EmailAddress`, `Result`).
 2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link from `WebAppSettings.Link("/auth/your-page")` (`WebApp:Url`), with the code in its query.
-3. **The email:** add a template in `Core/Email/Templates/` and send it through `IEmailSender`, as `IdentityService` does for the confirmation and reset emails.
+3. **The email:** add a template in `Infrastructure/Email/Templates/` and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`InvalidCodeResult`).
-5. **The page:** a route in `frontend/src/app/features/auth/auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `account-service.ts`.
+5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `services/account-service.ts`.
 6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkQueryTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
@@ -77,10 +76,10 @@ public sealed record UserRegisteredDomainEvent(UserId UserId, UserName Name, Ema
     : DomainEventBase;
 
 // Core/Aggregates/UserAggregate/Handlers/UserRegisteredEventHandler.cs
-public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandler> logger)
+public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logger)
     : INotificationHandler<UserRegisteredDomainEvent>
 {
-    private readonly ILoggerAdapter<UserRegisteredEventHandler> _logger = logger;
+    private readonly ILogger<UserRegisteredEventHandler> _logger = logger;
 
     public ValueTask Handle(
         UserRegisteredDomainEvent notification,
@@ -93,7 +92,7 @@ public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandle
 }
 ```
 
-`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports (`ILoggerAdapter`, `IEmailSender`); `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
+`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
 - **Registration is automatic.** Mediator's source generator finds every handler.
@@ -143,12 +142,12 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`).
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**
    - Handlers depend on the interface, so unit tests substitute it.
-   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces `IEmailSender`.
+   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces Infrastructure's `IEmailSender`.
    - Test the real client against a stub HTTP handler, not the live service.
 5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "best-practices#health-checks" >}})).
 
@@ -203,10 +202,10 @@ In Development, migrations apply on startup. In production, run a migration bund
 
 ## Add a page only some users can open
 
-1. Create the page in `features/<feature>/`, with its HTTP calls in the feature's service.
-2. Add a route in `app.routes.ts` with both guards: `canActivate: [authGuard, permissionGuard(Permission.X)]`. See the `users` route.
-3. Show the link only when it's allowed: in the component, `protected readonly canX = () => this.currentUser.hasPermission(Permission.X);`, then `@if (canX()) { ... }` in the template. See `features/home/home-page.ts`.
-4. Handle a 403 from the API anyway. The guard is a convenience, and the API is what enforces it (see `features/users/users-page.ts`).
+1. Create the page in `features/<feature>/pages/`, with its HTTP calls in the feature's service (`services/`).
+2. Add a route in the feature's `<feature>.routes.ts` with `canActivate: [permissionGuard(Permission.X)]`; `authGuard` already runs on every signed-in page (the `AppLayout` parent in `app.routes.ts`). See `features/users/users.routes.ts`.
+3. Show the link only when it's allowed: in the component, `protected readonly canX = () => this.currentUser.hasPermission(Permission.X);`, then `@if (canX()) { ... }` in the template. See `shared/components/app-header/app-header.ts` (the Users link).
+4. Handle a 403 from the API anyway. The guard is a convenience, and the API is what enforces it (see `features/users/pages/user-list-page/user-list-page.ts`).
 
 ## Call the API from a script or an app
 

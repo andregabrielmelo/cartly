@@ -1,4 +1,3 @@
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.Web.Services;
@@ -15,7 +14,7 @@ public static class AuthenticationConfigurations
     /// </summary>
     public static IServiceCollection AddAuthenticationConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services.AddAuthorization();

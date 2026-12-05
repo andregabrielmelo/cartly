@@ -18,9 +18,10 @@ namespace Cartly.Infrastructure.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Cartly.Core.Aggregates.ListInvitationAggregate.ListInvitation", b =>
@@ -68,11 +69,10 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("uses");
 
-                    b.Property<uint>("Version")
+                    b.Property<int>("Version")
                         .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_list_invitations");
@@ -122,11 +122,10 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("updated_at_utc");
 
-                    b.Property<uint>("Version")
+                    b.Property<int>("Version")
                         .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
+                        .HasColumnType("integer")
+                        .HasColumnName("version");
 
                     b.HasKey("Id")
                         .HasName("pk_shopping_lists");
@@ -163,7 +162,7 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_checked");
 
-                    b.Property<decimal?>("LineTotal")
+                    b.Property<decimal?>("LineTotalAmount")
                         .HasPrecision(12, 2)
                         .HasColumnType("numeric(12,2)")
                         .HasColumnName("line_total");
@@ -187,31 +186,6 @@ namespace Cartly.Infrastructure.Data.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("shopping_list_id");
 
-                    b.ComplexProperty(typeof(Dictionary<string, object>), "Price", "Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem.Price#Price", b1 =>
-                        {
-                            b1.Property<string>("Basis")
-                                .IsRequired()
-                                .HasMaxLength(32)
-                                .HasColumnType("character varying(32)")
-                                .HasColumnName("price_basis");
-
-                            b1.ComplexProperty(typeof(Dictionary<string, object>), "Amount", "Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem.Price#Price.Amount#Money", b2 =>
-                                {
-                                    b2.IsRequired();
-
-                                    b2.Property<decimal>("Amount")
-                                        .HasPrecision(12, 2)
-                                        .HasColumnType("numeric(12,2)")
-                                        .HasColumnName("price_amount");
-
-                                    b2.Property<string>("Currency")
-                                        .IsRequired()
-                                        .HasMaxLength(32)
-                                        .HasColumnType("character varying(32)")
-                                        .HasColumnName("price_currency");
-                                });
-                        });
-
                     b.ComplexProperty(typeof(Dictionary<string, object>), "Quantity", "Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem.Quantity#Quantity", b1 =>
                         {
                             b1.Property<string>("Unit")
@@ -224,6 +198,20 @@ namespace Cartly.Infrastructure.Data.Migrations
                                 .HasPrecision(12, 3)
                                 .HasColumnType("numeric(12,3)")
                                 .HasColumnName("quantity_value");
+                        });
+
+                    b.ComplexProperty(typeof(Dictionary<string, object>), "UnitPrice", "Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem.UnitPrice#Money", b1 =>
+                        {
+                            b1.Property<decimal>("Amount")
+                                .HasPrecision(12, 2)
+                                .HasColumnType("numeric(12,2)")
+                                .HasColumnName("unit_price_amount");
+
+                            b1.Property<string>("Currency")
+                                .IsRequired()
+                                .HasMaxLength(32)
+                                .HasColumnType("character varying(32)")
+                                .HasColumnName("unit_price_currency");
                         });
 
                     b.HasKey("Id")

@@ -20,7 +20,7 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
                 name = "Apples",
                 quantity = 1.5m,
                 unit = "Kilogram",
-                priceAmount = 9.99m,
+                unitPrice = 9.99m,
             }
         );
 
@@ -28,6 +28,36 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         item.Unit.ShouldBe("Kilogram");
         item.LineTotal.ShouldBe(14.99m);
         item.IsChecked.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(2.083, "Kilogram", 5.99, 12.48)]
+    [InlineData(2, "Piece", 5.99, 11.98)]
+    public async Task ComputesTheLineTotalLikeAReceipt(
+        decimal quantity,
+        string unit,
+        decimal unitPrice,
+        decimal lineTotal
+    )
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(session);
+
+        var changed = await AddItemAsync(
+            session,
+            list.Id,
+            new
+            {
+                name = "Potatoes",
+                quantity,
+                unit,
+                unitPrice,
+            }
+        );
+
+        var item = changed.Items.ShouldHaveSingleItem();
+        item.UnitPrice.ShouldBe(unitPrice);
+        item.LineTotal.ShouldBe(lineTotal);
     }
 
     [Fact]
@@ -45,7 +75,7 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
 
     [Theory]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Piece" }""")]
-    [InlineData("""{ "name": "Milk", "priceAmount": 1.999 }""")]
+    [InlineData("""{ "name": "Milk", "unitPrice": 1.999 }""")]
     [InlineData("""{ "name": "Milk", "unit": "Bushel", "quantity": 1 }""")]
     public async Task ReturnsBadRequestGivenInvalidData(string json)
     {
@@ -72,10 +102,11 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Theory]
-    [InlineData("""{ "name": "Milk", "priceAmount": 1.999 }""", "priceAmount")]
+    [InlineData("""{ "name": "Milk", "unitPrice": 1.999 }""", "unitPrice")]
     [InlineData("""{ "name": "Milk", "quantity": 1.5 }""", "quantity")]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Pack" }""", "quantity")]
     [InlineData("""{ "name": "Ham", "quantity": 0.1234, "unit": "Kilogram" }""", "quantity")]
+    [InlineData("""{ "name": "Ham", "unit": "Kilogram" }""", "quantity")]
     public async Task NamesTheFieldOfAnInvalidAmountOrQuantity(string json, string field)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();

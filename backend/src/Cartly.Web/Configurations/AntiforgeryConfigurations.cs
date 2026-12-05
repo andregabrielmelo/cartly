@@ -1,6 +1,5 @@
-using Cartly.Core.Interfaces;
-using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 
 namespace Cartly.Web.Configurations;
 
@@ -22,7 +21,7 @@ public static class AntiforgeryConfigurations
 
     public static IServiceCollection AddAntiforgeryConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services.AddAntiforgery(options =>
@@ -32,7 +31,8 @@ public static class AntiforgeryConfigurations
             options.Cookie.Name = "cartly_antiforgery";
             options.Cookie.SameSite = SameSiteMode.Strict;
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            // UseSecurityHeaders sends X-Frame-Options: DENY on every response.
+            // Antiforgery would add X-Frame-Options: SAMEORIGIN to the token response. Framing is
+            // the host's call: it sends X-Frame-Options: DENY on every response (best-practices.md).
             options.SuppressXFrameOptionsHeader = true;
         });
 
@@ -63,8 +63,11 @@ public static class AntiforgeryConfigurations
                 // A bearer token is sent deliberately by the client, never attached by a browser
                 // on its own, so it needs no CSRF defense (ADR 018).
                 if (
-                    context.User.Identity?.IsAuthenticated == true
-                    && !context.User.IsBearerAuthenticated()
+                    context.User.Identity is
+                    {
+                        IsAuthenticated: true,
+                        AuthenticationType: not JwtBearerDefaults.AuthenticationScheme
+                    }
                 )
                 {
                     var antiforgery = context.RequestServices.GetRequiredService<IAntiforgery>();

@@ -1,3 +1,6 @@
+using System.Text.Json;
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.FunctionalTests.Auth;
 
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -48,6 +51,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await DetailOf(response)).ShouldBe(AccountErrors.WrongCredentials.Errors.Single());
     }
 
     [Fact]
@@ -65,6 +69,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         );
 
         unknownEmail.StatusCode.ShouldBe(wrongPassword.StatusCode);
+        (await DetailOf(unknownEmail)).ShouldBe(await DetailOf(wrongPassword));
     }
 
     [Fact]
@@ -88,4 +93,8 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
+
+    /// <summary>The problem details' <c>detail</c>, the message the client shows.</summary>
+    private static async Task<string?> DetailOf(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("detail").GetString();
 }

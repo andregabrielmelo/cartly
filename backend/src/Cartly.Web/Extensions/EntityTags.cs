@@ -3,25 +3,20 @@ using System.Globalization;
 namespace Cartly.Web.Extensions;
 
 /// <summary>
-/// Strong ETags from a row version, and the version an <c>If-Match</c> header asks for (ADR 020).
+/// The version an <c>If-Match</c> header asks for (ADRs 020 and 024). The endpoints that return a
+/// list write its strong ETag themselves, as the quoted version (<c>"7"</c>), which this reads back.
 /// </summary>
 public static class EntityTags
 {
-    /// <summary>A version no row has (Postgres never assigns transaction id 0), so it never matches.</summary>
-    public const uint Unmatchable = 0;
-
-    public static string For(uint version) =>
-        $"\"{version.ToString(CultureInfo.InvariantCulture)}\"";
-
-    public static void SetETag(this HttpResponse response, uint version) =>
-        response.Headers.ETag = For(version);
+    /// <summary>A version no aggregate has (versions start at 1), so it never matches.</summary>
+    public const int Unmatchable = 0;
 
     /// <summary>
     /// The version <paramref name="ifMatch"/> names: <c>null</c> when it's absent or <c>*</c> (no
     /// precondition), and <see cref="Unmatchable"/> when it's weak or malformed, since If-Match
     /// uses strong comparison.
     /// </summary>
-    public static uint? ExpectedVersion(string? ifMatch)
+    public static int? ExpectedVersion(string? ifMatch)
     {
         if (string.IsNullOrWhiteSpace(ifMatch) || ifMatch.Trim() == "*")
         {
@@ -32,12 +27,14 @@ public static class EntityTags
         {
             return Unmatchable;
         }
-        return uint.TryParse(
-            tag.AsSpan(1, tag.Length - 2),
-            NumberStyles.None,
-            CultureInfo.InvariantCulture,
-            out var version
-        )
+        return
+            int.TryParse(
+                tag.AsSpan(1, tag.Length - 2),
+                NumberStyles.None,
+                CultureInfo.InvariantCulture,
+                out var version
+            )
+            && version > 0
             ? version
             : Unmatchable;
     }

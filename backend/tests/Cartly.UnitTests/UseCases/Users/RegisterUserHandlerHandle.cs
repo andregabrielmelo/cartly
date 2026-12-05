@@ -1,9 +1,10 @@
 using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Events;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Users.Register;
+using Cartly.UseCases.Users.RegisterUser;
 using Mediator;
 using Microsoft.Extensions.Caching.Hybrid;
 
@@ -120,6 +121,24 @@ public class RegisterUserHandlerHandle
         await _mediator
             .DidNotReceive()
             .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task NamesTheFieldOfARefusedPassword()
+    {
+        CreationReturns(
+            Result<UserId>.Invalid(
+                new ValidationError
+                {
+                    ErrorCode = AccountErrors.PasswordRejected,
+                    ErrorMessage = "Too short.",
+                }
+            )
+        );
+
+        var result = await Register();
+
+        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("password");
     }
 
     [Fact]

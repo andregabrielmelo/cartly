@@ -2,15 +2,17 @@ using Ardalis.Result;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.Core.Enumerations;
 using Cartly.UseCases.Invitations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
-/// <c>TimestampInterceptor</c> sets <see cref="IHasTimestamps"/> before each save, and updates an
-/// aggregate root's row when only an entity inside it changed, so the root's version covers the
-/// whole aggregate (ADR 020).
+/// <c>TimestampInterceptor</c> sets <see cref="IHasTimestamps"/> before each save, and moves an
+/// aggregate root's <c>UpdatedAtUtc</c> when only an entity inside it changed. The version checks
+/// here only confirm the root's row was written; the version itself is the aggregate's
+/// (<c>OptimisticLockInterceptorSavingChanges</c>, ADR 024).
 /// </summary>
 public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)
@@ -137,7 +139,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     }
 
     [Fact]
-    public async Task MovesUpdatedAtForwardEvenWhenTheClockHasNotMoved()
+    public async Task SetsUpdatedAtToTheSavesTimeEvenWhenTheClockHasNotMoved()
     {
         var frozen = new FixedTimeProvider(
             new DateTimeOffset(2026, 11, 18, 12, 0, 0, TimeSpan.Zero)
@@ -148,7 +150,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
             services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(frozen))
         );
         var list = await SavedListAsync();
-        var updates = new List<DateTimeOffset>();
+        var updates = new List<(DateTimeOffset UpdatedAtUtc, int Version)>();
 
         for (var i = 0; i < 3; i++)
         {
@@ -160,12 +162,13 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
             );
             AddMilk(loaded!);
             await lists.SaveChangesAsync(CancellationToken);
-            updates.Add(loaded!.UpdatedAtUtc);
+            updates.Add((loaded!.UpdatedAtUtc, loaded.Version));
         }
 
-        updates[0].ShouldBeGreaterThanOrEqualTo(frozen.GetUtcNow());
-        updates[1].ShouldBeGreaterThan(updates[0]);
-        updates[2].ShouldBeGreaterThan(updates[1]);
+        // The clock is frozen, so every save sets the same time; the version still moves, so each
+        // save writes the list's row (ADR 024).
+        updates.ShouldAllBe(update => update.UpdatedAtUtc == frozen.GetUtcNow());
+        updates.Select(update => update.Version).ShouldBe([2, 3, 4]);
     }
 
     private static Result AddMilk(ShoppingList list) =>
@@ -213,7 +216,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var lists = scope.ServiceProvider.GetRequiredService<IRepository<ShoppingList>>();
         return (
             await lists.FirstOrDefaultAsync(
-                new ShoppingListByIdSpecification(id, readOnly: true),
+                new ShoppingListByIdSpecification(id),
                 CancellationToken
             )
         )!;

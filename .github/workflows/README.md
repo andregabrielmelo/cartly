@@ -2,11 +2,16 @@
 
 ## `backend-build.yml`
 
-Installs the .NET SDK pinned in `global.json`, restores (`--locked-mode`, against the committed `packages.lock.json` files), format-checks (`dotnet csharpier check`), builds, and tests (`dotnet test`) the backend solution on Windows, Linux, and macOS. On Linux it also re-exports the OpenAPI document (`scripts/export-openapi.sh`) and fails if `backend/openapi/v1.json` is stale. NuGet packages are cached by `setup-dotnet`, keyed on the lock files' hash. Triggers on pushes to `main`/`develop` that touch `backend/**` and on every PR. On a PR, the build only runs if it touches `backend/**`, but the `Backend CI` gate check always reports (see [Required checks](#required-checks-and-the-gate-jobs)). `Cartly.UnitTests` runs against Core/UseCases with no external dependencies; `Cartly.FunctionalTests` exercises the full HTTP -> FastEndpoints -> Mediator -> EF Core pipeline against a real Postgres started with [Testcontainers](https://dotnet.testcontainers.org/). Hosted Windows and macOS runners can't run Linux containers, so only the Linux job runs the whole suite; the others skip tests marked `[Trait("Category", "RequiresDocker")]` (`--filter "Category!=RequiresDocker"`).
+Linux is where Cartly runs, so one job there runs everything, and a second checks only that the backend stays portable. Both run on pushes to `main`/`develop` and on PRs that touch `backend/**`, `scripts/export-openapi.sh`, `global.json` or the workflow itself, and on `workflow_dispatch`. There is no change-detection or gate job: GitHub skips the whole workflow when no path matches (see [Required checks](#required-checks)).
+
+- **`Linux CI`** installs the .NET SDK pinned in `global.json`, restores (`--locked-mode`, against the committed `packages.lock.json` files), format-checks (`dotnet csharpier check`) and builds in Release. It then re-exports the OpenAPI document (`scripts/export-openapi.sh --no-build`) and fails if `backend/openapi/v1.json` is stale; that runs before the tests, so a stale contract fails in seconds. Then it trusts the ASP.NET Core development certificate, sets up Node 22 and installs Chromium for the Aspire tests, and runs the whole suite: unit, architecture, integration and functional tests against a real Postgres and Redis started with [Testcontainers](https://dotnet.testcontainers.org/), and the Aspire smoke and Playwright browser tests. A failed run uploads the Playwright traces (`playwright-traces`).
+- **`Cross-platform (windows-latest)` and `(macos-latest)`** restore, format-check, build and run the tests that need no Docker (`--filter "Category!=RequiresDocker"`), since hosted Windows and macOS runners can't run Linux containers. They catch portability problems only: no Node, certificate, browser or OpenAPI check. `fail-fast: false`, so both report.
+
+NuGet packages are cached by `setup-dotnet`, keyed on the lock files' hash.
 
 ## `frontend-build.yml`
 
-Installs, regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/api/api-types.ts` is stale (so it also runs when only `backend/openapi/` changed), format-checks (`npm run format:check`, prettier), lints (`eslint`, via `@angular-eslint`), tests (`vitest`, via `npm run test`), and builds the Angular app. Triggers on pushes to `main`/`develop` that touch `frontend/**` and on every PR. On a PR, the build only runs if it touches `frontend/**`, but the `Frontend CI` gate check always reports (see [Required checks](#required-checks-and-the-gate-jobs)).
+Installs, regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/types/api-types.ts` is stale (so it also runs when only `backend/openapi/` changed), format-checks (`npm run format:check`, prettier), lints (`eslint`, via `@angular-eslint`), tests (`vitest`, via `npm run test`), and builds the Angular app. Triggers on pushes to `main`/`develop` that touch `frontend/**` and on every PR. On a PR, the build only runs if it touches `frontend/**`, but the `Frontend CI` gate check always reports (see [Required checks](#required-checks)).
 
 ## `pr-conventions.yml`
 
@@ -30,27 +35,26 @@ Builds the `docs/` Hugo site (using the `hugo-book` theme, fetched fresh each ru
 
 ## Conventions shared by every workflow
 
-- **Triggers:** build workflows run on `push` to the two long-lived [gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on every `pull_request`, not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
+- **Triggers:** build workflows run on `push` to the two long-lived [gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests (the backend's are path-filtered), not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
 - **Concurrency:** build workflows cancel an in-progress run when a newer commit lands on the same PR. Runs on `main` and `develop` are never cancelled, so their status history stays complete.
 - **Least-privilege token:** every workflow declares `permissions:` explicitly. Build workflows only get `contents: read`.
 - **Pinned actions:** every `uses:` points at a full commit SHA with the version as a trailing comment (e.g. `actions/checkout@<sha> # v7.0.1`). Tags are mutable and SHAs aren't. Dependabot (`.github/dependabot.yml`, `github-actions` ecosystem, grouped into one PR against `develop`) keeps both the SHA and the comment current, so don't hand-edit one without the other.
 - **`persist-credentials: false`** on every checkout, since no workflow pushes back to the repo. Without it, the token stays in `.git/config` for later steps.
 - **`timeout-minutes`** on every job, so a hung job doesn't burn the 6-hour default.
 
-## Required checks and the gate jobs
+## Required checks
 
-The `main` and `develop` ruleset requires exactly four checks: `Frontend CI`, `Backend CI`, `Gitflow branch`, and `Conventional Commits`. Don't add the matrix build jobs (`Build & Test (Node 22.x)`, `Build (.NET 10, ubuntu-latest)`, ...) to the ruleset, for two reasons:
+The ruleset (Settings → Rules, "PRs & conventional commits") protects `main`, where release and hotfix PRs land. Require **`Linux CI`** for the backend and **`Frontend CI`** for the frontend, and preferably `Gitflow branch`, `Conventional Commits` and `Secret scan`. Two GitHub behaviors decide which names are safe to require:
 
-- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status. A required check from it stays at "Expected — Waiting for status to be reported" forever, so every backend-only PR would be blocked on the frontend check, and vice versa.
+- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status, so a required check from it stays at "Expected — Waiting for status to be reported".
 - **Skipped matrix jobs report the wrong name.** When a matrix job is skipped by `if:`, GitHub reports it under its unexpanded name (`Build & Test (Node ${{ matrix.node-version }})`), which never matches the required name.
 
-Each build workflow therefore has three jobs:
+Each build workflow handles them differently:
 
-1. **`changes`** (`Detect changes`) lists the PR's files through the API and outputs whether anything relevant changed. On `push` (already path-filtered) and `workflow_dispatch` it always says yes.
-2. **`build`** is the real (matrix) build. It runs only when `changes` says so.
-3. **`gate`** (`Frontend CI` / `Backend CI`) always runs. It passes when the build succeeded or was skipped, and fails when the build failed or was cancelled. This is the one check the ruleset requires.
+- **Backend: path filters, no gate.** `Linux CI` reports whenever the backend changed, which nearly every release PR does. When a PR into `main` doesn't touch the backend, run the workflow by hand on its branch (Actions → Backend Build → Run workflow): the check is attached to the commit, so that run satisfies the PR. `Cross-platform` is visible but not required.
+- **Frontend: a gate.** `frontend-build.yml` runs on every PR and has three jobs: `changes` (`Detect changes`) lists the PR's files through the API and says whether anything relevant changed; `build` is the matrix build, which runs only when it did; and `gate` (`Frontend CI`) always runs, passing when the build succeeded or was skipped. Require `Frontend CI`, never the matrix name `Build & Test (Node 22.x)`.
 
-A new build workflow that should gate PRs must follow the same pattern and add its gate job's name to the ruleset. Changing a matrix (adding Node 24, another OS) needs no ruleset change.
+Renaming a required job means updating the ruleset too; a name can be picked there only after it has reported once.
 
 ## Dependency updates
 

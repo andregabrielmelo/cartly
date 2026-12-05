@@ -29,15 +29,27 @@ public sealed class Quantity : ValueObject
         ArgumentNullException.ThrowIfNull(unit);
         if (value <= 0)
         {
-            return Invalid("A quantity must be more than zero.");
+            return Result<Quantity>.Invalid(
+                new ValidationError { ErrorMessage = "A quantity must be more than zero." }
+            );
         }
         if (Math.Round(value, MaxDecimals) != value)
         {
-            return Invalid($"A quantity can't have more than {MaxDecimals} decimal places.");
+            return Result<Quantity>.Invalid(
+                new ValidationError
+                {
+                    ErrorMessage = $"A quantity can't have more than {MaxDecimals} decimal places.",
+                }
+            );
         }
         if (!unit.AllowsFraction && decimal.Truncate(value) != value)
         {
-            return Invalid($"A quantity in {unit.Name} must be a whole number.");
+            return Result<Quantity>.Invalid(
+                new ValidationError
+                {
+                    ErrorMessage = $"A quantity in {unit.Name} must be a whole number.",
+                }
+            );
         }
         return new Quantity(value, unit);
     }
@@ -47,7 +59,4 @@ public sealed class Quantity : ValueObject
         yield return Value;
         yield return Unit;
     }
-
-    private static Result<Quantity> Invalid(string message) =>
-        Result<Quantity>.Invalid(new ValidationError { ErrorMessage = message });
 }

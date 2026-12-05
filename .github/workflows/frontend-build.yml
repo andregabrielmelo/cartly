@@ -91,8 +91,8 @@ jobs:
       - name: Check the generated API types are current
         run: |
           npm run api:generate
-          git diff --exit-code -- src/app/core/api/api-types.ts || {
-            echo "::error::src/app/core/api/api-types.ts is stale. Run npm run api:generate in frontend/ and commit it."
+          git diff --exit-code -- src/app/core/types/api-types.ts || {
+            echo "::error::src/app/core/types/api-types.ts is stale. Run npm run api:generate in frontend/ and commit it."
             exit 1
           }
 

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Cartly.Core.Interfaces;
 
 namespace Cartly.FunctionalTests;
 
