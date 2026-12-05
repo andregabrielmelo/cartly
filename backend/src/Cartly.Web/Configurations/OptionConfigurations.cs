@@ -5,6 +5,7 @@ using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.UseCases.Caching;
 using Cartly.Web.Settings;
+using MailKit.Security;
 using Microsoft.Extensions.Options;
 
 namespace Cartly.Web.Configurations;
@@ -33,6 +34,18 @@ public static class OptionConfigurations
                     == string.IsNullOrWhiteSpace(mail.Password),
                 "Mailserver:Username and Mailserver:Password are set together, or not at all."
             )
+            // A password only ever travels over TLS: with a login, Security must make MailKit
+            // require it (SslOnConnect on 465, StartTls elsewhere), so a server, or anyone in
+            // between, that offers no TLS fails the send before the password goes out. Auto and
+            // StartTlsWhenAvailable fall back to plain text when STARTTLS isn't offered.
+            .Validate(
+                mail =>
+                    !mail.HasCredentials
+                    || mail.Security
+                        is SecureSocketOptions.SslOnConnect
+                            or SecureSocketOptions.StartTls,
+                "Mailserver:Security is SslOnConnect or StartTls when Mailserver:Username and Mailserver:Password are set, so the password only travels over TLS."
+            )
             .ValidateOnStart();
 
         services
@@ -43,7 +56,7 @@ public static class OptionConfigurations
                     webAppSetting is not null
                     && Uri.TryCreate(webAppSetting.Url, UriKind.Absolute, out var url)
                     && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
-                "Invalid configuration for web application."
+                "WebApp:Url must be an absolute http or https URL."
             )
             .ValidateOnStart();
 

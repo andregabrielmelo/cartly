@@ -1,0 +1,121 @@
+---
+title: ".NET Aspire"
+weight: 40
+---
+
+# .NET Aspire
+
+## Overview
+[.NET Aspire](https://learn.microsoft.com/en-us/dotnet/aspire/) describes a distributed application in C#: its containers, projects and frontends, and how they connect. The **AppHost** is a small program that declares those resources. Running it starts them in dependency order, wires their connection strings and URLs into each other, and opens a **dashboard** with their logs, traces, metrics and endpoints.
+
+**ServiceDefaults** is a shared project that every .NET service calls on startup, for the same telemetry, health checks, service discovery and HTTP resilience. **Publishing** turns the same description into deployment artifacts, here a Docker Compose file.
+
+## Why Cartly uses it
+Running Cartly locally means starting Postgres, Redis, an SMTP catcher, the API and the Angular dev server, each pointed at the others' addresses. The AppHost does that with one command, and keeps connection strings and ports out of `appsettings.json`.
+
+The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}}), and HTTPS in development is [ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}}).
+
+## Configuration
+- **The topology:** `backend/src/Cartly.AppHost/AppHost.cs`. What differs between running and publishing is chosen by `builder.ExecutionContext.IsRunMode`.
+- **The helpers:** `backend/src/Cartly.AppHost/AppHostExtensions.cs` has `WithDevelopmentCertificate`, `WithMailpit` and `WithMailServerParameters`.
+- **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
+- **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*` and `Authentication:Jwt:SigningKey`. Run outside Aspire, the same settings come from environment variables.
+
+## Usage in Cartly
+
+### The topology
+This is what `AppHost.cs` and `AppHostExtensions.cs` declare.
+
+```mermaid
+flowchart LR
+    subgraph data["Data"]
+        postgres[("postgres<br/>persistent container, data volume")]
+        cartly[("cartly<br/>the application's database")]
+        cache[("cache: Redis<br/>persistent container, data volume")]
+    end
+
+    web["web: Cartly.Web<br/>the https launch profile"]
+    angular["angular: the Angular dev server<br/>npm ci, then npm start"]
+
+    subgraph run["Run mode only: development tooling"]
+        mailpit["mailpit<br/>SMTP catcher with a web UI"]
+        devcert["development certificate<br/>HTTPS for ng serve"]
+    end
+    insight["Redis Insight<br/>browses the cache"]
+
+    subgraph params["Parameters"]
+        jwt[/"jwt-signing-key<br/>generated in Development,<br/>a secret elsewhere"/]
+        webappurl[/"webapp-url<br/>publish mode"/]
+        mailserver[/"mailserver-*<br/>publish mode"/]
+    end
+    compose["compose<br/>Docker Compose environment<br/>(the publishing target)"]
+
+    postgres --- cartly
+    web ==>|"WithReference + WaitFor"| cartly
+    web ==>|"WithReference + WaitFor"| cache
+    angular ==>|"WithReference + WaitFor"| web
+    angular -->|"its https endpoint is<br/>WebApp__Url (run mode)"| web
+    jwt --> web
+    webappurl --> web
+    mailserver --> web
+    web -.->|"WaitFor, Mailserver__Hostname/Port"| mailpit
+    devcert -.-> angular
+    insight -.-> cache
+
+    classDef tooling stroke-dasharray: 5 5
+    class mailpit,devcert,insight tooling
+```
+
+How to read it:
+- **Thick arrows** are runtime dependencies: `WithReference` passes the connection string or service URL, and `WaitFor` holds the resource back until the other is healthy. The API needs the database and the cache, and the Angular app's `/api` proxy needs the API.
+- **Thin arrows** are values passed in as environment variables. The API builds the links in its emails from `WebApp__Url`, so it gets the Angular app's address.
+- **Dashed boxes and arrows** are development tooling: Mailpit and the development certificate exist only in run mode, and Redis Insight is a browser for the cache that the API never uses.
+
+In run mode, the API also gets an HTTP health check on `/health`, which reports Postgres. Since `angular` waits for `web`, the dev server starts only once the API can reach its database.
+
+### The API resource
+`backend/src/Cartly.AppHost/AppHost.cs`:
+```csharp
+.WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+.WithReference(applicationDatabase)
+.WaitFor(applicationDatabase)
+.WithReference(cache)
+.WaitFor(cache);
+```
+
+### HTTPS in development
+Every request is HTTPS, development included. The API uses its `https` launch profile. `WithDevelopmentCertificate` starts `ng serve` with the ASP.NET Core development certificate, and makes Node trust that certificate, so the dev server's `/api` proxy can verify the API's.
+
+Each developer trusts the certificate once, with `dotnet dev-certs https --trust`. The dev container does it for you.
+
+### The dashboard
+Open the app from the dashboard: the `angular` resource's URL. Each resource's console output, structured logs, traces and metrics are there too, with links to Mailpit's inbox and Redis Insight. A signed-in request's trace carries `user.id`, and its logs a `UserId` scope, so you can filter by user.
+
+### Publishing
+`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `web`, Postgres, Redis and the dashboard. TBA: the Angular app isn't published yet; `aspire publish` writes no service for it (TODO.md). [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the reverse proxy in front, settings, migrations and backups.
+
+### Tests
+`Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).
+
+## Project conventions
+- **Pass the API only what depends on the composition,** each value explicitly: connection strings (`WithReference`), the Angular app's address, and Mailpit's host and port. The API's own defaults live in its `appsettings*.json`. Never forward a whole configuration section.
+- **A new backing service is a resource with a reference,** never a hard-coded address: add it in `AppHost.cs`, then `WithReference` and `WaitFor` it from the API.
+- **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `AppHostExtensions.cs` when it's more than a line.
+- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, or your own setup, behind a reverse proxy.
+
+## Gotchas and limitations
+> [!WARNING]
+> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key` and `mailserver-password` parameters into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. The signing key is generated per run only in Development, so set a real one everywhere else.
+
+- **Persistent containers outlive the AppHost.** Postgres and Redis keep running, with their data, between runs. After pulling a change that rewrote the `InitialCreate` migration, delete the Postgres data volume.
+- **Health probes are mapped only in Development.** Outside it, the API's `WithHttpHealthCheck("/health")` never turns healthy, so map probes deliberately before relying on them ([Best practices]({{< relref "best-practices" >}})).
+- **Podman works,** with `ASPIRE_CONTAINER_RUNTIME=podman`.
+- **The dev certificate APIs are experimental** (`ASPIRECERTIFICATES001`, suppressed where they're used). `ng serve` also needs npm's `--` separator before `--ssl` and the certificate's paths, or npm keeps the options for itself.
+- **The AppHost SDK is deprecated.** The AppHost still uses `Aspire.AppHost.Sdk`, which Aspire 17 deprecates (ASPIRE012, suppressed with a reason). Moving to `Microsoft.NET.Sdk` needs the Aspire CLI on every machine and CI agent that builds it (TODO.md).
+- **One package lags behind:** `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL` is still on 13.6.5, since it has no 17 build yet.
+- **The AppHost has no lock file** (`RestorePackagesWithLockFile` is false): the Aspire SDK pulls OS-specific packages, so a lock file made on one OS fails a locked restore on the others. The Aspire tests have none either.
+
+## Further reading
+- [Aspire documentation](https://learn.microsoft.com/en-us/dotnet/aspire/): [app host](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/app-host-overview), [service defaults](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/service-defaults), [the dashboard](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/dashboard/overview), [testing](https://learn.microsoft.com/en-us/dotnet/aspire/testing/overview).
+- [Getting started]({{< relref "getting-started" >}}): running the AppHost the first time.
+- [CORS and the single origin]({{< relref "notes/cors-and-proxy" >}}): why the dev server proxies `/api`.

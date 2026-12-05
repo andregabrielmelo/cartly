@@ -165,7 +165,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
 }
 ```
 
-**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Configurations/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
+**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
 
 ```csharp
 [EfCoreConverter<UserId>]
@@ -198,7 +198,7 @@ Read the generated `Data/Migrations/*_AddProjects.cs`: a `projects` table with s
 ```csharp
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Projects;
-using Cartly.UseCases.Projects.List;
+using Cartly.UseCases.Projects.ListProjects;
 
 namespace Cartly.Infrastructure.Data.Queries;
 
@@ -255,7 +255,7 @@ services
 
 ## 4. UseCases: commands, queries and handlers
 
-Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one folder per use case (`Create/`, `Get/`, `List/`, `Rename/`), commands and queries alike. It mirrors `UseCases/Users/`.
+Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one flat verb+noun folder per use case, named after its command or query (`CreateProject/`, `GetProject/`, `ListProjects/`, `RenameProject/`), commands and queries alike. It mirrors `UseCases/Users/`, and the endpoints' folders in Web use the same names.
 
 **Repository or query service?**
 - **Changing something** (load it, call a domain method, save it): use `IRepository<T>`, plus a specification for anything beyond lookup by id.
@@ -282,20 +282,20 @@ public record ProjectDto(ProjectId Id, ProjectName Name, DateTimeOffset CreatedA
 ### Create: a command
 
 ```csharp
-// Create/CreateProjectCommand.cs
+// CreateProject/CreateProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Create;
+namespace Cartly.UseCases.Projects.CreateProject;
 
 public record CreateProjectCommand(ProjectName Name) : ICommand<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Create/CreateProjectHandler.cs
+// CreateProject/CreateProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Create;
+namespace Cartly.UseCases.Projects.CreateProject;
 
 /// <summary>The caller becomes the project's owner.</summary>
 public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser currentUser)
@@ -324,21 +324,21 @@ public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser 
 ### Get: a query with a resource rule
 
 ```csharp
-// Get/GetProjectQuery.cs
+// GetProject/GetProjectQuery.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Get;
+namespace Cartly.UseCases.Projects.GetProject;
 
 public record GetProjectQuery(ProjectId ProjectId) : IQuery<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Get/GetProjectHandler.cs
+// GetProject/GetProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.Core.Aggregates.ProjectAggregate.Specifications;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Get;
+namespace Cartly.UseCases.Projects.GetProject;
 
 /// <summary>
 /// Resource-based authorization: the owner may read their project, and anyone with
@@ -376,10 +376,10 @@ Returning `Forbidden` tells a stranger that the project exists. When that matter
 ### List: a paged query through a query service
 
 ```csharp
-// List/IListProjectsQueryService.cs
+// ListProjects/IListProjectsQueryService.cs
 using Cartly.Core.Aggregates.UserAggregate;
 
-namespace Cartly.UseCases.Projects.List;
+namespace Cartly.UseCases.Projects.ListProjects;
 
 /// <summary>
 /// Reads a page of projects straight into DTOs, without loading aggregates.
@@ -397,8 +397,8 @@ public interface IListProjectsQueryService
 ```
 
 ```csharp
-// List/ListProjectsQuery.cs
-namespace Cartly.UseCases.Projects.List;
+// ListProjects/ListProjectsQuery.cs
+namespace Cartly.UseCases.Projects.ListProjects;
 
 /// <summary>The caller's own projects, a page at a time.</summary>
 public record ListProjectsQuery(int Page = 1, int PerPage = PaginationConstants.DefaultPageSize)
@@ -406,10 +406,10 @@ public record ListProjectsQuery(int Page = 1, int PerPage = PaginationConstants.
 ```
 
 ```csharp
-// List/ListProjectsHandler.cs
+// ListProjects/ListProjectsHandler.cs
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.List;
+namespace Cartly.UseCases.Projects.ListProjects;
 
 public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser currentUser)
     : IQueryHandler<ListProjectsQuery, Result<PagedResult<ProjectDto>>>
@@ -434,21 +434,21 @@ The query-service interface lives in UseCases, not Core, because it returns a us
 ### Rename and Delete: commands that change an aggregate
 
 ```csharp
-// Rename/RenameProjectCommand.cs
+// RenameProject/RenameProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Rename;
+namespace Cartly.UseCases.Projects.RenameProject;
 
 public record RenameProjectCommand(ProjectId ProjectId, ProjectName Name)
     : ICommand<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Rename/RenameProjectHandler.cs
+// RenameProject/RenameProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Rename;
+namespace Cartly.UseCases.Projects.RenameProject;
 
 /// <summary>Only the owner may rename a project.</summary>
 public class RenameProjectHandler(IRepository<Project> repository, ICurrentUser currentUser)
@@ -510,10 +510,10 @@ public record ProjectRecord(int Id, string Name, DateTimeOffset CreatedAtUtc)
 }
 ```
 
-**A complete endpoint**, in `Projects/Create/`. The request, `CreateProjectRequest.cs`:
+**A complete endpoint**, in `Projects/CreateProject/`. The request, `CreateProjectRequest.cs`:
 
 ```csharp
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
 public sealed class CreateProjectRequest
 {
@@ -521,16 +521,16 @@ public sealed class CreateProjectRequest
 }
 ```
 
-The endpoint, `CreateEndpoint.cs`:
+The endpoint, `CreateProjectEndpoint.cs`:
 
 ```csharp
 using Cartly.Core.Aggregates.ProjectAggregate;
-using Cartly.UseCases.Projects.Create;
+using Cartly.UseCases.Projects.CreateProject;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
-public class CreateEndpoint(IMediator mediator)
+public class CreateProjectEndpoint(IMediator mediator)
     : Endpoint<CreateProjectRequest, Results<Created<ProjectRecord>, ProblemHttpResult>>
 {
     public override void Configure()
@@ -585,7 +585,7 @@ The validator, `CreateProjectValidator.cs`:
 ```csharp
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
 public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 {
@@ -610,7 +610,7 @@ public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 **The other endpoints** follow the same shape, each in its own folder with its own request and validator. These are the parts that differ:
 
 ```csharp
-// GetById/GetProjectByIdRequest.cs and GetByIdEndpoint.cs: the id comes from the route
+// GetProject/GetProjectByIdRequest.cs and GetProjectEndpoint.cs: the id comes from the route
 public sealed class GetProjectByIdRequest
 {
     public int Id { get; set; }
@@ -625,7 +625,7 @@ return result.ToOkResult(ProjectRecord.FromDto);
 ```
 
 ```csharp
-// Rename/RenameProjectRequest.cs: route value and body together
+// RenameProject/RenameProjectRequest.cs: route value and body together
 public sealed class RenameProjectRequest
 {
     /// <summary>Bound from the route - FastEndpoints lets route values override the body.</summary>
@@ -637,21 +637,21 @@ public sealed class RenameProjectRequest
 ```
 
 ```csharp
-// Delete/DeleteEndpoint.cs: no response body
-public class DeleteEndpoint(IMediator mediator)
+// DeleteProject/DeleteProjectEndpoint.cs: no response body
+public class DeleteProjectEndpoint(IMediator mediator)
     : Endpoint<DeleteProjectRequest, Results<NoContent, ProblemHttpResult>>
 // Configure(): Delete("/projects/{id}");
 // ExecuteAsync(): return result.ToNoContentResult();
 ```
 
-**The list endpoint**, in `Projects/List/`, binds the paging query parameters and maps a page of DTOs to a page of records. Shown together here, its four types go in four files: `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListEndpoint.cs` and `ListProjectsValidator.cs`, all in the namespace `Cartly.Web.Endpoints.Projects.List`:
+**The list endpoint**, in `Projects/ListProjects/`, binds the paging query parameters and maps a page of DTOs to a page of records. Shown together here, its four types go in four files: `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListEndpoint.cs` and `ListProjectsValidator.cs`, all in the namespace `Cartly.Web.Endpoints.Projects.ListProjects`:
 
 ```csharp
 using Cartly.UseCases.Projects;
-using Cartly.UseCases.Projects.List;
+using Cartly.UseCases.Projects.ListProjects;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects.List;
+namespace Cartly.Web.Endpoints.Projects.ListProjects;
 
 public sealed class ListProjectsRequest
 {
@@ -683,13 +683,13 @@ public record ProjectListResponse : UseCases.PagedResult<ProjectRecord>
         );
 }
 
-public class ListEndpoint(IMediator mediator)
+public class ListProjectsEndpoint(IMediator mediator)
     : Endpoint<ListProjectsRequest, Results<Ok<ProjectListResponse>, ProblemHttpResult>>
 {
     public override void Configure()
     {
         Get("/projects");
-        // Summary(...), Tags("Projects"), Description(...) as in CreateEndpoint
+        // Summary(...), Tags("Projects"), Description(...) as in CreateProjectEndpoint
     }
 
     public override async Task<Results<Ok<ProjectListResponse>, ProblemHttpResult>> ExecuteAsync(
@@ -719,7 +719,7 @@ public sealed class ListProjectsValidator : Validator<ListProjectsRequest>
 }
 ```
 
-In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/List/ListEndpoint.cs` if your clients want it.
+In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs` if your clients want it.
 
 ## 7. Update the API contract
 
@@ -976,7 +976,7 @@ Cover each `Result` a handler can return: success, `NotFound`, `Forbidden`, and 
 
 **Integration tests** (`backend/tests/Cartly.IntegrationTests/Data/`) are only needed for persistence behavior of your own, such as a new unique index or a raw-SQL query service; mirror `EmailUniqueIndex` and `ListUsersQueryServiceList`. `MigrationDrift` already covers the new migration.
 
-**Functional tests** send real HTTP requests through the whole API to a real Postgres, one class per route and verb in `backend/tests/Cartly.FunctionalTests/ApiEndpoints/` (mirrors `UserGetById.cs`). `ProjectsPost.cs` and `ProjectGetById.cs`:
+**Functional tests** send real HTTP requests through the whole API to a real Postgres, one class per route and verb in a folder per feature, here `backend/tests/Cartly.FunctionalTests/Projects/` (mirrors `User/UserGetById.cs`). `ProjectsPost.cs` and `ProjectGetById.cs`:
 
 ```csharp
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -1078,7 +1078,7 @@ Then run the app (`dotnet run --project src/Cartly.AppHost`), open the `angular`
 ## 11. Later: removing the `User` reference
 
 Once your own features exist, most of the `User` slice is no longer needed as an example. Part of it is how people sign in, though:
-- **Keep** the `User` aggregate (the profile; the account is Identity's `ApplicationUser`), registration, sign-in and logout (`Web/Endpoints/Authentication/`, `Web/Services/`, `UseCases/Authentication/`, `UseCases/Users/Register/`, `Infrastructure/Identity/`), and `GET /users/me` (`MeEndpoint`, `GetCurrentUserHandler`): the frontend's `CurrentUserService` uses it for the user's name and permissions.
+- **Keep** the `User` aggregate (the profile; the account is Identity's `ApplicationUser`), registration, sign-in and logout (`Web/Endpoints/Authentication/`, `Web/Services/`, `UseCases/Authentication/`, `UseCases/Users/RegisterUser/`, `Infrastructure/Identity/`), and `GET /users/me` (`MeEndpoint`, `GetCurrentUserHandler`): the frontend's `CurrentUserService` uses it for the user's name and permissions.
 - **Delete** what's only an example: the update, delete and list endpoints, their use cases and tests, `features/users/`, and the `users:*` permissions you don't need.
 - **Keep** `ICurrentUser`, `Permission` and `Role`: they are the authorization mechanism, not the example.
 - Moving the profile fields you don't need off `User` (such as the phone number) needs a migration.

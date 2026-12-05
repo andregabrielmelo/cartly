@@ -6,7 +6,6 @@ using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Identity;
 using Cartly.UseCases.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Cartly.Infrastructure.Data;

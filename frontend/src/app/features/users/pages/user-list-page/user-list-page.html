@@ -4,54 +4,21 @@
     <p class="text-muted-foreground text-sm">Everyone with an account.</p>
   </header>
 
-  @if (users.error()) {
-    <p class="text-destructive text-sm" role="alert">Could not load users.</p>
-  }
   @if (deleteError(); as message) {
     <p class="text-destructive text-sm" role="alert">{{ message }}</p>
   }
 
   <app-data-table
     label="Users"
-    filterPlaceholder="Filter users on this page…"
+    filterPlaceholder="Search users…"
+    emptyMessage="No users."
+    noResultsMessage="No users match your search."
     columnToggle
+    paginated
     [table]="table"
     [loading]="users.isLoading()"
-    emptyMessage="No users."
+    [error]="loadError()"
   />
-
-  @if (users.hasValue() && users.value().totalPages > 1) {
-    @let totalPages = users.value().totalPages;
-    <nav aria-label="Pages" class="flex items-center justify-between gap-2 text-sm">
-      @if (page() > 1) {
-        <a
-          hlmBtn
-          variant="outline"
-          size="sm"
-          [routerLink]="[]"
-          [queryParams]="{ page: page() - 1 }"
-        >
-          Previous
-        </a>
-      } @else {
-        <span class="text-muted-foreground">Previous</span>
-      }
-      <span>Page {{ page() }} of {{ totalPages }}</span>
-      @if (page() < totalPages) {
-        <a
-          hlmBtn
-          variant="outline"
-          size="sm"
-          [routerLink]="[]"
-          [queryParams]="{ page: page() + 1 }"
-        >
-          Next
-        </a>
-      } @else {
-        <span class="text-muted-foreground">Next</span>
-      }
-    </nav>
-  }
 </div>
 
 <ng-template #actionsHeader>

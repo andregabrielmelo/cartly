@@ -12,6 +12,7 @@ How to work in this codebase, step by step. They're written for people and codin
 - **[Designing the API]({{< relref "api-design" >}})**: read it before adding or changing an endpoint. Resources over actions, which method and status code to use, and the exceptions Cartly makes on purpose. It follows the Zalando guidelines and Vinay Sahni's pragmatic guide.
 - **[Deploying to production]({{< relref "deploying" >}})**: the reverse proxy, settings and secrets, migrations, health probes, telemetry and backups, for whichever platform you deploy to.
 - **[Common tasks]({{< relref "cookbook" >}})**: short recipes. Add a permission, make an endpoint public, send an email, react to a domain event, add a setting, filter a list, and more.
+- **[The stack]({{< relref "stack" >}})** (its own section): a page per major tool, such as FastEndpoints, EF Core and Aspire, with how Cartly configures and uses it, its conventions and its gotchas.
 - **[The frontend: configuration and API errors]({{< relref "frontend" >}})**: how the Angular app reaches the API without per-environment URLs, and how to show the errors it returns.
 
 The guides show *how*. The rules they follow live in [`AGENTS.md`](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple/blob/main/AGENTS.md), and the reasons behind them in [Goals & Design Decisions]({{< relref "design-decisions" >}}) and the [Architecture Decisions]({{< relref "architecture-decisions" >}}). When a guide and a rule disagree, the rule wins, and the guide is the one to fix.

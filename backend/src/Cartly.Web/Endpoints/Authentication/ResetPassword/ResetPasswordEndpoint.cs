@@ -1,7 +1,6 @@
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ResetPassword;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Authentication.ResetPassword;
 

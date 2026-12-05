@@ -1,4 +1,4 @@
-using Cartly.UseCases.Users.Delete;
+using Cartly.UseCases.Users.DeleteUser;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UnitTests.UseCases.Users;
