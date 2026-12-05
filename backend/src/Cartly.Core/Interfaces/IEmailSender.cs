@@ -1,4 +1,4 @@
-namespace Cartly.Infrastructure.Email;
+namespace Cartly.Core.Interfaces;
 
 /// <summary>
 /// Provides an abstraction for sending email messages.

@@ -1,3 +1,4 @@
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email.Templates;
 using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
