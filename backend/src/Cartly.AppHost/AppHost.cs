@@ -145,22 +145,20 @@ if (builder.Environment.IsDevelopment())
 }
 else
 {
-    // The SMTP server the API's emails (IEmailSender) go to, and their sender: the deployment's
-    // values, as parameters (Parameters:mailserver-hostname, ... in configuration, or environment
-    // variables).
+    // Configure e-mail
     var mailserverHostname = builder.AddParameter("mailserver-hostname");
     var mailserverPort = builder.AddParameter("mailserver-port");
     var mailserverFromAddress = builder.AddParameter("mailserver-from-address");
-    // The provider's SMTP login (for Resend: the user name `resend` and an API key), sent only
-    // over TLS (MimeKitEmailSender.SocketOptionsFor).
+    var mailserverSecurity = builder.AddParameter("mailserver-security");
     var mailserverUsername = builder.AddParameter("mailserver-username");
-    var mailserverPassword = builder.AddParameter("mailserver-password", secret: true);
+    var mailserverPassword = builder.AddParameter("mailserver-password", secret: true); 
 
     api.WithEnvironment("Mailserver__Hostname", mailserverHostname)
         .WithEnvironment("Mailserver__Port", mailserverPort)
         .WithEnvironment("Mailserver__FromAddress", mailserverFromAddress)
         .WithEnvironment("Mailserver__Username", mailserverUsername)
-        .WithEnvironment("Mailserver__Password", mailserverPassword);
+        .WithEnvironment("Mailserver__Password", mailserverPassword)
+        .WithEnvironment("Mailserver__Security", mailserverSecurity);
 
     // The key that signs the bearer tokens (ADR 018), a secret.
     var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);

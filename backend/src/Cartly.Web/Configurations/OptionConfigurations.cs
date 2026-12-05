@@ -28,7 +28,7 @@ public static class OptionConfigurations
                 "Mailserver needs a Hostname, a Port between 1 and 65535, and a FromAddress."
             )
             .Validate(
-                mail => mail.CredentialsAreComplete,
+                mail => mail.Username is null == mail.Password is null,
                 "Mailserver:Username and Mailserver:Password are set together, or not at all."
             )
             .ValidateOnStart();
