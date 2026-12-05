@@ -4,15 +4,15 @@
     "net10.0": {
       "Ardalis.GuardClauses": {
         "type": "Direct",
-        "requested": "[5.0.0, )",
-        "resolved": "5.0.0",
-        "contentHash": "jVPRvLw0xIUFto2cMrKgRYADWIHbEEfzZHGiU/swwNgl1zo28Q1zfSa3VUC3C0s9DyhFDPSaF4dEDQRyTZUcyQ=="
+        "requested": "[6.0.0, )",
+        "resolved": "6.0.0",
+        "contentHash": "VPCr46YYHjcnunQpixMP/LDH56s85oTvu+wJ4zXu4JNYOm76VD0veDX3gneMV8w1XPnwJWUHrWJXrhaPAJM6QA=="
       },
       "Ardalis.Specification": {
         "type": "Direct",
-        "requested": "[9.3.1, )",
-        "resolved": "9.3.1",
-        "contentHash": "GWrE6BA0smWFLbN+XPU2l5rDF9Uzelfbb3w35jJ0CGIat+p1ChbtLcbkvYRMEculBHOAo12omwAAOm3VFWkoJQ=="
+        "requested": "[10.0.0, )",
+        "resolved": "10.0.0",
+        "contentHash": "gzIybrs66DqZPMYwumDHCh3ELPmt77CMOoOma9oPkUaBxtKJfvJtfet4kx4WL9JaVUDDZK3IYq673TPLcU+/FA=="
       },
       "Ardalis.Specification.EntityFrameworkCore": {
         "type": "Direct",
@@ -489,9 +489,9 @@
       "cartly.core": {
         "type": "Project",
         "dependencies": {
-          "Ardalis.GuardClauses": "[5.0.0, )",
+          "Ardalis.GuardClauses": "[6.0.0, )",
           "Ardalis.Result": "[10.1.0, )",
-          "Ardalis.SmartEnum": "[8.2.0, )",
+          "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.SharedKernel": "[1.0.0, )",
           "Vogen": "[8.0.7, )"
         }
@@ -499,8 +499,8 @@
       "cartly.sharedkernel": {
         "type": "Project",
         "dependencies": {
-          "Ardalis.GuardClauses": "[5.0.0, )",
-          "Ardalis.Specification": "[9.3.1, )",
+          "Ardalis.GuardClauses": "[6.0.0, )",
+          "Ardalis.Specification": "[10.0.0, )",
           "Mediator.Abstractions": "[3.0.2, )"
         }
       },
@@ -508,7 +508,7 @@
         "type": "Project",
         "dependencies": {
           "Ardalis.Result": "[10.1.0, )",
-          "Ardalis.SmartEnum": "[8.2.0, )",
+          "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.Core": "[1.0.0, )",
           "Microsoft.Extensions.Caching.Hybrid": "[10.8.0, )"
         }
@@ -521,9 +521,9 @@
       },
       "Ardalis.SmartEnum": {
         "type": "CentralTransitive",
-        "requested": "[8.2.0, )",
-        "resolved": "8.2.0",
-        "contentHash": "P1CLI2okpzHjOJnZMYLnzcyu1/fUJEYK1X4JSnal2TPmovrUTtXK6Sn78D2JgKUdwjSeWddnRveMj+BEZoksvg=="
+        "requested": "[9.0.0, )",
+        "resolved": "9.0.0",
+        "contentHash": "n08BGnqTq6YvW2tybmoUyM30VzatTlASnqnO/JhH57jH4vUZmqSMZfGKLUYRDV/1QPOuUeTlWA2oeuMBSt/oUA=="
       },
       "Mediator.Abstractions": {
         "type": "CentralTransitive",
