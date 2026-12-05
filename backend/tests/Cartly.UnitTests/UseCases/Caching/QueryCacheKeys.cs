@@ -1,8 +1,8 @@
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Constants;
-using Cartly.UseCases.Users.Get;
-using Cartly.UseCases.Users.GetCurrent;
-using Cartly.UseCases.Users.List;
+using Cartly.UseCases.Users.GetCurrentUser;
+using Cartly.UseCases.Users.GetUser;
+using Cartly.UseCases.Users.ListUsers;
 
 namespace Cartly.UnitTests.UseCases.Caching;
 

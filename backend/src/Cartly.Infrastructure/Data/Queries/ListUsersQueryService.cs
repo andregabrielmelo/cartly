@@ -1,6 +1,6 @@
 ﻿using Cartly.UseCases;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.List;
+using Cartly.UseCases.Users.ListUsers;
 
 namespace Cartly.Infrastructure.Data.Queries;
 

@@ -1,5 +1,5 @@
 using Cartly.FunctionalTests.ShoppingLists;
-using Cartly.Web.Endpoints.Invitations.Create;
+using Cartly.Web.Endpoints.Invitations.CreateInvitation;
 
 namespace Cartly.FunctionalTests.Invitations;
 

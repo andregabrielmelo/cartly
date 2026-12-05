@@ -1,4 +1,4 @@
-using Cartly.Web.Endpoints.ShoppingLists.List;
+using Cartly.Web.Endpoints.ShoppingLists.ListShoppingLists;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
 namespace Cartly.FunctionalTests.ShoppingLists;

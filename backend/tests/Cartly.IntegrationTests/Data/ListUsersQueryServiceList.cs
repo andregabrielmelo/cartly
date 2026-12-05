@@ -1,4 +1,4 @@
-using Cartly.UseCases.Users.List;
+using Cartly.UseCases.Users.ListUsers;
 
 namespace Cartly.IntegrationTests.Data;
 

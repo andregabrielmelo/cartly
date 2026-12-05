@@ -1,6 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Infrastructure;
-using Cartly.UseCases.Users.Register;
+using Cartly.UseCases.Users.RegisterUser;
 using Cartly.Web.Behaviors;
 
 namespace Cartly.Web.Configurations;
