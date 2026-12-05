@@ -76,10 +76,10 @@ public sealed record UserRegisteredDomainEvent(UserId UserId, UserName Name, Ema
     : DomainEventBase;
 
 // Core/Aggregates/UserAggregate/Handlers/UserRegisteredEventHandler.cs
-public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandler> logger)
+public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logger)
     : INotificationHandler<UserRegisteredDomainEvent>
 {
-    private readonly ILoggerAdapter<UserRegisteredEventHandler> _logger = logger;
+    private readonly ILogger<UserRegisteredEventHandler> _logger = logger;
 
     public ValueTask Handle(
         UserRegisteredDomainEvent notification,
@@ -92,7 +92,7 @@ public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandle
 }
 ```
 
-`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports (`ILoggerAdapter`); `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
+`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
 - **Registration is automatic.** Mediator's source generator finds every handler.
@@ -142,7 +142,7 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `ILoggerAdapter.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**

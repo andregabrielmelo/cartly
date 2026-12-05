@@ -1,6 +1,6 @@
 ﻿using Cartly.Core.Aggregates.UserAggregate.Events;
-using Cartly.Core.Interfaces;
 using Mediator;
+using Microsoft.Extensions.Logging;
 
 namespace Cartly.Core.Aggregates.UserAggregate.Handlers;
 
@@ -8,10 +8,10 @@ namespace Cartly.Core.Aggregates.UserAggregate.Handlers;
 /// Handles user name updated events.
 /// </summary>
 /// <param name="logger">The logger used to record user name updates.</param>
-public class UserNameUpdatedEventHandler(ILoggerAdapter<UserNameUpdatedEventHandler> logger)
+public class UserNameUpdatedEventHandler(ILogger<UserNameUpdatedEventHandler> logger)
     : INotificationHandler<UserNameUpdatedEvent>
 {
-    private readonly ILoggerAdapter<UserNameUpdatedEventHandler> _logger = logger;
+    private readonly ILogger<UserNameUpdatedEventHandler> _logger = logger;
 
     // Example of implementation of domain event
     public ValueTask Handle(UserNameUpdatedEvent notification, CancellationToken cancellationToken)

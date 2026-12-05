@@ -5,8 +5,8 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
+using Microsoft.Extensions.Logging;
 
 namespace Cartly.UseCases.Invitations.Create;
 
@@ -21,7 +21,7 @@ public class CreateInvitationHandler(
     IRepository<User> users,
     ICurrentUser currentUser,
     IEmailNotificationService emailNotifications,
-    ILoggerAdapter<CreateInvitationHandler> logger,
+    ILogger<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
 {

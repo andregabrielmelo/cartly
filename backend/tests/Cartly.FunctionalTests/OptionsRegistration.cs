@@ -2,7 +2,6 @@ using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
-using Cartly.Infrastructure.Logging;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
 using Microsoft.Extensions.Configuration;
@@ -139,9 +138,6 @@ public class OptionsValidationAtStartup
             .AddSingleton<IHostEnvironment>(
                 new HostingEnvironment { EnvironmentName = environment }
             )
-            .AddOptionConfigurations(
-                configuration,
-                new LoggerAdapter<Program>(NullLoggerFactory.Instance)
-            )
+            .AddOptionConfigurations(configuration, NullLogger<Program>.Instance)
             .BuildServiceProvider();
 }

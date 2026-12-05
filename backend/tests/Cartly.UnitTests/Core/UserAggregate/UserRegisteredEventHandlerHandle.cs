@@ -1,14 +1,13 @@
 using Cartly.Core.Aggregates.UserAggregate.Events;
 using Cartly.Core.Aggregates.UserAggregate.Handlers;
-using Cartly.Core.Interfaces;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Testing;
 
 namespace Cartly.UnitTests.Core.UserAggregate;
 
 public class UserRegisteredEventHandlerHandle
 {
-    private readonly ILoggerAdapter<UserRegisteredEventHandler> _logger = Substitute.For<
-        ILoggerAdapter<UserRegisteredEventHandler>
-    >();
+    private readonly FakeLogger<UserRegisteredEventHandler> _logger = new();
 
     [Fact]
     public async Task LogsTheNewUsersIdOnly()
@@ -24,11 +23,12 @@ public class UserRegisteredEventHandlerHandle
             TestContext.Current.CancellationToken
         );
 
-        _logger
-            .Received(1)
-            .LogInformation(
-                "User {UserId} registered",
-                Arg.Is<object?[]>(args => args.SequenceEqual(new object?[] { UserId.From(5) }))
-            );
+        var record = _logger.LatestRecord;
+        record.Level.ShouldBe(LogLevel.Information);
+        record.Message.ShouldBe("User 5 registered");
+        record.StructuredState.ShouldNotBeNull();
+        record
+            .StructuredState.Where(pair => pair.Key != "{OriginalFormat}")
+            .ShouldBe([new KeyValuePair<string, string?>("UserId", "5")]);
     }
 }
