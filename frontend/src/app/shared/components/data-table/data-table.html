@@ -2,15 +2,31 @@
   @if (filterPlaceholder() || columnToggle()) {
     <div class="flex flex-wrap items-center gap-2">
       @if (filterPlaceholder(); as placeholder) {
-        <input
-          hlmInput
-          type="search"
-          class="w-full sm:max-w-xs"
-          [attr.aria-label]="filterLabel()"
-          [placeholder]="placeholder"
-          [value]="filterValue()"
-          (input)="onFilter($event)"
-        />
+        <div class="relative w-full sm:max-w-xs">
+          <input
+            hlmInput
+            type="search"
+            class="w-full pe-9"
+            [attr.aria-label]="filterLabel()"
+            [placeholder]="placeholder"
+            [value]="filterText()"
+            (input)="onFilter($event)"
+          />
+          @if (filterText() !== '') {
+            <button
+              hlmBtn
+              variant="ghost"
+              size="icon-sm"
+              type="button"
+              class="absolute end-1 top-1/2 -translate-y-1/2"
+              aria-label="Clear search"
+              title="Clear search"
+              (click)="clearFilter()"
+            >
+              <ng-icon name="lucideX" aria-hidden="true" />
+            </button>
+          }
+        </div>
       }
       <ng-content select="[dataTableToolbar]" />
       @if (columnToggle()) {
@@ -30,17 +46,28 @@
   }
 
   <div hlmTableContainer class="rounded-lg border">
-    <table hlmTable [attr.aria-label]="label()">
+    <table hlmTable [attr.aria-label]="label()" [attr.aria-busy]="loading() || null">
+      <caption class="sr-only">
+        {{
+          caption()
+        }}
+      </caption>
       <thead hlmTHead>
         @for (group of table().getHeaderGroups(); track group.id) {
           <tr hlmTr>
             @for (header of group.headers; track header.id) {
-              <th hlmTh [attr.aria-sort]="ariaSort(header)">
+              <th
+                hlmTh
+                class="data-[align=end]:text-end data-[hide-below=md]:hidden data-[hide-below=sm]:hidden sm:data-[hide-below=sm]:table-cell md:data-[hide-below=md]:table-cell"
+                [attr.data-align]="align(header.column)"
+                [attr.data-hide-below]="hideBelow(header.column)"
+                [attr.aria-sort]="ariaSort(header)"
+              >
                 @if (!header.isPlaceholder) {
                   @if (header.column.getCanSort()) {
                     <button
                       type="button"
-                      class="hover:bg-muted -ms-2 inline-flex items-center gap-1 rounded-md px-2 py-1"
+                      class="hover:bg-muted -mx-2 inline-flex items-center gap-1 rounded-md px-2 py-1"
                       (click)="header.column.toggleSorting()"
                     >
                       <ng-container *flexRenderHeader="header; let value">{{ value }}</ng-container>
@@ -61,16 +88,44 @@
       </thead>
       <tbody hlmTBody>
         @if (loading()) {
+          @for (placeholder of placeholderRows; track placeholder) {
+            <tr hlmTr>
+              @for (column of table().getVisibleLeafColumns(); track column.id) {
+                <td
+                  hlmTd
+                  class="data-[align=end]:text-end data-[hide-below=md]:hidden data-[hide-below=sm]:hidden sm:data-[hide-below=sm]:table-cell md:data-[hide-below=md]:table-cell"
+                  [attr.data-align]="align(column)"
+                  [attr.data-hide-below]="hideBelow(column)"
+                >
+                  <div class="bg-muted h-4 animate-pulse rounded" aria-hidden="true"></div>
+                </td>
+              }
+            </tr>
+          }
           <tr hlmTr>
-            <td hlmTd [attr.colspan]="columnCount()" class="text-muted-foreground h-24 text-center">
-              Loading…
+            <td hlmTd [attr.colspan]="columnCount()" class="sr-only">Loading…</td>
+          </tr>
+        } @else if (error(); as message) {
+          <tr hlmTr>
+            <td
+              hlmTd
+              role="alert"
+              [attr.colspan]="columnCount()"
+              class="text-destructive h-24 text-center"
+            >
+              {{ message }}
             </td>
           </tr>
         } @else {
           @for (row of rows(); track row.id) {
             <tr hlmTr [attr.data-state]="row.getIsSelected() ? 'selected' : null">
               @for (cell of row.getVisibleCells(); track cell.id) {
-                <td hlmTd>
+                <td
+                  hlmTd
+                  class="data-[align=end]:text-end data-[hide-below=md]:hidden data-[hide-below=sm]:hidden sm:data-[hide-below=sm]:table-cell md:data-[hide-below=md]:table-cell"
+                  [attr.data-align]="align(cell.column)"
+                  [attr.data-hide-below]="hideBelow(cell.column)"
+                >
                   <ng-container *flexRenderCell="cell; let value">{{ value }}</ng-container>
                 </td>
               }
@@ -82,7 +137,14 @@
                 [attr.colspan]="columnCount()"
                 class="text-muted-foreground h-24 text-center"
               >
-                {{ empty() }}
+                @if (searching()) {
+                  <p>{{ noResultsMessage() }}</p>
+                  <button hlmBtn variant="link" size="sm" type="button" (click)="clearFilter()">
+                    Clear search
+                  </button>
+                } @else {
+                  {{ emptyMessage() }}
+                }
               </td>
             </tr>
           }
@@ -95,7 +157,7 @@
     <div class="flex flex-wrap items-center justify-between gap-4 text-sm">
       <p class="text-muted-foreground" aria-live="polite">
         @if (selectable()) {
-          {{ selectedCount() }} of {{ rowCount() }} row(s) selected
+          {{ selectionSummary() }}
         }
       </p>
       @if (paginated()) {

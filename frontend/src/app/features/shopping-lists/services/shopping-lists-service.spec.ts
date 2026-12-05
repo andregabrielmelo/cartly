@@ -18,8 +18,8 @@ describe('ShoppingListsService', () => {
   it('lists a page with the API query parameter names', () => {
     const { service, httpMock } = setup();
 
-    service.list(1, 50).subscribe();
-    const request = httpMock.expectOne('api/shopping-lists?page=1&per_page=50');
+    service.list({ page: 1, perPage: 50, sort: 'store', q: 'feira' }).subscribe();
+    const request = httpMock.expectOne('api/shopping-lists?page=1&per_page=50&sort=store&q=feira');
     request.flush({ items: [], page: 1, perPage: 50, totalCount: 0, totalPages: 0 });
 
     expect(request.request.method).toBe('GET');

@@ -22,7 +22,11 @@ export const fruits: Fruit[] = Array.from({ length: 12 }, (_, index) => ({
   price: index + 1,
 }));
 
-/** A page with one `app-data-table`, for `data-table.spec.ts`; each input turns a feature on. */
+/**
+ * A page with one `app-data-table`, for `data-table.spec.ts`; each input turns a feature on.
+ * `serverSide` makes it a table the API would page and search: the rows are the first ten of
+ * 30, and its search only records what it would ask for.
+ */
 @Component({
   selector: 'app-data-table-host',
   imports: [DataTable],
@@ -34,10 +38,19 @@ export class DataTableHost {
   readonly filterPlaceholder = input<string>();
   readonly columnToggle = input(false);
   readonly paginated = input(false);
+  readonly loading = input(false);
+  readonly error = input<string | null>(null);
+  readonly serverSide = input(false);
+  readonly data = input(fruits);
 
   private readonly plainColumns = column.columns([
     column.accessor('name', { header: 'Name', sortFn: 'alphanumeric' }),
-    column.accessor('price', { header: 'Price', sortFn: 'basic', enableGlobalFilter: false }),
+    column.accessor('price', {
+      header: 'Price',
+      sortFn: 'basic',
+      enableGlobalFilter: false,
+      meta: { align: 'end', hideBelow: 'sm' },
+    }),
   ]);
   private readonly selectableColumns = column.columns([
     selectColumn<Fruit>(),
@@ -47,8 +60,11 @@ export class DataTableHost {
   readonly table = injectTable(() => ({
     features: dataTableFeatures,
     columns: this.selectable() ? this.selectableColumns : this.plainColumns,
-    data: fruits,
+    data: this.serverSide() ? this.data().slice(0, 10) : this.data(),
     getRowId: (fruit) => fruit.id,
-    globalFilterFn: 'includesString',
+    globalFilterFn: 'includesText',
+    ...(this.serverSide()
+      ? { manualPagination: true, manualFiltering: true, manualSorting: true, rowCount: 30 }
+      : {}),
   }));
 }
