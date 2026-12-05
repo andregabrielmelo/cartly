@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
-import { PAGE_SIZE, UserListPage } from './user-list-page';
+import { Router, provideRouter } from '@angular/router';
+import { vi } from 'vitest';
+import { UserListPage } from './user-list-page';
+import { SearchDelayMs } from '../../../../shared/components/data-table/data-table';
 import type { UserPage } from '../../types/users-model';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { Permission } from '../../../../core/enums/permissions';
-import { button, dialog } from '../../../../shared/testing/overlay';
+import { button, dialog, menuItemNames } from '../../../../shared/testing/overlay';
 import { clearToasts, toastTitles } from '../../../../shared/testing/toasts';
+
+const PAGE_SIZE = 10;
 
 function aPage(page: number, totalPages: number): UserPage {
   return {
@@ -24,7 +28,7 @@ describe('UserListPage', () => {
 
   async function setup(
     permissions: string[],
-    options: { page?: unknown; expectedPage?: number; totalPages?: number } = {},
+    options: { url?: Record<string, unknown>; expectedUrl?: string; totalPages?: number } = {},
   ) {
     TestBed.configureTestingModule({
       imports: [UserListPage],
@@ -40,21 +44,22 @@ describe('UserListPage', () => {
     });
     const fixture = TestBed.createComponent(UserListPage);
     const httpMock = TestBed.inject(HttpTestingController);
-    if (options.page !== undefined) {
-      fixture.componentRef.setInput('page', options.page);
+    // The page navigates to change its URL; the inputs stay as each test sets them.
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    for (const [name, value] of Object.entries(options.url ?? {})) {
+      fixture.componentRef.setInput(name, value);
     }
-    const expectedPage = options.expectedPage ?? 1;
     TestBed.tick();
+    const page = Number(options.url?.['page'] ?? 1) || 1;
     httpMock
-      .expectOne(`api/users?page=${expectedPage}&per_page=${PAGE_SIZE}`)
-      .flush(aPage(expectedPage, options.totalPages ?? 1));
+      .expectOne(options.expectedUrl ?? `api/users?page=1&per_page=${PAGE_SIZE}`)
+      .flush(aPage(page, options.totalPages ?? 1));
     await fixture.whenStable();
     fixture.detectChanges();
-    return { fixture, httpMock, element: fixture.nativeElement as HTMLElement };
-  }
-
-  function link(element: HTMLElement, text: string): HTMLAnchorElement | undefined {
-    return Array.from(element.querySelectorAll('a')).find((a) => a.textContent.trim() === text);
+    const element = fixture.nativeElement as HTMLElement;
+    const queryParams = () =>
+      (navigate.mock.lastCall?.[1] as { queryParams?: unknown }).queryParams;
+    return { fixture, httpMock, element, queryParams };
   }
 
   it('lists the first page without delete buttons for read-only users', async () => {
@@ -64,53 +69,65 @@ describe('UserListPage', () => {
       'Ada Lovelace 1',
     );
     expect(element.querySelector('button[aria-label^="Delete"]')).toBeNull();
-    // A single page needs no page links.
-    expect(element.querySelector('nav')).toBeNull();
+    expect(element.textContent).toContain('Page 1 of 1');
+    expect(button(element, 'Next')!.disabled).toBe(true);
   });
 
-  it('filters the users on the page shown', async () => {
-    const { fixture, element } = await setup([Permission.UsersRead]);
-    const filter = element.querySelector<HTMLInputElement>(
-      'input[aria-label="Filter users on this page"]',
-    )!;
-
-    filter.value = 'nobody';
-    filter.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-
-    expect(element.querySelector('table[aria-label="Users"]')?.textContent).toContain(
-      'No results match the filter.',
-    );
-  });
-
-  it('loads the page in the URL and links to its neighbours', async () => {
+  it('loads the page, sort and search in the URL', async () => {
     const { element } = await setup([Permission.UsersRead], {
-      page: 2,
-      expectedPage: 2,
+      url: { page: 2, sort: '-name', q: 'ada' },
+      expectedUrl: `api/users?page=2&per_page=${PAGE_SIZE}&sort=-name&q=ada`,
       totalPages: 3,
     });
 
     expect(element.textContent).toContain('Ada Lovelace 2');
     expect(element.textContent).toContain('Page 2 of 3');
-    expect(link(element, 'Previous')?.getAttribute('href')).toContain('page=1');
-    expect(link(element, 'Next')?.getAttribute('href')).toContain('page=3');
+    expect(element.querySelector<HTMLInputElement>('input[aria-label="Search users"]')!.value).toBe(
+      'ada',
+    );
+    const name = [...element.querySelectorAll('th')].find((th) => th.textContent.trim() === 'Name');
+    expect(name!.getAttribute('aria-sort')).toBe('descending');
   });
 
-  it('has no next link on the last page', async () => {
-    const { element } = await setup([Permission.UsersRead], {
-      page: 3,
-      expectedPage: 3,
+  it('searches every user through the URL, after a pause', async () => {
+    const { fixture, element, queryParams } = await setup([Permission.UsersRead]);
+    const search = element.querySelector<HTMLInputElement>('input[aria-label="Search users"]')!;
+
+    search.value = 'Ada';
+    search.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, SearchDelayMs + 50));
+    await fixture.whenStable();
+
+    expect(queryParams()).toEqual({ q: 'Ada', page: null });
+  });
+
+  it('sorts by name and pages through the URL', async () => {
+    const { fixture, element, queryParams } = await setup([Permission.UsersRead], {
       totalPages: 3,
     });
 
-    expect(link(element, 'Next')).toBeUndefined();
-    expect(link(element, 'Previous')).toBeDefined();
+    button(element, 'Name')!.click();
+    await fixture.whenStable();
+    expect(queryParams()).toEqual({ sort: 'name', page: null });
+
+    button(element, 'Next')!.click();
+    await fixture.whenStable();
+    expect(queryParams()).toEqual({ page: 2 });
   });
 
   it('treats a page that is not a positive number as the first', async () => {
-    const { element } = await setup([Permission.UsersRead], { page: 'abc', expectedPage: 1 });
+    const { element } = await setup([Permission.UsersRead], { url: { page: 'abc' } });
 
     expect(element.textContent).toContain('Ada Lovelace 1');
+  });
+
+  it("doesn't offer to hide the name", async () => {
+    const { fixture, element } = await setup([Permission.UsersRead]);
+
+    button(element, 'Columns')!.click();
+    await fixture.whenStable();
+
+    expect(menuItemNames()).toEqual(['#']);
   });
 
   it('deletes a user once confirmed, then reloads the page', async () => {
@@ -176,6 +193,10 @@ describe('UserListPage', () => {
     await fixture.whenStable();
     fixture.detectChanges();
 
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Could not load users.');
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('tbody [role="alert"]')?.textContent.trim()).toBe(
+      'Could not load users.',
+    );
+    expect(element.textContent).not.toContain('No users.');
   });
 });

@@ -70,4 +70,61 @@ public class ShoppingListsGet(CustomWebApplicationFactory<Program> factory)
 
         await session.Client.GetAndEnsureBadRequestAsync("/shopping-lists?page=0");
     }
+
+    [Fact]
+    public async Task SearchesAndSortsBeforePaging()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        // The names differ after the same accented word, so their order doesn't depend on how
+        // the database's collation orders accented letters.
+        await CreateAsync(session, "Água coco");
+        await CreateAsync(session, "Bread");
+        await CreateAsync(session, "Água mineral");
+        await CreateAsync(session, "Água tônica");
+
+        var response = await session.Client.GetAsync(
+            "/shopping-lists?q=AGUA&sort=-name&per_page=2&page=2",
+            TestContext.Current.CancellationToken
+        );
+        var page = await response.Content.ReadFromJsonAsync<ShoppingListListResponse>(
+            TestContext.Current.CancellationToken
+        );
+
+        page.ShouldNotBeNull();
+        page.TotalCount.ShouldBe(3);
+        page.Items.Select(list => list.Name).ShouldBe(["Água coco"]);
+        // The paging links keep the search and the order.
+        var links = response.Headers.GetValues("Link").ShouldHaveSingleItem();
+        links.ShouldContain("q=AGUA");
+        links.ShouldContain("sort=-name");
+    }
+
+    [Theory]
+    [InlineData("sort=price", "sort")]
+    [InlineData("sort=1", "sort")]
+    [InlineData("sort=name,store", "sort")]
+    public async Task ReturnsBadRequestGivenAnUnknownSort(string query, string field)
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+
+        var response = await session.Client.GetAsync(
+            $"/shopping-lists?{query}",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe([field]);
+    }
+
+    [Fact]
+    public async Task ReturnsBadRequestGivenATooLongSearch()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+
+        var response = await session.Client.GetAsync(
+            $"/shopping-lists?q={new string('a', 101)}",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["q"]);
+    }
 }

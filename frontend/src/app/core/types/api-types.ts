@@ -41,7 +41,7 @@ export interface paths {
     };
     /**
      * List users with pagination
-     * @description Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.
+     * @description Retrieves a paginated list of all users, sorted (by id by default) and optionally searched by name. Supports GitHub-style pagination with 1-based page indexing and configurable page size; sorting and searching apply before paging.
      */
     get: operations['CartlyWebEndpointsUsersListUsersListUsersEndpoint'];
     put?: never;
@@ -153,7 +153,7 @@ export interface paths {
     };
     /**
      * List your shopping lists
-     * @description A page of the lists you own or that are shared with you, with their totals, most recently changed first.
+     * @description A page of the lists you own or that are shared with you, with their totals, sorted (most recently changed first by default) and optionally searched by name and store; sorting and searching apply before paging.
      */
     get: operations['CartlyWebEndpointsShoppingListsListShoppingListsListShoppingListsEndpoint'];
     put?: never;
@@ -1261,6 +1261,16 @@ export interface operations {
         page: number;
         /** @example 10 */
         per_page: number;
+        /**
+         * @description Order: id, -id, name, -name (default id); ties by id
+         * @example null
+         */
+        sort?: string | null;
+        /**
+         * @description Text the name contains, ignoring case and accents (at most 100 characters)
+         * @example null
+         */
+        q?: string | null;
       };
       header?: never;
       path?: never;
@@ -1297,7 +1307,7 @@ export interface operations {
           'application/json': components['schemas']['UserListResponse'];
         };
       };
-      /** @description Invalid pagination parameters */
+      /** @description Invalid pagination, sort or search parameters */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1764,6 +1774,10 @@ export interface operations {
         /** @description 1-based page index (default 1) */
         page: number;
         per_page: number;
+        /** @description Order: name, -name, store, -store, updated, -updated (default -updated); lists without a store come last; ties by id */
+        sort?: string | null;
+        /** @description Text the name or store contains, ignoring case and accents (at most 100 characters) */
+        q?: string | null;
       };
       header?: never;
       path?: never;
@@ -1780,7 +1794,7 @@ export interface operations {
           'application/json': components['schemas']['ShoppingListListResponse'];
         };
       };
-      /** @description Invalid pagination parameters */
+      /** @description Invalid pagination, sort or search parameters */
       400: {
         headers: {
           [name: string]: unknown;

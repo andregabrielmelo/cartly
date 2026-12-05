@@ -66,21 +66,29 @@ version.CurrentValue = (int)version.OriginalValue! + 1;
 
 A losing write is a `ConcurrencyConflictException`, which `ConcurrencyConflictMiddleware` answers with a 409. The client reloads and decides again, and nothing retries.
 
-**List reads with raw SQL.** Query services for list pages start from `FromSqlRaw`: every mapped column in snake_case, and input only as `{n}` parameters. Ordering, paging and projection are composed in LINQ on top, so EF still translates them, and totals are summed in the database.
+**List reads with raw SQL.** Query services for list pages start from `FromSqlRaw`: every mapped column in snake_case, the filter and the search in its `WHERE`, and input only as `{n}` parameters. The search ignores case and accents with Postgres's `unaccent` extension (added by a migration, `HasPostgresExtension("unaccent")`) and `ILIKE`, its wildcards escaped by `SearchPatterns.Literal` ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})). Ordering, paging and projection are composed in LINQ on top, so EF still translates them, and totals are summed in the database.
 
 `backend/src/Cartly.Infrastructure/Data/Queries/ListShoppingListsQueryService.cs`:
 ```csharp
-.ShoppingLists.FromSqlRaw(
-    """
-    SELECT id, owner_id, name, store, currency, created_at_utc, updated_at_utc, version
-    FROM shopping_lists
-    WHERE owner_id = {0}
-       OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0})
-    """,
-    userId.Value
-)
-.AsNoTracking();
+FROM shopping_lists
+WHERE (
+        owner_id = {0}
+        OR id IN (SELECT shopping_list_id FROM shopping_list_members WHERE user_id = {0})
+    )
+  AND (
+        {1} = ''
+        OR unaccent(name) ILIKE '%' || unaccent({1}) || '%' ESCAPE '\'
+        OR unaccent(coalesce(store, '')) ILIKE '%' || unaccent({1}) || '%' ESCAPE '\'
+    )
 ```
+
+Text sorts by the database's collation, which is linguistic in the official Postgres image: "Água" sorts among the "A"s, not after "Z".
+
+**Check a query's plan before rewriting it.** A collection's aggregates in a LINQ projection (`list.Items.Count`, `list.Items.Sum(...)`) become one correlated subquery each, which is fast with an index on the foreign key. Measure them against realistic data before replacing them with SQL:
+1. capture the command (`ToQueryString()`, or a `DbCommandInterceptor` in a throwaway integration test);
+2. run it with `EXPLAIN (ANALYZE, BUFFERS)` after seeding and `ANALYZE`.
+
+ADR 030 records the lists query's numbers and what they decided. If `unaccent(...) ILIKE` ever gets slow, `pg_trgm` with a GIN index on an immutable unaccent wrapper is the next step.
 
 ## Project conventions
 - **Save a tracked aggregate with `SaveChangesAsync`.** Load it, call its methods, then `repository.SaveChangesAsync`.

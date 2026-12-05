@@ -3,17 +3,20 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
+  input,
+  linkedSignal,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideEllipsis,
-  lucideEye,
   lucideLogOut,
   lucidePencil,
   lucidePlus,
@@ -35,6 +38,13 @@ import {
 } from '../../../../shared/components/data-table/data-table';
 import { problemMessage } from '../../../../core/types/problem';
 import { selectColumn } from '../../../../shared/components/data-table/select-column';
+import {
+  type SortFields,
+  injectTableQuery,
+  toPage,
+  toPageSize,
+  toSearch,
+} from '../../../../shared/components/data-table/table-query';
 import { ShoppingListShareDialog } from '../../components/shopping-list-share-dialog/shopping-list-share-dialog';
 import {
   formatMoney,
@@ -44,8 +54,12 @@ import {
 import { ShoppingListsService } from '../../services/shopping-lists-service';
 import { ShoppingListFormDialog } from '../../components/shopping-list-form-dialog/shopping-list-form-dialog';
 
-/** Lists loaded at once, the API's largest page; the table pages them itself. */
-export const LISTS_LOADED = 100;
+/** The sortable columns and the API's `sort` field for each. */
+const SortFieldsByColumn: SortFields = {
+  name: 'name',
+  store: 'store',
+  updatedAtUtc: 'updated',
+};
 
 const column = createColumnHelper<DataTableFeatures, ShoppingListSummary>();
 
@@ -62,13 +76,16 @@ interface PendingAction {
 
 /**
  * The user's lists, theirs and the ones shared with them, most recently changed first: a
- * table with a filter, sortable columns, a column picker and pages. Each row's "…" menu views
- * the list and, for its owner, edits, shares or deletes it; a member can leave it instead.
- * Selected rows are deleted (owned) or left (shared) together.
+ * table the API sorts, searches and pages (ADR 030), its state in the URL
+ * (`/lists?page=2&size=20&sort=-updated&q=milk`). A list's name opens it; each row's "…" menu
+ * edits, shares or deletes it for its owner, or leaves it for a member. The rows selected on
+ * the page shown are deleted (owned) or left (shared) together; changing the page, the sort or
+ * the search clears the selection.
  */
 @Component({
   selector: 'app-shopping-lists-page',
   imports: [
+    RouterLink,
     NgIcon,
     HlmAlertDialogImports,
     HlmButton,
@@ -80,7 +97,6 @@ interface PendingAction {
   providers: [
     provideIcons({
       lucideEllipsis,
-      lucideEye,
       lucideLogOut,
       lucidePencil,
       lucidePlus,
@@ -93,12 +109,33 @@ interface PendingAction {
 })
 export class ShoppingListsPage {
   private readonly service = inject(ShoppingListsService);
-  private readonly router = inject(Router);
 
+  readonly page = input(1, { transform: toPage });
+  readonly size = input(toPageSize(undefined), { transform: toPageSize });
+  readonly sort = input<string | undefined>();
+  readonly q = input('', { transform: toSearch });
+
+  private readonly tableQuery = injectTableQuery(
+    { page: this.page, size: this.size, sort: this.sort, q: this.q },
+    SortFieldsByColumn,
+    [{ id: 'updatedAtUtc', desc: true }],
+  );
+
+  /** The page of lists the URL asks for, loaded again whenever it changes. */
   protected readonly lists = rxResource({
-    stream: () => this.service.list(1, LISTS_LOADED),
+    params: () => this.tableQuery.query(),
+    stream: ({ params }) => this.service.list(params),
   });
   private readonly rows = computed(() => (this.lists.hasValue() ? this.lists.value().items : []));
+  /** How many lists match, kept while the next page loads so the pager doesn't jump. */
+  private readonly totalCount = linkedSignal<number | undefined, number>({
+    source: () => (this.lists.hasValue() ? this.lists.value().totalCount : undefined),
+    computation: (total, previous) => total ?? previous?.value ?? 0,
+  });
+  protected readonly loadError = computed(() => {
+    const error = this.lists.error();
+    return error === undefined ? null : problemMessage(error, 'Could not load your lists.');
+  });
 
   protected readonly message = signal<string | null>(null);
 
@@ -113,34 +150,46 @@ export class ShoppingListsPage {
 
   private readonly columns = column.columns([
     selectColumn<ShoppingListSummary>(),
-    column.accessor('name', { header: 'Name', sortFn: 'text', cell: () => this.nameCell() }),
+    // The name identifies the list and opens it, so it can't be hidden.
+    column.accessor('name', {
+      header: 'Name',
+      sortFn: 'text',
+      enableHiding: false,
+      cell: () => this.nameCell(),
+    }),
     column.accessor((list) => list.store ?? undefined, {
       id: 'store',
       header: 'Store',
       sortFn: 'text',
       sortUndefined: 'last',
       cell: (info) => info.getValue() ?? '',
+      meta: { hideBelow: 'sm' },
     }),
     column.accessor((list) => `${list.checkedItemCount}/${list.itemCount}`, {
       id: 'items',
       header: 'In cart',
       enableSorting: false,
       enableGlobalFilter: false,
+      meta: { align: 'end', hideBelow: 'md' },
     }),
     column.accessor('total', {
       header: 'Total',
-      sortFn: 'basic',
+      // Lists can be in different currencies, so totals aren't compared (TODO.md).
+      enableSorting: false,
       enableGlobalFilter: false,
       cell: (info) => formatMoney(info.getValue(), info.row.original.currency),
+      meta: { align: 'end' },
     }),
     column.accessor((list) => (isOwned(list) ? 'You' : list.ownerName), {
       id: 'owner',
       header: 'Owner',
       enableSorting: false,
+      meta: { hideBelow: 'md' },
     }),
-    column.accessor('updatedAtUtc', {
+    column.accessor((list) => new Date(list.updatedAtUtc), {
+      id: 'updatedAtUtc',
       header: 'Updated',
-      sortFn: 'text',
+      sortFn: 'datetime',
       enableGlobalFilter: false,
       cell: () => this.updatedCell(),
     }),
@@ -158,12 +207,19 @@ export class ShoppingListsPage {
     columns: this.columns,
     data: this.rows(),
     getRowId: (list) => list.id,
-    globalFilterFn: 'includesString',
-    initialState: {
-      sorting: [{ id: 'updatedAtUtc', desc: true }],
-      pagination: { pageIndex: 0, pageSize: 10 },
-    },
+    rowCount: this.totalCount(),
+    ...this.tableQuery.tableOptions(),
   }));
+
+  constructor() {
+    // The selection is the page's: another page, sort or search starts it again.
+    effect(() => {
+      this.tableQuery.query();
+      untracked(() => {
+        this.table.resetRowSelection();
+      });
+    });
+  }
 
   protected readonly formatUpdated = formatUpdated;
   protected readonly fullDate = (isoDate: string) => new Date(isoDate).toLocaleString();
@@ -175,10 +231,6 @@ export class ShoppingListsPage {
 
   newList(): void {
     this.formDialog().openToCreate();
-  }
-
-  view(list: ShoppingListSummary): void {
-    this.router.navigate(['/lists', list.id]);
   }
 
   edit(list: ShoppingListSummary): void {

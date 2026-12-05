@@ -33,6 +33,9 @@ public class ApplicationDatabaseContext(DbContextOptions<ApplicationDatabaseCont
     {
         base.OnModelCreating(modelBuilder);
 
+        // The list query services search with unaccent(...) ILIKE, ignoring accents and case.
+        modelBuilder.HasPostgresExtension("unaccent");
+
         // Identity names its tables AspNet*; the snake_case convention only renames what it named
         // itself, so name them the same way as every other table.
         modelBuilder.Entity<ApplicationUser>().ToTable("asp_net_users");

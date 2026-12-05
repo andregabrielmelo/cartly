@@ -5,7 +5,7 @@ paths:
 
 # Frontend (Angular)
 
-Extends [AGENTS.md](../../AGENTS.md) §10; when they disagree, AGENTS.md wins. The full rules, with every UI pattern, are in [`.github/instructions/frontend.instructions.md`](../../.github/instructions/frontend.instructions.md): read the section for what you're building. Decisions: ADR 015 (cookie sessions), ADR 025 (Spartan UI), ADR 026 (Signal Forms), ADR 027 (project structure). Worked example: [Adding a feature, step 8](../../docs/content/guides/adding-a-feature.md#8-frontend-the-angular-feature).
+Extends [AGENTS.md](../../AGENTS.md) §10; when they disagree, AGENTS.md wins. The full rules, with every UI pattern, are in [`.github/instructions/frontend.instructions.md`](../../.github/instructions/frontend.instructions.md): read the section for what you're building. Decisions: ADR 015 (cookie sessions), ADR 025 (Spartan UI), ADR 026 (Signal Forms), ADR 027 (project structure), ADR 030 (server-side tables). Worked example: [Adding a feature, step 8](../../docs/content/guides/adding-a-feature.md#8-frontend-the-angular-feature).
 
 ## When this applies
 Any change under `frontend/`. Model on `frontend/src/app/features/shopping-lists/`.
@@ -65,6 +65,13 @@ Any change under `frontend/`. Model on `frontend/src/app/features/shopping-lists
 - **No secrets or environment URLs** in frontend code; no inline scripts or `eval` (strict CSP).
 - **Type-only imports** are `import type`. ESLint is type-aware (`strictTypeChecked`); disable a rule on one line only, with a reason.
 - **Accessibility:** a `<label>` per input, `aria-describedby` to its errors, an `aria-label` and tooltip on icon-only buttons; fix template accessibility findings, don't disable them.
+- **Tables** (the full rules: the instructions' Tables section, ADR 030):
+  - a collection the API pages is sorted, searched and paged by the API, with the state in the URL: bind `page`, `size`, `sort` and `q` as inputs and spread `injectTableQuery(...).tableOptions()` into `injectTable`, as `features/shopping-lists/pages/shopping-lists-page` does;
+  - the identifying column opens the row (a `routerLink`) and can't be hidden; the "…" menu holds the other actions, never "View";
+  - selection is the page's, cleared when the query changes; bulk confirmations state the count and the effect;
+  - loading, `error`, `emptyMessage` and `noResultsMessage` stay distinct;
+  - numbers get `meta: { align: 'end' }`, optional columns `meta: { hideBelow: 'md' }`;
+  - `app-data-table` never learns what it shows; register only the sort and filter functions a table uses.
 - **Keep the Aspire browser test's labels** ("Email", "Password", "Sign in") stable, or update `backend/tests/Cartly.AspireTests/EndToEnd` in the same commit.
 
 ## Checklist

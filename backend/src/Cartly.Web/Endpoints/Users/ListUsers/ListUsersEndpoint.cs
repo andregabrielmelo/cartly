@@ -1,5 +1,6 @@
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Constants;
+using Cartly.UseCases.Sorting;
 using Cartly.UseCases.Users.ListUsers;
 
 namespace Cartly.Web.Endpoints.Users.ListUsers;
@@ -18,7 +19,9 @@ public class ListUsersEndpoint(IMediator mediator)
         {
             s.Summary = "List users with pagination";
             s.Description =
-                "Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.";
+                "Retrieves a paginated list of all users, sorted (by id by default) and optionally "
+                + "searched by name. Supports GitHub-style pagination with 1-based page indexing "
+                + "and configurable page size; sorting and searching apply before paging.";
             s.ExampleRequest = new ListUsersRequest { Page = 1, PerPage = 10 };
             s.ResponseExamples[200] = new UserListResponse(
                 [new(1, "Sample User 1", null), new(2, "Sample User 2", null)],
@@ -31,10 +34,14 @@ public class ListUsersEndpoint(IMediator mediator)
             s.Params["page"] = "1-based page index (default 1)";
             s.Params["per_page"] =
                 $"Page size 1–{PaginationConstants.MaxPageSize} (default {PaginationConstants.DefaultPageSize})";
+            s.Params[PaginationConstants.SortParameter] =
+                $"Order: {SortParameter.Describe<UserSortField>()} (default id); ties by id";
+            s.Params[PaginationConstants.SearchParameter] =
+                $"Text the name contains, ignoring case and accents (at most {PaginationConstants.MaxSearchLength} characters)";
 
             s.Responses[200] = "Paginated list of users returned successfully";
             s.Responses[403] = $"Requires the {Permission.UsersRead.Value} permission";
-            s.Responses[400] = "Invalid pagination parameters";
+            s.Responses[400] = "Invalid pagination, sort or search parameters";
         });
 
         Tags("Users");
@@ -53,7 +60,7 @@ public class ListUsersEndpoint(IMediator mediator)
     )
     {
         var result = await _mediator.Send(
-            new ListUsersQuery(request.Page, request.PerPage),
+            new ListUsersQuery(request.Page, request.PerPage, Sort(request.Sort), request.Q),
             cancellationToken
         );
         if (!result.IsSuccess)
@@ -73,4 +80,8 @@ public class ListUsersEndpoint(IMediator mediator)
         var response = Map.FromEntity(pagedResult);
         await Send.OkAsync(response, cancellationToken);
     }
+
+    // The validator has checked the parameter, so it always parses here.
+    private static SortOrder<UserSortField>? Sort(string? value) =>
+        SortParameter.TryParse<UserSortField>(value, out var order) ? order : null;
 }

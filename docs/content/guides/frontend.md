@@ -22,53 +22,81 @@ The layout follows [Ismaestro/angular-example-app](https://github.com/Ismaestro/
 
 ### A table
 
-A page defines its columns and its table; `app-data-table` renders it with sortable headers, a loading row and an empty row, and turns on what the page asks for: a filter, a column picker, pagination, and selection when the columns start with `selectColumn()`. The lists page uses all of them:
+A page defines its columns and its table; `app-data-table` renders it with sortable headers, a search box, a column picker, pagination, and selection when the columns start with `selectColumn()`, and shows its four states: loading, an error, an empty collection and a search with no results. The lists page uses all of them. The API pages, sorts and searches the lists, so the table only shows the URL's state and asks to change it ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})):
 
 ```ts
 const column = createColumnHelper<DataTableFeatures, ShoppingListSummary>();
 
+const SortFieldsByColumn: SortFields = {
+  name: 'name',
+  store: 'store',
+  updatedAtUtc: 'updated',
+};
+
 export class ShoppingListsPage {
-  private readonly actionsCell = viewChild.required<TemplateRef<unknown>>('actionsCell');
+  // ?page=2&size=20&sort=-updated&q=milk, bound by withComponentInputBinding
+  readonly page = input(1, { transform: toPage });
+  readonly size = input(toPageSize(undefined), { transform: toPageSize });
+  readonly sort = input<string | undefined>();
+  readonly q = input('', { transform: toSearch });
+
+  private readonly tableQuery = injectTableQuery(
+    { page: this.page, size: this.size, sort: this.sort, q: this.q },
+    SortFieldsByColumn,
+    [{ id: 'updatedAtUtc', desc: true }],
+  );
+
+  protected readonly lists = rxResource({
+    params: () => this.tableQuery.query(),
+    stream: ({ params }) => this.service.list(params),
+  });
+
   private readonly columns = column.columns([
     selectColumn<ShoppingListSummary>(),
-    column.accessor('name', { header: 'Name', sortFn: 'text' }),
+    column.accessor('name', {
+      header: 'Name',
+      sortFn: 'text',
+      enableHiding: false,
+      cell: () => this.nameCell(), // a routerLink to /lists/:id
+    }),
     column.accessor('total', {
       header: 'Total',
-      sortFn: 'basic',
+      enableSorting: false, // lists can be in different currencies
       enableGlobalFilter: false,
       cell: (info) => formatMoney(info.getValue(), info.row.original.currency),
+      meta: { align: 'end' },
     }),
     column.display({
       id: 'actions',
       header: () => this.actionsHeader(), // an sr-only "Actions"
-      cell: () => this.actionsCell(), // the "…" button and its menu
+      cell: () => this.actionsCell(), // the "…" button: Edit, Share, Delete or Leave
       enableHiding: false,
       enableSorting: false,
     }),
   ]);
+
   protected readonly table = injectTable(() => ({
     features: dataTableFeatures,
     columns: this.columns,
     data: this.rows(),
     getRowId: (list) => list.id,
-    globalFilterFn: 'includesString',
-    initialState: { sorting: [{ id: 'name', desc: false }], pagination: { pageIndex: 0, pageSize: 10 } },
+    rowCount: this.totalCount(),
+    ...this.tableQuery.tableOptions(), // manual sorting, search and paging, from the URL
   }));
-  protected readonly selected = computed(() =>
-    this.table.getSelectedRowModel().rows.map((row) => row.original),
-  );
 }
 ```
 
 ```html
 <app-data-table
   label="Shopping lists"
-  filterPlaceholder="Filter lists…"
-  emptyMessage="No lists yet."
+  filterPlaceholder="Search lists…"
+  emptyMessage="No lists yet. Create your first list."
+  noResultsMessage="No lists match your search."
   columnToggle
   paginated
   [table]="table"
   [loading]="lists.isLoading()"
+  [error]="loadError()"
 >
   @if (selected().length > 0) {
     <button dataTableToolbar hlmBtn variant="destructive" (click)="confirmBulk()">
@@ -78,7 +106,7 @@ export class ShoppingListsPage {
 </app-data-table>
 ```
 
-A table that needs less leaves the inputs out: the users table filters and picks columns but keeps the API's paging, and every row shows when `paginated` is off. A list's items aren't a table at all: they're a checklist of `shopping-list-item-row`s, built for a phone in the store. Keep the columns in a field, not inside `injectTable`'s function, and the data a `computed`, so the table only recomputes when they change.
+The list's name opens it, so the "…" menu holds only the other actions. The selection belongs to the page shown: the page clears it (`resetRowSelection()`) whenever the query changes, and the bulk confirmation says how many lists it deletes or leaves. The users table works the same way, without selection, and keeps a user's name as text, since there's no user page to open. A table over a small collection that's loaded whole leaves out `injectTableQuery`, and sorts, searches (`globalFilterFn: 'includesText'`, ignoring case and accents) and pages in the browser; every row shows when `paginated` is off. A list's items aren't a table at all: they're a checklist of `shopping-list-item-row`s, built for a phone in the store. Keep the columns in a field, not inside `injectTable`'s function, and the data a `computed`, so the table only recomputes when they change.
 
 ### A dialog
 
