@@ -1,5 +1,3 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-
 namespace Cartly.UseCases.ShoppingLists.Get;
 
 /// <summary>A list with its items. Not cached: whether the caller may see it is checked every time.</summary>

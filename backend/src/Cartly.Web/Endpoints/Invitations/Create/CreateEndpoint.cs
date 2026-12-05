@@ -2,7 +2,6 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Invitations.Create;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Invitations.Create;
 

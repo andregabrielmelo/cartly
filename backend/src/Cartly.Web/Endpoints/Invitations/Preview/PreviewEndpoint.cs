@@ -1,6 +1,5 @@
 using Cartly.UseCases.Invitations.Preview;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Invitations.Preview;
 

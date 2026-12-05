@@ -1,6 +1,5 @@
 using Ardalis.Specification;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;

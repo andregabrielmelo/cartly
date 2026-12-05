@@ -1,9 +1,7 @@
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Events;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
-using Cartly.UseCases.Interfaces;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UseCases.Users.Register;

@@ -1,6 +1,3 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Enumerations;
-
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
 
 /// <summary>Lists and items for the domain tests.</summary>

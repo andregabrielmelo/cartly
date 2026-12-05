@@ -1,7 +1,6 @@
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users.GetCurrent;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Users.Me;
 

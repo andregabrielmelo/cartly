@@ -1,5 +1,3 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-
 namespace Cartly.UseCases.Invitations.List;
 
 /// <summary>A list's open invitations, without their tokens. Owner only.</summary>

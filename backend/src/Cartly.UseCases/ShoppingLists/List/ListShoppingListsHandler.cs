@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.ShoppingLists.List;
 
 public class ListShoppingListsHandler(

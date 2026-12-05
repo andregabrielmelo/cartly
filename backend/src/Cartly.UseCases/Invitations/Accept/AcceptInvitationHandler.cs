@@ -1,9 +1,7 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
-using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.Invitations.Accept;
 

@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Users;
 using Cartly.UseCases.Users.Update;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Users.Update;
 

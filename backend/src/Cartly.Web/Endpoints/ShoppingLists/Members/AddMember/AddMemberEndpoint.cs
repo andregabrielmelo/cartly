@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Invitations.Accept;
 using Cartly.Web.Configurations;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.Members.AddMember;
 

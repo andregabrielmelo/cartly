@@ -1,9 +1,6 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
-using Cartly.UseCases.Interfaces;
 
 namespace Cartly.UseCases.ShoppingLists.Get;
 

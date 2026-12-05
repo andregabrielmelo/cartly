@@ -1,7 +1,6 @@
 ﻿using Cartly.UseCases;
 using Cartly.UseCases.Users;
 using Cartly.UseCases.Users.List;
-using Microsoft.EntityFrameworkCore;
 
 namespace Cartly.Infrastructure.Data.Queries;
 

@@ -1,4 +1,3 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.Invitations.Create;

@@ -1,6 +1,3 @@
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.ShoppingLists.Create;
 
 public class CreateShoppingListHandler(

@@ -29,7 +29,9 @@ public static class OptionConfigurations
                 "Mailserver needs a Hostname, a Port between 1 and 65535, and a FromAddress."
             )
             .Validate(
-                mail => string.IsNullOrWhiteSpace(mail.Username) == string.IsNullOrWhiteSpace(mail.Password),
+                mail =>
+                    string.IsNullOrWhiteSpace(mail.Username)
+                    == string.IsNullOrWhiteSpace(mail.Password),
                 "Mailserver:Username and Mailserver:Password are set together, or not at all."
             )
             .ValidateOnStart();
@@ -38,11 +40,12 @@ public static class OptionConfigurations
             .AddOptions<WebAppSettings>()
             .Bind(configuration.GetSection(WebAppSettings.SectionName))
             .Validate(
-                webAppSetting => webAppSetting is not null
-                && Uri.TryCreate(webAppSetting.Url, UriKind.Absolute, out var url)
-                && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
-                    "Invalid configuration for web application."
-                )
+                webAppSetting =>
+                    webAppSetting is not null
+                    && Uri.TryCreate(webAppSetting.Url, UriKind.Absolute, out var url)
+                    && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp),
+                "Invalid configuration for web application."
+            )
             .ValidateOnStart();
 
         services

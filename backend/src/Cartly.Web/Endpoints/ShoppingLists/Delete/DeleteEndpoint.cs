@@ -1,6 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.ShoppingLists.Delete;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.Delete;
 

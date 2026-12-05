@@ -1,5 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate;
-
 namespace Cartly.UseCases.ShoppingLists.List;
 
 /// <summary>The lists a user can see, with their totals. Implemented in Infrastructure.</summary>

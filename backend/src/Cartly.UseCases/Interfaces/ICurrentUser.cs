@@ -1,5 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate;
-
 namespace Cartly.UseCases.Interfaces;
 
 /// <summary>

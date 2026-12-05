@@ -1,7 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Users.Get;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Users.GetById;
 

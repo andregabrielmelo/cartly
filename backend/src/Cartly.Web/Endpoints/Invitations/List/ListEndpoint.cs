@@ -1,6 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Invitations.List;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.Invitations.List;
 

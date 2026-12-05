@@ -1,4 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Authentication;
 
 namespace Cartly.UseCases.Interfaces;

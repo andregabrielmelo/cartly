@@ -2,7 +2,6 @@ using System.Globalization;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases.ShoppingLists.Create;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.Create;
 
