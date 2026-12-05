@@ -30,6 +30,10 @@ public class MailserverConfiguration
     /// <summary>The SMTP password or API key, a secret: never logged.</summary>
     public string? Password { get; set; }
 
+    /// <summary>
+    /// Whether the sender logs in: both <see cref="Username"/> and <see cref="Password"/> are set.
+    /// A login requires a <see cref="Security"/> that forces TLS (validated at startup).
+    /// </summary>
     public bool HasCredentials =>
         !string.IsNullOrEmpty(Username) && !string.IsNullOrEmpty(Password);
 }
