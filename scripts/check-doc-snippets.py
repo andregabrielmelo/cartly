@@ -2,7 +2,7 @@
 """Checks that the docs' code snippets and paths still match the repository.
 
 Run from anywhere: python3 scripts/check-doc-snippets.py [markdown files or folders]
-(default: docs/content/stack). It checks, in each Markdown file:
+(default: docs/content/stack and .claude/rules). It checks, in each Markdown file:
 
 - snippets: a fenced code block whose previous non-empty line is a backticked source path
   followed by a colon (`backend/src/.../File.cs`:) must still be in that file. Every line of the
@@ -92,7 +92,7 @@ def check_file(markdown):
 
 
 def main(arguments):
-    targets = [Path(argument) for argument in arguments] or [CONTENT / "stack"]
+    targets = [Path(argument) for argument in arguments] or [CONTENT / "stack", ROOT / ".claude" / "rules"]
     files = []
     for target in targets:
         target = target if target.is_absolute() else Path.cwd() / target

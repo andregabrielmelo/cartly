@@ -65,8 +65,8 @@ Core/Aggregates/<Aggregate>/Handlers/   // domain event handlers, Core only (Con
 ## Adding a persistent type
 
 1. Define the aggregate in `Core/Aggregates/<Name>Aggregate/`, with a Vogen ID that has a `Validate` method.
-2. Register the converter in `Infrastructure/Data/Configurations/VogenEfCoreConverters.cs`.
-3. Add the `IEntityTypeConfiguration`, with the ID as `ValueGeneratedOnAdd().HasVogenConversion()` (and `deserializationStrictness: DeserializationStrictness.AllowAnything` on the Vogen ID, since EF's temporary keys are negative), and a `DbSet` in `ApplicationDatabaseContext`.
+2. Register the converter in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs`.
+3. Add the `IEntityTypeConfiguration`, with an explicit snake_case plural table (`ToTable("shopping_lists")`) and the ID mapped as it's made: an application-made UUIDv7 (`ShoppingListId.New()`, the default for new aggregates) as `ValueGeneratedNever().HasVogenConversion()`; a database identity (`UserId`) as `ValueGeneratedOnAdd().HasVogenConversion()`, with `deserializationStrictness: DeserializationStrictness.AllowAnything` on the Vogen ID, since EF's temporary keys are negative. Add a `DbSet` for the root in `ApplicationDatabaseContext`.
 4. Add the migration (see CLAUDE.md), review it, then run `dotnet csharpier format .`.
 5. Add integration tests for its repository behavior and constraints (`tests/Cartly.IntegrationTests/Data/`), and functional tests that save and read it through the API.
 

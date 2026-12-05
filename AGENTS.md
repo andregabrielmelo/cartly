@@ -2,7 +2,7 @@
 
 The canonical rules for any coding agent (Claude Code, GitHub Copilot, Cursor, Codex and so on) working in this repository. Agent-specific files such as `CLAUDE.md` add tool-specific detail and point here. They must not contradict this file.
 
-Commands, project layout and the full architecture overview are in [`CLAUDE.md`](CLAUDE.md). The reasons behind the design are in [`docs/content/design-decisions.md`](docs/content/design-decisions.md) and the [ADRs](docs/content/architecture-decisions/). Path-specific rules are in [`.github/instructions/`](.github/instructions/).
+Commands, project layout and the full architecture overview are in [`CLAUDE.md`](CLAUDE.md). The reasons behind the design are in [`docs/content/design-decisions.md`](docs/content/design-decisions.md) and the [ADRs](docs/content/architecture-decisions/). Path-specific rules are in [`.github/instructions/`](.github/instructions/) (for Copilot) and [`.claude/rules/`](.claude/rules/) (Claude Code's step-by-step recipes and checklists, loaded by path); both extend this file, which wins when they disagree.
 
 ## 1. Before changing anything
 
@@ -84,7 +84,12 @@ Dependencies point inward:
 
 - Domain logic is independent of HTTP, EF Core, Angular and providers.
 - Aggregates protect their own invariants. No public setters that bypass them.
-- IDs and primitives with a real invariant are Vogen value objects with a `Validate` method. Register EF conversions centrally in `Infrastructure/Data/Configurations/VogenEfCoreConverters.cs`. Entity IDs are database identities: `ValueGeneratedOnAdd().HasVogenConversion()` in their `IEntityTypeConfiguration`, with `deserializationStrictness: DeserializationStrictness.AllowAnything` on the ID, since EF's temporary keys are negative. The domain `User` is the profile; credentials belong to its Identity account, never on the aggregate.
+- IDs and primitives with a real invariant are Vogen value objects with a `Validate` method. Register EF conversions centrally in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs`. IDs are made one of two ways:
+  - **By the application** (the default for new aggregates, [ADR 019](docs/content/architecture-decisions/adr-019-domain-primitives-enums-and-smartenums.md); shopping lists, their items, invitations): a `Guid` UUIDv7 (`ShoppingListId.New()`), mapped with `ValueGeneratedNever().HasVogenConversion()`, so a client can make a child's id and a retried add is idempotent.
+  - **By the database** (`UserId`, which Identity's account points at): `ValueGeneratedOnAdd().HasVogenConversion()`, with `deserializationStrictness: DeserializationStrictness.AllowAnything` on the ID, since EF's temporary keys are negative.
+- The domain `User` is the profile; credentials belong to its Identity account, never on the aggregate.
+- Aggregates reference each other by id only, never by a navigation property; a rule across aggregates lives in the use case.
+- **Domain services** ([ADR 029](docs/content/architecture-decisions/adr-029-domain-services.md)): put behavior in the aggregate (or an entity inside it) first, then in a value object. Add a domain service in `Core/Services/` only for a genuine domain operation over several domain objects that belongs to none of them; complex logic or a large entity isn't a reason. It's stateless, has no interface unless one is needed, and depends on nothing outside Core and SharedKernel (preferably nothing). Use-case orchestration (loading, authorization, saving, caching, email) stays in the UseCases handler.
 - Plain DTOs and projections (`UserDto`, `UserRecord`) stay plain. Don't wrap everything.
 - Domain events are for meaningful domain occurrences (`UserRegisteredDomainEvent`). They are dispatched in-process after `SaveChanges` succeeds (`EventDispatchInterceptor`), or by the use case right after saving when the event needs a database-assigned id (`RegisterUserHandler`, through `IMediator.Publish`). After `SaveChanges`, a failing handler is logged and never fails the request; one the use case publishes itself fails it. They are not a reliable delivery mechanism: work that must happen needs a transactional outbox (see [Transactions and side effects](docs/content/design-decisions.md#transactions-and-side-effects)).
 

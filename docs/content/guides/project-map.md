@@ -127,9 +127,11 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Specification | `Core/Aggregates/<Name>Aggregate/Specifications/<Name>By<What>Specification.cs` |
 | Command or query | `UseCases/<Plural>/<UseCase>/<UseCase>Command.cs` or `<UseCase>Query.cs`, plus `<UseCase>Handler.cs`; domain event handlers in Core, `Core/Aggregates/<Aggregate>/Handlers/` |
 | DTO | `UseCases/<Plural>/<Name>Dto.cs` |
-| List query service | `UseCases/<Plural>/List/IList<Plural>QueryService.cs`, implemented in `Infrastructure/Data/Queries/` |
-| Endpoint | `Web/Endpoints/<Plural>/<Verb>/<Verb>Endpoint.cs` (namespace `Cartly.Web.Endpoints.<Plural>.<Verb>`), next to its own request, validator and mapper, one type per file ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})); routes follow [Designing the API]({{< relref "api-design" >}}) |
+| List query service | `UseCases/<Plural>/List<Plural>/IList<Plural>QueryService.cs`, implemented in `Infrastructure/Data/Queries/List<Plural>QueryService.cs` |
+| Endpoint | `Web/Endpoints/<Plural>/<UseCase>/<UseCase>Endpoint.cs` (namespace `Cartly.Web.Endpoints.<Plural>.<UseCase>`), the same folder name as its use case, next to its own request, validator and mapper, one type per file ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})); routes follow [Designing the API]({{< relref "api-design" >}}) |
 | EF configuration | `Infrastructure/Data/Configurations/<Name>Configuration.cs` |
+| Vogen converter | an `[EfCoreConverter<T>]` line in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs` |
+| Domain service (rare, [ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}})) | `Core/Services/<Operation>.cs`, named for the domain operation |
 | Tests | One class per member or behavior: `UnitTests/Core/<Name>Aggregate/<Name><Member>.cs`, `UnitTests/UseCases/<Plural>/<UseCase>HandlerHandle.cs`, `IntegrationTests/Data/` (or `Identity/`), `FunctionalTests/<Feature>/<Name><Verb>.cs` (`User/UserGetById`) |
 | Frontend | `features/<plural>/<plural>.routes.ts`, `services/<plural>-service.ts`, `types/<plural>-model.ts`, `pages/<singular>-list-page/` (or `<plural>-page/`), `components/<singular>-<role>/` |
 

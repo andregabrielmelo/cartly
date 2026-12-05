@@ -165,7 +165,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
 }
 ```
 
-**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Configurations/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
+**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
 
 ```csharp
 [EfCoreConverter<UserId>]
