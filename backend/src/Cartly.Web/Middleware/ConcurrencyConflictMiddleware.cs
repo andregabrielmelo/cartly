@@ -1,6 +1,5 @@
 using Cartly.SharedKernel;
 using Cartly.UseCases.Concurrency;
-using Cartly.Web.Extensions;
 
 namespace Cartly.Web.Middleware;
 

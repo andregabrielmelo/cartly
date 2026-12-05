@@ -1,5 +1,4 @@
-﻿using Cartly.Infrastructure.Logging;
-using Cartly.ServiceDefaults;
+﻿using Cartly.ServiceDefaults;
 using Cartly.Web.Configurations;
 using Serilog;
 using Serilog.Extensions.Logging;
@@ -12,7 +11,7 @@ builder
 
 // The host's loggers don't exist until it is built, so startup logs through the console logger.
 using var startupLoggerFactory = new SerilogLoggerFactory(Log.Logger);
-var startupLogger = new LoggerAdapter<Program>(startupLoggerFactory);
+var startupLogger = startupLoggerFactory.CreateLogger<Program>();
 
 startupLogger.LogInformation("Starting web host");
 

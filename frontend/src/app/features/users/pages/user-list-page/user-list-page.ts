@@ -5,13 +5,12 @@ import {
   computed,
   inject,
   input,
-  numberAttribute,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideTrash2 } from '@ng-icons/lucide';
 import { toast } from '@spartan-ng/brain/sonner';
@@ -27,29 +26,31 @@ import {
   type DataTableFeatures,
   dataTableFeatures,
 } from '../../../../shared/components/data-table/data-table';
+import {
+  type SortFields,
+  injectTableQuery,
+  toPage,
+  toPageSize,
+  toSearch,
+} from '../../../../shared/components/data-table/table-query';
 import type { UserRow } from '../../types/users-model';
 import { UsersService } from '../../services/users-service';
 
-/** Users per page; the API's default page size. */
-export const PAGE_SIZE = 10;
-
 const column = createColumnHelper<DataTableFeatures, UserRow>();
 
-/** `?page=` as a page number: a positive integer, or 1 when it's missing or anything else. */
-function toPage(value: unknown): number {
-  const page = numberAttribute(value, 1);
-  return Number.isInteger(page) && page >= 1 ? page : 1;
-}
+/** The sortable columns and the API's `sort` field for each. */
+const SortFieldsByColumn: SortFields = { id: 'id', name: 'name' };
 
 /**
  * User administration. Reaching it requires users:read; deleting requires users:delete and is
- * confirmed first. The page number lives in the URL (`/users?page=2`, bound by
- * withComponentInputBinding), so reloading, going back or sharing the link keeps it. The API
- * pages the users, so the table's filter and sorting act on the page shown.
+ * confirmed first. The API sorts, searches and pages the users (ADR 030), and the table's
+ * state lives in the URL (`/users?page=2&sort=name&q=ada`, bound by
+ * withComponentInputBinding), so reloading, going back or sharing the link keeps it. There's
+ * no user page to open, so a user's name is plain text.
  */
 @Component({
   selector: 'app-user-list-page',
-  imports: [RouterLink, NgIcon, HlmAlertDialogImports, HlmButton, DataTable],
+  imports: [NgIcon, HlmAlertDialogImports, HlmButton, DataTable],
   providers: [provideIcons({ lucideTrash2 })],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './user-list-page.html',
@@ -59,14 +60,32 @@ export class UserListPage {
   private readonly currentUser = inject(CurrentUserService);
 
   readonly page = input(1, { transform: toPage });
+  readonly size = input(toPageSize(undefined), { transform: toPageSize });
+  readonly sort = input<string | undefined>();
+  readonly q = input('', { transform: toSearch });
 
-  /** The current page of users, loaded again whenever the page changes. */
+  private readonly tableQuery = injectTableQuery(
+    { page: this.page, size: this.size, sort: this.sort, q: this.q },
+    SortFieldsByColumn,
+    [{ id: 'id', desc: false }],
+  );
+
+  /** The page of users the URL asks for, loaded again whenever it changes. */
   protected readonly users = rxResource({
-    params: () => ({ page: this.page() }),
-    stream: ({ params }) => this.usersService.list(params.page, PAGE_SIZE),
+    params: () => this.tableQuery.query(),
+    stream: ({ params }) => this.usersService.list(params),
   });
 
   private readonly rows = computed(() => (this.users.hasValue() ? this.users.value().items : []));
+  /** How many users match, kept while the next page loads so the pager doesn't jump. */
+  private readonly totalCount = linkedSignal<number | undefined, number>({
+    source: () => (this.users.hasValue() ? this.users.value().totalCount : undefined),
+    computation: (total, previous) => total ?? previous?.value ?? 0,
+  });
+  protected readonly loadError = computed(() => {
+    const error = this.users.error();
+    return error === undefined ? null : problemMessage(error, 'Could not load users.');
+  });
 
   protected readonly deleteError = signal<string | null>(null);
   protected readonly canDelete = computed(() =>
@@ -80,8 +99,16 @@ export class UserListPage {
   private readonly actionsHeader = viewChild.required<TemplateRef<unknown>>('actionsHeader');
 
   private readonly readColumns = column.columns([
-    column.accessor('id', { header: '#', enableSorting: false }),
-    column.accessor('name', { header: 'Name', sortFn: 'text' }),
+    // Ascending first, as numbers would otherwise start descending.
+    column.accessor('id', {
+      header: '#',
+      sortFn: 'basic',
+      sortDescFirst: false,
+      enableGlobalFilter: false,
+      meta: { align: 'end' },
+    }),
+    // The name identifies the user, so it can't be hidden.
+    column.accessor('name', { header: 'Name', sortFn: 'text', enableHiding: false }),
   ]);
   private readonly deleteColumns = column.columns([
     ...this.readColumns,
@@ -99,7 +126,8 @@ export class UserListPage {
     columns: this.canDelete() ? this.deleteColumns : this.readColumns,
     data: this.rows(),
     getRowId: (user) => String(user.id),
-    globalFilterFn: 'includesString',
+    rowCount: this.totalCount(),
+    ...this.tableQuery.tableOptions(),
   }));
 
   confirmDelete(user: UserRow): void {
