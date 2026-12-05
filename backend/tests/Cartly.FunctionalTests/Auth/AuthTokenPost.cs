@@ -1,4 +1,4 @@
-using Cartly.Web.Endpoints.Authentication.Token;
+using Cartly.Web.Endpoints.Authentication.CreateToken;
 
 namespace Cartly.FunctionalTests.Auth;
 

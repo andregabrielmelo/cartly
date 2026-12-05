@@ -3,7 +3,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
-using Cartly.UseCases.Invitations.Create;
+using Cartly.UseCases.Invitations.CreateInvitation;
 using Microsoft.Extensions.Logging.Abstractions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
