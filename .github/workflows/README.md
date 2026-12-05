@@ -11,7 +11,7 @@ NuGet packages are cached by `setup-dotnet`, keyed on the lock files' hash.
 
 ## `frontend-build.yml`
 
-Installs, regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/types/api-types.ts` is stale (so it also runs when only `backend/openapi/` changed), format-checks (`npm run format:check`, prettier), lints (`eslint`, via `@angular-eslint`), tests (`vitest`, via `npm run test`), and builds the Angular app. Triggers on pushes to `main`/`develop` that touch `frontend/**` and on every PR. On a PR, the build only runs if it touches `frontend/**`, but the `Frontend CI` gate check always reports (see [Required checks](#required-checks)).
+One Linux job, **`Frontend CI`**, on Node 22: it installs with `npm ci` (npm cache keyed on `frontend/package-lock.json`), regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/types/api-types.ts` is stale, format-checks (`npm run format:check`, prettier), lints (`npm run lint`: eslint via `@angular-eslint`, the theme token check and the structure check), tests (`npm run test`, Vitest, once) and builds the Angular app for production. It runs on pushes to `main`/`develop` and on PRs into them that touch `frontend/**`, `backend/openapi/**` (the contract the types come from) or the workflow itself, and on `workflow_dispatch`. There is no change-detection or gate job (see [Required checks](#required-checks)).
 
 ## `pr-conventions.yml`
 
@@ -35,7 +35,7 @@ Builds the `docs/` Hugo site (using the `hugo-book` theme, fetched fresh each ru
 
 ## Conventions shared by every workflow
 
-- **Triggers:** build workflows run on `push` to the two long-lived [gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests (the backend's are path-filtered), not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
+- **Triggers:** build workflows run on `push` to the two long-lived [gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests into them, both path-filtered, not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
 - **Concurrency:** build workflows cancel an in-progress run when a newer commit lands on the same PR. Runs on `main` and `develop` are never cancelled, so their status history stays complete.
 - **Least-privilege token:** every workflow declares `permissions:` explicitly. Build workflows only get `contents: read`.
 - **Pinned actions:** every `uses:` points at a full commit SHA with the version as a trailing comment (e.g. `actions/checkout@<sha> # v7.0.1`). Tags are mutable and SHAs aren't. Dependabot (`.github/dependabot.yml`, `github-actions` ecosystem, grouped into one PR against `develop`) keeps both the SHA and the comment current, so don't hand-edit one without the other.
@@ -44,15 +44,10 @@ Builds the `docs/` Hugo site (using the `hugo-book` theme, fetched fresh each ru
 
 ## Required checks
 
-The ruleset (Settings → Rules, "PRs & conventional commits") protects `main`, where release and hotfix PRs land. Require **`Linux CI`** for the backend and **`Frontend CI`** for the frontend, and preferably `Gitflow branch`, `Conventional Commits` and `Secret scan`. Two GitHub behaviors decide which names are safe to require:
+The ruleset (Settings → Rules, "PRs & conventional commits") protects `main`, where release and hotfix PRs land. Require **`Linux CI`** for the backend and **`Frontend CI`** for the frontend, and preferably `Gitflow branch`, `Conventional Commits` and `Secret scan`.
 
-- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status, so a required check from it stays at "Expected — Waiting for status to be reported".
-- **Skipped matrix jobs report the wrong name.** When a matrix job is skipped by `if:`, GitHub reports it under its unexpanded name (`Build & Test (Node ${{ matrix.node-version }})`), which never matches the required name.
-
-Each build workflow handles them differently:
-
-- **Backend: path filters, no gate.** `Linux CI` reports whenever the backend changed, which nearly every release PR does. When a PR into `main` doesn't touch the backend, run the workflow by hand on its branch (Actions → Backend Build → Run workflow): the check is attached to the commit, so that run satisfies the PR. `Cross-platform` is visible but not required.
-- **Frontend: a gate.** `frontend-build.yml` runs on every PR and has three jobs: `changes` (`Detect changes`) lists the PR's files through the API and says whether anything relevant changed; `build` is the matrix build, which runs only when it did; and `gate` (`Frontend CI`) always runs, passing when the build succeeded or was skipped. Require `Frontend CI`, never the matrix name `Build & Test (Node 22.x)`.
+- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status, so a required check from it stays at "Expected — Waiting for status to be reported". Both build workflows are path-filtered with no gate job, because nearly every release PR touches both sides. When a PR into `main` doesn't touch one of them, run that workflow by hand on its branch (Actions → Backend Build or Frontend Build → Run workflow): the check is attached to the commit, so that run satisfies the PR.
+- **Don't require a matrix job.** Its check name contains the matrix value (`Cross-platform (windows-latest)`), and a skipped one reports under its unexpanded name, which never matches. `Cross-platform` is visible but not required.
 
 Renaming a required job means updating the ruleset too; a name can be picked there only after it has reported once.
 
