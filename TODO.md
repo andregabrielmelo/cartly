@@ -117,6 +117,45 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Placement:** is the 412 check better in the use case (today) or in a reusable endpoint pre-processor, given it needs the loaded aggregate's version?
   - Keep strong comparison for `If-Match`, 412 and 409 distinct, and the functional tests green (`ShoppingListPatch`, `ShoppingListDelete`, the ETag assertions). Record the choice in ADR 020's update and `CLAUDE.md`.
 
+- [ ] **Decide on `fields` and `expand` query parameters (and `view` as an alternative).**
+  - **Today:** each endpoint returns its own response contract, and query parameters only change how it's retrieved (`page`, `per_page`, `sort`, `q`; ADR 030). `GET /shopping-lists` returns summaries without items, and `GET /shopping-lists/{id}` returns the whole list with its items, members and users' names.
+  - **The candidates:**
+    - **`fields`** (sparse fieldsets, JSON:API): the client picks the properties (`?fields=id,name,updatedAtUtc`).
+    - **`expand`** (relationship expansion; `include` in JSON:API, `$expand` in OData and Microsoft Graph): the client asks for documented related resources in the same response (`GET /shopping-lists/{id}?expand=members`).
+    - **`view`** (Google AIP-157): a few predefined shapes (`?view=basic`, `?view=full`), easier to document and type than arbitrary fields.
+  - **The costs:**
+    - every combination is a different response shape, which the generated TypeScript types can't express (`Pick<T, K>` would follow the request through services and components);
+    - the database projection and the cache key depend on the request;
+    - authorization gets harder for expanded resources;
+    - expansions can be large, circular or N+1.
+
+    Combining the two (`expand=items&fields=id,name,items.id`) needs a whole sub-language: nested fields, whether ids always come back, and paging inside expanded collections.
+  - **Leaning:**
+    - **Defer `fields`** until a demonstrated need for partial responses, and check first whether a `view` would solve it.
+    - **Allow `expand` only selectively:** for a concrete screen that needs a relationship the default response leaves out, with these rules:
+      - only documented relationships, never navigation-property names;
+      - no nesting at first;
+      - its own authorization check;
+      - size and collection limits, and no large collections on paged endpoints;
+      - a deliberate loading strategy (never `.Include()` built from user strings).
+    - **Keep endpoint-specific DTOs as the default:** a relationship with its own lifecycle, permissions, paging or size gets its own endpoint (`/shopping-lists/{id}/members`, `/invitations`).
+    - The aggregate's shape doesn't decide what goes in a response; the use case does.
+  - **Principle:** the endpoint decides the response contract; query parameters customize how it's retrieved, never redefine its schema.
+  - Settle this together with the DTO question in the use cases and endpoints task above. Record it in `docs/content/guides/api-design.md` (Sorting and searching collections is the model) and an ADR.
+
+- [ ] **Decide whether lists can be sorted by total.**
+  - **Removed (2026-12-05):** `sort=total` was taken out of `GET /shopping-lists` and the lists table. It grouped the lists by currency, then sorted by amount within each, so it never compared BRL with USD.
+  - **The problems:**
+    - people expect the largest totals overall, so the grouping needs explaining in the table;
+    - unpriced items count as zero, so a total can be partial (`pricedItemCount` below `itemCount`);
+    - it's the slowest order: it sums every list's items before paging (about 57 ms for a user on 1,000 lists, ADR 030).
+  - **Options:**
+    - **A. Currency, then amount** (what was built), with the grouping shown in the table.
+    - **B. One currency only:** allow it only when every list the user has, or every search result, shares a currency.
+    - **C. Convert to one currency** with exchange rates, which brings in rate data, their dates, rounding and orders that change by themselves. Probably not worth it for shopping lists.
+  - **Performance, if it comes back:** a stored total on `shopping_lists`, kept by the aggregate, or one grouped aggregate joined to the page; measure first.
+  - Record the choice in `docs/content/guides/api-design.md` and ADR 030.
+
 - [ ] **Add items to a list from messages, emails and audio.**
   - Paste or forward a message ("milk, 2 kg rice, eggs"), send an email, or record a voice note, and the app turns it into items on a list.
   - **Questions:**
