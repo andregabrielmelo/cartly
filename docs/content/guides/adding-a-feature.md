@@ -429,7 +429,7 @@ public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser c
 }
 ```
 
-The query-service interface lives in UseCases, not Core, because it returns a use case DTO. Ports to things outside the process live in `Core/Interfaces` (such as `ILoggerAdapter`), or in `UseCases/Interfaces` when they speak in use-case terms (such as `IEmailNotificationService`).
+The query-service interface lives in UseCases, not Core, because it returns a use case DTO. Ports to things outside the process live in `Core/Interfaces` (such as `IEmailSender`), or in `UseCases/Interfaces` when they speak in use-case terms (such as `IEmailNotificationService`).
 
 ### Rename and Delete: commands that change an aggregate
 

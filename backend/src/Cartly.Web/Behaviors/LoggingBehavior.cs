@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using Ardalis.GuardClauses;
-using Cartly.Core.Interfaces;
+using Cartly.Web.Logging;
 
 namespace Cartly.Web.Behaviors;
 
@@ -11,11 +11,11 @@ namespace Cartly.Web.Behaviors;
 /// reflection over their properties): nothing redacts them.
 /// </summary>
 public class LoggingBehavior<TRequest, TResponse>(
-    ILoggerAdapter<LoggingBehavior<TRequest, TResponse>> logger
+    ILogger<LoggingBehavior<TRequest, TResponse>> logger
 ) : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IMessage
 {
-    private readonly ILoggerAdapter<LoggingBehavior<TRequest, TResponse>> _logger = logger;
+    private readonly ILogger<LoggingBehavior<TRequest, TResponse>> _logger = logger;
 
     public async ValueTask<TResponse> Handle(
         TRequest request,
@@ -25,7 +25,7 @@ public class LoggingBehavior<TRequest, TResponse>(
     {
         Guard.Against.Null(request);
 
-        _logger.LogInformation("Handling {RequestName}", typeof(TRequest).Name);
+        LogMessages.HandlingRequest(_logger, typeof(TRequest).Name);
 
         var sw = Stopwatch.StartNew();
 
@@ -33,11 +33,7 @@ public class LoggingBehavior<TRequest, TResponse>(
 
         sw.Stop();
 
-        _logger.LogInformation(
-            "Handled {RequestName} in {ElapsedMilliseconds} ms",
-            typeof(TRequest).Name,
-            sw.ElapsedMilliseconds
-        );
+        LogMessages.HandledRequest(_logger, typeof(TRequest).Name, sw.ElapsedMilliseconds);
 
         return response;
     }

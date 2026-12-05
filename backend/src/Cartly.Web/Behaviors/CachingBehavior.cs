@@ -1,6 +1,6 @@
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.UseCases.Caching;
+using Cartly.Web.Logging;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Options;
 
@@ -17,13 +17,13 @@ namespace Cartly.Web.Behaviors;
 public class CachingBehavior<TMessage, TResponse>(
     HybridCache cache,
     IOptions<CachingSettings> settings,
-    ILoggerAdapter<CachingBehavior<TMessage, TResponse>> logger
+    ILogger<CachingBehavior<TMessage, TResponse>> logger
 ) : IPipelineBehavior<TMessage, TResponse>
     where TMessage : IMessage
 {
     private readonly HybridCache _cache = cache;
     private readonly IOptions<CachingSettings> _settings = settings;
-    private readonly ILoggerAdapter<CachingBehavior<TMessage, TResponse>> _logger = logger;
+    private readonly ILogger<CachingBehavior<TMessage, TResponse>> _logger = logger;
 
     public async ValueTask<TResponse> Handle(
         TMessage message,
@@ -44,7 +44,7 @@ public class CachingBehavior<TMessage, TResponse>(
                 static async (state, token) =>
                 {
                     // The factory only runs on a miss.
-                    state.logger.LogDebug("Cache miss for {CacheKey}", state.CacheKey);
+                    LogMessages.CacheMiss(state.logger, state.CacheKey);
                     var response = await state.next(state.message, token);
                     return response is Ardalis.Result.IResult { Status: not ResultStatus.Ok }
                         ? throw new NotCachedException(response)

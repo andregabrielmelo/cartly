@@ -79,8 +79,8 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<Infrastructure.Email.IEmailSender>();
-            services.AddSingleton<Infrastructure.Email.IEmailSender>(EmailSender);
+            services.RemoveAll<Core.Interfaces.IEmailSender>();
+            services.AddSingleton<Core.Interfaces.IEmailSender>(EmailSender);
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);

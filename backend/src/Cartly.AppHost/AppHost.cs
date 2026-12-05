@@ -58,26 +58,17 @@ if (builder.Environment.IsDevelopment())
 {
     var developmentJwtSigningKey = builder.AddParameter(
         "jwt-signing-key",
-        new GenerateParameterDefault
-        {
-            MinLength = 44,
-            Special = false
-        },
-        secret: true);
+        new GenerateParameterDefault { MinLength = 44, Special = false },
+        secret: true
+    );
 
-    api.WithEnvironment(
-        "Authentication__Jwt__SigningKey",
-        developmentJwtSigningKey);
+    api.WithEnvironment("Authentication__Jwt__SigningKey", developmentJwtSigningKey);
 }
 else
 {
-    var jwtSigningKey = builder.AddParameter(
-        "jwt-signing-key",
-        secret: true);
+    var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
 
-    api.WithEnvironment(
-        "Authentication__Jwt__SigningKey",
-        jwtSigningKey);
+    api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey);
 }
 
 builder.Build().Run();

@@ -1,9 +1,9 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
 namespace Cartly.IntegrationTests.Email;
@@ -87,7 +87,7 @@ public class MimeKitEmailSenderSend
         string? password
     ) =>
         new(
-            Substitute.For<ILoggerAdapter<MimeKitEmailSender>>(),
+            NullLogger<MimeKitEmailSender>.Instance,
             Options.Create(
                 new MailserverConfiguration
                 {

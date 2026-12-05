@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Cartly.Infrastructure.Email;
+using Cartly.Core.Interfaces;
 
 namespace Cartly.FunctionalTests;
 

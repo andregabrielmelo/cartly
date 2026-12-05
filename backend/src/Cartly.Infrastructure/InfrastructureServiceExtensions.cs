@@ -1,13 +1,11 @@
 using System.Security.Claims;
 using Ardalis.GuardClauses;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
-using Cartly.Infrastructure.Logging;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.ShoppingLists.List;
@@ -22,6 +20,7 @@ using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
@@ -39,13 +38,12 @@ public static class InfrastructureServiceExtensions
 
     /// <summary>
     /// Registers the Infrastructure services. <paramref name="logger"/> is the caller's startup
-    /// logger (Web's <c>ILoggerAdapter&lt;Program&gt;</c>): generic in its category, because
-    /// Infrastructure can't name Web's types.
+    /// logger, written before the host exists.
     /// </summary>
-    public static IServiceCollection AddInfrastructureServices<TCategory>(
+    public static IServiceCollection AddInfrastructureServices(
         this IHostApplicationBuilder builder,
         IConfigurationManager config,
-        ILoggerAdapter<TCategory> logger
+        ILogger logger
     )
     {
         // Set by the AppHost (WithReference) in development, and by the environment elsewhere.
@@ -53,10 +51,6 @@ public static class InfrastructureServiceExtensions
             config.GetConnectionString("cartly"),
             "ConnectionStrings:cartly"
         );
-        // Every layer logs through ILoggerAdapter<T> (Core), which this adapter forwards to
-        // Microsoft.Extensions.Logging's providers.
-        builder.Services.AddSingleton(typeof(ILoggerAdapter<>), typeof(LoggerAdapter<>));
-
         // Before saving: timestamps and aggregate versions (ADR 024). After: events.
         builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
         builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
