@@ -1,4 +1,4 @@
-﻿namespace Cartly.Infrastructure.Data.Configurations;
+﻿namespace Cartly.Infrastructure.Data;
 
 public static class DataSchemaConstants
 {

@@ -3,7 +3,7 @@ using Cartly.Core.Enumerations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace Cartly.Infrastructure.Data.Configurations;
+namespace Cartly.Infrastructure.Data.Converters;
 
 /// <summary>
 /// Stores every domain enum and SmartEnum by its name, a readable and stable code, never by its

@@ -2,7 +2,7 @@ using System.Reflection;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Infrastructure.Data.Configurations;
+using Cartly.Infrastructure.Data.Converters;
 using Cartly.Infrastructure.Identity;
 using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
