@@ -19,6 +19,8 @@ public class ListShoppingListsHandler(
             userId,
             request.EffectivePage,
             request.EffectivePerPage,
+            request.EffectiveSort,
+            request.EffectiveSearch,
             cancellationToken
         );
     }

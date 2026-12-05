@@ -1,5 +1,6 @@
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Constants;
+using Cartly.UseCases.Sorting;
 using Cartly.UseCases.Users.GetCurrentUser;
 using Cartly.UseCases.Users.GetUser;
 using Cartly.UseCases.Users.ListUsers;
@@ -24,19 +25,30 @@ public class QueryCacheKeys
     }
 
     [Fact]
-    public void NamesAListPageByQueryPageAndSize()
+    public void NamesAListPageByQueryPageSizeSortAndSearch()
     {
-        var query = new ListUsersQuery(2, 50);
+        var query = new ListUsersQuery(
+            2,
+            50,
+            new SortOrder<UserSortField>(UserSortField.Name, Descending: true),
+            " ada "
+        );
 
-        query.CacheKey.ShouldBe("ListUsersQuery-2-50");
+        query.CacheKey.ShouldBe("ListUsersQuery-2-50--name-ada");
         query.CacheTags.ShouldBe([CacheTags.UserList]);
     }
 
     [Fact]
-    public void GivesAnOmittedPageAndSizeTheSameKeyAsTheirDefaults()
+    public void GivesOmittedParametersTheSameKeyAsTheirDefaults()
     {
         new ListUsersQuery(null, null).CacheKey.ShouldBe(
-            new ListUsersQuery(1, PaginationConstants.DefaultPageSize).CacheKey
+            new ListUsersQuery(
+                1,
+                PaginationConstants.DefaultPageSize,
+                new SortOrder<UserSortField>(UserSortField.Id),
+                string.Empty
+            ).CacheKey
         );
+        new ListUsersQuery(null, null).CacheKey.ShouldBe("ListUsersQuery-1-10-id-");
     }
 }

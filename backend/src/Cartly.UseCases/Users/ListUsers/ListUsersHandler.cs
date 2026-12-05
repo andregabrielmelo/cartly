@@ -13,6 +13,8 @@ public class ListUsersHandler(IListUsersQueryService query)
         var result = await _query.ListAsync(
             request.EffectivePage,
             request.EffectivePerPage,
+            request.EffectiveSort,
+            request.EffectiveSearch,
             cancellationToken
         );
 

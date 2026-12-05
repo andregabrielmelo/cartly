@@ -237,7 +237,7 @@
           "Users"
         ],
         "summary": "List users with pagination",
-        "description": "Retrieves a paginated list of all users. Supports GitHub-style pagination with 1-based page indexing and configurable page size.",
+        "description": "Retrieves a paginated list of all users, sorted (by id by default) and optionally searched by name. Supports GitHub-style pagination with 1-based page indexing and configurable page size; sorting and searching apply before paging.",
         "operationId": "CartlyWebEndpointsUsersListUsersListUsersEndpoint",
         "parameters": [
           {
@@ -260,6 +260,26 @@
               "format": "int32"
             },
             "example": 10
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Order: id, -id, name, -name (default id); ties by id",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": null
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text the name contains, ignoring case and accents (at most 100 characters)",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            },
+            "example": null
           }
         ],
         "responses": {
@@ -292,7 +312,7 @@
             }
           },
           "400": {
-            "description": "Invalid pagination parameters",
+            "description": "Invalid pagination, sort or search parameters",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -907,7 +927,7 @@
           "Shopping-Lists"
         ],
         "summary": "List your shopping lists",
-        "description": "A page of the lists you own or that are shared with you, with their totals, most recently changed first.",
+        "description": "A page of the lists you own or that are shared with you, with their totals, sorted (most recently changed first by default) and optionally searched by name and store; sorting and searching apply before paging.",
         "operationId": "CartlyWebEndpointsShoppingListsListShoppingListsListShoppingListsEndpoint",
         "parameters": [
           {
@@ -928,6 +948,24 @@
               "type": "integer",
               "format": "int32"
             }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "Order: name, -name, store, -store, updated, -updated (default -updated); lists without a store come last; ties by id",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "Text the name or store contains, ignoring case and accents (at most 100 characters)",
+            "schema": {
+              "type": "string",
+              "nullable": true
+            }
           }
         ],
         "responses": {
@@ -942,7 +980,7 @@
             }
           },
           "400": {
-            "description": "Invalid pagination parameters",
+            "description": "Invalid pagination, sort or search parameters",
             "content": {
               "application/problem+json": {
                 "schema": {
