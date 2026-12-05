@@ -6,7 +6,6 @@ using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
-using Cartly.Infrastructure.Email;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;

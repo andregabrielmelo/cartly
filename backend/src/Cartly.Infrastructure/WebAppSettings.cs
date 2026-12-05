@@ -1,4 +1,4 @@
-namespace Cartly.Infrastructure.Email;
+namespace Cartly.Infrastructure;
 
 /// <summary>
 /// Where the web app is (<c>WebApp</c> in settings), for the links emails carry. It comes from
@@ -14,9 +14,4 @@ public sealed class WebAppSettings
 
     /// <summary>An absolute link to <paramref name="path"/> in the web app.</summary>
     public string Link(string path) => $"{Url.TrimEnd('/')}{path}";
-
-    public static bool IsValid(WebAppSettings settings) =>
-        settings is not null
-        && Uri.TryCreate(settings.Url, UriKind.Absolute, out var url)
-        && (url.Scheme == Uri.UriSchemeHttps || url.Scheme == Uri.UriSchemeHttp);
 }
