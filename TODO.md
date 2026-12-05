@@ -169,3 +169,38 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 - [ ] **Add the best patterns of this project back to its template AppTemplate**
 - [ ] **Migrate the AppHost off the obsolete `Aspire.AppHost.Sdk` (ASPIRE012).** Aspire 17 replaces it with `Microsoft.NET.Sdk` plus `Aspire.Hosting.AppHost` (the API already uses `Aspire.Hosting.Dotnet`'s `AddDotnetProject`). The dashboard and DCP then come from the installed Aspire CLI bundle, so every machine and CI agent that builds the AppHost (the Aspire tests too) needs the Aspire CLI. The warning is suppressed with a reason until then (`Cartly.AppHost.csproj`). See https://aka.ms/aspire/diagnostics/aspire012.
 - [ ] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step**
+- [ ] **Study the project's dependencies.**
+  - **For each one, learn:**
+    - what problem it solves, and why Cartly uses it rather than the framework's default or an alternative (the ADRs often say why);
+    - where it's set up (`Program.cs`, `Web/Configurations/`, `InfrastructureServiceExtensions`, `AppHost.cs`) and one place in the code that uses it;
+    - its limits and the settings Cartly changes from the defaults.
+  - **The list, by concern:**
+    - **API:** FastEndpoints (REPR, validators with FluentValidation, `Permissions()`), Scalar for the API docs.
+    - **Application:** Mediator (martinothamar, source-generated) and CQRS (commands, queries, pipeline behaviors).
+    - **Domain:**
+      - Ardalis.Result, Ardalis.SmartEnum, Ardalis.GuardClauses, Ardalis.Specification;
+      - Vogen (value objects, EF Core converters).
+    - **Data:**
+      - EF Core: change tracking, interceptors, migrations, concurrency tokens, complex types;
+      - PostgreSQL with Npgsql and EFCore.NamingConventions.
+    - **Security:**
+      - ASP.NET Core Identity (accounts, tokens, lockout, security stamp);
+      - authentication (cookies, JwtBearer, policy schemes) and authorization;
+      - Data Protection (key ring, keys in Postgres), antiforgery, rate limiting.
+    - **Caching:** HybridCache (L1 in-process and L2 distributed, tags, stampede protection), distributed caching, Redis (StackExchange.Redis).
+    - **Email:** MailKit and MimeKit (SMTP, TLS modes), Mailpit.
+    - **Observability:**
+      - logging: Microsoft.Extensions.Logging (`ILogger`, scopes, source-generated `[LoggerMessage]`) and Serilog;
+      - telemetry: OpenTelemetry (logs, traces, metrics, OTLP).
+    - **Hosting and deployment:**
+      - .NET Aspire (AppHost, ServiceDefaults, service discovery, resilience, the dashboard, Compose publishing);
+      - Docker and Docker Compose, YARP.
+    - **Tests:**
+      - xUnit v3, Shouldly, NSubstitute;
+      - Testcontainers, `WebApplicationFactory`, `FakeTimeProvider`, `FakeLogger`;
+      - NetArchTest, Aspire.Hosting.Testing, Playwright.
+    - **Frontend:**
+      - Angular (signals, Signal Forms, standalone components, the router);
+      - Spartan, Tailwind CSS 4, TanStack Table, Vitest, openapi-typescript.
+  - **Order:** study them in the order a request uses them: FastEndpoints → Mediator → the domain libraries → EF Core and Postgres → Identity and authentication → caching → email → logging and telemetry → Aspire and Docker → the tests.
+  - **Sources:** each library's official docs, the ADRs in `docs/content/architecture-decisions/`, and `docs/content/further-reading.md`. Note what you learn in the docs site where it explains a decision.
