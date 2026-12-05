@@ -1,0 +1,11 @@
+<button
+  hlmBtn
+  variant="ghost"
+  size="icon"
+  type="button"
+  [attr.aria-label]="label()"
+  [hlmTooltip]="label()"
+  (click)="themeService.toggle()"
+>
+  <ng-icon [name]="isDark() ? 'lucideSun' : 'lucideMoon'" aria-hidden="true" />
+</button>

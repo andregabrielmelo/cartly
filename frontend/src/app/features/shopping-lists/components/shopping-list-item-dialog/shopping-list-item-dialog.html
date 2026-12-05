@@ -1,0 +1,108 @@
+<hlm-dialog>
+  <hlm-dialog-content *hlmDialogPortal class="sm:max-w-lg">
+    <hlm-dialog-header>
+      <h2 hlmDialogTitle>{{ title() }}</h2>
+      <p hlmDialogDescription>
+        Only the name is needed. A price is per unit; type the total instead and it's worked out.
+      </p>
+    </hlm-dialog-header>
+
+    <form novalidate (submit)="onSubmit($event)" [attr.aria-label]="title()" class="grid gap-4">
+      @if (error(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+
+      <hlm-field>
+        <label hlmFieldLabel for="item-name">Name</label>
+        <input
+          hlmInput
+          id="item-name"
+          [formField]="form.name"
+          aria-describedby="item-name-errors"
+          autocomplete="off"
+        />
+        <app-field-errors [field]="form.name" for="item-name" />
+      </hlm-field>
+
+      <hlm-field>
+        <label hlmFieldLabel for="item-note">Note (optional)</label>
+        <input
+          hlmInput
+          id="item-note"
+          [formField]="form.note"
+          aria-describedby="item-note-errors"
+          placeholder="Brand, size, ripeness…"
+        />
+        <app-field-errors [field]="form.note" for="item-note" />
+      </hlm-field>
+
+      <div class="grid grid-cols-2 gap-4">
+        <hlm-field>
+          <label hlmFieldLabel for="item-quantity">Quantity</label>
+          <input
+            hlmInput
+            id="item-quantity"
+            [formField]="form.quantity"
+            aria-describedby="item-quantity-errors"
+            type="number"
+            step="any"
+            inputmode="decimal"
+            (input)="quantityTyped($event)"
+          />
+          <app-field-errors [field]="form.quantity" for="item-quantity" />
+        </hlm-field>
+        <hlm-field>
+          <label hlmFieldLabel for="item-unit">Unit</label>
+          <hlm-select [formField]="form.unit" [itemToString]="unitText">
+            <hlm-select-trigger buttonId="item-unit" class="w-full">
+              <hlm-select-value />
+            </hlm-select-trigger>
+            <hlm-select-content *hlmSelectPortal>
+              @for (unit of units; track unit) {
+                <hlm-select-item [value]="unit">{{ unitLabel(unit) }}</hlm-select-item>
+              }
+            </hlm-select-content>
+          </hlm-select>
+          <app-field-errors [field]="form.unit" for="item-unit" />
+        </hlm-field>
+        <hlm-field>
+          <label hlmFieldLabel for="item-unit-price"
+            >Price per {{ unitPer(model().unit) }} ({{ list().currency }})</label
+          >
+          <input
+            hlmInput
+            id="item-unit-price"
+            [formField]="form.unitPrice"
+            aria-describedby="item-unit-price-errors"
+            type="number"
+            step="any"
+            inputmode="decimal"
+            (input)="unitPriceTyped($event)"
+          />
+          <app-field-errors [field]="form.unitPrice" for="item-unit-price" />
+        </hlm-field>
+        <hlm-field>
+          <label hlmFieldLabel for="item-total">Total ({{ list().currency }})</label>
+          <input
+            hlmInput
+            id="item-total"
+            [formField]="form.total"
+            aria-describedby="item-total-errors"
+            type="number"
+            step="any"
+            inputmode="decimal"
+            (input)="totalTyped($event)"
+          />
+          <app-field-errors [field]="form.total" for="item-total" />
+        </hlm-field>
+      </div>
+
+      <hlm-dialog-footer>
+        <button hlmBtn hlmDialogClose variant="outline" type="button">Cancel</button>
+        <button hlmBtn type="submit" [disabled]="form().submitting()">
+          {{ editing() === null ? 'Add item' : 'Save' }}
+        </button>
+      </hlm-dialog-footer>
+    </form>
+  </hlm-dialog-content>
+</hlm-dialog>

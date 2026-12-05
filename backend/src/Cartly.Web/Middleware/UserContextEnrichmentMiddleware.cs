@@ -8,7 +8,7 @@ namespace Cartly.Web.Middleware;
 /// <c>user.id</c> tag, and every log written while handling it gets a
 /// <c>UserId</c> property, so the Aspire dashboard (or any OpenTelemetry backend) can filter both
 /// by user. Runs right after authentication. Only the id, which isn't personal data: never the
-/// email or the name. It takes <c>ILogger</c> rather than <c>ILoggerAdapter</c>, because it needs a
+/// email or the name. It takes <c>ILogger</c>, because it needs a
 /// log scope, which the adapter doesn't have.
 /// </summary>
 public sealed class UserContextEnrichmentMiddleware(RequestDelegate next)

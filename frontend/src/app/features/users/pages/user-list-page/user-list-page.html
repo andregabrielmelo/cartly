@@ -1,0 +1,59 @@
+<div class="space-y-6">
+  <header>
+    <h1 class="text-2xl font-semibold tracking-tight">Users</h1>
+    <p class="text-muted-foreground text-sm">Everyone with an account.</p>
+  </header>
+
+  @if (deleteError(); as message) {
+    <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+  }
+
+  <app-data-table
+    label="Users"
+    filterPlaceholder="Search users…"
+    emptyMessage="No users."
+    noResultsMessage="No users match your search."
+    columnToggle
+    paginated
+    [table]="table"
+    [loading]="users.isLoading()"
+    [error]="loadError()"
+  />
+</div>
+
+<ng-template #actionsHeader>
+  <span class="sr-only">Actions</span>
+</ng-template>
+
+<ng-template #actionsCell let-context>
+  <button
+    hlmBtn
+    variant="ghost"
+    size="sm"
+    type="button"
+    [attr.aria-label]="'Delete ' + context.row.original.name"
+    (click)="confirmDelete(context.row.original)"
+  >
+    <ng-icon name="lucideTrash2" aria-hidden="true" />
+    Delete
+  </button>
+</ng-template>
+
+<hlm-alert-dialog #deleteDialog="hlmAlertDialog">
+  <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
+    <hlm-alert-dialog-header>
+      @if (deleting(); as user) {
+        <h2 hlmAlertDialogTitle>Delete {{ user.name }}?</h2>
+      }
+      <p hlmAlertDialogDescription>
+        Their account, their lists and their place on other lists are deleted. This can't be undone.
+      </p>
+    </hlm-alert-dialog-header>
+    <hlm-alert-dialog-footer>
+      <button hlmAlertDialogCancel variant="outline">Cancel</button>
+      <button hlmAlertDialogAction variant="destructive" (click)="deleteUser(ctx.close)">
+        Delete
+      </button>
+    </hlm-alert-dialog-footer>
+  </hlm-alert-dialog-content>
+</hlm-alert-dialog>

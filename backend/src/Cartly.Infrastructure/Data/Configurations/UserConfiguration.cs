@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.UserAggregate;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Cartly.Infrastructure.Data.Configurations;

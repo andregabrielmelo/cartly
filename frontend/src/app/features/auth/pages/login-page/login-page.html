@@ -1,0 +1,64 @@
+<section hlmCard>
+  <div hlmCardContent>
+    <h1 class="mb-2 text-2xl font-semibold tracking-tight">Sign in</h1>
+    <p class="text-muted-foreground mb-6 text-sm">
+      New here?
+      <a
+        routerLink="/auth/register"
+        queryParamsHandling="preserve"
+        class="font-medium underline underline-offset-4"
+      >
+        Create an account
+      </a>
+    </p>
+
+    <form novalidate (submit)="onSubmit($event)" class="space-y-4">
+      <div>
+        <label for="email" hlmLabel>Email</label>
+        <input
+          id="email"
+          type="email"
+          autocomplete="email"
+          [formField]="form.email"
+          aria-describedby="email-errors"
+          hlmInput
+          class="mt-2"
+        />
+        <app-field-errors [field]="form.email" for="email" />
+      </div>
+
+      <div>
+        <label for="password" hlmLabel>Password</label>
+        <div hlmInputGroup class="mt-2">
+          <input
+            hlmInputGroupInput
+            id="password"
+            [type]="showPassword() ? 'text' : 'password'"
+            autocomplete="current-password"
+            [formField]="form.password"
+            aria-describedby="password-errors"
+          />
+          <hlm-input-group-addon align="inline-end">
+            <app-reveal-toggle [(revealed)]="showPassword" controls="password" />
+          </hlm-input-group-addon>
+        </div>
+        <app-field-errors [field]="form.password" for="password" />
+      </div>
+
+      @if (errorMessage(); as message) {
+        <p class="text-destructive text-sm" role="alert">{{ message }}</p>
+      }
+      @if (needsConfirmation()) {
+        <app-resend-confirmation [email]="model().email.trim()" />
+      }
+
+      <button type="submit" [disabled]="form().submitting()" hlmBtn class="w-full">Sign in</button>
+    </form>
+
+    <p class="mt-4 text-sm">
+      <a routerLink="/auth/forgot-password" class="font-medium underline underline-offset-4">
+        Forgot your password?
+      </a>
+    </p>
+  </div>
+</section>

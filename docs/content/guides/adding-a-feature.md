@@ -165,7 +165,7 @@ public class ProjectConfiguration : IEntityTypeConfiguration<Project>
 }
 ```
 
-**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Configurations/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
+**Register the Vogen converters** once, centrally, in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs`. `HasVogenConversion()` doesn't compile without them:
 
 ```csharp
 [EfCoreConverter<UserId>]
@@ -198,7 +198,7 @@ Read the generated `Data/Migrations/*_AddProjects.cs`: a `projects` table with s
 ```csharp
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Projects;
-using Cartly.UseCases.Projects.List;
+using Cartly.UseCases.Projects.ListProjects;
 
 namespace Cartly.Infrastructure.Data.Queries;
 
@@ -255,7 +255,7 @@ services
 
 ## 4. UseCases: commands, queries and handlers
 
-Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one folder per use case (`Create/`, `Get/`, `List/`, `Rename/`), commands and queries alike. It mirrors `UseCases/Users/`.
+Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one flat verb+noun folder per use case, named after its command or query (`CreateProject/`, `GetProject/`, `ListProjects/`, `RenameProject/`), commands and queries alike. It mirrors `UseCases/Users/`, and the endpoints' folders in Web use the same names.
 
 **Repository or query service?**
 - **Changing something** (load it, call a domain method, save it): use `IRepository<T>`, plus a specification for anything beyond lookup by id.
@@ -282,20 +282,20 @@ public record ProjectDto(ProjectId Id, ProjectName Name, DateTimeOffset CreatedA
 ### Create: a command
 
 ```csharp
-// Create/CreateProjectCommand.cs
+// CreateProject/CreateProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Create;
+namespace Cartly.UseCases.Projects.CreateProject;
 
 public record CreateProjectCommand(ProjectName Name) : ICommand<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Create/CreateProjectHandler.cs
+// CreateProject/CreateProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Create;
+namespace Cartly.UseCases.Projects.CreateProject;
 
 /// <summary>The caller becomes the project's owner.</summary>
 public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser currentUser)
@@ -324,21 +324,21 @@ public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser 
 ### Get: a query with a resource rule
 
 ```csharp
-// Get/GetProjectQuery.cs
+// GetProject/GetProjectQuery.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Get;
+namespace Cartly.UseCases.Projects.GetProject;
 
 public record GetProjectQuery(ProjectId ProjectId) : IQuery<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Get/GetProjectHandler.cs
+// GetProject/GetProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.Core.Aggregates.ProjectAggregate.Specifications;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Get;
+namespace Cartly.UseCases.Projects.GetProject;
 
 /// <summary>
 /// Resource-based authorization: the owner may read their project, and anyone with
@@ -376,10 +376,10 @@ Returning `Forbidden` tells a stranger that the project exists. When that matter
 ### List: a paged query through a query service
 
 ```csharp
-// List/IListProjectsQueryService.cs
+// ListProjects/IListProjectsQueryService.cs
 using Cartly.Core.Aggregates.UserAggregate;
 
-namespace Cartly.UseCases.Projects.List;
+namespace Cartly.UseCases.Projects.ListProjects;
 
 /// <summary>
 /// Reads a page of projects straight into DTOs, without loading aggregates.
@@ -397,8 +397,8 @@ public interface IListProjectsQueryService
 ```
 
 ```csharp
-// List/ListProjectsQuery.cs
-namespace Cartly.UseCases.Projects.List;
+// ListProjects/ListProjectsQuery.cs
+namespace Cartly.UseCases.Projects.ListProjects;
 
 /// <summary>The caller's own projects, a page at a time.</summary>
 public record ListProjectsQuery(int Page = 1, int PerPage = PaginationConstants.DefaultPageSize)
@@ -406,10 +406,10 @@ public record ListProjectsQuery(int Page = 1, int PerPage = PaginationConstants.
 ```
 
 ```csharp
-// List/ListProjectsHandler.cs
+// ListProjects/ListProjectsHandler.cs
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.List;
+namespace Cartly.UseCases.Projects.ListProjects;
 
 public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser currentUser)
     : IQueryHandler<ListProjectsQuery, Result<PagedResult<ProjectDto>>>
@@ -429,26 +429,26 @@ public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser c
 }
 ```
 
-The query-service interface lives in UseCases, not Core, because it returns a use case DTO. Ports to things outside the process live in `Core/Interfaces` (such as `ILoggerAdapter`), or in `UseCases/Interfaces` when they speak in use-case terms (such as `IEmailNotificationService`).
+The query-service interface lives in UseCases, not Core, because it returns a use case DTO. Ports to things outside the process live in `Core/Interfaces` (such as `IEmailSender`), or in `UseCases/Interfaces` when they speak in use-case terms (such as `IEmailNotificationService`).
 
 ### Rename and Delete: commands that change an aggregate
 
 ```csharp
-// Rename/RenameProjectCommand.cs
+// RenameProject/RenameProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.UseCases.Projects.Rename;
+namespace Cartly.UseCases.Projects.RenameProject;
 
 public record RenameProjectCommand(ProjectId ProjectId, ProjectName Name)
     : ICommand<Result<ProjectDto>>;
 ```
 
 ```csharp
-// Rename/RenameProjectHandler.cs
+// RenameProject/RenameProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.UseCases.Authorization;
 
-namespace Cartly.UseCases.Projects.Rename;
+namespace Cartly.UseCases.Projects.RenameProject;
 
 /// <summary>Only the owner may rename a project.</summary>
 public class RenameProjectHandler(IRepository<Project> repository, ICurrentUser currentUser)
@@ -488,7 +488,7 @@ Handlers never touch HTTP, EF Core or the `DbContext`. They return a `Result` fo
    public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");
    ```
 2. **`UseCases/Authorization/Role.cs`**: nothing to do for `Admin`, which gets `[.. Permission.List]`. A role that should have only some permissions lists them in its instance. Users get the new permission at their next sign-in or security stamp check, within 30 minutes.
-3. **`frontend/src/app/core/auth/permissions.ts`**: `ProjectsRead: 'projects:read'`, so the UI can show or hide things.
+3. **`frontend/src/app/core/enums/permissions.ts`**: `ProjectsRead: 'projects:read'`, so the UI can show or hide things.
 
 ## 6. Web: the endpoints
 
@@ -510,10 +510,10 @@ public record ProjectRecord(int Id, string Name, DateTimeOffset CreatedAtUtc)
 }
 ```
 
-**A complete endpoint**, in `Projects/Create/`. The request, `CreateProjectRequest.cs`:
+**A complete endpoint**, in `Projects/CreateProject/`. The request, `CreateProjectRequest.cs`:
 
 ```csharp
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
 public sealed class CreateProjectRequest
 {
@@ -521,16 +521,16 @@ public sealed class CreateProjectRequest
 }
 ```
 
-The endpoint, `CreateEndpoint.cs`:
+The endpoint, `CreateProjectEndpoint.cs`:
 
 ```csharp
 using Cartly.Core.Aggregates.ProjectAggregate;
-using Cartly.UseCases.Projects.Create;
+using Cartly.UseCases.Projects.CreateProject;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
-public class CreateEndpoint(IMediator mediator)
+public class CreateProjectEndpoint(IMediator mediator)
     : Endpoint<CreateProjectRequest, Results<Created<ProjectRecord>, ProblemHttpResult>>
 {
     public override void Configure()
@@ -585,7 +585,7 @@ The validator, `CreateProjectValidator.cs`:
 ```csharp
 using Cartly.Core.Aggregates.ProjectAggregate;
 
-namespace Cartly.Web.Endpoints.Projects.Create;
+namespace Cartly.Web.Endpoints.Projects.CreateProject;
 
 public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 {
@@ -610,7 +610,7 @@ public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 **The other endpoints** follow the same shape, each in its own folder with its own request and validator. These are the parts that differ:
 
 ```csharp
-// GetById/GetProjectByIdRequest.cs and GetByIdEndpoint.cs: the id comes from the route
+// GetProject/GetProjectByIdRequest.cs and GetProjectEndpoint.cs: the id comes from the route
 public sealed class GetProjectByIdRequest
 {
     public int Id { get; set; }
@@ -625,7 +625,7 @@ return result.ToOkResult(ProjectRecord.FromDto);
 ```
 
 ```csharp
-// Rename/RenameProjectRequest.cs: route value and body together
+// RenameProject/RenameProjectRequest.cs: route value and body together
 public sealed class RenameProjectRequest
 {
     /// <summary>Bound from the route - FastEndpoints lets route values override the body.</summary>
@@ -637,21 +637,21 @@ public sealed class RenameProjectRequest
 ```
 
 ```csharp
-// Delete/DeleteEndpoint.cs: no response body
-public class DeleteEndpoint(IMediator mediator)
+// DeleteProject/DeleteProjectEndpoint.cs: no response body
+public class DeleteProjectEndpoint(IMediator mediator)
     : Endpoint<DeleteProjectRequest, Results<NoContent, ProblemHttpResult>>
 // Configure(): Delete("/projects/{id}");
 // ExecuteAsync(): return result.ToNoContentResult();
 ```
 
-**The list endpoint**, in `Projects/List/`, binds the paging query parameters and maps a page of DTOs to a page of records. Shown together here, its four types go in four files: `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListEndpoint.cs` and `ListProjectsValidator.cs`, all in the namespace `Cartly.Web.Endpoints.Projects.List`:
+**The list endpoint**, in `Projects/ListProjects/`, binds the paging query parameters and maps a page of DTOs to a page of records. Shown together here, its four types go in four files: `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListEndpoint.cs` and `ListProjectsValidator.cs`, all in the namespace `Cartly.Web.Endpoints.Projects.ListProjects`:
 
 ```csharp
 using Cartly.UseCases.Projects;
-using Cartly.UseCases.Projects.List;
+using Cartly.UseCases.Projects.ListProjects;
 using Cartly.Web.Extensions;
 
-namespace Cartly.Web.Endpoints.Projects.List;
+namespace Cartly.Web.Endpoints.Projects.ListProjects;
 
 public sealed class ListProjectsRequest
 {
@@ -683,13 +683,13 @@ public record ProjectListResponse : UseCases.PagedResult<ProjectRecord>
         );
 }
 
-public class ListEndpoint(IMediator mediator)
+public class ListProjectsEndpoint(IMediator mediator)
     : Endpoint<ListProjectsRequest, Results<Ok<ProjectListResponse>, ProblemHttpResult>>
 {
     public override void Configure()
     {
         Get("/projects");
-        // Summary(...), Tags("Projects"), Description(...) as in CreateEndpoint
+        // Summary(...), Tags("Projects"), Description(...) as in CreateProjectEndpoint
     }
 
     public override async Task<Results<Ok<ProjectListResponse>, ProblemHttpResult>> ExecuteAsync(
@@ -719,7 +719,7 @@ public sealed class ListProjectsValidator : Validator<ListProjectsRequest>
 }
 ```
 
-In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/List/ListEndpoint.cs` if your clients want it.
+In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile. The users list also adds a `Link` header with first, previous, next and last URLs; copy `AddLinkHeader` from `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs` if your clients want it.
 
 ## 7. Update the API contract
 
@@ -733,16 +733,26 @@ scripts/export-openapi.sh
 cd frontend && npm run api:generate
 ```
 
-`backend/openapi/v1.json` gains the `/projects` paths, and `frontend/src/app/core/api/api-types.ts` gains `ProjectRecord`, `CreateProjectRequest`, `RenameProjectRequest` and `PagedResultOfProjectRecord`. Commit both files. CI fails when either is stale.
+`backend/openapi/v1.json` gains the `/projects` paths, and `frontend/src/app/core/types/api-types.ts` gains `ProjectRecord`, `CreateProjectRequest`, `RenameProjectRequest` and `PagedResultOfProjectRecord`. Commit both files. CI fails when either is stale.
 
 ## 8. Frontend: the Angular feature
 
-Everything here lives in `frontend/src/app/features/projects/`. It mirrors `features/users/`.
+Everything here lives in `frontend/src/app/features/projects/`, laid out like every feature ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}}); `npm run lint` checks it):
 
-**Types**, `projects-model.ts`. Aliases of the generated schemas, so a renamed field fails the build:
+```
+features/projects/
+  projects.routes.ts
+  pages/project-list-page/      project-list-page.ts, .html, .spec.ts
+  services/projects-service.ts  and its spec
+  types/projects-model.ts
+```
+
+It mirrors `features/users/`. A collection's page is named `<entity>-list-page` (or the plural, `shopping-lists-page`), and each component has its own folder, as `ng generate component features/projects/pages/project-list-page` creates. Add `components/` when the page grows a part worth extracting (a dialog, a row with its own state), named for the entity and what it does (`project-form-dialog`), and nothing else until a file needs it.
+
+**Types**, `types/projects-model.ts`. Aliases of the generated schemas, so a renamed field fails the build:
 
 ```ts
-import { ApiSchema } from '../../core/api/api-schema';
+import { ApiSchema } from '../../../core/types/api-schema';
 
 // Shapes returned by the Web API's /projects endpoints, generated from its OpenAPI document.
 export type Project = ApiSchema<'ProjectRecord'>;
@@ -751,14 +761,19 @@ export type CreateProjectRequest = ApiSchema<'CreateProjectRequest'>;
 export type RenameProjectRequest = ApiSchema<'RenameProjectRequest'>;
 ```
 
-**HTTP calls**, `projects-service.ts`. Components never inject `HttpClient`, and ESLint enforces it:
+**HTTP calls**, `services/projects-service.ts`. Components never inject `HttpClient`, and ESLint enforces it:
 
 ```ts
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CreateProjectRequest, Project, ProjectPage, RenameProjectRequest } from './projects-model';
-import { API_BASE } from '../../core/api/api-paths';
+import { API_BASE } from '../../../core/constants/api-paths';
+import {
+  CreateProjectRequest,
+  Project,
+  ProjectPage,
+  RenameProjectRequest,
+} from '../types/projects-model';
 
 const BASE = `${API_BASE}/projects`;
 
@@ -787,7 +802,7 @@ export class ProjectsService {
 
 The browser sends the session cookie for you, and HttpClient adds the antiforgery token to requests other than GET.
 
-**The page**, `projects-page.ts`. It keeps the page number in the URL (`?page=2`, bound as an input by `withComponentInputBinding`), loads the list with `rxResource`, uses a reactive form, and reads validation messages from the problem details `errors` object:
+**The page**, `pages/project-list-page/project-list-page.ts`. It keeps the page number in the URL (`?page=2`, bound as an input by `withComponentInputBinding`), loads the list with `rxResource`, and creates a project with a Signal Form (ADR 026), which shows the API's field errors under their fields:
 
 ```ts
 import {
@@ -798,12 +813,16 @@ import {
   numberAttribute,
   signal,
 } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { rxResource } from '@angular/core/rxjs-interop';
+import { FormField, form, maxLength, required, submit } from '@angular/forms/signals';
 import { RouterLink } from '@angular/router';
-import { Project } from './projects-model';
-import { ProjectsService } from './projects-service';
+import { firstValueFrom } from 'rxjs';
+import { problemMessage } from '../../../../core/types/problem';
+import { FieldErrors } from '../../../../shared/components/field-errors/field-errors';
+import { fieldErrorsFrom } from '../../../../shared/validators/server-errors';
+import { Project } from '../../types/projects-model';
+import { ProjectsService } from '../../services/projects-service';
 
 const PAGE_SIZE = 10;
 
@@ -815,14 +834,13 @@ function toPage(value: unknown): number {
 
 /** The signed-in user's own projects: list, create and delete. */
 @Component({
-  selector: 'app-projects-page',
-  imports: [ReactiveFormsModule, RouterLink],
+  selector: 'app-project-list-page',
+  imports: [FormField, FieldErrors, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './projects-page.html',
+  templateUrl: './project-list-page.html',
 })
-export class ProjectsPage {
+export class ProjectListPage {
   private readonly projectsService = inject(ProjectsService);
-  private readonly formBuilder = inject(FormBuilder);
 
   readonly page = input(1, { transform: toPage });
 
@@ -834,29 +852,35 @@ export class ProjectsPage {
 
   protected readonly errorMessage = signal<string | null>(null);
 
-  readonly form = this.formBuilder.nonNullable.group({
-    name: ['', [Validators.required, Validators.maxLength(100)]],
+  readonly model = signal({ name: '' });
+  readonly form = form(this.model, (path) => {
+    required(path.name, { message: 'Give the project a name.' });
+    maxLength(path.name, 100, { message: 'Use at most 100 characters.' });
   });
 
-  create(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.errorMessage.set(null);
-    this.projectsService.create({ name: this.form.getRawValue().name.trim() }).subscribe({
-      next: () => {
+  create(event: Event): Promise<boolean> {
+    event.preventDefault();
+    // Touches every field and runs only when the form is valid.
+    return submit(this.form, async () => {
+      this.errorMessage.set(null);
+      try {
+        await firstValueFrom(this.projectsService.create({ name: this.model().name.trim() }));
         this.projects.reload();
-        this.form.reset();
-      },
-      error: (error: HttpErrorResponse) =>
-        this.errorMessage.set(
-          // A 400 is problem details with an `errors` object keyed by field name.
-          error.status === 400
-            ? (error.error?.errors?.name?.[0] ?? 'Check the name and try again.')
-            : 'The project could not be created. Please try again later.',
-        ),
+        this.form().reset({ name: '' });
+        return undefined;
+      } catch (error) {
+        if (!(error instanceof HttpErrorResponse)) {
+          throw error;
+        }
+        // A 400 is problem details with an `errors` object keyed by field name: each message
+        // shows under its field until the field changes. Anything else shows the API's own
+        // message (its `detail`), or this fallback when there is none.
+        const fieldErrors = fieldErrorsFrom(error, { name: this.form.name });
+        if (fieldErrors.length === 0) {
+          this.errorMessage.set(problemMessage(error, 'Could not create the project. Try again.'));
+        }
+        return fieldErrors;
+      }
     });
   }
 
@@ -864,34 +888,50 @@ export class ProjectsPage {
     this.errorMessage.set(null);
     this.projectsService.delete(project.id).subscribe({
       next: () => this.projects.reload(),
-      error: () => this.errorMessage.set(`Could not delete ${project.name}.`),
+      error: (error: unknown) =>
+        this.errorMessage.set(problemMessage(error, `Could not delete ${project.name}. Try again.`)),
     });
   }
 }
 ```
 
-**The template**, `projects-page.html`, follows `features/profile/profile-page.html`:
-- a form with a labelled input
-- an error tied to the input with `aria-describedby`
-- `role="alert"` on the error message
+**The template**, `pages/project-list-page/project-list-page.html`, follows `features/profile/pages/profile-page/profile-page.html`:
+- a `<form novalidate (submit)="create($event)">` with a labelled input bound by `[formField]="form.name"`
+- `<app-field-errors [field]="form.name" for="name" />` under it, named by the input's `aria-describedby="name-errors"`
+- `role="alert"` on the page's own error message
 - an `@for` list over `projects.value().items` (inside `@if (projects.hasValue())`) with an `@empty` row, and "Could not load your projects." when `projects.error()` is set
-- Previous/Next links (`[routerLink]="[]"` with `[queryParams]="{ page: page() + 1 }"`) and "Page x of y" when there is more than one page, as in `features/users/users-page.html`
+- Previous/Next links (`[routerLink]="[]"` with `[queryParams]="{ page: page() + 1 }"`) and "Page x of y" when there is more than one page, as in `features/users/pages/user-list-page/user-list-page.html`
 
 Use no inline scripts or event-handler attributes: the content security policy blocks them.
 
-**The route**, in `frontend/src/app/app.routes.ts`:
+**The routes**, in the feature's `projects.routes.ts`:
+
+```ts
+import { Routes } from '@angular/router';
+
+/** The signed-in user's projects (under the app layout, at /projects). */
+export const PROJECTS_ROUTES: Routes = [
+  {
+    path: '',
+    loadComponent: () =>
+      import('./pages/project-list-page/project-list-page').then((m) => m.ProjectListPage),
+  },
+];
+```
+
+`frontend/src/app/app.routes.ts` loads them among the `children` of the signed-in parent route (the one with `AppLayout`, whose `canActivateChild` is `authGuard`), so every page of the feature gets the top bar and is guarded:
 
 ```ts
 {
   path: 'projects',
-  canActivate: [authGuard],
-  loadComponent: () => import('./features/projects/projects-page').then((m) => m.ProjectsPage),
+  loadChildren: () =>
+    import('./features/projects/projects.routes').then((m) => m.PROJECTS_ROUTES),
 },
 ```
 
-For a page only some users may open, add `permissionGuard(Permission.X)` next to `authGuard`, as the `users` route does. Guards only decide what to show; the API enforces every rule itself.
+For a page only some users may open, add `canActivate: [permissionGuard(Permission.X)]` to its route, as `users.routes.ts` does. Guards only decide what to show; the API enforces every rule itself.
 
-**A link to it** on `features/home/home-page.html`: `<a routerLink="/projects">Projects</a>`, styled like its neighbours.
+**A link to it** in the top bar, `shared/components/app-header/app-header.html`, next to Lists: a ghost `hlmBtn` with `routerLink="/projects"` and `routerLinkActive`, like its neighbours.
 
 ## 9. Tests
 
@@ -936,7 +976,7 @@ Cover each `Result` a handler can return: success, `NotFound`, `Forbidden`, and 
 
 **Integration tests** (`backend/tests/Cartly.IntegrationTests/Data/`) are only needed for persistence behavior of your own, such as a new unique index or a raw-SQL query service; mirror `EmailUniqueIndex` and `ListUsersQueryServiceList`. `MigrationDrift` already covers the new migration.
 
-**Functional tests** send real HTTP requests through the whole API to a real Postgres, one class per route and verb in `backend/tests/Cartly.FunctionalTests/ApiEndpoints/` (mirrors `UserGetById.cs`). `ProjectsPost.cs` and `ProjectGetById.cs`:
+**Functional tests** send real HTTP requests through the whole API to a real Postgres, one class per route and verb in a folder per feature, here `backend/tests/Cartly.FunctionalTests/Projects/` (mirrors `User/UserGetById.cs`). `ProjectsPost.cs` and `ProjectGetById.cs`:
 
 ```csharp
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -1013,7 +1053,7 @@ public class ProjectGetById(CustomWebApplicationFactory<Program> factory)
   - a missing id (404)
   - for lists: paging, and that callers see only their own rows
 
-**Frontend specs** live next to their files: `projects-service.spec.ts` checks URLs, methods and bodies with `HttpTestingController`; `projects-page.spec.ts` checks the rendered list, the page from the URL (`fixture.componentRef.setInput('page', 2)`), creating a project, and showing a 400's field message. The list loads through `rxResource`, so run `TestBed.tick()` before expecting its request and `await fixture.whenStable()` after flushing it. Mirror `users-service.spec.ts` and `users-page.spec.ts`.
+**Frontend specs** live next to their files: `services/projects-service.spec.ts` checks URLs, methods and bodies with `HttpTestingController`; `pages/project-list-page/project-list-page.spec.ts` checks the rendered list, the page from the URL (`fixture.componentRef.setInput('page', 2)`), creating a project, and showing a 400's field message. The list loads through `rxResource`, so run `TestBed.tick()` before expecting its request and `await fixture.whenStable()` after flushing it. Mirror `users-service.spec.ts` and `user-list-page.spec.ts`.
 
 Some tests need no changes:
 - The **architecture tests** check that the new endpoints live in a feature namespace under `Cartly.Web`, that the handlers live in UseCases, and that the names end in `Command` or `Query`.
@@ -1038,7 +1078,7 @@ Then run the app (`dotnet run --project src/Cartly.AppHost`), open the `angular`
 ## 11. Later: removing the `User` reference
 
 Once your own features exist, most of the `User` slice is no longer needed as an example. Part of it is how people sign in, though:
-- **Keep** the `User` aggregate (the profile; the account is Identity's `ApplicationUser`), registration, sign-in and logout (`Web/Endpoints/Authentication/`, `Web/Services/`, `UseCases/Authentication/`, `UseCases/Users/Register/`, `Infrastructure/Identity/`), and `GET /users/me` (`MeEndpoint`, `GetCurrentUserHandler`): the frontend's `CurrentUserService` uses it for the user's name and permissions.
+- **Keep** the `User` aggregate (the profile; the account is Identity's `ApplicationUser`), registration, sign-in and logout (`Web/Endpoints/Authentication/`, `Web/Services/`, `UseCases/Authentication/`, `UseCases/Users/RegisterUser/`, `Infrastructure/Identity/`), and `GET /users/me` (`MeEndpoint`, `GetCurrentUserHandler`): the frontend's `CurrentUserService` uses it for the user's name and permissions.
 - **Delete** what's only an example: the update, delete and list endpoints, their use cases and tests, `features/users/`, and the `users:*` permissions you don't need.
 - **Keep** `ICurrentUser`, `Permission` and `Role`: they are the authorization mechanism, not the example.
 - Moving the profile fields you don't need off `User` (such as the phone number) needs a migration.

@@ -5,7 +5,7 @@ weight: 10
 
 # How the project fits together
 
-A map of the repository for your first hour in it: where things live, what happens to a request, what the names mean, and where to look when you need to change something. Paths are relative to the repository root.
+A map of the repository for your first hour in it: where things live, what happens to a request, what the names mean, and where to look when you need to change something. Paths are relative to the repository root. For the tools it's built with, and how Cartly uses each one, see [The stack]({{< relref "stack" >}}).
 
 ## The repository
 
@@ -25,10 +25,10 @@ Dependencies point inward: each project may use the ones listed above it, never 
 | Project | Holds | Example |
 |---|---|---|
 | `Cartly.SharedKernel` | Base types every layer uses: `EntityBase`, `IRepository<T>`, domain event plumbing, the persistence exceptions use cases catch | `IRepository.cs` |
-| `Cartly.Core` | The domain: aggregates, value objects, specifications, domain events, and interfaces ("ports") for things outside the process | `Aggregates/UserAggregate/User.cs`, `Interfaces/ILoggerAdapter.cs` |
-| `Cartly.UseCases` | What the application does: one folder per command or query, with its handler. Also list query-service interfaces, the `Role` and `Permission` smart enums and the accounts port `IIdentityService` | `Users/Update/UpdateUserHandler.cs` |
+| `Cartly.Core` | The domain: aggregates, value objects, specifications, domain events, and interfaces ("ports") for things outside the process | `Aggregates/UserAggregate/User.cs`, `Interfaces/IEmailSender.cs` |
+| `Cartly.UseCases` | What the application does: one folder per command or query, with its handler. Also list query-service interfaces, the `Role` and `Permission` smart enums and the accounts port `IIdentityService` | `Users/UpdateUser/UpdateUserHandler.cs` |
 | `Cartly.Infrastructure` | How it's done: EF Core and Postgres, repository and query-service implementations, ASP.NET Core Identity for accounts, email over SMTP | `Data/Queries/ListUsersQueryService.cs` |
-| `Cartly.Web` | The HTTP API: endpoints, validation, authentication, error responses, and the composition root (`Program.cs`, `Configurations/`) | `Endpoints/Users/Update/UpdateEndpoint.cs` |
+| `Cartly.Web` | The HTTP API: endpoints, validation, authentication, error responses, and the composition root (`Program.cs`, `Configurations/`) | `Endpoints/Users/UpdateUser/UpdateUserEndpoint.cs` |
 | `Cartly.ServiceDefaults` | Shared by every host: OpenTelemetry (logs, traces, metrics), health checks, service discovery | `Extensions.cs` |
 | `Cartly.AppHost` | Local development only: starts Postgres, Mailpit (`Development` only), the API and Angular together | `AppHost.cs` |
 
@@ -38,7 +38,7 @@ Dependencies point inward: each project may use the ones listed above it, never 
 |---|---|---|
 | `Cartly.UnitTests` | Domain rules and handlers, with fakes (NSubstitute) | nothing |
 | `Cartly.IntegrationTests` | Repositories, ASP.NET Core Identity (`IdentityService`), query services and migrations, against a real Postgres | Docker or Podman |
-| `Cartly.FunctionalTests` | Real HTTP calls through the whole API (`ApiEndpoints/`), against a real Postgres, signed in for real with the session cookie and antiforgery token, including logout and sessions ending | Docker or Podman |
+| `Cartly.FunctionalTests` | Real HTTP calls through the whole API (a folder per feature, such as `User/` and `ShoppingLists/`), against a real Postgres, signed in for real with the session cookie and antiforgery token, including logout and sessions ending | Docker or Podman |
 | `Cartly.ArchitectureTests` | The layering and naming rules | nothing |
 | `Cartly.AspireTests` | The real AppHost starts and the API turns healthy | Docker or Podman, a trusted development certificate |
 
@@ -46,18 +46,20 @@ Dependencies point inward: each project may use the ones listed above it, never 
 
 | Folder | Holds |
 |---|---|
-| `core/` | App-wide plumbing: `api/` (generated API types, base paths), `auth/` (current user, guards, the auth interceptor, the cross-tab refresh lock) |
-| `features/<feature>/` | Everything one feature owns: pages, its `<feature>-service.ts` (HTTP calls), its `<feature>-model.ts` (API types) |
-| `shared/` | Not there yet. Create it when two features need the same component or pipe |
+| `core/` | What the app runs on, by kind: `constants/` (`API_BASE`), `enums/` (`Permission`), `interceptors/` (the auth interceptor), `router/` (the guards, `safeReturnUrl`), `services/` (`AuthService`, `CurrentUserService`, `ThemeService`), `types/` (the generated API types, `problem.ts`) |
+| `shared/` | What any feature reuses: `components/` (the layouts and header, the theme toggle, the data table, field errors, the reveal toggle), `validators/` (`fieldErrorsFrom`), `ui/` (Spartan's generated components), `testing/` (spec helpers) |
+| `features/<feature>/` | Everything one feature owns: `<feature>.routes.ts`, `pages/` and `components/` (a folder each), `services/` (`<feature>-service.ts`, its HTTP calls), `types/` (`<feature>-model.ts`, its API types), `testing/` |
+
+The rules, and the check `npm run lint` runs, are in `.github/instructions/frontend.instructions.md` (Project structure; [ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}})).
 
 ## What happens to a request
 
 Saving your name on the profile page sends `PUT /api/users/7` with `{ "name": "Ada" }`. Here's its path, with the file that handles each step:
 
-1. **Angular.** `ProfilePage` calls `UsersService.update` (`features/users/users-service.ts`). The browser sends the session cookie by itself, and HttpClient adds the antiforgery token (`X-XSRF-TOKEN`, from the `XSRF-TOKEN` cookie). If the API answers 401 (the session ended), `auth-interceptor.ts` sends the user to sign in.
+1. **Angular.** `ProfilePage` calls `ProfileService.update` (`features/profile/services/profile-service.ts`). The browser sends the session cookie by itself, and HttpClient adds the antiforgery token (`X-XSRF-TOKEN`, from the `XSRF-TOKEN` cookie). If the API answers 401 (the session ended), `auth-interceptor.ts` sends the user to sign in.
 2. **Dev server proxy.** `frontend/proxy.conf.mjs` strips `/api` and forwards `PUT /users/7` to the API.
 3. **API middleware** (`Web/Configurations/MiddlewareConfigurations.cs`, in this order): forwarded headers (from a known proxy only), the HTTPS redirect, error handling, authentication (Identity's cookie, with its security stamp check), the rate limiter (by `user_id`, or by address), the antiforgery check for a signed-in session's unsafe requests, then authorization, which enforces the endpoint's `Permissions(...)`.
-4. **Endpoint.** FastEndpoints routes to `UpdateEndpoint` (`Web/Endpoints/Users/Update/UpdateEndpoint.cs`), binds `UpdateUserRequest`, and runs `UpdateUserValidator`. Invalid input stops here with a 400 (FastEndpoints' `ErrorResponse`). Otherwise the endpoint turns the request into an `UpdateUserCommand` and sends it.
+4. **Endpoint.** FastEndpoints routes to `UpdateUserEndpoint` (`Web/Endpoints/Users/UpdateUser/UpdateUserEndpoint.cs`), binds `UpdateUserRequest`, and runs `UpdateUserValidator`. Invalid input stops here with a 400 (FastEndpoints' `ErrorResponse`). Otherwise the endpoint turns the request into an `UpdateUserCommand` and sends it.
 5. **Mediator.** `LoggingBehavior` (`Web/Behaviors/`) logs the command's name (never its contents) and times it, then calls the handler. For a query marked `ICacheable` (such as `GetUserQuery`), `CachingBehavior` answers from HybridCache when it can (ADR 017).
 6. **Handler.** `UpdateUserHandler` loads the user through `IRepository<User>` and checks, with `ICurrentUser`, that you may change it. It changes the user through a domain method (`User.UpdateName`), saves, and returns `Result<UserDto>`.
 7. **Database.** `EntityFrameworkRepository` (Infrastructure) saves with EF Core to Postgres. After a successful save, `EventDispatchInterceptor` publishes any domain events the entity raised.
@@ -69,7 +71,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 
 | Term | Here it means | Example |
 |---|---|---|
-| **Endpoint** | One class per HTTP operation (FastEndpoints, REPR: Request, Endpoint, Response). This replaces MVC controllers; there are none | `GetByIdEndpoint` |
+| **Endpoint** | One class per HTTP operation (FastEndpoints, REPR: Request, Endpoint, Response). This replaces MVC controllers; there are none | `GetUserEndpoint` |
 | **Request / response** | Plain classes for what goes over the wire. Never an entity | `UpdateUserRequest`, `UserRecord` |
 | **Validator** | Checks a request's shape (required, length, format), in the endpoint's file | `UpdateUserValidator` |
 | **Mapper** | Turns a use case's DTO into the response | `GetUserByIdMapper` |
@@ -95,16 +97,16 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 
 | To change... | Look in |
 |---|---|
-| The sign-in and registration pages, and the account pages (confirm email, forgot and reset password) | `frontend/src/app/features/auth/`: `login-page/`, `register-page/`, the account pages, `resend-confirmation/` (shared by both), `auth-messages.ts` (error messages, safe `returnUrl`) and `account-service.ts` for the account flows; the change-password form in `features/profile/` |
-| Sign-in, registration and sign-out | `Web/Endpoints/Authentication/`, `UseCases/Authentication/`, `UseCases/Users/Register/` |
-| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Infrastructure/Email/` (`AccountEmailSender`, `Templates/`, `WebAppSettings`), `UseCases/Users/Register/RegisterUserHandler.cs` |
+| The sign-in and registration pages, and the account pages (confirm email, forgot and reset password) | `frontend/src/app/features/auth/`: `auth.routes.ts`, `pages/` (`login-page/`, `register-page/`, the account pages), `components/resend-confirmation/` (shared by both), `services/account-service.ts` for the account flows; `core/router/safe-return-url.ts` (a safe `returnUrl`); the change-password form in `features/profile/` |
+| Sign-in, registration and sign-out | `Web/Endpoints/Authentication/`, `UseCases/Authentication/`, `UseCases/Users/RegisterUser/` |
+| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Infrastructure/Email/` (`AccountEmailSender`, `Templates/`, `WebAppSettings`), `UseCases/Users/RegisterUser/RegisterUserHandler.cs` |
 | Rate limits | `Web/Configurations/RateLimitingConfigurations.cs` (the `authentication` policy, forwarded headers), the `RateLimiting` and `ForwardedHeaders` settings (`Web/Settings/`), ADR 014 |
 | Accounts: passwords, lockout, roles, the security stamp | `Infrastructure/Identity/` (`IdentityService`, `ApplicationUser`), the Identity options in `InfrastructureServiceExtensions`, `UseCases/Interfaces/IIdentityService.cs`, `UseCases/Constants/PasswordConstants.cs` |
 | The roles, their permissions and their seeding | `UseCases/Authorization/Role.cs` (a smart enum), `Infrastructure/Data/Configurations/IdentityRoleConfiguration.cs` |
 | The session: cookie, claims, lifetime, stamp checks | the `ConfigureApplicationCookie` and `SecurityStampValidatorOptions` settings in `InfrastructureServiceExtensions`, `Infrastructure/Identity/ApplicationClaimsPrincipalFactory.cs`, `UseCases/Authorization/AppClaimTypes.cs`, `Web/Services/CurrentUser.cs`, ADR 015 |
-| CSRF: the antiforgery token | `Web/Configurations/AntiforgeryConfigurations.cs`, `Web/Endpoints/Authentication/AntiforgeryToken/AntiforgeryTokenEndpoint.cs`, `withXsrfConfiguration` in `frontend/src/app/app.config.ts` |
+| CSRF: the antiforgery token | `Web/Configurations/AntiforgeryConfigurations.cs`, `Web/Endpoints/Authentication/GetAntiforgeryToken/GetAntiforgeryTokenEndpoint.cs`, `withXsrfConfiguration` in `frontend/src/app/app.config.ts` |
 | What's proxied to the API | `frontend/proxy.conf.mjs` |
-| Permissions, and which role has them | `UseCases/Authorization/Permission.cs` and `Role.cs` (smart enums), `frontend/src/app/core/auth/permissions.ts` |
+| Permissions, and which role has them | `UseCases/Authorization/Permission.cs` and `Role.cs` (smart enums), `frontend/src/app/core/enums/permissions.ts` |
 | Error responses | `Web/Extensions/ResultExtensions.cs`, `Web/Configurations/MiddlewareConfigurations.cs` |
 | Logging | `Web/Configurations/LoggerConfigs.cs`, the `Serilog` and `Logging` settings |
 | Settings and their validation | `Web/Configurations/OptionConfigurations.cs`, and the options class next to what uses it |
@@ -113,7 +115,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Email | `Infrastructure/Email/`, the `Mailserver` settings |
 | Health checks | `ServiceDefaults/Extensions.cs`, `Infrastructure/InfrastructureServiceExtensions.cs` |
 | Which services run locally | `AppHost/AppHost.cs` |
-| The API contract the frontend uses | `backend/openapi/v1.json` and `frontend/src/app/core/api/api-types.ts`, both generated |
+| The API contract the frontend uses | `backend/openapi/v1.json` and `frontend/src/app/core/types/api-types.ts`, both generated |
 | Frontend routes | `frontend/src/app/app.routes.ts` |
 | CI | `.github/workflows/` (see its `README.md`) |
 
@@ -125,10 +127,12 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Specification | `Core/Aggregates/<Name>Aggregate/Specifications/<Name>By<What>Specification.cs` |
 | Command or query | `UseCases/<Plural>/<UseCase>/<UseCase>Command.cs` or `<UseCase>Query.cs`, plus `<UseCase>Handler.cs`; domain event handlers in Core, `Core/Aggregates/<Aggregate>/Handlers/` |
 | DTO | `UseCases/<Plural>/<Name>Dto.cs` |
-| List query service | `UseCases/<Plural>/List/IList<Plural>QueryService.cs`, implemented in `Infrastructure/Data/Queries/` |
-| Endpoint | `Web/Endpoints/<Plural>/<Verb>/<Verb>Endpoint.cs` (namespace `Cartly.Web.Endpoints.<Plural>.<Verb>`), next to its own request, validator and mapper, one type per file ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})); routes follow [Designing the API]({{< relref "api-design" >}}) |
+| List query service | `UseCases/<Plural>/List<Plural>/IList<Plural>QueryService.cs`, implemented in `Infrastructure/Data/Queries/List<Plural>QueryService.cs` |
+| Endpoint | `Web/Endpoints/<Plural>/<UseCase>/<UseCase>Endpoint.cs` (namespace `Cartly.Web.Endpoints.<Plural>.<UseCase>`), the same folder name as its use case, next to its own request, validator and mapper, one type per file ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})); routes follow [Designing the API]({{< relref "api-design" >}}) |
 | EF configuration | `Infrastructure/Data/Configurations/<Name>Configuration.cs` |
-| Tests | One class per member or behavior: `UnitTests/Core/<Name>Aggregate/<Name><Member>.cs`, `UnitTests/UseCases/<Plural>/<UseCase>HandlerHandle.cs`, `IntegrationTests/Data/` (or `Identity/`), `FunctionalTests/ApiEndpoints/<Name><Verb>.cs` (`UserGetById`) |
-| Frontend | `features/<plural>/<plural>-service.ts`, `<plural>-model.ts`, `<plural>-page.ts` |
+| Vogen converter | an `[EfCoreConverter<T>]` line in `Infrastructure/Data/Converters/VogenEfCoreConverters.cs` |
+| Domain service (rare, [ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}})) | `Core/Services/<Operation>.cs`, named for the domain operation |
+| Tests | One class per member or behavior: `UnitTests/Core/<Name>Aggregate/<Name><Member>.cs`, `UnitTests/UseCases/<Plural>/<UseCase>HandlerHandle.cs`, `IntegrationTests/Data/` (or `Identity/`), `FunctionalTests/<Feature>/<Name><Verb>.cs` (`User/UserGetById`) |
+| Frontend | `features/<plural>/<plural>.routes.ts`, `services/<plural>-service.ts`, `types/<plural>-model.ts`, `pages/<singular>-list-page/` (or `<plural>-page/`), `components/<singular>-<role>/` |
 
 The architecture tests check some of this: endpoints live in a feature namespace under `Cartly.Web`, handlers only in UseCases, and command and query names end in `Command` or `Query`.

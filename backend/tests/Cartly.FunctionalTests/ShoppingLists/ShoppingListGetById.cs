@@ -76,4 +76,28 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
 
         await session.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{Guid.CreateVersion7()}");
     }
+
+    [Fact]
+    public async Task SaysTheListDoesNotExistOrIsNotShared()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var (_, stranger) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        var response = await stranger.Client.GetAsync(
+            $"/shopping-lists/{list.Id}",
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var problem = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(
+            TestContext.Current.CancellationToken
+        );
+        problem
+            .GetProperty("detail")
+            .GetString()
+            .ShouldBe(
+                Cartly.Core.Aggregates.ShoppingListAggregate.Errors.ShoppingListErrors.NotFound.Errors.Single()
+            );
+    }
 }

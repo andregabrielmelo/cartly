@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.Authentication.CreateToken;
 
 /// <summary>
@@ -27,7 +25,7 @@ public class CreateTokenHandler(IIdentityService identity, ITokenClaimsService t
 
         if (!account.IsSuccess)
         {
-            return Result.Unauthorized();
+            return AccountErrors.WrongCredentials;
         }
 
         return await tokens.GetTokenAsync(account.Value.Id, cancellationToken);

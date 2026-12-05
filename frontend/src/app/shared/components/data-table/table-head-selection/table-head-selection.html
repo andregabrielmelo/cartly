@@ -1,0 +1,6 @@
+<hlm-checkbox
+  aria-label="Select all rows on this page"
+  [checked]="allSelected()"
+  [indeterminate]="someSelected()"
+  (checkedChange)="table().toggleAllPageRowsSelected($event)"
+/>

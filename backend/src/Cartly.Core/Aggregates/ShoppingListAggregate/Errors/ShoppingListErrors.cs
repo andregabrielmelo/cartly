@@ -8,6 +8,14 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 /// </summary>
 public static class ShoppingListErrors
 {
+    /// <summary>
+    /// A list that doesn't exist, or that the caller isn't on: the same answer, so a list's
+    /// existence isn't revealed to someone it isn't shared with.
+    /// </summary>
+    public static readonly Result NotFound = Result.NotFound(
+        "This list doesn't exist or isn't shared with you."
+    );
+
     public static readonly Result ItemNotFound = Result.NotFound("The item is not on this list.");
 
     public static readonly Result TooManyItems = Result.Conflict(

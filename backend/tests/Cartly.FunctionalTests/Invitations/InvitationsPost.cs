@@ -71,6 +71,29 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task SaysAnInvitationThatIsGoneNoLongerExists()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        var again = await owner.Client.DeleteAsync(
+            $"/shopping-lists/{list.Id}/invitations/{Guid.CreateVersion7()}",
+            TestContext.Current.CancellationToken
+        );
+
+        again.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        var problem = await again.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(
+            TestContext.Current.CancellationToken
+        );
+        problem
+            .GetProperty("detail")
+            .GetString()
+            .ShouldBe(
+                Cartly.Core.Aggregates.ListInvitationAggregate.Errors.ListInvitationErrors.NotFound.Errors.Single()
+            );
+    }
+
+    [Fact]
     public async Task ReturnsForbiddenForAMember()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();

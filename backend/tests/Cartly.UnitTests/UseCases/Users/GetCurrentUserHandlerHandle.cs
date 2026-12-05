@@ -1,6 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Users.GetCurrent;
+using Cartly.UseCases.Users.GetCurrentUser;
 
 namespace Cartly.UnitTests.UseCases.Users;
 
