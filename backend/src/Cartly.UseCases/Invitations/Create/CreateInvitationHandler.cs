@@ -19,7 +19,7 @@ public class CreateInvitationHandler(
     IRepository<User> users,
     ICurrentUser currentUser,
     IEmailNotificationService emailNotifications,
-    ILoggerAdapter<CreateInvitationHandler> logger,
+    ILogger<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
 {

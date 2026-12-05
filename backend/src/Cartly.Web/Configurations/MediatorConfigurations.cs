@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
 using Cartly.UseCases.Users.Register;
 using Cartly.Web.Behaviors;
@@ -10,7 +9,7 @@ public static class MediatorConfigurations
 {
     public static IServiceCollection AddMediatorSourceGenerator(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         logger.LogInformation("Registering Mediator SourceGen and Behaviors");

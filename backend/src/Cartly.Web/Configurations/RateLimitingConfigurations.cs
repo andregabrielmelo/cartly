@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.RateLimiting;
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authorization;
 using Cartly.Web.Settings;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -59,7 +58,7 @@ public static class RateLimitingConfigurations
 
     public static IServiceCollection AddRateLimitingConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services.AddRateLimiter(_ => { });

@@ -1,10 +1,10 @@
 using Ardalis.Specification;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
+using Microsoft.Extensions.Logging.Abstractions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.UseCases.Invitations;
@@ -40,7 +40,7 @@ public class CreateInvitationHandlerHandle
             _users,
             _currentUser,
             _emails,
-            Substitute.For<ILoggerAdapter<CreateInvitationHandler>>(),
+            NullLogger<CreateInvitationHandler>.Instance,
             TimeProvider.System
         )
             .Handle(

@@ -1,5 +1,4 @@
 using System.Net;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
@@ -15,7 +14,7 @@ public static class OptionConfigurations
     public static IServiceCollection AddOptionConfigurations(
         this IServiceCollection services,
         IConfiguration configuration,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services

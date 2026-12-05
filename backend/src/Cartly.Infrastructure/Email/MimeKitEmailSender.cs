@@ -1,16 +1,17 @@
 ﻿using Cartly.Core.Interfaces;
 using MailKit.Net.Smtp;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using MimeKit;
 
 namespace Cartly.Infrastructure.Email;
 
 public sealed class MimeKitEmailSender(
-    ILoggerAdapter<MimeKitEmailSender> logger,
+    ILogger<MimeKitEmailSender> logger,
     IOptions<MailserverConfiguration> mailserverOptions
 ) : IEmailSender
 {
-    private readonly ILoggerAdapter<MimeKitEmailSender> _logger = logger;
+    private readonly ILogger<MimeKitEmailSender> _logger = logger;
     private readonly MailserverConfiguration _mailserver = mailserverOptions.Value;
 
     public async Task SendAsync(

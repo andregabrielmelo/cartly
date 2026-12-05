@@ -50,12 +50,19 @@ public class LayerDependencyTests
         AssertNoDependencies(Layers.Web, "Microsoft.AspNetCore.Identity");
 
     [Fact]
-    public void CoreAndUseCases_LogThroughILoggerAdapter()
+    public void CoreAndUseCases_LogOnlyThroughTheAbstractions()
     {
-        // Logging goes through Core's ILoggerAdapter<T>; only Infrastructure's LoggerAdapter (and
-        // Web, which configures the providers) know Microsoft.Extensions.Logging.
-        AssertNoDependencies(Layers.Core, "Microsoft.Extensions.Logging");
-        AssertNoDependencies(Layers.UseCases, "Microsoft.Extensions.Logging");
+        // Core and UseCases log through ILogger<T> (ADR 028). Choosing and building the providers
+        // is Web's job, so they never touch Serilog, OpenTelemetry or a logger factory.
+        string[] forbidden =
+        [
+            "Serilog",
+            "OpenTelemetry",
+            "Microsoft.Extensions.Logging.LoggerFactory",
+            "Microsoft.Extensions.Logging.ILoggerFactory",
+        ];
+        AssertNoDependencies(Layers.Core, forbidden);
+        AssertNoDependencies(Layers.UseCases, forbidden);
     }
 
     [Fact]
