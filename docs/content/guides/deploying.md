@@ -289,7 +289,8 @@ sudo certbot renew --dry-run
 ## 2. Configure the reverse proxy
 
 - **Routes:** `/api/*` goes to the API with the `/api` prefix removed; everything else goes to the static files, with `index.html` for the app's routes.
-- **TLS** ends at the proxy. Redirect HTTP to HTTPS there, and send `Strict-Transport-Security`.
+- **TLS** ends at the proxy: TLS 1.2 and 1.3 only. Redirect HTTP to HTTPS there, and send `Strict-Transport-Security` with `includeSubDomains`.
+- **Compression and caching:** compress the bundles and the API's JSON, let browsers keep Angular's hashed bundles (`main-…js`, `chunk-…js`, `styles-…css`) for a year, and make everything else of the app revalidate (`no-cache`), so a deploy shows at once.
 - **Forwarded headers:** the proxy sets `X-Forwarded-For` (overwriting whatever the client sent), `X-Forwarded-Proto` and `X-Forwarded-Prefix: /api` (the prefix it strips, which becomes the API's `PathBase`, so the API reference's links stay under `/api`). The API honors them only from the addresses in `ForwardedHeaders__KnownProxies__0`, `__1`, ... or the networks in `ForwardedHeaders__KnownNetworks__0`, ... (CIDRs, as narrow as possible). Without that, every client shares one rate-limit partition, and the API thinks requests arrived over HTTP.
 - **Security headers** for both the SPA and `/api`: the CSP from `angular.json` (`frontend/angular.json`, the dev server's `headers`, without the `ws:`/`wss:` the dev server's live reload needs), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`. The API sends none of its own except HSTS (`UseHsts`, outside Development), so let the proxy's win.
 - **The API reference** is public: the OpenAPI document at `/api/openapi/v1.json` and Scalar's page at `/api/scalar/v1`. Scalar's page runs an inline script, so `/api/scalar/` gets its own CSP with `'unsafe-inline'` for scripts; the app's CSP stays strict.
@@ -298,6 +299,20 @@ sudo certbot renew --dry-run
 For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). [nginx]({{< relref "stack/nginx" >}}) explains each part and the mistakes this deployment ran into. The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
 
 ```nginx
+# Shared by every server below: at http level, nginx keeps one copy of the certificate in memory.
+ssl_certificate     /etc/letsencrypt/live/cartly.example.com/fullchain.pem;
+ssl_certificate_key /etc/letsencrypt/live/cartly.example.com/privkey.pem;
+server_tokens off;   # no nginx version in the Server header or on error pages
+
+# Angular's hashed bundles never change under their name, so browsers keep them a year; the rest
+# of the app (index.html, the app's routes, favicon.svg, theme-init.js) revalidates, so a deploy
+# shows at once. The API sends its own ("" sends nothing).
+map $uri $cartly_cache_control {
+    default                                                        "no-cache";
+    ~^/api/                                                        "";
+    "~^/(main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$" "public, max-age=31536000, immutable";
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -311,16 +326,28 @@ server {
     http2 on;
     server_name cartly.example.com;
 
-    ssl_certificate     /etc/letsencrypt/live/cartly.example.com/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/cartly.example.com/privkey.pem;
+    # Here, not at the top: Ubuntu's nginx.conf already sets ssl_protocols (with TLS 1.0 and 1.1)
+    # and gzip at http level, and repeating them there adds to its list or fails as a duplicate.
+    ssl_protocols TLSv1.2 TLSv1.3;
+    # TLS 1.2's ciphers (1.3's are fixed): forward secrecy and AEAD only, Mozilla's "intermediate".
+    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+
+    # nginx.conf turns gzip on for text/html; these add the app's bundles and the API's JSON.
+    # Compressing the API is safe from BREACH: the session cookie is SameSite=Strict, so another
+    # site can't have the browser fetch a signed-in response to measure.
+    gzip_vary on;
+    gzip_min_length 1024;
+    gzip_comp_level 5;
+    gzip_types text/javascript application/javascript application/json application/problem+json text/css text/plain image/svg+xml;
 
     # Here only: a location with an add_header of its own would drop all of these.
     add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header X-Frame-Options "DENY" always;
-    # Add includeSubDomains only once every subdomain is HTTPS.
-    add_header Strict-Transport-Security "max-age=31536000" always;
+    # includeSubDomains covers *.cartly.example.com only, never the parent domain; no preload.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header Cache-Control $cartly_cache_control always;
 
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;   # overwrite: a client can't pick its address
@@ -346,7 +373,7 @@ server {
         add_header X-Content-Type-Options "nosniff" always;
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header X-Frame-Options "DENY" always;
-        add_header Strict-Transport-Security "max-age=31536000" always;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
     }
 
     # The API, /api stripped by proxy_pass's trailing slash. An unknown route stays the API's 404.
@@ -359,11 +386,13 @@ server {
     # never index.html.
     location ~* \.[a-z0-9]+$ {
         proxy_pass http://127.0.0.1:18082;
+        proxy_hide_header Cache-Control;   # the map above decides it
     }
 
     # The app's routes (/lists/…, /invite): the static site answers 404, so serve index.html.
     location / {
         proxy_pass http://127.0.0.1:18082;
+        proxy_hide_header Cache-Control;
         proxy_intercept_errors on;
         error_page 404 = @spa;
     }
@@ -371,6 +400,7 @@ server {
     location @spa {
         rewrite ^ /index.html break;
         proxy_pass http://127.0.0.1:18082;
+        proxy_hide_header Cache-Control;
     }
 }
 ```
@@ -380,6 +410,9 @@ Get the certificate before enabling the site, since `nginx -t` fails while its f
 Then `nginx -t && systemctl reload nginx`. Check it from outside:
 - `https://cartly.example.com/lists/x` returns the app, and `/missing.js` a 404;
 - `/api/auth/antiforgery-token` returns 204 with its cookies, and `/api/nonexistent` the API's 404;
+- `curl -sI https://cartly.example.com/` shows `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `Cache-Control: no-cache` and `Server: nginx` with no version;
+- `curl -sI -H 'Accept-Encoding: gzip' https://cartly.example.com/main-<hash>.js` (the name is in `index.html`) shows `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`;
+- `openssl s_client -connect cartly.example.com:443 -tls1_1 </dev/null` fails the handshake, and `-tls1_2` connects;
 - the API's and the dashboard's ports don't answer from another machine.
 
 ## 3. Settings and secrets
