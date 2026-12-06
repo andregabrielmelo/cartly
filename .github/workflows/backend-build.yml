@@ -104,9 +104,11 @@ jobs:
 
             # Everything: unit, architecture, integration and functional tests (a real Postgres and
             # Redis through Testcontainers), and the Aspire smoke and browser tests.
+            # `dotnet test` runs on Microsoft.Testing.Platform (global.json): `--output Detailed`
+            # lists every test, as VSTest's `--logger "console;verbosity=normal"` did.
             - name: Test
               working-directory: backend
-              run: dotnet test Cartly.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+              run: dotnet test Cartly.slnx --configuration Release --no-build --output Detailed
 
             # A failed end-to-end test saves a Playwright trace (open it with `playwright.ps1
             # show-trace` or trace.playwright.dev) and a screenshot.
@@ -151,6 +153,8 @@ jobs:
               working-directory: backend
               run: dotnet build Cartly.slnx --configuration Release --no-restore
 
+            # Every Cartly.AspireTests test needs Docker, so the filter leaves that project none, and
+            # Microsoft.Testing.Platform fails a test app that ran no tests with exit code 8.
             - name: Test (without Docker)
               working-directory: backend
-              run: dotnet test Cartly.slnx --configuration Release --no-build --filter "Category!=RequiresDocker" --logger "console;verbosity=normal"
+              run: dotnet test Cartly.slnx --configuration Release --no-build --filter "Category!=RequiresDocker" --ignore-exit-code 8 --output Detailed

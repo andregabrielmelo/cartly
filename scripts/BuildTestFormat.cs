@@ -61,7 +61,11 @@ if (runBackend)
 
     if (built)
     {
-        var filter = noDocker ? " --filter \"Category!=RequiresDocker\"" : "";
+        // Microsoft.Testing.Platform (global.json) fails a test app that ran no tests with exit
+        // code 8, and the filter leaves Cartly.AspireTests none.
+        var filter = noDocker
+            ? " --filter \"Category!=RequiresDocker\" --ignore-exit-code 8"
+            : "";
         foreach (
             var project in Directory
                 .GetFiles(Path.Combine(backend, "tests"), "*.csproj", SearchOption.AllDirectories)
@@ -70,7 +74,7 @@ if (runBackend)
         {
             await TestStep(
                 project,
-                $"test --no-build --configuration Release{filter} \"{project}\""
+                $"test --project \"{project}\" --no-build --configuration Release --no-progress --no-ansi{filter}"
             );
         }
 
@@ -309,20 +313,21 @@ static void WriteFailure(RunResult run)
     }
 }
 
-// "Passed!  - Failed:     0, Passed:    62, Skipped:     0, Total:    62" (the VSTest summary).
+// The Microsoft.Testing.Platform summary: "total: 62", "failed: 0", "succeeded: 62", "skipped: 0",
+// one per line.
 static string? TestCounts(string output)
 {
     var match = Regex.Match(
         output,
-        @"Failed:\s+(\d+), Passed:\s+(\d+), Skipped:\s+(\d+), Total:\s+(\d+)"
+        @"total:\s+(\d+)\s+failed:\s+(\d+)\s+succeeded:\s+(\d+)\s+skipped:\s+(\d+)"
     );
     if (!match.Success)
     {
         return null;
     }
-    return $"{match.Groups[2].Value}/{match.Groups[4].Value} passed"
-        + (match.Groups[1].Value == "0" ? "" : $", {match.Groups[1].Value} failed")
-        + (match.Groups[3].Value == "0" ? "" : $", {match.Groups[3].Value} skipped");
+    return $"{match.Groups[3].Value}/{match.Groups[1].Value} passed"
+        + (match.Groups[2].Value == "0" ? "" : $", {match.Groups[2].Value} failed")
+        + (match.Groups[4].Value == "0" ? "" : $", {match.Groups[4].Value} skipped");
 }
 
 static string? Hash(string file) =>
