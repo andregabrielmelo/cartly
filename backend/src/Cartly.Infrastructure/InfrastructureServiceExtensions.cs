@@ -36,13 +36,14 @@ public static class InfrastructureServiceExtensions
     private static readonly TimeSpan BearerClockSkew = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Registers the Infrastructure services. <paramref name="logger"/> is the caller's startup
-    /// logger, written before the host exists.
+    /// Registers <see cref="ApplicationDatabaseContext"/> on the <c>cartly</c> connection string:
+    /// Npgsql with snake_case names, the save interceptors registered in the container, and
+    /// Aspire's client integration. Shared by the API and the migration service, so both build the
+    /// same model.
     /// </summary>
-    public static IServiceCollection AddInfrastructureServices(
+    public static IHostApplicationBuilder AddApplicationDatabase(
         this IHostApplicationBuilder builder,
-        IConfigurationManager config,
-        ILogger logger
+        IConfigurationManager config
     )
     {
         // Set by the AppHost (WithReference) in development, and by the environment elsewhere.
@@ -50,11 +51,6 @@ public static class InfrastructureServiceExtensions
             config.GetConnectionString("cartly"),
             "ConnectionStrings:cartly"
         );
-        // Before saving: timestamps and aggregate versions (ADR 024). After: events.
-        builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
-        builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
-        builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
-        builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
 
         builder.Services.AddDbContext<ApplicationDatabaseContext>(
             (provider, options) =>
@@ -74,6 +70,27 @@ public static class InfrastructureServiceExtensions
         // Aspire's client integration: health check, logging, traces and metrics for the context,
         // and a retrying execution strategy (code that opens its own transaction runs it inside one).
         builder.EnrichNpgsqlDbContext<ApplicationDatabaseContext>();
+
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers the Infrastructure services. <paramref name="logger"/> is the caller's startup
+    /// logger, written before the host exists.
+    /// </summary>
+    public static IServiceCollection AddInfrastructureServices(
+        this IHostApplicationBuilder builder,
+        IConfigurationManager config,
+        ILogger logger
+    )
+    {
+        // Before saving: timestamps and aggregate versions (ADR 024). After: events.
+        builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
+        builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
+
+        builder.AddApplicationDatabase(config);
 
         builder
             .Services.AddScoped(typeof(IRepository<>), typeof(EntityFrameworkRepository<>))
