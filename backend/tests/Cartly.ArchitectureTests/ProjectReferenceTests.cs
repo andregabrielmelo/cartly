@@ -27,6 +27,8 @@ public class ProjectReferenceTests
             "Cartly.ServiceDefaults",
         ],
         ["Cartly.ServiceDefaults"] = [],
+        // Applies the migrations before the API starts: a host of its own, like Web.
+        ["Cartly.MigrationService"] = ["Cartly.Infrastructure", "Cartly.ServiceDefaults"],
         // Aspire project resources, for local orchestration only (ADR 002).
         ["Cartly.AppHost"] = ["Cartly.Web"],
     };

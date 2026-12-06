@@ -22,6 +22,13 @@ var cache = builder
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
+// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
+// deployment never runs against an old schema (docs/content/guides/deploying.md).
+var migrations = builder
+    .AddDotnetProject("migrations", "../Cartly.MigrationService/Cartly.MigrationService.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase);
+
 // The API, HTTPS only
 var api = builder
     .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj", options =>
@@ -31,7 +38,8 @@ var api = builder
     .WithReference(applicationDatabase)
     .WaitFor(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache);
+    .WaitFor(cache)
+    .WaitForCompletion(migrations);
 
 // The Angular app
 var frontend = builder
@@ -94,6 +102,8 @@ else
                 // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
                 service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
         );
+
+    migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
 
     // The production build, served by a small static-site container. nginx routes /api to the
     // API itself, so the site proxies nothing.
