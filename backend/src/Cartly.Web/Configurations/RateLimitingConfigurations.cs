@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading.RateLimiting;
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authorization;
 using Cartly.Web.Settings;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -59,7 +58,7 @@ public static class RateLimitingConfigurations
 
     public static IServiceCollection AddRateLimitingConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services.AddRateLimiter(_ => { });
@@ -85,22 +84,18 @@ public static class RateLimitingConfigurations
                         }
                     );
 
-                    options.AddPolicy(
-                        AuthenticationPolicy,
-                        context =>
-                            FixedWindow(
-                                $"auth:{AddressPartition(context.Connection.RemoteIpAddress)}",
-                                settings.Value.AuthenticationPermitLimit
-                            )
+                    options.AddPolicy(AuthenticationPolicy, context =>
+                        FixedWindow(
+                            $"auth:{AddressPartition(context.Connection.RemoteIpAddress)}",
+                            settings.Value.AuthenticationPermitLimit
+                        )
                     );
 
-                    options.AddPolicy(
-                        InvitationsPolicy,
-                        context =>
-                            FixedWindow(
-                                $"invitations:{context.User.FindFirst(AppClaimTypes.UserId)?.Value ?? AddressPartition(context.Connection.RemoteIpAddress)}",
-                                settings.Value.InvitationPermitLimit
-                            )
+                    options.AddPolicy(InvitationsPolicy, context =>
+                        FixedWindow(
+                            $"invitations:{context.User.FindFirst(AppClaimTypes.UserId)?.Value ?? AddressPartition(context.Connection.RemoteIpAddress)}",
+                            settings.Value.InvitationPermitLimit
+                        )
                     );
 
                     options.OnRejected = async (rejected, cancellationToken) =>
@@ -143,7 +138,8 @@ public static class RateLimitingConfigurations
             .Configure<IOptions<ForwardedHeadersSettings>>(
                 (options, settings) =>
                 {
-                    // Only the proxies listed in settings, not ASP.NET Core's loopback default.
+                    // Only the proxies and networks listed in settings, not ASP.NET Core's loopback
+                    // default.
                     options.KnownProxies.Clear();
                     options.KnownIPNetworks.Clear();
                     foreach (var proxy in settings.Value.KnownProxies)
@@ -151,13 +147,22 @@ public static class RateLimitingConfigurations
                         options.KnownProxies.Add(IPAddress.Parse(proxy));
                     }
 
+                    foreach (var network in settings.Value.KnownNetworks)
+                    {
+                        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+                    }
+
                     // With no known proxy at all, the middleware would trust every peer, so any
                     // client could pick its own address (and rate limit partition). Forward
                     // nothing then.
                     options.ForwardedHeaders =
-                        options.KnownProxies.Count == 0
+                        options.KnownProxies.Count == 0 && options.KnownIPNetworks.Count == 0
                             ? ForwardedHeaders.None
-                            : ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                            : ForwardedHeaders.XForwardedFor
+                                | ForwardedHeaders.XForwardedProto
+                                // The prefix the proxy strips (/api), as PathBase, so the API
+                                // reference links under it.
+                                | ForwardedHeaders.XForwardedPrefix;
                 }
             );
 

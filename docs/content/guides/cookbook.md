@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -26,7 +26,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 ## Filter or sort a list
 
-1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/List/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
+1. Add the parameters to the request class, with `[BindFrom("snake_case_name")]` (see `Web/Endpoints/Users/ListUsers/ListUsersRequest.cs`), and validate them, for example against a fixed set of sort keys.
 2. Pass them through the query record to the query-service interface.
 3. **Filters** go in the query service's `FromSqlRaw` SQL as `WHERE` conditions, with each value as a `{n}` placeholder, which EF sends as a parameter:
    ```csharp
@@ -62,7 +62,7 @@ Emails that carry an Identity code (confirmation, password reset, and anything l
 3. **The email:** add a template in `Infrastructure/Email/Templates/` and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`InvalidCodeResult`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `services/account-service.ts`.
-6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkQueryTo(email)`). Add the anonymous route to `EndpointAuthorization`.
+6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
 
@@ -76,10 +76,10 @@ public sealed record UserRegisteredDomainEvent(UserId UserId, UserName Name, Ema
     : DomainEventBase;
 
 // Core/Aggregates/UserAggregate/Handlers/UserRegisteredEventHandler.cs
-public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandler> logger)
+public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logger)
     : INotificationHandler<UserRegisteredDomainEvent>
 {
-    private readonly ILoggerAdapter<UserRegisteredEventHandler> _logger = logger;
+    private readonly ILogger<UserRegisteredEventHandler> _logger = logger;
 
     public ValueTask Handle(
         UserRegisteredDomainEvent notification,
@@ -92,7 +92,7 @@ public class UserRegisteredEventHandler(ILoggerAdapter<UserRegisteredEventHandle
 }
 ```
 
-`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports (`ILoggerAdapter`); `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
+`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
 - **Registration is automatic.** Mediator's source generator finds every handler.
@@ -142,7 +142,7 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `ILoggerAdapter.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**
@@ -171,7 +171,7 @@ Every request already counts against the global limiter ([ADR 014]({{< relref "a
    Partition by `ClientAddress(context)` or the session's `user_id`, never by a header the client sends.
 3. **Test it** with a low-limit factory, as `Security/RateLimiting.cs` does (`LowRateLimitsFactory`); the shared factory raises the limits so other tests don't hit them.
 
-The client address comes from `X-Forwarded-For` only when the peer is in `ForwardedHeaders:KnownProxies`. Don't use FastEndpoints' `Throttle`: it trusts the raw header.
+The client address comes from `X-Forwarded-For` only when the peer is in `ForwardedHeaders:KnownProxies` or a network in `ForwardedHeaders:KnownNetworks`. Don't use FastEndpoints' `Throttle`: it trusts the raw header.
 
 ## Cache a read
 

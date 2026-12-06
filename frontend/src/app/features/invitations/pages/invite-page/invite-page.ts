@@ -8,6 +8,7 @@ import { InvitationsService } from '../../services/invitations-service';
 import { HlmButton } from '@spartan-ng/helm/button';
 import { HlmCardImports } from '@spartan-ng/helm/card';
 import { problemMessage } from '../../../../core/types/problem';
+import { takeFragmentParams } from '../../../../core/router/fragment-params';
 
 /** Where the token waits while its holder signs in: this tab only, and cleared once used. */
 export const INVITE_TOKEN_KEY = 'cartly.invite-token';
@@ -55,10 +56,9 @@ export class InvitePage implements OnInit {
   private token: string | null = null;
 
   ngOnInit(): void {
-    const fromLink = new URLSearchParams(window.location.hash.slice(1)).get('t');
+    const fromLink = takeFragmentParams().get('t');
     if (fromLink) {
       storeToken(fromLink);
-      history.replaceState(history.state, '', window.location.pathname);
     }
     this.token = fromLink ?? readStoredToken();
     const token = this.token;

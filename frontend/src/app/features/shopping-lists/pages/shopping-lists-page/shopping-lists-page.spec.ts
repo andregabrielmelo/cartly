@@ -3,7 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
 import { vi } from 'vitest';
-import { LISTS_LOADED, ShoppingListsPage } from './shopping-lists-page';
+import { ShoppingListsPage } from './shopping-lists-page';
+import { SearchDelayMs } from '../../../../shared/components/data-table/data-table';
 import type { ShoppingListSummary } from '../../types/shopping-lists-model';
 import {
   button,
@@ -34,13 +35,13 @@ function aSummary(overrides: Partial<ShoppingListSummary> = {}): ShoppingListSum
   };
 }
 
-const listsUrl = `api/shopping-lists?page=1&per_page=${LISTS_LOADED}`;
-const aPage = (items: ShoppingListSummary[]) => ({
+const listsUrl = 'api/shopping-lists?page=1&per_page=10';
+const aPage = (items: ShoppingListSummary[], totalCount = items.length) => ({
   items,
   page: 1,
-  perPage: LISTS_LOADED,
-  totalCount: items.length,
-  totalPages: 1,
+  perPage: 10,
+  totalCount,
+  totalPages: Math.ceil(totalCount / 10),
 });
 
 /** The column of each cell in a row: select, name, store, in cart, total, owner, updated, actions. */
@@ -53,15 +54,23 @@ const Owner = 5;
 describe('ShoppingListsPage', () => {
   afterEach(() => clearToasts());
 
-  async function setup(items: ShoppingListSummary[]) {
+  async function setup(
+    items: ShoppingListSummary[],
+    options: { url?: Record<string, unknown>; expectedUrl?: string; totalCount?: number } = {},
+  ) {
     TestBed.configureTestingModule({
       imports: [ShoppingListsPage],
       providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
     });
     const fixture = TestBed.createComponent(ShoppingListsPage);
     const httpMock = TestBed.inject(HttpTestingController);
+    for (const [name, value] of Object.entries(options.url ?? {})) {
+      fixture.componentRef.setInput(name, value);
+    }
     TestBed.tick();
-    httpMock.expectOne(listsUrl).flush(aPage(items));
+    httpMock
+      .expectOne(options.expectedUrl ?? listsUrl)
+      .flush(aPage(items, options.totalCount ?? items.length));
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const rows = () =>
@@ -75,7 +84,12 @@ describe('ShoppingListsPage', () => {
       button(element, `Actions for ${name}`)!.click();
       await fixture.whenStable();
     };
-    return { fixture, httpMock, element, rows, names, header, openMenu };
+    /** Spies on navigation, which the page uses to change its URL; the inputs stay as set. */
+    const navigation = () => {
+      const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      return () => (navigate.mock.lastCall?.[1] as { queryParams?: unknown }).queryParams;
+    };
+    return { fixture, httpMock, element, rows, names, header, openMenu, navigation };
   }
 
   it('shows each list as a row with its progress and total', async () => {
@@ -89,15 +103,32 @@ describe('ShoppingListsPage', () => {
     expect(row[Owner]).toBe('You');
   });
 
-  it('opens a list from its menu rather than a link on its name', async () => {
-    const { element, openMenu } = await setup([aSummary()]);
-    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    expect(element.querySelector('table a')).toBeNull();
+  it('opens a list from the link on its name', async () => {
+    const { element } = await setup([aSummary()]);
 
-    await openMenu('Groceries');
-    menuItem('View')!.click();
+    const link = element.querySelector<HTMLAnchorElement>('table a')!;
 
-    expect(navigate).toHaveBeenCalledWith(['/lists', 'list-1']);
+    expect(link.textContent.trim()).toBe('Groceries');
+    expect(link.getAttribute('href')).toBe('/lists/list-1');
+  });
+
+  it('says when the lists could not be loaded, instead of saying there are none', async () => {
+    TestBed.configureTestingModule({
+      imports: [ShoppingListsPage],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    const fixture = TestBed.createComponent(ShoppingListsPage);
+    TestBed.tick();
+    TestBed.inject(HttpTestingController)
+      .expectOne(listsUrl)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+
+    expect(element.querySelector('tbody [role="alert"]')?.textContent.trim()).toBe(
+      'Could not load your lists.',
+    );
+    expect(element.textContent).not.toContain('No lists yet');
   });
 
   it('says when there are no lists yet', async () => {
@@ -112,67 +143,79 @@ describe('ShoppingListsPage', () => {
     expect(rows()[0][Owner]).toBe('Grace Hopper');
   });
 
-  it('filters the lists by name, store or owner', async () => {
-    const { fixture, element, rows, names } = await setup([
-      aSummary({ id: 'a', name: 'Groceries' }),
-      aSummary({ id: 'b', name: 'Party', store: 'Atacadão' }),
-    ]);
-    const filter = element.querySelector<HTMLInputElement>('input[aria-label="Filter lists"]')!;
+  it('searches every list through the URL, after a pause', async () => {
+    const { fixture, element, navigation } = await setup([aSummary()]);
+    const queryParams = navigation();
+    const search = element.querySelector<HTMLInputElement>('input[aria-label="Search lists"]')!;
 
-    filter.value = 'atac';
-    filter.dispatchEvent(new Event('input'));
+    search.value = 'atac';
+    search.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, SearchDelayMs + 50));
     await fixture.whenStable();
-    expect(names()).toEqual(['Party']);
 
-    filter.value = 'nothing like it';
-    filter.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    expect(rows()).toEqual([['No results match the filter.']]);
+    expect(queryParams()).toEqual({ q: 'atac', page: null });
   });
 
-  it('sorts by the total, largest first, when its header is clicked', async () => {
-    const { fixture, names, header } = await setup([
-      aSummary({ id: 'a', name: 'Small', total: 5, updatedAtUtc: '2026-11-17T13:00:00Z' }),
-      aSummary({ id: 'b', name: 'Big', total: 300 }),
-    ]);
+  it('says when a search finds nothing', async () => {
+    const { rows } = await setup([], {
+      url: { q: 'nothing like it' },
+      expectedUrl: `${listsUrl}&q=nothing%20like%20it`,
+    });
 
-    header('Total').querySelector('button')!.click();
-    await fixture.whenStable();
-    expect(header('Total').getAttribute('aria-sort')).toBe('descending');
-    expect(names()).toEqual(['Big', 'Small']);
-
-    header('Total').querySelector('button')!.click();
-    await fixture.whenStable();
-    expect(header('Total').getAttribute('aria-sort')).toBe('ascending');
-    expect(names()).toEqual(['Small', 'Big']);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0][0]).toMatch(/^No lists match your search\.\s+Clear search$/);
   });
 
-  it('sorts by store, with lists that have none last', async () => {
-    const { fixture, names, header } = await setup([
-      aSummary({ id: 'a', name: 'No store' }),
-      aSummary({ id: 'b', name: 'At Zaffari', store: 'Zaffari' }),
-      aSummary({ id: 'c', name: 'At Atacadão', store: 'Atacadão' }),
-    ]);
+  it('sorts by the name through the URL', async () => {
+    const { fixture, header, navigation } = await setup([aSummary()]);
+    const queryParams = navigation();
+    expect(header('Updated').getAttribute('aria-sort')).toBe('descending');
 
-    header('Store').querySelector('button')!.click();
+    header('Name').querySelector('button')!.click();
     await fixture.whenStable();
 
-    expect(names()).toEqual(['At Atacadão', 'At Zaffari', 'No store']);
+    expect(queryParams()).toEqual({ sort: 'name', page: null });
   });
 
-  it('shows ten lists a page, and the next ones on the next page', async () => {
-    const many = Array.from({ length: 12 }, (_, index) =>
+  it("doesn't sort by the total", async () => {
+    const { header } = await setup([aSummary()]);
+
+    expect(header('Total').querySelector('button')).toBeNull();
+  });
+
+  it("shows and asks for the URL's sort", async () => {
+    const { header } = await setup([aSummary()], {
+      url: { sort: 'store' },
+      expectedUrl: `${listsUrl}&sort=store`,
+    });
+
+    expect(header('Store').getAttribute('aria-sort')).toBe('ascending');
+    expect(header('Updated').getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('pages through the URL, counting every list that matches', async () => {
+    const many = Array.from({ length: 10 }, (_, index) =>
       aSummary({ id: `list-${index}`, name: `List ${index}` }),
     );
-    const { fixture, element, rows } = await setup(many);
+    const { fixture, element, rows, navigation } = await setup(many, { totalCount: 12 });
+    const queryParams = navigation();
     expect(rows()).toHaveLength(10);
     expect(element.textContent).toContain('Page 1 of 2');
 
     button(element, 'Next')!.click();
     await fixture.whenStable();
 
-    expect(rows()).toHaveLength(2);
-    expect(element.textContent).toContain('Page 2 of 2');
+    expect(queryParams()).toEqual({ page: 2 });
+  });
+
+  it('right-aligns the amounts and hides the less important columns on small screens', async () => {
+    const { header } = await setup([aSummary()]);
+
+    expect(header('Total').getAttribute('data-align')).toBe('end');
+    expect(header('In cart').getAttribute('data-hide-below')).toBe('md');
+    expect(header('Owner').getAttribute('data-hide-below')).toBe('md');
+    expect(header('Store').getAttribute('data-hide-below')).toBe('sm');
+    expect(header('Name').getAttribute('data-hide-below')).toBeNull();
   });
 
   it('hides a column from the Columns menu', async () => {
@@ -180,6 +223,7 @@ describe('ShoppingListsPage', () => {
 
     button(element, 'Columns')!.click();
     await fixture.whenStable();
+    expect(menuItemNames()).not.toContain('Name');
     menuItem('Store')!.click();
     await fixture.whenStable();
 
@@ -192,15 +236,15 @@ describe('ShoppingListsPage', () => {
 
       await openMenu('Groceries');
 
-      expect(menuItemNames()).toEqual(['View', 'Edit', 'Share', 'Delete']);
+      expect(menuItemNames()).toEqual(['Edit', 'Share', 'Delete']);
     });
 
-    it('offers a member to view or leave the list', async () => {
+    it('offers a member to leave the list', async () => {
       const { openMenu } = await setup([aSummary({ yourRole: 'Member' })]);
 
       await openMenu('Groceries');
 
-      expect(menuItemNames()).toEqual(['View', 'Leave']);
+      expect(menuItemNames()).toEqual(['Leave']);
     });
 
     it('edits the name and store in the settings dialog', async () => {
@@ -285,7 +329,7 @@ describe('ShoppingListsPage', () => {
     it('counts the selected rows and offers to delete or leave them', async () => {
       const { element } = await selectAll();
 
-      expect(element.textContent).toContain('2 of 2 row(s) selected');
+      expect(element.textContent).toContain('2 of 2 row(s) on this page selected');
       expect(button(element, 'Delete or leave (2)')).toBeDefined();
     });
 
@@ -304,7 +348,21 @@ describe('ShoppingListsPage', () => {
       await fixture.whenStable();
 
       expect(toastTitles()).toEqual(['Done: deleted 1 list and left 1 list']);
-      expect(element.textContent).toContain('0 of 0 row(s) selected');
+      expect(element.textContent).toContain('0 of 0 row(s) on this page selected');
+    });
+
+    it('clears the selection on another page', async () => {
+      const { fixture, element, httpMock } = await selectAll();
+
+      fixture.componentRef.setInput('page', 2);
+      TestBed.tick();
+      httpMock
+        .expectOne('api/shopping-lists?page=2&per_page=10')
+        .flush({ ...aPage([owned, shared]), page: 2 });
+      await fixture.whenStable();
+
+      expect(element.textContent).toContain('0 of 2 row(s) on this page selected');
+      expect(button(element, 'Delete or leave (2)')).toBeUndefined();
     });
   });
 

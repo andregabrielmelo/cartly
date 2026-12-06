@@ -26,3 +26,13 @@ A change to one endpoint's input could silently change another's, and a type was
 - More, smaller files. A type's file and folder follow from its name.
 - Endpoints with the same input still each declare it, which is a little repetition, but each can change on its own.
 - OpenAPI operation ids include the namespace, so they changed with the move. Schema names did not, and the Angular app uses only those.
+
+## Update: folders by aggregate (2026-12-05)
+The folders now follow the aggregates, the same way in UseCases and Web:
+- **A top-level folder per aggregate root** (`Users`, `ShoppingLists`, `Invitations`), or per feature without one (`Authentication`).
+- **One flat verb+noun folder per use case inside it,** named after its command or query without the suffix: `ShoppingLists/AddShoppingListItem/` holds `AddShoppingListItemCommand`, and `Web/Endpoints/ShoppingLists/AddShoppingListItem/` holds `AddShoppingListItemEndpoint`. The endpoint class is `<Folder>Endpoint`.
+- **No sub-folders for the aggregate's children:** an item or a member is part of the list, so `ShoppingLists/Items/Add` became `ShoppingLists/AddShoppingListItem`, and `Members/Remove` became `RemoveMember`.
+- **The same name in both layers** for the same operation. Accepting an invitation creates a membership of the list, so it's `ShoppingLists/AddMember` in both (its command was `AcceptInvitationCommand`); `Invitations` stays its own folder, since `ListInvitation` is its own aggregate.
+- **Routes don't change:** folders follow the aggregate, URLs follow the resources.
+
+Request, response, record and DTO type names stayed, so the OpenAPI schema names didn't change; the operation ids did again, with the namespaces.

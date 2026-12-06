@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
-using Cartly.Infrastructure.Logging;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
@@ -53,10 +53,7 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration["ConnectionStrings:cartly"] = connectionString;
         builder.Services.AddLogging();
-        builder.AddInfrastructureServices(
-            builder.Configuration,
-            new LoggerAdapter<BaseEfRepoTestFixture>(NullLoggerFactory.Instance)
-        );
+        builder.AddInfrastructureServices(builder.Configuration, NullLogger.Instance);
 
         var services = builder.Services;
         services.Replace(ServiceDescriptor.Scoped(_ => Substitute.For<IDomainEventDispatcher>()));
@@ -125,20 +122,24 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
     }
 }
 
-/// <summary>Records sent emails, so tests can follow the links in them.</summary>
+/// <summary>
+/// Records sent emails, so tests can follow the links in them. <c>Body</c> is the plain-text part.
+/// </summary>
 public sealed class RecordingEmailSender : IEmailSender
 {
-    public ConcurrentQueue<(string To, string Subject, string Body)> Sent { get; } = new();
+    public ConcurrentQueue<(string To, string Subject, string Body, string? Html)> Sent { get; } =
+        new();
 
     public Task SendAsync(
         string to,
         string from,
         string subject,
-        string body,
+        string textBody,
+        string? htmlBody,
         CancellationToken cancellationToken = default
     )
     {
-        Sent.Enqueue((to, subject, body));
+        Sent.Enqueue((to, subject, textBody, htmlBody));
         return Task.CompletedTask;
     }
 

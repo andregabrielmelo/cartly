@@ -1,27 +1,25 @@
 using System.Security.Claims;
 using Ardalis.GuardClauses;
-using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
-using Cartly.Infrastructure.Logging;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.ShoppingLists.List;
-using Cartly.UseCases.Users.List;
+using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.UseCases.Users.ListUsers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using StackExchange.Redis;
@@ -38,14 +36,14 @@ public static class InfrastructureServiceExtensions
     private static readonly TimeSpan BearerClockSkew = TimeSpan.FromSeconds(30);
 
     /// <summary>
-    /// Registers the Infrastructure services. <paramref name="logger"/> is the caller's startup
-    /// logger (Web's <c>ILoggerAdapter&lt;Program&gt;</c>): generic in its category, because
-    /// Infrastructure can't name Web's types.
+    /// Registers <see cref="ApplicationDatabaseContext"/> on the <c>cartly</c> connection string:
+    /// Npgsql with snake_case names, the save interceptors registered in the container, and
+    /// Aspire's client integration. Shared by the API and the migration service, so both build the
+    /// same model.
     /// </summary>
-    public static IServiceCollection AddInfrastructureServices<TCategory>(
+    public static IHostApplicationBuilder AddApplicationDatabase(
         this IHostApplicationBuilder builder,
-        IConfigurationManager config,
-        ILoggerAdapter<TCategory> logger
+        IConfigurationManager config
     )
     {
         // Set by the AppHost (WithReference) in development, and by the environment elsewhere.
@@ -53,15 +51,6 @@ public static class InfrastructureServiceExtensions
             config.GetConnectionString("cartly"),
             "ConnectionStrings:cartly"
         );
-        // Every layer logs through ILoggerAdapter<T> (Core), which this adapter forwards to
-        // Microsoft.Extensions.Logging's providers.
-        builder.Services.AddSingleton(typeof(ILoggerAdapter<>), typeof(LoggerAdapter<>));
-
-        // Before saving: timestamps and aggregate versions (ADR 024). After: events.
-        builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
-        builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
-        builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
-        builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
 
         builder.Services.AddDbContext<ApplicationDatabaseContext>(
             (provider, options) =>
@@ -82,17 +71,33 @@ public static class InfrastructureServiceExtensions
         // and a retrying execution strategy (code that opens its own transaction runs it inside one).
         builder.EnrichNpgsqlDbContext<ApplicationDatabaseContext>();
 
+        return builder;
+    }
+
+    /// <summary>
+    /// Registers the Infrastructure services. <paramref name="logger"/> is the caller's startup
+    /// logger, written before the host exists.
+    /// </summary>
+    public static IServiceCollection AddInfrastructureServices(
+        this IHostApplicationBuilder builder,
+        IConfigurationManager config,
+        ILogger logger
+    )
+    {
+        // Before saving: timestamps and aggregate versions (ADR 024). After: events.
+        builder.Services.AddScoped<ISaveChangesInterceptor, TimestampInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, OptimisticLockInterceptor>();
+        builder.Services.AddScoped<ISaveChangesInterceptor, EventDispatchInterceptor>();
+        builder.Services.AddScoped<IDomainEventDispatcher, MediatorDomainEventDispatcher>();
+
+        builder.AddApplicationDatabase(config);
+
         builder
             .Services.AddScoped(typeof(IRepository<>), typeof(EntityFrameworkRepository<>))
             .AddScoped<IListUsersQueryService, ListUsersQueryService>()
             .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
 
-        // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017). Redis is
-        // required, but an outage never fails a read: HybridCache logs and skips a failing L2,
-        // falling back to L1 and the handler. While the client knows it's disconnected, FailFast
-        // fails each command at once instead of queueing it until the timeout; the client
-        // reconnects by itself. Aspire's own Redis health check is off, so an outage doesn't fail
-        // /health either. Removing entries by tag does fail while Redis is down (a 500).
+        // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017)
         builder.AddRedisDistributedCache(
             "cache",
             settings => settings.DisableHealthChecks = true,
@@ -113,18 +118,13 @@ public static class InfrastructureServiceExtensions
 
         logger.LogInformation("{Project} were configured", "HybridCache with Redis");
 
-        // Confirmation and reset codes are protected with Data Protection's keys; keeping them in
-        // Postgres makes links survive restarts and work on every instance.
-        // The application name keeps every instance on the same key purposes, whatever its
-        // content root.
+        // Confirmation and reset codes are protected with Data Protection's keys
         builder
             .Services.AddDataProtection()
             .SetApplicationName("Cartly")
             .PersistKeysToDbContext<ApplicationDatabaseContext>();
 
-        // ASP.NET Core Identity for accounts (ADR 013) and sessions (ADR 015): AddIdentity
-        // registers its cookie schemes, makes the application cookie the default scheme, and
-        // validates each cookie's security stamp.
+        // ASP.NET Core Identity for accounts (ADR 013) and sessions (ADR 015)
         builder
             .Services.AddIdentity<ApplicationUser, IdentityRole<int>>(options =>
             {
@@ -151,6 +151,10 @@ public static class InfrastructureServiceExtensions
             options.Cookie.SameSite = SameSiteMode.Strict;
             // Every request is HTTPS, development included (ADR 016).
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            // The whole site, not the forwarded PathBase (/api behind a proxy), which would be the
+            // default: a session cookie set before the API trusted the prefix has path /, and a
+            // second one at /api would shadow it, so signing out would leave the first behind.
+            options.Cookie.Path = "/";
             // An API answers 401 and 403; it doesn't redirect to a login page.
             options.Events.OnRedirectToLogin = context =>
             {
@@ -164,11 +168,7 @@ public static class InfrastructureServiceExtensions
             };
         });
 
-        // Bearer tokens for non-browser clients, next to the cookie (ADR 018). A policy scheme
-        // replaces AddIdentity's defaults for authenticating, challenging and forbidding: a
-        // request with "Authorization: Bearer ..." is authenticated by JwtBearer, any other by
-        // Identity's session cookie (ADR 015). Signing in and out, and the security stamp checks,
-        // stay on the cookie scheme.
+        // Bearer tokens for non-browser clients, next to the cookie (ADR 018).
         builder
             .Services.AddAuthentication(options =>
             {
@@ -176,15 +176,12 @@ public static class InfrastructureServiceExtensions
                 options.DefaultChallengeScheme = SessionOrBearerScheme;
                 options.DefaultForbidScheme = SessionOrBearerScheme;
             })
-            .AddPolicyScheme(
-                SessionOrBearerScheme,
-                "Session cookie or bearer token",
-                options =>
-                    options.ForwardDefaultSelector = context =>
-                        context.Request.Headers.Authorization.ToString() is var header
-                        && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                            ? JwtBearerDefaults.AuthenticationScheme
-                            : IdentityConstants.ApplicationScheme
+            .AddPolicyScheme(SessionOrBearerScheme, "Session cookie or bearer token", options =>
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.Authorization.ToString() is var header
+                    && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : IdentityConstants.ApplicationScheme
             )
             .AddJwtBearer();
         builder

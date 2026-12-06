@@ -1,163 +1,138 @@
+using Cartly.AppHost;
 using Microsoft.Extensions.Hosting;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose
-// file with every resource below as a service (docs/content/guides/deploying.md).
-builder.AddDockerComposeEnvironment("compose");
+// The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose file
+// the server runs on its own, behind its nginx (docs/content/guides/deploying.md).
+var compose = builder.AddDockerComposeEnvironment("compose");
 
-// Add Postgre SQL Server container
+// Postgres, with a persistent data volume, and the application's database.
 var postgres = builder
     .AddPostgres("postgres")
+    .WithEnvironment("POSTGRES_DB", "cartly")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent);
-
-// Add the database
 var applicationDatabase = postgres.AddDatabase("cartly");
 
-// Redis: HybridCache's distributed (L2) cache, shared by every API instance so cache entries and
-// invalidations reach all of them (ADR 017). Persistent, with a data volume, so the container and
-// its entries outlive an AppHost run; Redis Insight (its own resource) browses the keys.
+// Redis: HybridCache's distributed (L2) cache, shared by every API instance
 var cache = builder
     .AddRedis("cache")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
-// The API project, linked to the database and the cache. HTTPS only (its "https" launch profile),
-// with the ASP.NET Core development certificate (ADR 016).
-//
-// What the AppHost passes the API is only what depends on this composition: connection strings
-// (WithReference), the Angular app's address and the SMTP server (WithEnvironment, below), and
-// outside Development the deployment's values (AddParameter). Everything else, development defaults
-// included (the sender address, loopback as a known proxy), is the API's own configuration, in
-// Cartly.Web/appsettings.Development.json.
-// AddProject is obsolete in Aspire 17 (AddDotnetProject replaces it), but still supported with
-// the AppHost SDK this project keeps for now; see the note in Cartly.AppHost.csproj.
-#pragma warning disable CS0618
+// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
+// deployment never runs against an old schema (docs/content/guides/deploying.md).
+var migrations = builder
+    .AddDotnetProject("migrations", "../Cartly.MigrationService/Cartly.MigrationService.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase);
+
+// The API, HTTPS only
 var api = builder
-    .AddProject<Projects.Cartly_Web>("web", launchProfileName: "https")
+    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj", options =>
+        options.LaunchProfileName = "https"
+    )
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
     .WithReference(applicationDatabase)
     .WaitFor(applicationDatabase)
     .WithReference(cache)
     .WaitFor(cache)
-    // Readiness (Postgres reachable): resources that WaitFor(api) start only once it's ready.
-    .WithHttpHealthCheck("/health", endpointName: "https");
-#pragma warning restore CS0618
+    .WaitForCompletion(migrations);
 
-// The Angular dev server is the browser's single origin: its proxy (frontend/proxy.conf.mjs)
-// forwards /api to the Web API, found through the services__web__https__0 variable that
-// WithReference(api) sets. Same origin, so there is no CORS. Both legs are HTTPS: ng serve gets
-// the development certificate's files as arguments, and Node trusts the certificate when the
-// proxy connects to the API (ADR 016).
+// The Angular app
 var frontend = builder
     .AddJavaScriptApp("angular", "../../../frontend", runScriptName: "start")
-    .WithNpm(installCommand: "ci")
-    .WithReference(api)
-    .WaitFor(api)
-    // Published, the app is its `ng build` output served by a YARP container, never ng serve.
-    // Caddy (below) sends /api to the API itself, so the API sees one proxy and the caller's
-    // address (the rate limiter partitions by it, ADR 014).
-    .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser");
+    .WithNpm(installCommand: "ci");
 
 if (builder.ExecutionContext.IsRunMode)
 {
-    // ng serve over HTTPS with the development certificate (ADR 016).
-#pragma warning disable ASPIRECERTIFICATES001 // Aspire's HTTPS certificate APIs are experimental.
-    frontend
-        .WithHttpsEndpoint(env: "PORT")
-        .WithHttpsDeveloperCertificate()
-        .WithHttpsCertificateConfiguration(context =>
-        {
-            // npm's separator: without it, npm takes --ssl* as its own options and ng serve only
-            // gets the bare file paths. Aspire adds it only for its own run-script arguments.
-            context.Arguments.Add("--");
-            context.Arguments.Add("--ssl");
-            context.Arguments.Add("--ssl-cert");
-            context.Arguments.Add(context.CertificatePath);
-            context.Arguments.Add("--ssl-key");
-            context.Arguments.Add(context.KeyPath);
-            return Task.CompletedTask;
-        })
-        .WithDeveloperCertificateTrust(true)
-        .WithHttpHealthCheck("/", endpointName: "https")
-        .WithExternalHttpEndpoints();
-#pragma warning restore ASPIRECERTIFICATES001
-
-    // Account emails (confirmation, password reset, invitations) link to the Angular app's pages.
-    api.WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"));
+    // Readiness (Postgres reachable): resources that WaitFor(api) start only once it's ready.
+    api.WithHttpHealthCheck("/health", endpointName: "https")
+        .WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"))
+        .WithMailpit();
+    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, nginx does.
+    frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
 }
 else
 {
-    // The static website's YARP serves plain HTTP on 5000 inside the Compose network; Caddy is
-    // the only way in from outside.
-    frontend.WithHttpEndpoint(targetPort: 5000, name: "http");
+#pragma warning disable ASPIRECOMPUTE003, ASPIREPIPELINES003 // Aspire's registry and image tag APIs are experimental.
+    // The images go to a registry (`aspire do push`); the server only pulls them. The tag is
+    // Deployment:ImageTag (Deployment__ImageTag=<commit>), so each release can be rolled back.
+    var registry = builder.AddContainerRegistry(
+        "registry",
+        builder.AddParameter("registry-endpoint"),
+        builder.AddParameter("registry-repository")
+    );
 
-    // The site's domain, such as cartly.example.com: Caddy gets its certificate for it, and the
-    // API's emailed links point at it.
-    var siteAddress = builder.AddParameter("site-address");
-    api.WithEnvironment("WebApp__Url", ReferenceExpression.Create($"https://{siteAddress}"));
+    var imageTag = builder.Configuration["Deployment:ImageTag"];
+    if (string.IsNullOrWhiteSpace(imageTag))
+    {
+        throw new InvalidOperationException(
+            "Missing configuration 'Deployment:ImageTag'. "
+                + "Set Deployment__ImageTag to the Git commit SHA."
+        );
+    }
 
-    // Caddy is the deployment's single origin: the TLS certificate for the site's domain, the
-    // security headers, /api to the API (prefix stripped) and everything else to the static
-    // website, configured by the Caddyfile beside this file. Locally the Angular dev server is the
-    // origin instead.
-    builder
-        .AddContainer("caddy", "caddy", "2.10")
-        .WithBindMount("Caddyfile", "/etc/caddy/Caddyfile", isReadOnly: true)
-        .WithVolume("caddy-data", "/data") // the certificates, kept across restarts
-        .WithHttpEndpoint(port: 80, targetPort: 80, name: "http")
-        .WithHttpsEndpoint(port: 443, targetPort: 443, name: "https")
-        .WithExternalHttpEndpoints()
-        .WithEnvironment("SITE_ADDRESS", siteAddress)
-        .WithEnvironment(
-            "API_UPSTREAM",
-            api.GetEndpoint("http").Property(EndpointProperty.HostAndPort)
+    // The ports inside the containers, never published as is: the API's own, and the one Aspire's
+    // static-site container listens on.
+    const int WebContainerPort = 8080;
+    const int StaticSiteContainerPort = 5000;
+
+    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
+    // nginx on the host reaches the containers through Docker's port mapping, from that network.
+    var composeSubnet = builder.AddParameter("compose-subnet");
+    compose
+        .WithDashboard(dashboard =>
+            dashboard.PublishOnLoopback(builder.AddParameter("dashboard-host-port"), 18888)
         )
-        .WithEnvironment(
-            "APP_UPSTREAM",
-            frontend.GetEndpoint("http").Property(EndpointProperty.HostAndPort)
-        )
-        .WaitFor(api)
-        .WaitFor(frontend);
+        .WithNetworkSubnet(composeSubnet);
+
+    api.WithMailServerParameters()
+        .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
+        .WithEnvironment("ForwardedHeaders__KnownNetworks__0", composeSubnet)
+        .WithEndpoint("http", endpoint => endpoint.TargetPort = WebContainerPort)
+        .WithContainerRegistry(registry)
+        .WithRemoteImageTag(imageTag)
+        .PublishOnLoopback(builder.AddParameter("web-host-port"), WebContainerPort)
+        .PublishAsDockerComposeService(
+            (_, service) =>
+                // Aspire's flag adds a second forwarded-headers middleware that trusts every
+                // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
+                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+        );
+
+    migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
+
+    // The production build, served by a small static-site container. nginx routes /api to the
+    // API itself, so the site proxies nothing.
+    frontend
+        .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser")
+        // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
+        // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
+        .WithDockerfileBaseImage(buildImage: "node:24-slim")
+        .WithHttpEndpoint(targetPort: StaticSiteContainerPort, name: "http")
+        .WithContainerRegistry(registry)
+        .WithRemoteImageTag(imageTag)
+        .PublishOnLoopback(builder.AddParameter("angular-host-port"), StaticSiteContainerPort);
+#pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 
 if (builder.Environment.IsDevelopment())
 {
-    // Development SMTP catcher: the API's emails (IEmailSender, such as the welcome email) go
-    // here, and can be read in Mailpit's web UI (the "mailpit" resource's http endpoint).
-    var mailpit = builder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
-
-    var smtp = mailpit.GetEndpoint("smtp");
-    api.WithEnvironment("Mailserver__Hostname", smtp.Property(EndpointProperty.Host))
-        .WithEnvironment("Mailserver__Port", smtp.Property(EndpointProperty.Port))
-        .WaitFor(mailpit);
-
-    // The key that signs the bearer tokens (ADR 018): a random one per run, so there is no
-    // development key to leak into production; tokens don't survive a restart.
     var developmentJwtSigningKey = builder.AddParameter(
         "jwt-signing-key",
         new GenerateParameterDefault { MinLength = 44, Special = false },
         secret: true
     );
+
     api.WithEnvironment("Authentication__Jwt__SigningKey", developmentJwtSigningKey);
 }
 else
 {
-    // The SMTP server the API's emails (IEmailSender) go to, and their sender: the deployment's
-    // values, as parameters (Parameters:mailserver-hostname, ... in configuration, or environment
-    // variables).
-    var mailserverHostname = builder.AddParameter("mailserver-hostname");
-    var mailserverPort = builder.AddParameter("mailserver-port");
-    var mailserverFromAddress = builder.AddParameter("mailserver-from-address");
-
-    api.WithEnvironment("Mailserver__Hostname", mailserverHostname)
-        .WithEnvironment("Mailserver__Port", mailserverPort)
-        .WithEnvironment("Mailserver__FromAddress", mailserverFromAddress);
-
-    // The key that signs the bearer tokens (ADR 018), a secret.
     var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
+
     api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey);
 }
 

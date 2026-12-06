@@ -38,7 +38,7 @@ public static class PostgresTestDatabase
             throw new InvalidOperationException(
                 "These tests run against a real Postgres in Docker (Testcontainers), and it "
                     + "couldn't be started - is Docker running? To run only the tests that "
-                    + $"don't need it: dotnet test --filter \"{TestCategories.Name}!={TestCategories.RequiresDocker}\"",
+                    + $"don't need it: dotnet test --filter \"{TestCategories.Name}!={TestCategories.RequiresDocker}\" --ignore-exit-code 8",
                 ex
             );
         }

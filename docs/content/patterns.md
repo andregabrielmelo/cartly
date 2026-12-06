@@ -41,14 +41,18 @@ Closed sets with behavior are [Ardalis.SmartEnum](https://github.com/ardalis/Sma
 
 ## Domain events
 
-An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/EventDispatchInterceptor`, `MediatorDomainEventDispatcher`). A handler that needs only Core lives next to its aggregate (`Core/Aggregates/UserAggregate/Handlers`); one that needs a port lives in UseCases. Best-effort and in-process: see [Transactions and side effects]({{< relref "design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
+An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/EventDispatchInterceptor`, `MediatorDomainEventDispatcher`). Handlers live in Core next to their aggregate (`Core/Aggregates/UserAggregate/Handlers`) and use only Core ports; a reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does. Best-effort and in-process: see [Transactions and side effects]({{< relref "design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
+
+## Domain services
+
+Behavior goes in the aggregate first, then in a value object. A domain service (`Core/Services/`) is only for a genuine domain operation over several domain objects that belongs to none of them. It's stateless, has no interface unless one is needed, and depends on nothing outside Core and SharedKernel. Cartly has none yet. Orchestration (loading, saving, authorization, email) stays in the UseCases handler, unlike ardalis/CleanArchitecture's `DeleteContributorService`. [ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}}).
 
 ## Ports and adapters
 
 Core and UseCases declare what they need from the outside world as interfaces (**ports**), and Infrastructure implements them (**adapters**):
 
-- `UseCases/Interfaces/IEmailNotificationService` → `Infrastructure/Email/EmailNotificationService`, which renders the email's template and delivers it through `Infrastructure/Email/IEmailSender` (`MimeKitEmailSender`)
-- `Core/Interfaces/ILoggerAdapter<T>` → `Infrastructure/Logging/LoggerAdapter<T>`, eShopOnWeb's logger adapter: no layer depends on `Microsoft.Extensions.Logging`
+- `UseCases/Interfaces/IEmailNotificationService` → `Infrastructure/Email/EmailNotificationService`, which renders the email's template and delivers it through `IEmailSender`
+- `Core/Interfaces/IEmailSender` → `Infrastructure/Email/MimeKitEmailSender`: Core names the port, Infrastructure talks to the SMTP server
 - `UseCases/Interfaces/IIdentityService` → `Infrastructure/Identity/IdentityService`, over ASP.NET Core Identity ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}))
 - `UseCases/Interfaces/ITokenClaimsService` → `Infrastructure/Identity/IdentityTokenClaimService`, eShopOnWeb's token service ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}}))
 

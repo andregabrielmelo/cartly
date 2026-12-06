@@ -1,4 +1,3 @@
-using Cartly.Core.Interfaces;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 
@@ -22,7 +21,7 @@ public static class AntiforgeryConfigurations
 
     public static IServiceCollection AddAntiforgeryConfigurations(
         this IServiceCollection services,
-        ILoggerAdapter<Program> logger
+        ILogger<Program> logger
     )
     {
         services.AddAntiforgery(options =>
@@ -31,8 +30,11 @@ public static class AntiforgeryConfigurations
             // The HttpOnly half of the token pair.
             options.Cookie.Name = "cartly_antiforgery";
             options.Cookie.SameSite = SameSiteMode.Strict;
+            // The whole site, not the forwarded PathBase (/api), which would be the default.
+            options.Cookie.Path = "/";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
-            // UseSecurityHeaders sends X-Frame-Options: DENY on every response.
+            // Antiforgery would add X-Frame-Options: SAMEORIGIN to the token response. Framing is
+            // the host's call: it sends X-Frame-Options: DENY on every response (best-practices.md).
             options.SuppressXFrameOptionsHeader = true;
         });
 

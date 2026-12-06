@@ -1,6 +1,5 @@
 using Cartly.UseCases.Authorization;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Cartly.Infrastructure.Data.Configurations;

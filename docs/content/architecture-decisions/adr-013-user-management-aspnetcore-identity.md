@@ -41,6 +41,7 @@ ASP.NET Core Identity provides all of them, maintained and tested. The [FastEndp
 - **Password reset:** `POST /auth/forgot-password` emails a reset link to a confirmed account, always answering 202. `POST /auth/reset-password` sets the new password and lifts a lockout. Reset and confirmation links both use Identity's default token provider, so they expire after a day.
 - **Links:**
   - Codes are Identity's, protected with Data Protection and Base64Url-encoded as Identity's own endpoints do.
+  - They travel in the link's fragment (`/auth/reset-password#email=…&code=…`), never its query string, so they stay out of access logs, proxies and `Referer` (changed after the first deployment; links sent before that stopped working, and they expire within a day anyway).
   - **The key ring lives in Postgres** (`PersistKeysToDbContext`, the `data_protection_keys` table, application name `Cartly`), so a link stays valid after a restart and on every instance.
   - They are emailed by `AccountEmailSender`, Identity's `IEmailSender<TUser>` over the application's MailKit sender.
   - `AccountLinks:ClientUrl` (required) is the web app the links open; the AppHost sets it to the Angular app.

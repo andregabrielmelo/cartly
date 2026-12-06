@@ -24,7 +24,7 @@ public class AuthResendConfirmationPost(CustomWebApplicationFactory<Program> fac
         (await Resend(email)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         factory.EmailSender.Sent.Count(sent => sent.To == email).ShouldBe(2);
-        var link = factory.EmailSender.LastLinkQueryTo(email);
+        var link = factory.EmailSender.LastLinkParamsTo(email);
         (
             await factory
                 .CreateClient()
@@ -39,6 +39,22 @@ public class AuthResendConfirmationPost(CustomWebApplicationFactory<Program> fac
                     )
                 )
         ).StatusCode.ShouldBe(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task AnswersTheSameWhenTheEmailCannotBeSent()
+    {
+        var email = $"resend-{Guid.NewGuid():N}@example.com";
+        await new TestSession(factory).RegisterAsync(email);
+        factory.EmailSender.FailWith = new InvalidOperationException("SMTP down");
+        try
+        {
+            (await Resend(email)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+        finally
+        {
+            factory.EmailSender.FailWith = null;
+        }
     }
 
     [Fact]

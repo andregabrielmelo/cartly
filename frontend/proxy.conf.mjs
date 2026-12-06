@@ -15,5 +15,8 @@ export default {
     // The API trusts loopback as a proxy in Development, so rate limits see the browser's address.
     xfwd: true,
     pathRewrite: { '^/api': '' },
+    // What pathRewrite strips, as the API's PathBase, as nginx sends in production: the API
+    // reference (/api/scalar/v1) then links under /api.
+    headers: { 'X-Forwarded-Prefix': '/api' },
   },
 };

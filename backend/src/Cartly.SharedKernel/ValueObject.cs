@@ -36,16 +36,13 @@ public abstract class ValueObject : IComparable, IComparable<ValueObject>
         if (!_cachedHashCode.HasValue)
         {
             _cachedHashCode = GetEqualityComponents()
-                .Aggregate(
-                    1,
-                    (current, obj) =>
+                .Aggregate(1, (current, obj) =>
+                {
+                    unchecked
                     {
-                        unchecked
-                        {
-                            return current * 23 + (obj?.GetHashCode() ?? 0);
-                        }
+                        return current * 23 + (obj?.GetHashCode() ?? 0);
                     }
-                );
+                });
         }
 
         return _cachedHashCode.Value;

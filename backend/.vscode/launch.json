@@ -6,7 +6,7 @@
             "type": "coreclr",
             "request": "launch",
             "preLaunchTask": "build",
-            "program": "${workspaceFolder}/src/Cartly.Web/bin/Debug/net10.0/Cartly.Web.dll",
+            "program": "${workspaceFolder}/src/Cartly.Web/bin/Debug/net11.0/Cartly.Web.dll",
             "args": [],
             "cwd": "${workspaceFolder}/src/Cartly.Web",
             "stopAtEntry": false,

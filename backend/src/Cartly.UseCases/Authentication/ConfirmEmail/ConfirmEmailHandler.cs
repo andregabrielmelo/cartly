@@ -1,5 +1,3 @@
-using Cartly.UseCases.Interfaces;
-
 namespace Cartly.UseCases.Authentication.ConfirmEmail;
 
 /// <summary>Confirms the address the link was sent to; the account can then sign in.</summary>

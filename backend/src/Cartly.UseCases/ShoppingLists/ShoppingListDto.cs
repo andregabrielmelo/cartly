@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases.Users;
 
