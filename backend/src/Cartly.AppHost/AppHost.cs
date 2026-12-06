@@ -57,7 +57,15 @@ else
         builder.AddParameter("registry-endpoint"),
         builder.AddParameter("registry-repository")
     );
-    var imageTag = builder.Configuration["Deployment:ImageTag"] ?? "latest";
+
+    var imageTag = builder.Configuration["Deployment:ImageTag"];
+    if (string.IsNullOrWhiteSpace(imageTag))
+    {
+        throw new InvalidOperationException(
+            "Missing configuration 'Deployment:ImageTag'. "
+                + "Set Deployment__ImageTag to the Git commit SHA."
+        );
+    }
 
     // The ports inside the containers, never published as is: the API's own, and the one Aspire's
     // static-site container listens on.
