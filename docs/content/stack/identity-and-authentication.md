@@ -114,6 +114,8 @@ The frontend hides what a user can't do, but the API always enforces it itself.
 - **A new permission** is a `Permission` value, mapped to roles in `Role`. The [Cookbook]({{< relref "guides/cookbook#add-a-permission-and-protect-an-endpoint" >}}) has the recipe.
 - **Never log** passwords, tokens, codes or emailed links. Log the user's profile id, never the email.
 - **Emailed links are built from `WebApp:Url`,** never from the request's `Host` or `Origin`, which a client controls.
+- **Codes go in the link's fragment,** `/auth/confirm-email#userId=…&code=…` and `/auth/reset-password#email=…&code=…` (`WebAppSettings.LinkWithFragment`), never its query string: browsers never send the fragment, so the code stays out of access logs, proxies and `Referer`. The page reads it with `takeFragmentParams` (`frontend/src/app/core/router/fragment-params.ts`), which also takes it out of the address.
+- **A failed send never fails the request.** Registration, resend-confirmation and forgot-password log it (the user id, never the address) and answer as usual; the user asks for another link.
 
 ## Gotchas and limitations
 > [!WARNING]

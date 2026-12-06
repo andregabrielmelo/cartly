@@ -71,13 +71,32 @@ Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
 | Variable | Notes |
 |---|---|
 | `WEB_IMAGE`, `MIGRATIONS_IMAGE`, `ANGULAR_IMAGE` | The pushed images, with their tag. |
-| `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` | The loopback ports nginx proxies to, such as `8080` and `8081`. |
-| `DASHBOARD_HOST_PORT` | The dashboard's loopback port, such as `18888`. |
+| `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` | The loopback ports nginx proxies to, such as `18081` and `18082` (see Ports, below). |
+| `DASHBOARD_HOST_PORT` | The dashboard's loopback port, such as `18080` or `18888`. |
 | `COMPOSE_SUBNET` | The Compose network's subnet, such as `172.30.0.0/24`. Pick one that overlaps none of the server's networks (`ip route`, `docker network inspect $(docker network ls -q)`). The API trusts `X-Forwarded-For` only from it (`ForwardedHeaders__KnownNetworks__0`): nginx connects through Docker's port mapping, so the API sees it coming from this network's gateway. |
 | `WEBAPP_URL` | The app's public address, such as `https://cartly.example.com`, used for the links in emails. |
 | `MAILSERVER_HOSTNAME`, `MAILSERVER_PORT`, `MAILSERVER_FROM_ADDRESS`, `MAILSERVER_SECURITY`, `MAILSERVER_USERNAME`, `MAILSERVER_PASSWORD` | The SMTP provider (section 3). With a login, `MAILSERVER_SECURITY` must be `SslOnConnect` or `StartTls`. |
 | `JWT_SIGNING_KEY` | `openssl rand -base64 32`. |
 | `POSTGRES_PASSWORD`, `CACHE_PASSWORD` | Generated. Keep them: the volumes are initialized with them. |
+
+### Ports
+
+No standard assigns ports that are bound only to loopback. What matters:
+- above 1023, so nothing needs root;
+- outside Linux's ephemeral range (32768–60999, `cat /proc/sys/net/ipv4/ip_local_port_range`), where outgoing connections take their local ports;
+- not used by anything else on the server (`ss -tlnp`);
+- stable, and written down in both `.env` and the nginx site, since nginx can't read `.env`.
+
+The project's own server uses:
+
+| Port | Service | Reached |
+|---|---|---|
+| `127.0.0.1:18080` | `DASHBOARD_HOST_PORT`, the Aspire dashboard | through an SSH tunnel only |
+| `127.0.0.1:18081` | `WEB_HOST_PORT`, the API | by nginx, at `/api` |
+| `127.0.0.1:18082` | `ANGULAR_HOST_PORT`, the static site | by nginx, everything else |
+| `80`, `443` | nginx | the internet |
+
+Setting `DASHBOARD_HOST_PORT=18888`, the dashboard's own port, lets the login link it prints work through `ssh -L 18888:127.0.0.1:18888` as is.
 
 Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which would add a second forwarded-headers middleware that trusts every peer. The AppHost removes it from `web`, which keeps its own, trusting only `COMPOSE_SUBNET`.
 
@@ -109,7 +128,7 @@ Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which w
 - **The API reference** is public: the OpenAPI document at `/api/openapi/v1.json` and Scalar's page at `/api/scalar/v1`. Scalar's page runs an inline script, so `/api/scalar/` gets its own CSP with `'unsafe-inline'` for scripts; the app's CSP stays strict.
 - **Block `/_test_url_cache_`** at the proxy (FastEndpoints 8.3 maps it anonymously; [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})).
 
-For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
+For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). [nginx]({{< relref "stack/nginx" >}}) explains each part and the mistakes this deployment ran into. The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
 
 ```nginx
 server {
@@ -154,7 +173,7 @@ server {
     # The API reference (Scalar): its page runs an inline script, so it gets its own CSP. With
     # an add_header here, none of the server's apply, so every header is repeated.
     location ^~ /api/scalar/ {
-        proxy_pass http://127.0.0.1:8080/scalar/;
+        proxy_pass http://127.0.0.1:18081/scalar/;
         proxy_hide_header Strict-Transport-Security;
         add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
         add_header X-Content-Type-Options "nosniff" always;
@@ -165,26 +184,26 @@ server {
 
     # The API, /api stripped by proxy_pass's trailing slash. An unknown route stays the API's 404.
     location ^~ /api/ {
-        proxy_pass http://127.0.0.1:8080/;
+        proxy_pass http://127.0.0.1:18081/;
         proxy_hide_header Strict-Transport-Security;   # the API's UseHsts; the header above wins
     }
 
     # Files (anything with an extension) keep their real status: a missing script is a 404,
     # never index.html.
     location ~* \.[a-z0-9]+$ {
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:18082;
     }
 
     # The app's routes (/lists/…, /invite): the static site answers 404, so serve index.html.
     location / {
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:18082;
         proxy_intercept_errors on;
         error_page 404 = @spa;
     }
 
     location @spa {
         rewrite ^ /index.html break;
-        proxy_pass http://127.0.0.1:8081;
+        proxy_pass http://127.0.0.1:18082;
     }
 }
 ```
