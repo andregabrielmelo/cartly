@@ -26,13 +26,14 @@ This is a plain find-and-replace across the repo (not a `dotnet new` template en
 - [Docker](https://www.docker.com/) or Podman (Aspire runs Postgres and Mailpit in containers)
 - A trusted ASP.NET Core development certificate: every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})). Run once, then restart the browser:
 
-  ```bash
-  dotnet dev-certs https --trust
-  ```
+    ```bash
+    dotnet dev-certs https --trust
+    ```
 
-  - **In WSL,** the command also trusts the certificate in Windows, so Edge and Firefox there accept it.
-  - **For `curl` in WSL or Linux,** add `export SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs` to your profile.
-  - **`aspire certs trust`** does the same with the Aspire CLI.
+    - **In WSL,** the command also trusts the certificate in Windows, so Edge and Firefox there accept it.
+    - **For `curl` in WSL or Linux,** add `export SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs` to your profile.
+    - **`aspire certs trust`** does the same with the Aspire CLI.
+
 - The [Aspire CLI/workload](https://learn.microsoft.com/dotnet/aspire/fundamentals/setup-tooling), or just run the AppHost project from your IDE
 
 ### Or: the dev container
@@ -52,7 +53,7 @@ Then run the AppHost as in step 4; VS Code forwards the dashboard (port 17243) a
 
 A new container creates a new certificate, so do this again after rebuilding it. Remove the old one when you do.
 
-The browser tests (`Cartly.AspireTests`) also need Chromium's system libraries: run `pwsh backend/tests/Cartly.AspireTests/bin/Debug/net10.0/playwright.ps1 install --with-deps chromium` once, after the first build.
+The browser tests (`Cartly.AspireTests`) also need Chromium's system libraries: run `pwsh backend/tests/Cartly.AspireTests/bin/Debug/net11.0/playwright.ps1 install --with-deps chromium` once, after the first build.
 
 ## 4. Run it
 

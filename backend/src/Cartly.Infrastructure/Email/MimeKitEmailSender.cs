@@ -1,4 +1,5 @@
 ﻿using Cartly.Core.Interfaces;
+using MailKit;
 using MailKit.Net.Smtp;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -28,6 +29,8 @@ public sealed class MimeKitEmailSender(
         message.Subject = subject;
         message.Body = new TextPart("plain") { Text = body };
 
+        var sendRequest = new SendRequest(message);
+
         using var client = new SmtpClient();
         await client.ConnectAsync(
             _mailserver.Hostname,
@@ -49,7 +52,7 @@ public sealed class MimeKitEmailSender(
             );
         }
 
-        await client.SendAsync(message, cancellationToken);
+        await client.SendAsync(sendRequest, cancellationToken);
         await client.DisconnectAsync(quit: true, cancellationToken);
 
         // Addresses are personal data - log the subject, not who it went to or came from.

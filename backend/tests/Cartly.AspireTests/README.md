@@ -18,17 +18,17 @@ dotnet test tests/Cartly.AspireTests
 The first browser test downloads Chromium into `~/.cache/ms-playwright`; starting the AppHost (`npm ci`, the Angular build) takes a minute or two. On a fresh Linux or WSL machine, Chromium may also need system libraries, which need root to install:
 
 ```bash
-pwsh tests/Cartly.AspireTests/bin/Debug/net10.0/playwright.ps1 install-deps chromium
+pwsh tests/Cartly.AspireTests/bin/Debug/net11.0/playwright.ps1 install-deps chromium
 ```
 
-(Without PowerShell: `node tests/Cartly.AspireTests/bin/Debug/net10.0/.playwright/package/cli.js install-deps chromium`.) CI's Linux job installs both with `install --with-deps chromium`.
+(Without PowerShell: `node tests/Cartly.AspireTests/bin/Debug/net11.0/.playwright/package/cli.js install-deps chromium`.) CI's Linux job installs both with `install --with-deps chromium`.
 
 ## When a test fails
 
-It saves a screenshot and a Playwright trace to `bin/<Configuration>/net10.0/TestResults/playwright/` (CI uploads them as the `playwright-traces` artifact). Open the trace, which shows every action with the DOM, network and console at that moment:
+It saves a screenshot and a Playwright trace to `bin/<Configuration>/net11.0/TestResults/playwright/` (CI uploads them as the `playwright-traces` artifact). Open the trace, which shows every action with the DOM, network and console at that moment:
 
 ```bash
-pwsh tests/Cartly.AspireTests/bin/Debug/net10.0/playwright.ps1 show-trace <file>-trace.zip
+pwsh tests/Cartly.AspireTests/bin/Debug/net11.0/playwright.ps1 show-trace <file>-trace.zip
 ```
 
 or drop it on [trace.playwright.dev](https://trace.playwright.dev).

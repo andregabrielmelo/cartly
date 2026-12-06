@@ -3,154 +3,154 @@ name: Backend Build
 # Linux is where Cartly runs, so the Linux job runs everything. Windows and macOS only check
 # that the backend still restores, builds and passes the tests that need no Docker.
 on:
-  push:
-    branches:
-      - main
-      - develop
-    paths:
-      - 'backend/**'
-      - 'scripts/export-openapi.sh'
-      - 'global.json'
-      - '.github/workflows/backend-build.yml'
-  # Path-filtered too: a PR that doesn't touch the backend gets no run. A PR into main that needs
-  # `Linux CI` without a backend change runs it with workflow_dispatch on its branch (see README).
-  pull_request:
-    branches:
-      - main
-      - develop
-    paths:
-      - 'backend/**'
-      - 'scripts/export-openapi.sh'
-      - 'global.json'
-      - '.github/workflows/backend-build.yml'
-  workflow_dispatch:
+    push:
+        branches:
+            - main
+            - develop
+        paths:
+            - "backend/**"
+            - "scripts/export-openapi.sh"
+            - "global.json"
+            - ".github/workflows/backend-build.yml"
+    # Path-filtered too: a PR that doesn't touch the backend gets no run. A PR into main that needs
+    # `Linux CI` without a backend change runs it with workflow_dispatch on its branch (see README).
+    pull_request:
+        branches:
+            - main
+            - develop
+        paths:
+            - "backend/**"
+            - "scripts/export-openapi.sh"
+            - "global.json"
+            - ".github/workflows/backend-build.yml"
+    workflow_dispatch:
 
 permissions:
-  contents: read
+    contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }} # superseded PR runs are cancelled; every main/develop run finishes
+    group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }} # superseded PR runs are cancelled; every main/develop run finishes
 
 jobs:
-  linux:
-    name: Linux CI
-    runs-on: ubuntu-latest
-    timeout-minutes: 30 # pulls Postgres and Redis for Testcontainers and starts the AppHost
+    linux:
+        name: Linux CI
+        runs-on: ubuntu-latest
+        timeout-minutes: 30 # pulls Postgres and Redis for Testcontainers and starts the AppHost
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
-      - name: Setup .NET SDK (global.json)
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: backend/**/packages.lock.json
+            - name: Setup .NET SDK (global.json)
+              uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+                  cache: true
+                  cache-dependency-path: backend/**/packages.lock.json
 
-      - name: Restore dependencies
-        working-directory: backend
-        run: dotnet restore Cartly.slnx --locked-mode
+            - name: Restore dependencies
+              working-directory: backend
+              run: dotnet restore Cartly.slnx --locked-mode
 
-      - name: Check formatting (csharpier)
-        working-directory: backend
-        run: |
-          dotnet tool restore
-          dotnet csharpier check .
+            - name: Check formatting (csharpier)
+              working-directory: backend
+              run: |
+                  dotnet tool restore
+                  dotnet csharpier check .
 
-      - name: Build
-        working-directory: backend
-        run: dotnet build Cartly.slnx --configuration Release --no-restore
+            - name: Build
+              working-directory: backend
+              run: dotnet build Cartly.slnx --configuration Release --no-restore
 
-      # backend/openapi/v1.json is the committed API contract the Angular types are generated
-      # from. Regenerate it and fail if it differs: an endpoint or DTO changed without running
-      # scripts/export-openapi.sh. It needs only the build, so it runs before the slow tests.
-      - name: Check the OpenAPI document is current
-        run: |
-          scripts/export-openapi.sh --no-build
-          git diff --exit-code -- backend/openapi/ || {
-            echo "::error::backend/openapi/v1.json is stale. Run scripts/export-openapi.sh, then npm run api:generate in frontend/, and commit both."
-            exit 1
-          }
+            # backend/openapi/v1.json is the committed API contract the Angular types are generated
+            # from. Regenerate it and fail if it differs: an endpoint or DTO changed without running
+            # scripts/export-openapi.sh. It needs only the build, so it runs before the slow tests.
+            - name: Check the OpenAPI document is current
+              run: |
+                  scripts/export-openapi.sh --no-build
+                  git diff --exit-code -- backend/openapi/ || {
+                    echo "::error::backend/openapi/v1.json is stale. Run scripts/export-openapi.sh, then npm run api:generate in frontend/, and commit both."
+                    exit 1
+                  }
 
-      # The Aspire tests (Cartly.AspireTests) start the AppHost, whose API is HTTPS only
-      # (ADR 016): create and trust the ASP.NET Core development certificate, and let OpenSSL
-      # find it next to the system certificates.
-      - name: Trust the ASP.NET Core development certificate
-        run: |
-          # Exit code 4 means only some trust stores took it: OpenSSL does (through SSL_CERT_DIR,
-          # below), but the runner has no browser certificate store. Anything else is a failure.
-          dotnet dev-certs https --trust || [ $? -eq 4 ]
-          echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs" >> "$GITHUB_ENV"
+            # The Aspire tests (Cartly.AspireTests) start the AppHost, whose API is HTTPS only
+            # (ADR 016): create and trust the ASP.NET Core development certificate, and let OpenSSL
+            # find it next to the system certificates.
+            - name: Trust the ASP.NET Core development certificate
+              run: |
+                  # Exit code 4 means only some trust stores took it: OpenSSL does (through SSL_CERT_DIR,
+                  # below), but the runner has no browser certificate store. Anything else is a failure.
+                  dotnet dev-certs https --trust || [ $? -eq 4 ]
+                  echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs" >> "$GITHUB_ENV"
 
-      # The Aspire tests start the AppHost, which runs `npm ci` and `ng serve` for the Angular app:
-      # use the Node version the frontend workflow pins, not whatever the runner image ships.
-      # Angular 22 needs Node ^22.22.3 or ^24.15.0.
-      - name: Setup Node.js for the Aspire tests
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22.x
-          cache: 'npm'
-          cache-dependency-path: frontend/package-lock.json
+            # The Aspire tests start the AppHost, which runs `npm ci` and `ng serve` for the Angular app:
+            # use the Node version the frontend workflow pins, not whatever the runner image ships.
+            # Angular 22 needs Node ^22.22.3 or ^24.15.0.
+            - name: Setup Node.js for the Aspire tests
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 22.x
+                  cache: "npm"
+                  cache-dependency-path: frontend/package-lock.json
 
-      # The browser tests (Cartly.AspireTests/EndToEnd) drive the Angular app in Chromium,
-      # which needs the browser and its system libraries.
-      - name: Install Chromium for the end-to-end tests
-        working-directory: backend
-        run: pwsh tests/Cartly.AspireTests/bin/Release/net10.0/playwright.ps1 install --with-deps chromium
+            # The browser tests (Cartly.AspireTests/EndToEnd) drive the Angular app in Chromium,
+            # which needs the browser and its system libraries.
+            - name: Install Chromium for the end-to-end tests
+              working-directory: backend
+              run: pwsh tests/Cartly.AspireTests/bin/Release/net11.0/playwright.ps1 install --with-deps chromium
 
-      # Everything: unit, architecture, integration and functional tests (a real Postgres and
-      # Redis through Testcontainers), and the Aspire smoke and browser tests.
-      - name: Test
-        working-directory: backend
-        run: dotnet test Cartly.slnx --configuration Release --no-build --logger "console;verbosity=normal"
+            # Everything: unit, architecture, integration and functional tests (a real Postgres and
+            # Redis through Testcontainers), and the Aspire smoke and browser tests.
+            - name: Test
+              working-directory: backend
+              run: dotnet test Cartly.slnx --configuration Release --no-build --logger "console;verbosity=normal"
 
-      # A failed end-to-end test saves a Playwright trace (open it with `playwright.ps1
-      # show-trace` or trace.playwright.dev) and a screenshot.
-      - name: Upload Playwright traces
-        if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-traces
-          path: backend/tests/Cartly.AspireTests/bin/Release/net10.0/TestResults/playwright/
-          if-no-files-found: ignore
+            # A failed end-to-end test saves a Playwright trace (open it with `playwright.ps1
+            # show-trace` or trace.playwright.dev) and a screenshot.
+            - name: Upload Playwright traces
+              if: failure()
+              uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+              with:
+                  name: playwright-traces
+                  path: backend/tests/Cartly.AspireTests/bin/Release/net11.0/TestResults/playwright/
+                  if-no-files-found: ignore
 
-  # Portability only: hosted Windows and macOS runners can't run Linux containers, so they skip
-  # the tests marked RequiresDocker (integration, functional and Aspire).
-  cross-platform:
-    name: Cross-platform (${{ matrix.os }})
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 15
+    # Portability only: hosted Windows and macOS runners can't run Linux containers, so they skip
+    # the tests marked RequiresDocker (integration, functional and Aspire).
+    cross-platform:
+        name: Cross-platform (${{ matrix.os }})
+        runs-on: ${{ matrix.os }}
+        timeout-minutes: 15
 
-    strategy:
-      matrix:
-        os: [windows-latest, macos-latest]
-      fail-fast: false # report both platforms instead of stopping at the first failure
+        strategy:
+            matrix:
+                os: [windows-latest, macos-latest]
+            fail-fast: false # report both platforms instead of stopping at the first failure
 
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
-      - name: Setup .NET SDK (global.json)
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: global.json
-          cache: true
-          cache-dependency-path: backend/**/packages.lock.json
+            - name: Setup .NET SDK (global.json)
+              uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+              with:
+                  global-json-file: global.json
+                  cache: true
+                  cache-dependency-path: backend/**/packages.lock.json
 
-      - name: Restore dependencies
-        working-directory: backend
-        run: dotnet restore Cartly.slnx --locked-mode
+            - name: Restore dependencies
+              working-directory: backend
+              run: dotnet restore Cartly.slnx --locked-mode
 
-      - name: Build
-        working-directory: backend
-        run: dotnet build Cartly.slnx --configuration Release --no-restore
+            - name: Build
+              working-directory: backend
+              run: dotnet build Cartly.slnx --configuration Release --no-restore
 
-      - name: Test (without Docker)
-        working-directory: backend
-        run: dotnet test Cartly.slnx --configuration Release --no-build --filter "Category!=RequiresDocker" --logger "console;verbosity=normal"
+            - name: Test (without Docker)
+              working-directory: backend
+              run: dotnet test Cartly.slnx --configuration Release --no-build --filter "Category!=RequiresDocker" --logger "console;verbosity=normal"
