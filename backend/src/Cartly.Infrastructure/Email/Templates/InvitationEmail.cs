@@ -18,5 +18,23 @@ internal static class InvitationEmail
         $"{inviterName} invited you to the shopping list \"{listName}\" on Cartly, where you can "
         + $"add, change and check items together.\n\nOpen the invitation:\n\n{invitationLink}\n\n"
         + $"It works once, for this email address, until {expiresAtUtc:yyyy-MM-dd HH:mm} UTC. "
-        + "If you don't know who sent it, you can ignore this email.";
+        + Footer;
+
+    public static string Html(
+        string inviterName,
+        string listName,
+        string invitationLink,
+        DateTimeOffset expiresAtUtc
+    ) =>
+        EmailLayout.WithButton(
+            $"{inviterName} shared a list with you",
+            $"{inviterName} invited you to the shopping list \"{listName}\" on Cartly, where you "
+                + "can add, change and check items together. The invitation works once, for this "
+                + $"email address, until {expiresAtUtc:yyyy-MM-dd HH:mm} UTC.",
+            "Open the invitation",
+            invitationLink,
+            Footer
+        );
+
+    private const string Footer = "If you don't know who sent it, you can ignore this email.";
 }

@@ -29,6 +29,7 @@ public sealed class EmailNotificationService(
             _mailserver.FromAddress,
             InvitationEmail.Subject(model.InviterName, model.ListName),
             InvitationEmail.Body(model.InviterName, model.ListName, link, model.ExpiresAtUtc),
+            InvitationEmail.Html(model.InviterName, model.ListName, link, model.ExpiresAtUtc),
             cancellationToken
         );
     }

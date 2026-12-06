@@ -10,5 +10,16 @@ internal static class EmailConfirmationEmail
 
     public static string Body(string confirmationLink) =>
         "Welcome! Confirm your email address to start using your account:\n\n"
-        + $"{confirmationLink}\n\nIf you didn't sign up, you can ignore this email.";
+        + $"{confirmationLink}\n\n{Footer}";
+
+    public static string Html(string confirmationLink) =>
+        EmailLayout.WithButton(
+            "Welcome to Cartly",
+            "Confirm your email address to start using your account.",
+            "Confirm email",
+            confirmationLink,
+            Footer
+        );
+
+    private const string Footer = "If you didn't sign up, you can ignore this email.";
 }

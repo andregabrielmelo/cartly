@@ -3,7 +3,8 @@ using Cartly.Core.Interfaces;
 
 namespace Cartly.FunctionalTests;
 
-public sealed record SentEmail(string To, string From, string Subject, string Body);
+/// <summary>An email the fake sent: <see cref="Body"/> is the plain-text part.</summary>
+public sealed record SentEmail(string To, string From, string Subject, string Body, string? Html);
 
 public sealed class FakeEmailSender : IEmailSender
 {
@@ -16,7 +17,8 @@ public sealed class FakeEmailSender : IEmailSender
         string to,
         string from,
         string subject,
-        string body,
+        string textBody,
+        string? htmlBody,
         CancellationToken cancellationToken = default
     )
     {
@@ -24,7 +26,7 @@ public sealed class FakeEmailSender : IEmailSender
         {
             throw FailWith;
         }
-        Sent.Enqueue(new SentEmail(to, from, subject, body));
+        Sent.Enqueue(new SentEmail(to, from, subject, textBody, htmlBody));
         return Task.CompletedTask;
     }
 

@@ -12,7 +12,7 @@ namespace Cartly.IntegrationTests.Email;
 /// The SMTP sender against a real Mailpit (Testcontainers): mail goes through without a login,
 /// and with one, secured as startup validation requires (<c>Mailserver:Security</c> SslOnConnect
 /// or StartTls, <c>OptionsValidationAtStartup</c>), it refuses to send the password where the
-/// server offers no TLS.
+/// server offers no TLS. An HTML body goes with its plain-text alternative.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class MimeKitEmailSenderSend
@@ -32,10 +32,35 @@ public class MimeKitEmailSenderSend
             "noreply@app.test",
             "Hello",
             "Body",
+            null,
             TestContext.Current.CancellationToken
         );
 
         (await SubjectsInAsync(mailpit)).ShouldBe(["Hello"]);
+    }
+
+    [Fact]
+    public async Task SendsTheHtmlBodyWithThePlainTextAlternative()
+    {
+        await using var mailpit = await StartMailpitAsync();
+        var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
+
+        await sender.SendAsync(
+            "bea@example.com",
+            "noreply@app.test",
+            "Hello",
+            "Plain body",
+            "<p>HTML body</p>",
+            TestContext.Current.CancellationToken
+        );
+
+        using var http = MailpitApi(mailpit);
+        var message = await http.GetFromJsonAsync<JsonElement>(
+            "/api/v1/message/latest",
+            TestContext.Current.CancellationToken
+        );
+        message.GetProperty("Text").GetString()!.Trim().ShouldBe("Plain body");
+        message.GetProperty("HTML").GetString()!.ShouldContain("<p>HTML body</p>");
     }
 
     [Fact]
@@ -59,6 +84,7 @@ public class MimeKitEmailSenderSend
                 "noreply@app.test",
                 "Hello",
                 "Body",
+                null,
                 TestContext.Current.CancellationToken
             )
         );
@@ -109,14 +135,17 @@ public class MimeKitEmailSenderSend
             )
         );
 
-    private static async Task<IReadOnlyList<string>> SubjectsInAsync(IContainer mailpit)
-    {
-        using var http = new HttpClient
+    private static HttpClient MailpitApi(IContainer mailpit) =>
+        new()
         {
             BaseAddress = new Uri(
                 $"http://{mailpit.Hostname}:{mailpit.GetMappedPublicPort(HttpPort)}"
             ),
         };
+
+    private static async Task<IReadOnlyList<string>> SubjectsInAsync(IContainer mailpit)
+    {
+        using var http = MailpitApi(mailpit);
         var page = await http.GetFromJsonAsync<JsonElement>(
             "/api/v1/messages",
             TestContext.Current.CancellationToken

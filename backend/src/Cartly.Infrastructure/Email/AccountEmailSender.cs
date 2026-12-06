@@ -28,7 +28,8 @@ public sealed class AccountEmailSender(
             email,
             _mailserver.FromAddress,
             EmailConfirmationEmail.Subject,
-            EmailConfirmationEmail.Body(confirmationLink)
+            EmailConfirmationEmail.Body(confirmationLink),
+            EmailConfirmationEmail.Html(confirmationLink)
         );
 
     public Task SendPasswordResetLinkAsync(ApplicationUser user, string email, string resetLink) =>
@@ -36,7 +37,8 @@ public sealed class AccountEmailSender(
             email,
             _mailserver.FromAddress,
             PasswordResetEmail.Subject,
-            PasswordResetEmail.Body(resetLink)
+            PasswordResetEmail.Body(resetLink),
+            PasswordResetEmail.Html(resetLink)
         );
 
     // Identity's code-only reset flow (MapIdentityApi). This API sends links instead.
@@ -45,6 +47,7 @@ public sealed class AccountEmailSender(
             email,
             _mailserver.FromAddress,
             PasswordResetCodeEmail.Subject,
-            PasswordResetCodeEmail.Body(resetCode)
+            PasswordResetCodeEmail.Body(resetCode),
+            PasswordResetCodeEmail.Html(resetCode)
         );
 }

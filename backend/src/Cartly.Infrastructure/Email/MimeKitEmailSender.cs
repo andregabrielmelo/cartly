@@ -19,7 +19,8 @@ public sealed class MimeKitEmailSender(
         string to,
         string from,
         string subject,
-        string body,
+        string textBody,
+        string? htmlBody,
         CancellationToken cancellationToken = default
     )
     {
@@ -27,7 +28,8 @@ public sealed class MimeKitEmailSender(
         message.From.Add(MailboxAddress.Parse(from));
         message.To.Add(MailboxAddress.Parse(to));
         message.Subject = subject;
-        message.Body = new TextPart("plain") { Text = body };
+        // With an HTML body, multipart/alternative: clients show the richest part they can.
+        message.Body = new BodyBuilder { TextBody = textBody, HtmlBody = htmlBody }.ToMessageBody();
 
         var sendRequest = new SendRequest(message);
 
