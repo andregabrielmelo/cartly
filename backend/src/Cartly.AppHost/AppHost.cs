@@ -10,6 +10,7 @@ var compose = builder.AddDockerComposeEnvironment("compose");
 // Postgres, with a persistent data volume, and the application's database.
 var postgres = builder
     .AddPostgres("postgres")
+    .WithEnvironment("POSTGRES_DB", "cartly")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent);
 var applicationDatabase = postgres.AddDatabase("cartly");
