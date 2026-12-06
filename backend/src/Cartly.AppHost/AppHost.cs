@@ -66,7 +66,11 @@ else
     // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
     // nginx on the host reaches the containers through Docker's port mapping, from that network.
     var composeSubnet = builder.AddParameter("compose-subnet");
-    compose.WithLoopbackDashboard().WithNetworkSubnet(composeSubnet);
+    compose
+        .WithDashboard(dashboard =>
+            dashboard.PublishOnLoopback(builder.AddParameter("dashboard-host-port"), 18888)
+        )
+        .WithNetworkSubnet(composeSubnet);
 
     api.WithMailServerParameters()
         .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
