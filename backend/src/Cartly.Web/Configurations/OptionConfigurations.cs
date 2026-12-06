@@ -81,6 +81,10 @@ public static class OptionConfigurations
                 proxies => proxies.KnownProxies.All(proxy => IPAddress.TryParse(proxy, out _)),
                 "ForwardedHeaders:KnownProxies must be IP addresses."
             )
+            .Validate(
+                proxies => proxies.KnownNetworks.All(network => IPNetwork.TryParse(network, out _)),
+                "ForwardedHeaders:KnownNetworks must be CIDR networks."
+            )
             .ValidateOnStart();
 
         services
