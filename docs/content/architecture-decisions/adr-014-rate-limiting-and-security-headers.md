@@ -17,14 +17,14 @@ The API had no request limits. Identity's lockout protects one account at a time
   - **The `authentication` policy** (`RateLimitingConfigurations.AuthenticationPolicy`, 5 attempts per address, or IPv6 /64, and minute) adds a stricter limit on top. It covers login, register, confirm-email, resend-confirmation, forgot-password and reset-password, applied with `Options(x => x.RequireRateLimiting(...))`.
   - **A rejection** is a 429 problem details response with `Retry-After`.
   - **Partitions never come from a header a client picks.** `user_id` is read from the validated session (`UseRateLimiter` runs after `UseAuthentication`).
-  - **The address comes from `X-Forwarded-For`** only when the connection comes from a proxy in `ForwardedHeaders:KnownProxies`. The API lists loopback in development (the `ForwardedHeaders:KnownProxies` array in `Cartly.Web/appsettings.Development.json`), for the Angular dev server's proxy (which sends `X-Forwarded-For`). Elsewhere the list is empty until a deployment names its load balancer.
+  - **The address comes from `X-Forwarded-For`** only when the connection comes from a proxy in `ForwardedHeaders:KnownProxies`, or from a network in `ForwardedHeaders:KnownNetworks` (CIDRs, added for the Compose deployment, whose nginx connects from the Compose network's gateway). The API lists loopback in development (the `ForwardedHeaders:KnownProxies` array in `Cartly.Web/appsettings.Development.json`), for the Angular dev server's proxy (which sends `X-Forwarded-For`). Elsewhere both lists are empty until a deployment names its proxy.
   - **With no known proxy, nothing is forwarded at all** (`ForwardedHeaders.None`). ASP.NET Core's middleware otherwise trusts every peer when both of its lists are empty, which would let any client choose its own partition. A functional test pins this.
 
 ## Consequences
 - **Abuse is bounded per client, not stopped:**
   - A distributed attack from many addresses stays under the per-address limits. Lockout still protects each account, and an edge service (WAF, CDN) is the next step for real attack traffic.
   - The limiter is in memory, so per instance; with several instances, each counts separately. A distributed limiter (Redis) is the upgrade.
-- **Deployments must list their proxies** in `ForwardedHeaders:KnownProxies`. Otherwise every client behind the proxy shares one anonymous partition (the proxy's address), and `X-Forwarded-Proto` is ignored.
+- **Deployments must list their proxies** in `ForwardedHeaders:KnownProxies` or `ForwardedHeaders:KnownNetworks`. Otherwise every client behind the proxy shares one anonymous partition (the proxy's address), and `X-Forwarded-Proto` is ignored.
 - **Tests set their own limits.** The functional tests sign in many times from one address, so their factory raises the limits; `RateLimiting*` tests use a low-limit factory.
 - **New sensitive endpoints** (anonymous forms, anything that sends email or is expensive) get the `authentication` policy or a named policy of its own.
 - **No API security headers.** The API sets no response headers of its own (no CSP, `nosniff` or frame options). The host that serves the app and `/api` in production sends them (best-practices.md, Production deployment). HSTS stays (`UseHsts` outside Development).

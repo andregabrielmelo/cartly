@@ -207,7 +207,10 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 - [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
 - [ ] **Add the best patterns of this project back to its template AppTemplate**
 - [ ] **Migrate the AppHost off the obsolete `Aspire.AppHost.Sdk` (ASPIRE012).** Aspire 17 replaces it with `Microsoft.NET.Sdk` plus `Aspire.Hosting.AppHost` (the API already uses `Aspire.Hosting.Dotnet`'s `AddDotnetProject`). The dashboard and DCP then come from the installed Aspire CLI bundle, so every machine and CI agent that builds the AppHost (the Aspire tests too) needs the Aspire CLI. The warning is suppressed with a reason until then (`Cartly.AppHost.csproj`). See https://aka.ms/aspire/diagnostics/aspire012.
-- [ ] **Decide how the Compose deployment serves the Angular app (TBA in `deploying.md`).** `07d4c83` removed `PublishAsStaticWebsite` and Caddy from the AppHost, so `aspire publish` now writes no `angular` service, and only the dashboard publishes a port. Options: restore the static site (YARP on 5000, forwarding `/api`, the docs' previous shape), bring back a reverse proxy such as Caddy, or leave the SPA to the server's own proxy and say so. Then replace the TBA in `docs/content/guides/deploying.md` and CLAUDE.md (Publishing), and check the result with `aspire publish -o <folder>`.
+- [ ] **Automate the Compose release.** `deploying.md` ("With Docker Compose") does it by hand: `aspire do push` and `aspire publish` where you build, then `docker compose pull && up -d` on the server.
+  - CI builds and pushes `web` and `angular` on a release tag (with the commit as `Deployment__ImageTag`), and attaches the Compose file.
+  - Migrations as an automated step before `up -d` (the bundle in a container on the Compose network).
+  - A post-deployment check (the app, `/api/auth/antiforgery-token`) and a scripted rollback to the previous tag.
 - [ ] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step**
 - [ ] **Study the project's dependencies.**
   - **For each one, learn:**

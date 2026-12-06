@@ -171,7 +171,7 @@ Every request already counts against the global limiter ([ADR 014]({{< relref "a
    Partition by `ClientAddress(context)` or the session's `user_id`, never by a header the client sends.
 3. **Test it** with a low-limit factory, as `Security/RateLimiting.cs` does (`LowRateLimitsFactory`); the shared factory raises the limits so other tests don't hit them.
 
-The client address comes from `X-Forwarded-For` only when the peer is in `ForwardedHeaders:KnownProxies`. Don't use FastEndpoints' `Throttle`: it trusts the raw header.
+The client address comes from `X-Forwarded-For` only when the peer is in `ForwardedHeaders:KnownProxies` or a network in `ForwardedHeaders:KnownNetworks`. Don't use FastEndpoints' `Throttle`: it trusts the raw header.
 
 ## Cache a read
 
