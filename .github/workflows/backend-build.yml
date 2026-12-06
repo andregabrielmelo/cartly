@@ -88,11 +88,11 @@ jobs:
 
             # The Aspire tests start the AppHost, which runs `npm ci` and `ng serve` for the Angular app:
             # use the Node version the frontend workflow pins, not whatever the runner image ships.
-            # Angular 22 needs Node ^22.22.3 or ^24.15.0.
+            # Node 24: frontend/package-lock.json is npm 12's, which Node 22's npm 10 rejects.
             - name: Setup Node.js for the Aspire tests
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
-                  node-version: 22.x
+                  node-version: 24.x
                   cache: "npm"
                   cache-dependency-path: frontend/package-lock.json
 

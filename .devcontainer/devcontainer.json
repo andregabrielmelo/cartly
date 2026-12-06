@@ -8,7 +8,7 @@
   "image": "mcr.microsoft.com/devcontainers/dotnet:2-10.0-noble",
   "features": {
     // The Node version CI uses (frontend-build.yml).
-    "ghcr.io/devcontainers/features/node:1": { "version": "22" },
+    "ghcr.io/devcontainers/features/node:1": { "version": "24" },
     // Aspire starts Postgres, Redis and Mailpit as containers; the tests use Testcontainers.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     // playwright.ps1, for the browser tests' Chromium (backend/tests/Cartly.AspireTests).
