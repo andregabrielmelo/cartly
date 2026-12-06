@@ -62,7 +62,7 @@ Emails that carry an Identity code (confirmation, password reset, and anything l
 3. **The email:** add a template in `Infrastructure/Email/Templates/` and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`InvalidCodeResult`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading its query parameters as inputs, and a call in `services/account-service.ts`.
-6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkQueryTo(email)`). Add the anonymous route to `EndpointAuthorization`.
+6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
 

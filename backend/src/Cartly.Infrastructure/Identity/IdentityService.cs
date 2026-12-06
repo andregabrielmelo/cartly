@@ -19,9 +19,10 @@ namespace Cartly.Infrastructure.Identity;
 /// <summary>
 /// <see cref="IIdentityService"/> over ASP.NET Core Identity: <see cref="UserManager{TUser}"/> for
 /// accounts, codes, passwords and roles, and <see cref="SignInManager{TUser}"/> for password checks
-/// with lockout and for the session cookie (ADR 015). Codes travel Base64Url-encoded in the links
-/// of the account emails it sends through Identity's <see cref="IEmailSender{TUser}"/>, as its own API
-/// endpoints do.
+/// with lockout and for the session cookie (ADR 015). Codes travel Base64Url-encoded in the
+/// fragment of the links in the account emails it sends through Identity's
+/// <see cref="IEmailSender{TUser}"/> (<c>/auth/confirm-email#userId=…&amp;code=…</c>), so they never
+/// reach a server's access log.
 /// </summary>
 public sealed class IdentityService(
     ApplicationDatabaseContext db,
@@ -265,8 +266,8 @@ public sealed class IdentityService(
         var passwordResetToken = await _userManager.GeneratePasswordResetTokenAsync(account);
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(passwordResetToken));
 
-        var link = QueryHelpers.AddQueryString(
-            _webApp.Value.Link("/auth/reset-password"),
+        var link = _webApp.Value.LinkWithFragment(
+            "/auth/reset-password",
             new Dictionary<string, string?> { ["email"] = account.Email, ["code"] = code }
         );
 
@@ -346,8 +347,8 @@ public sealed class IdentityService(
         );
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(emailConfirmationToken));
 
-        var link = QueryHelpers.AddQueryString(
-            _webApp.Value.Link("/auth/confirm-email"),
+        var link = _webApp.Value.LinkWithFragment(
+            "/auth/confirm-email",
             new Dictionary<string, string?>
             {
                 ["userId"] = account.ProfileId.Value.ToString(CultureInfo.InvariantCulture),

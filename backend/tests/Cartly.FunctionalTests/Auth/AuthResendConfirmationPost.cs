@@ -24,7 +24,7 @@ public class AuthResendConfirmationPost(CustomWebApplicationFactory<Program> fac
         (await Resend(email)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         factory.EmailSender.Sent.Count(sent => sent.To == email).ShouldBe(2);
-        var link = factory.EmailSender.LastLinkQueryTo(email);
+        var link = factory.EmailSender.LastLinkParamsTo(email);
         (
             await factory
                 .CreateClient()

@@ -28,8 +28,11 @@ public sealed class FakeEmailSender : IEmailSender
         return Task.CompletedTask;
     }
 
-    /// <summary>The query of the last link emailed to <paramref name="to"/> (an account email).</summary>
-    public IReadOnlyDictionary<string, string> LastLinkQueryTo(string to)
+    /// <summary>
+    /// The parameters in the fragment of the last link emailed to <paramref name="to"/> (an
+    /// account email: <c>#userId=…&amp;code=…</c>).
+    /// </summary>
+    public IReadOnlyDictionary<string, string> LastLinkParamsTo(string to)
     {
         var link = new Uri(
             Sent.Last(email => email.To == to)
@@ -42,7 +45,7 @@ public sealed class FakeEmailSender : IEmailSender
                 )
         );
         return Microsoft
-            .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(link.Query)
+            .AspNetCore.WebUtilities.QueryHelpers.ParseQuery(link.Fragment.TrimStart('#'))
             .ToDictionary(part => part.Key, part => part.Value.ToString());
     }
 }

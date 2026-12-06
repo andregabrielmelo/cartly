@@ -15,7 +15,7 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
                 new { email = user.Email.Value },
                 TestContext.Current.CancellationToken
             );
-        return factory.EmailSender.LastLinkQueryTo(user.Email.Value);
+        return factory.EmailSender.LastLinkParamsTo(user.Email.Value);
     }
 
     private Task<HttpResponseMessage> Reset(string email, string code, string newPassword) =>

@@ -1,6 +1,6 @@
 namespace Cartly.Infrastructure.Email.Templates;
 
-/// <summary>The email with a link to choose a new password. The link carries a single-use code, so never log it.</summary>
+/// <summary>The email with a link to choose a new password. The link carries a single-use code in its fragment, so never log it.</summary>
 internal static class PasswordResetEmail
 {
     public const string Subject = "Reset your password";

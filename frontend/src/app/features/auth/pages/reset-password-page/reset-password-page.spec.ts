@@ -7,14 +7,20 @@ import { ResetPasswordPage } from './reset-password-page';
 import { AccountService } from '../../services/account-service';
 
 describe('ResetPasswordPage', () => {
-  function setup(resetPassword: ReturnType<typeof vi.fn>) {
+  afterEach(() => {
+    history.replaceState(null, '', '/');
+  });
+
+  function setup(
+    resetPassword: ReturnType<typeof vi.fn>,
+    fragment = 'email=ada%40example.com&code=abc',
+  ) {
+    history.replaceState(null, '', `/auth/reset-password#${fragment}`);
     TestBed.configureTestingModule({
       imports: [ResetPasswordPage],
       providers: [provideRouter([]), { provide: AccountService, useValue: { resetPassword } }],
     });
     const fixture = TestBed.createComponent(ResetPasswordPage);
-    fixture.componentRef.setInput('email', 'ada@example.com');
-    fixture.componentRef.setInput('code', 'abc');
     fixture.detectChanges();
     const page = fixture.componentInstance;
     const text = () => (fixture.nativeElement as HTMLElement).textContent;
@@ -33,8 +39,9 @@ describe('ResetPasswordPage', () => {
   const badRequest = (errors: Record<string, string[]>) =>
     throwError(() => new HttpErrorResponse({ status: 400, error: { errors } }));
 
-  it('sets the new password with the link email and code', async () => {
+  it('sets the new password with the email and code in the link fragment', async () => {
     const { submit, text, resetPassword } = setup(vi.fn().mockReturnValue(of(undefined)));
+    expect(window.location.hash).toBe('');
 
     await submit('a new passphrase');
 
@@ -63,6 +70,15 @@ describe('ResetPasswordPage', () => {
 
     expect(errors()).toEqual(['Use a digit.', 'Use an uppercase letter.']);
     expect(text()).not.toContain('could not be changed');
+  });
+
+  it('explains a link without a code', async () => {
+    const { submit, text, resetPassword } = setup(vi.fn(), 'email=ada%40example.com');
+
+    await submit('a new passphrase');
+
+    expect(resetPassword).not.toHaveBeenCalled();
+    expect(text()).toContain('Send a new link');
   });
 
   it('does not send a short password', async () => {

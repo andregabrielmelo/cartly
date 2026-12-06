@@ -2,7 +2,7 @@ namespace Cartly.Infrastructure.Email.Templates;
 
 /// <summary>
 /// The email that confirms a new account's address, which doubles as the welcome. The link
-/// carries a single-use code, so never log it.
+/// carries a single-use code in its fragment, so never log it.
 /// </summary>
 internal static class EmailConfirmationEmail
 {

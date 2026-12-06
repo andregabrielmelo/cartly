@@ -33,7 +33,7 @@ public class AuthRegisterPost(CustomWebApplicationFactory<Program> factory)
 
         (await session.LoginAsync(email)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
 
-        var link = factory.EmailSender.LastLinkQueryTo(email);
+        var link = factory.EmailSender.LastLinkParamsTo(email);
         (
             await session.Client.PostAsync(
                 "/auth/confirm-email",

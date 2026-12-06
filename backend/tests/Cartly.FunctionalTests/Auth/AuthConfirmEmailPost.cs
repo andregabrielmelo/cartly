@@ -14,7 +14,7 @@ public class AuthConfirmEmailPost(CustomWebApplicationFactory<Program> factory)
         var email = $"confirm-{Guid.NewGuid():N}@example.com";
         var session = new TestSession(factory);
         await session.RegisterAsync(email);
-        var link = factory.EmailSender.LastLinkQueryTo(email);
+        var link = factory.EmailSender.LastLinkParamsTo(email);
 
         var response = await session.Client.PostAsJsonAsync(
             "/auth/confirm-email",

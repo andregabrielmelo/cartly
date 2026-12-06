@@ -23,7 +23,7 @@ public sealed class EmailNotificationService(
     {
         ArgumentNullException.ThrowIfNull(model);
         // The token goes in the link's fragment, which browsers never send to a server.
-        var link = _webApp.Link($"/invite#t={Uri.EscapeDataString(model.Token)}");
+        var link = _webApp.LinkWithFragment("/invite", [new("t", model.Token)]);
         return _emailSender.SendAsync(
             model.To,
             _mailserver.FromAddress,
