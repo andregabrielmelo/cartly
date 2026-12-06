@@ -40,12 +40,14 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
                                   ▼                         ▼
                       angular (static site)          web (the API)
                                                             │
-                     Compose network ($COMPOSE_SUBNET): postgres, cache
+                     Compose network ($COMPOSE_SUBNET): postgres, cache,
+                     and migrations, which runs to completion before web starts
      127.0.0.1:$DASHBOARD_HOST_PORT: the Aspire dashboard, through an SSH tunnel
 ```
 
 **Services:**
 - **`web`:** the API, from .NET's container publishing.
+- **`migrations`:** `Cartly.MigrationService`, which applies the EF Core migrations and exits. `web` waits for it to exit successfully (`depends_on: condition: service_completed_successfully`), so the API never starts on an old schema (section 4).
 - **`angular`:** the `ng build` output in Aspire's static-site container (YARP). It serves files and `index.html` at `/`, but answers 404 for Angular's routes (`/lists/…`), so nginx falls back to `index.html` for them (below).
 - **`postgres` and `cache`:** internal to the Compose network, with generated passwords.
 - **`compose-dashboard`:** the Aspire dashboard, which receives the services' telemetry.
@@ -56,11 +58,11 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 ```bash
 docker login ghcr.io                                         # or your registry
-Deployment__ImageTag=$(git rev-parse --short HEAD) aspire do push   # builds and pushes web and angular
+Deployment__ImageTag=$(git rev-parse --short HEAD) aspire do push   # builds and pushes web, migrations and angular
 Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
 ```
 
-- `aspire do push` asks for `registry-endpoint` (such as `ghcr.io` or `docker.io`) and `registry-repository` (such as `<owner>/cartly`). It tags both images with `Deployment__ImageTag` (`latest` without it); a tag per commit is what makes a rollback possible.
+- `aspire do push` asks for `registry-endpoint` (such as `ghcr.io` or `docker.io`) and `registry-repository` (such as `<owner>/cartly`). It tags the three images with `Deployment__ImageTag`, which publishing requires (it stops without one): a tag per commit is what makes a rollback possible.
 - `aspire publish -o deploy` writes `deploy/docker-compose.yaml` and `deploy/.env`. Never commit them (the default output folder, `aspire-output/`, is gitignored); `.env` holds the secrets.
 - The Angular image is built on `node:24-slim`: the lock file is npm 12's, which the npm 10 in Aspire's default `node:22` image refuses.
 
@@ -68,7 +70,7 @@ Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
 
 | Variable | Notes |
 |---|---|
-| `WEB_IMAGE`, `ANGULAR_IMAGE` | The pushed images, with their tag. |
+| `WEB_IMAGE`, `MIGRATIONS_IMAGE`, `ANGULAR_IMAGE` | The pushed images, with their tag. |
 | `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` | The loopback ports nginx proxies to, such as `8080` and `8081`. |
 | `DASHBOARD_HOST_PORT` | The dashboard's loopback port, such as `18888`. |
 | `COMPOSE_SUBNET` | The Compose network's subnet, such as `172.30.0.0/24`. Pick one that overlaps none of the server's networks (`ip route`, `docker network inspect $(docker network ls -q)`). The API trusts `X-Forwarded-For` only from it (`ForwardedHeaders__KnownNetworks__0`): nginx connects through Docker's port mapping, so the API sees it coming from this network's gateway. |
@@ -82,16 +84,12 @@ Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which w
 ### The server
 
 - Install Docker Engine (with the Compose plugin) and nginx. No .NET SDK, Node or Aspire CLI.
+- Point the domain's DNS (`A`, and `AAAA` with IPv6) at the server, and open only SSH, 80 and 443: `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
+- Set `WEBAPP_URL` in `.env` to the public address (`https://cartly.example.com`): the links in emails use it.
 - Copy `docker-compose.yaml` and `.env` to a folder of their own (`scp`), then `chmod 600 .env`.
 - `docker login <registry>` if the images are private.
-- **Migrate** (section 4) before the new version starts. The database is only on the Compose network, so run the self-contained bundle in a container on it:
-  ```bash
-  docker run --rm --network <folder>_aspire -v "$PWD/migrate:/migrate:ro" \
-    mcr.microsoft.com/dotnet/runtime-deps:10.0 /migrate \
-    --connection "Host=postgres;Database=cartly;Username=postgres;Password=$POSTGRES_PASSWORD"
-  ```
-- **Start or update:** `docker compose pull && docker compose up -d`.
-- **Roll back:** put the previous tag back in `WEB_IMAGE` and `ANGULAR_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove).
+- **Start or update:** `docker compose pull && docker compose up -d`. Compose starts `postgres`, runs `migrations` to completion, then starts `web`. If a migration fails, `web` isn't started: read `docker compose logs migrations`.
+- **Roll back:** put the previous tag back in `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove).
 - **The dashboard:** `ssh -L 18888:127.0.0.1:<DASHBOARD_HOST_PORT> <server>`, then open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`.
 - **Check** that nothing listens publicly but nginx: `ss -tlnp` shows the three ports on `127.0.0.1` only.
 - Back up the volumes (section 7).
@@ -110,7 +108,7 @@ Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which w
 - **Security headers** for both the SPA and `/api`: the CSP from `angular.json` (`frontend/angular.json`, the dev server's `headers`, without the `ws:`/`wss:` the dev server's live reload needs), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`. The API sends none of its own except HSTS (`UseHsts`, outside Development), so let the proxy's win.
 - **Block `/_test_url_cache_`** at the proxy (FastEndpoints 8.3 maps it anonymously; [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})).
 
-For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s):
+For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
 
 ```nginx
 server {
@@ -175,6 +173,8 @@ server {
 }
 ```
 
+Get the certificate before enabling the site, since `nginx -t` fails while its files are missing: `sudo apt install certbot python3-certbot-nginx`, then `sudo certbot certonly --nginx -d cartly.example.com`. Certbot's nginx authenticator answers its own challenge on port 80, so the site needs no `.well-known` location, and its timer renews the certificate and reloads nginx (`sudo certbot renew --dry-run` checks it).
+
 Then `nginx -t && systemctl reload nginx`. Check it from outside:
 - `https://cartly.example.com/lists/x` returns the app, and `/missing.js` a 404;
 - `/api/auth/antiforgery-token` returns 204 with its cookies, and `/api/nonexistent` the API's 404;
@@ -198,13 +198,14 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 | `RateLimiting__*` | no | Defaults: 600/min per user, 120/min per address, 5/min on the account endpoints, 20/min per user on invitations (`RateLimiting__InvitationPermitLimit`). They count per instance. |
 | `Caching__Expiration`, `Caching__LocalExpiration`, `Caching__Profiles__{Name}__*` | no | Cache lifetimes ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | no | Sends logs, traces and metrics to an OpenTelemetry collector (`ServiceDefaults`). |
-| `Database__ApplyMigrationsOnStartup` | no | Leave it off in production (next step). |
+| `Database__ApplyMigrationsOnStartup` | no | Makes the API migrate on startup. Leave it off in production: the `migrations` service does it (next step). |
 
 ## 4. Migrate the database
 
-Migrations run on startup only in Development, or when `Database__ApplyMigrationsOnStartup=true`. In production, apply them as a **separate deployment step, before the new API version starts**:
+Migrations are applied by a **separate step that finishes before the new API version starts**, never by the API itself:
 
-- A migration bundle, built with the release:
+- **With Docker Compose and Aspire** (above), that step is the `migrations` service, `Cartly.MigrationService`: a worker that runs `MigrateAsync` through the retrying execution strategy (which also waits out a Postgres that is still starting), then exits, with a non-zero code on failure. The AppHost declares `api.WaitForCompletion(migrations)`, which locally holds the API back until it has finished and in the Compose file becomes `web`'s `depends_on: migrations: condition: service_completed_successfully`. It uses the API's own connection string and `AddApplicationDatabase` (Infrastructure), so it builds the same model. It never seeds.
+- **Elsewhere,** a migration bundle, built with the release:
   ```bash
   dotnet ef migrations bundle --project backend/src/Cartly.Infrastructure \
     --startup-project backend/src/Cartly.Web -o out/migrate --self-contained
