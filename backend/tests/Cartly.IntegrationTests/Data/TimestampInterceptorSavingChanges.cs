@@ -37,14 +37,11 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var list = await SavedListAsync();
         var original = await ReloadAsync(list.Id);
 
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.Rename(ShoppingListName.From("Party"));
-                return Result.Success();
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.Rename(ShoppingListName.From("Party"));
+            return Result.Success();
+        });
 
         var renamed = await ReloadAsync(list.Id);
         renamed.CreatedAtUtc.ShouldBe(original.CreatedAtUtc);
@@ -74,19 +71,15 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var withItem = await ReloadAsync(list.Id);
         var itemId = withItem.Items.Single().Id;
 
-        await ChangeAsync(
-            list.Id,
-            loaded => loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
+        await ChangeAsync(list.Id, loaded =>
+            loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
         );
         var checkedItem = await ReloadAsync(list.Id);
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.RemoveItem(itemId);
-                return Result.Success();
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.RemoveItem(itemId);
+            return Result.Success();
+        });
         var removed = await ReloadAsync(list.Id);
 
         checkedItem.Version.ShouldNotBe(withItem.Version);

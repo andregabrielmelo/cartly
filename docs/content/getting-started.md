@@ -22,7 +22,7 @@ This is a plain find-and-replace across the repo (not a `dotnet new` template en
 ## 3. Prerequisites
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download), 10.0.114 or a later 10.0 feature band (`global.json` pins it)
-- [Node.js](https://nodejs.org/) 22.22.3 or a later 22.x, or 24.15.0 or a later 24.x, and npm: Angular 22's minimum (its `engines`). CI and the dev container use Node 22
+- [Node.js](https://nodejs.org/) 22.22.3 or a later 22.x, or 24.15.0 or a later 24.x, and npm: Angular 22's minimum (its `engines`). CI and the dev container use Node 24, whose npm 11 reads `frontend/package-lock.json` (npm 12's, the `packageManager` in `package.json`); Node 22's npm 10 rejects it, so use Node 24 or npm 11 or later
 - [Docker](https://www.docker.com/) or Podman (Aspire runs Postgres and Mailpit in containers)
 - A trusted ASP.NET Core development certificate: every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})). Run once, then restart the browser:
 
@@ -38,7 +38,7 @@ This is a plain find-and-replace across the repo (not a `dotnet new` template en
 
 ### Or: the dev container
 
-Instead of installing those, open the repository in the dev container (`.devcontainer/`): in VS Code, **Reopen in Container** (Dev Containers extension), or create a GitHub Codespace. It has the .NET 10 SDK, Node 22 (as CI uses), a Docker engine for Aspire's containers and the tests, PowerShell for Playwright, and the C#, CSharpier, Angular, ESLint and Prettier extensions. On creation, `post-create.sh`:
+Instead of installing those, open the repository in the dev container (`.devcontainer/`): in VS Code, **Reopen in Container** (Dev Containers extension), or create a GitHub Codespace. It has the .NET 10 SDK, Node 24 (as CI uses), a Docker engine for Aspire's containers and the tests, PowerShell for Playwright, and the C#, CSharpier, Angular, ESLint and Prettier extensions. On creation, `post-create.sh`:
 
 - creates and trusts a development certificate inside the container, and sets `SSL_CERT_DIR` so Node and .NET trust it
 - restores the .NET tools and packages, and runs `npm ci`

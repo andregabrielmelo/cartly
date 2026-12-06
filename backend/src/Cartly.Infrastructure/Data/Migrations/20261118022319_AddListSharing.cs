@@ -80,10 +80,11 @@ namespace Cartly.Infrastructure.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "pk_shopping_list_members",
-                        x => new { x.shopping_list_id, x.user_id }
-                    );
+                    table.PrimaryKey("pk_shopping_list_members", x => new
+                    {
+                        x.shopping_list_id,
+                        x.user_id,
+                    });
                     table.ForeignKey(
                         name: "fk_shopping_list_members_shopping_lists_shopping_list_id",
                         column: x => x.shopping_list_id,

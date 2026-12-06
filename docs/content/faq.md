@@ -28,5 +28,5 @@ No. HybridCache keeps an in-process cache on its own; Redis is its shared second
 {{% /details %}}
 
 {{% details "Why do some tests need Docker?" %}}
-The integration and functional tests run against a real Postgres in a container (Testcontainers), because EF Core's in-memory provider hides exactly the behavior that breaks in production: unique indexes, cascades, raw SQL and concurrency ([ADR 006]({{< relref "architecture-decisions/adr-006-testing-strategy" >}})). Skip them with `--filter "Category!=RequiresDocker"`, or `dotnet scripts/BuildTestFormat.cs --no-docker`.
+The integration and functional tests run against a real Postgres in a container (Testcontainers), because EF Core's in-memory provider hides exactly the behavior that breaks in production: unique indexes, cascades, raw SQL and concurrency ([ADR 006]({{< relref "architecture-decisions/adr-006-testing-strategy" >}})). Skip them with `dotnet test --filter "Category!=RequiresDocker" --ignore-exit-code 8` (a project left with no tests otherwise fails the run with exit code 8), or `dotnet scripts/BuildTestFormat.cs --no-docker`.
 {{% /details %}}

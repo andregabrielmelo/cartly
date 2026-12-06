@@ -20,11 +20,10 @@ public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICur
             : null;
 
     public IReadOnlySet<string> Permissions =>
-        _permissions ??=
-            _httpContextAccessor
-                .HttpContext?.User.FindAll(AppClaimTypes.Permission)
-                .Select(claim => claim.Value)
-                .ToHashSet(StringComparer.Ordinal)
+        _permissions ??= _httpContextAccessor
+            .HttpContext?.User.FindAll(AppClaimTypes.Permission)
+            .Select(claim => claim.Value)
+            .ToHashSet(StringComparer.Ordinal)
             ?? [];
 
     public bool HasPermission(string permission) => Permissions.Contains(permission);

@@ -48,9 +48,7 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
         checkedList.Items[0].IsChecked.ShouldBeTrue();
         checkedList.Items[0].CheckedBy.ShouldBe(me.Id.Value);
         // Absolute, so sending it again changes nothing.
-        (await CheckAsync(session, list.Id, itemId))
-            .Items[0]
-            .IsChecked.ShouldBeTrue();
+        (await CheckAsync(session, list.Id, itemId)).Items[0].IsChecked.ShouldBeTrue();
 
         var uncheckedList = await CheckAsync(session, list.Id, itemId, isChecked: false);
         uncheckedList.Items[0].IsChecked.ShouldBeFalse();

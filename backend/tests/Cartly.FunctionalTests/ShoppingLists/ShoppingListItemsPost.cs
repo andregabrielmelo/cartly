@@ -30,9 +30,13 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         item.IsChecked.ShouldBeFalse();
     }
 
+    // Decimal literals, not InlineData: an attribute can only hold a double, and converting
+    // 5.99 to decimal can give 5.9900000000000002131628207280, which the API rejects.
+    public static TheoryData<decimal, string, decimal, decimal> Receipts() =>
+        new() { { 2.083m, "Kilogram", 5.99m, 12.48m }, { 2m, "Piece", 5.99m, 11.98m } };
+
     [Theory]
-    [InlineData(2.083, "Kilogram", 5.99, 12.48)]
-    [InlineData(2, "Piece", 5.99, 11.98)]
+    [MemberData(nameof(Receipts))]
     public async Task ComputesTheLineTotalLikeAReceipt(
         decimal quantity,
         string unit,
