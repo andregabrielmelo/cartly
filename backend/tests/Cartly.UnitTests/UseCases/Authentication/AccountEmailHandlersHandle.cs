@@ -4,6 +4,8 @@ using Cartly.UseCases.Authentication.ForgotPassword;
 using Cartly.UseCases.Authentication.ResendConfirmation;
 using Cartly.UseCases.Authentication.ResetPassword;
 using Cartly.UseCases.Interfaces;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute.ExceptionExtensions;
 
 namespace Cartly.UnitTests.UseCases.Authentication;
 
@@ -32,10 +34,10 @@ public class AccountEmailHandlersHandle
     [Fact]
     public async Task ResendConfirmationAlwaysSucceeds()
     {
-        var result = await new ResendConfirmationHandler(_identity).Handle(
-            new ResendConfirmationCommand(TestUsers.Email),
-            Cancellation
-        );
+        var result = await new ResendConfirmationHandler(
+            _identity,
+            NullLogger<ResendConfirmationHandler>.Instance
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
 
         result.IsSuccess.ShouldBeTrue();
         await _identity
@@ -46,15 +48,45 @@ public class AccountEmailHandlersHandle
     [Fact]
     public async Task ForgotPasswordAlwaysSucceeds()
     {
-        var result = await new ForgotPasswordHandler(_identity).Handle(
-            new ForgotPasswordCommand(TestUsers.Email),
-            Cancellation
-        );
+        var result = await new ForgotPasswordHandler(
+            _identity,
+            NullLogger<ForgotPasswordHandler>.Instance
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
 
         result.IsSuccess.ShouldBeTrue();
         await _identity
             .Received(1)
             .SendPasswordResetAsync(TestUsers.Email, Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task ResendConfirmationSucceedsWhenTheEmailCannotBeSent()
+    {
+        _identity
+            .SendEmailConfirmationAsync(TestUsers.Email, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+        var result = await new ResendConfirmationHandler(
+            _identity,
+            NullLogger<ResendConfirmationHandler>.Instance
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
+
+        result.IsSuccess.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task ForgotPasswordSucceedsWhenTheEmailCannotBeSent()
+    {
+        _identity
+            .SendPasswordResetAsync(TestUsers.Email, Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+        var result = await new ForgotPasswordHandler(
+            _identity,
+            NullLogger<ForgotPasswordHandler>.Instance
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
+
+        result.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]

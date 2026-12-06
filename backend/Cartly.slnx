@@ -9,6 +9,7 @@
     <Project Path="src/Cartly.AppHost/Cartly.AppHost.csproj" />
     <Project Path="src/Cartly.Core/Cartly.Core.csproj" />
     <Project Path="src/Cartly.Infrastructure/Cartly.Infrastructure.csproj" />
+    <Project Path="src/Cartly.MigrationService/Cartly.MigrationService.csproj" />
     <Project Path="src/Cartly.ServiceDefaults/Cartly.ServiceDefaults.csproj" />
     <Project Path="src/Cartly.SharedKernel/Cartly.SharedKernel.csproj" />
     <Project Path="src/Cartly.UseCases/Cartly.UseCases.csproj" />

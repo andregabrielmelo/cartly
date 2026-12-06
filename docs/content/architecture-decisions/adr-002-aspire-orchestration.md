@@ -16,6 +16,7 @@ Use .NET Aspire's `AppHost` project as the single local entry point:
 
 - `AddPostgres(...).WithDataVolume().WithLifetime(ContainerLifetime.Persistent)` - a containerized, persistent-by-default Postgres instance.
 - `AddProject<Projects.Cartly_Web>(...)` - the API, wired to the database via `WithReference` + `WaitFor` so it doesn't start before Postgres is ready.
+- A `migrations` worker (`Cartly.MigrationService`, after Aspire's [EF Core migrations](https://aspire.dev/integrations/databases/efcore/migrations/) guide) that applies the EF Core migrations and exits; the API waits for it with `WaitForCompletion`, which the Docker Compose publisher turns into `depends_on: condition: service_completed_successfully`, so every deployment migrates before the new API starts. Chosen over `Aspire.Hosting.EntityFrameworkCore`'s migration bundle, which has only preview builds, and over migrating in the API on startup, which every instance would do and which keeps the API down when a migration fails.
 - `AddJavaScriptApp(...).WithNpm(...)` (Aspire's JavaScript app hosting) - runs `npm ci` and `npm start` for the Angular frontend, wired to the API the same way, with `PublishAsDockerFile()` available for containerized deployment later.
 
 Running `dotnet run` on the AppHost project starts all three and opens the Aspire dashboard for logs, traces, and endpoint URLs.

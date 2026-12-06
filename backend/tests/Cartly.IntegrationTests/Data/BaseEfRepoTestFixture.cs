@@ -122,20 +122,24 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
     }
 }
 
-/// <summary>Records sent emails, so tests can follow the links in them.</summary>
+/// <summary>
+/// Records sent emails, so tests can follow the links in them. <c>Body</c> is the plain-text part.
+/// </summary>
 public sealed class RecordingEmailSender : IEmailSender
 {
-    public ConcurrentQueue<(string To, string Subject, string Body)> Sent { get; } = new();
+    public ConcurrentQueue<(string To, string Subject, string Body, string? Html)> Sent { get; } =
+        new();
 
     public Task SendAsync(
         string to,
         string from,
         string subject,
-        string body,
+        string textBody,
+        string? htmlBody,
         CancellationToken cancellationToken = default
     )
     {
-        Sent.Enqueue((to, subject, body));
+        Sent.Enqueue((to, subject, textBody, htmlBody));
         return Task.CompletedTask;
     }
 

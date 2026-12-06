@@ -7,6 +7,8 @@ using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users.RegisterUser;
 using Mediator;
 using Microsoft.Extensions.Caching.Hybrid;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute.ExceptionExtensions;
 
 namespace Cartly.UnitTests.UseCases.Users;
 
@@ -40,7 +42,12 @@ public class RegisterUserHandlerHandle
             .Returns(result);
 
     private Task<Result<UserId>> Register() =>
-        new RegisterUserHandler(_identity, _mediator, _cache)
+        new RegisterUserHandler(
+            _identity,
+            _mediator,
+            _cache,
+            NullLogger<RegisterUserHandler>.Instance
+        )
             .Handle(Command, TestContext.Current.CancellationToken)
             .AsTask();
 
@@ -53,6 +60,22 @@ public class RegisterUserHandlerHandle
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.ShouldBe(UserId.From(5));
+    }
+
+    [Fact]
+    public async Task SucceedsAndAnnouncesTheUserWhenTheConfirmationEmailFails()
+    {
+        CreationReturns(UserId.From(5));
+        _identity
+            .SendEmailConfirmationAsync(UserId.From(5), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new InvalidOperationException("SMTP down"));
+
+        var result = await Register();
+
+        result.IsSuccess.ShouldBeTrue();
+        await _mediator
+            .Received(1)
+            .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]

@@ -61,6 +61,8 @@ public class OptionsValidationAtStartup
     [InlineData("WebApp:Url", "/relative", "WebApp:Url")]
     [InlineData("RateLimiting:AuthenticationPermitLimit", "0", "RateLimiting")]
     [InlineData("ForwardedHeaders:KnownProxies:0", "not-an-address", "KnownProxies")]
+    [InlineData("ForwardedHeaders:KnownNetworks:0", "not-a-network", "KnownNetworks")]
+    [InlineData("ForwardedHeaders:KnownNetworks:0", "172.30.0.1", "KnownNetworks")]
     [InlineData("Caching:LocalExpiration", "00:00:00", "Caching")]
     [InlineData("Caching:LocalExpiration", "00:20:00", "Caching")]
     [InlineData("Caching:Profiles:Short:LocalExpiration", "00:00:00", "Caching:Profiles")]

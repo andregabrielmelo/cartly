@@ -9,6 +9,8 @@ Cartly manages your shopping list for the supermarket.
 - **Totals:** the list's total and what's already in the cart.
 - **Sharing:** invite people by email or link, and edit the same list together while you shop.
 
+**Live at [cartly.andremelo.me](https://cartly.andremelo.me)**, with its API reference at [`/api/scalar/v1`](https://cartly.andremelo.me/api/scalar/v1).
+
 See the [roadmap](docs/content/roadmap.md) for what's built and what's next, and the [backlog](docs/content/backlog.md) for later ideas.
 
 ## Stack
@@ -20,7 +22,8 @@ Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/a
 - **EF Core** + **PostgreSQL** for persistence, with optimistic concurrency on lists (ADR 020)
 - **Angular** frontend with Tailwind CSS
 - **ASP.NET Core Identity** cookie sign-in, with accounts, roles and permissions
-- **.NET Aspire** orchestrating all of the above for local development
+- **.NET Aspire** orchestrating all of the above for local development, and publishing it as a Docker Compose file
+- **nginx** in front in production: TLS, `/api` to the API, everything else to the app
 
 ## Running it
 
@@ -36,6 +39,10 @@ Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/a
 3. Open the `angular` resource's URL from the Aspire dashboard. Account emails (confirmation, password reset, list invitations) land in Mailpit.
 
 See [Getting Started](docs/content/getting-started.md) for prerequisites and details, and [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) for the commands and conventions.
+
+## Deploying
+
+Aspire publishes the app as container images and a Docker Compose file. The server runs only Docker Compose, with every container on loopback, behind the host's nginx (`deploy/nginx/`), which terminates TLS and routes `/api` and the app. See [Deploying to production](docs/content/guides/deploying.md) and the [nginx page](docs/content/stack/nginx.md).
 
 ## Docs
 

@@ -34,6 +34,7 @@ flowchart LR
         cache[("cache: Redis<br/>persistent container, data volume")]
     end
 
+    migrations["migrations: Cartly.MigrationService<br/>applies the migrations, then exits"]
     web["web: Cartly.Web<br/>the https launch profile"]
     angular["angular: the Angular dev server<br/>npm ci, then npm start"]
 
@@ -51,6 +52,8 @@ flowchart LR
     compose["compose<br/>Docker Compose environment<br/>(the publishing target)"]
 
     postgres --- cartly
+    migrations ==>|"WithReference + WaitFor"| cartly
+    web ==>|"WaitForCompletion"| migrations
     web ==>|"WithReference + WaitFor"| cartly
     web ==>|"WithReference + WaitFor"| cache
     angular ==>|"WithReference + WaitFor"| web
@@ -67,7 +70,7 @@ flowchart LR
 ```
 
 How to read it:
-- **Thick arrows** are runtime dependencies: `WithReference` passes the connection string or service URL, and `WaitFor` holds the resource back until the other is healthy. The API needs the database and the cache, and the Angular app's `/api` proxy needs the API.
+- **Thick arrows** are runtime dependencies: `WithReference` passes the connection string or service URL, and `WaitFor` holds the resource back until the other is healthy. The API needs the database and the cache, and the Angular app's `/api` proxy needs the API. `WaitForCompletion` holds the API back until `migrations` has exited successfully, so it never starts on an old schema; the Compose publisher writes it as `depends_on: condition: service_completed_successfully`.
 - **Thin arrows** are values passed in as environment variables. The API builds the links in its emails from `WebApp__Url`, so it gets the Angular app's address.
 - **Dashed boxes and arrows** are development tooling: Mailpit and the development certificate exist only in run mode, and Redis Insight is a browser for the cache that the API never uses.
 
@@ -80,7 +83,8 @@ In run mode, the API also gets an HTTP health check on `/health`, which reports 
 .WithReference(applicationDatabase)
 .WaitFor(applicationDatabase)
 .WithReference(cache)
-.WaitFor(cache);
+.WaitFor(cache)
+.WaitForCompletion(migrations);
 ```
 
 ### HTTPS in development
@@ -92,7 +96,7 @@ Each developer trusts the certificate once, with `dotnet dev-certs https --trust
 Open the app from the dashboard: the `angular` resource's URL. Each resource's console output, structured logs, traces and metrics are there too, with links to Mailpit's inbox and Redis Insight. A signed-in request's trace carries `user.id`, and its logs a `UserId` scope, so you can filter by user.
 
 ### Publishing
-`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `web`, Postgres, Redis and the dashboard. TBA: the Angular app isn't published yet; `aspire publish` writes no service for it (TODO.md). [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the reverse proxy in front, settings, migrations and backups.
+`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `migrations`, `web`, `angular` (the production build in a static-site container), Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the reverse proxy in front, settings, migrations and backups.
 
 ### Tests
 `Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).

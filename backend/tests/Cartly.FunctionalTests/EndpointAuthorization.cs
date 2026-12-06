@@ -25,6 +25,12 @@ public class EndpointAuthorization(CustomWebApplicationFactory<Program> factory)
         "POST /auth/forgot-password",
         "POST /auth/resend-confirmation",
         "POST /auth/reset-password",
+        // The API reference (Scalar's page and its files), public in every environment; the
+        // OpenAPI document is middleware, not an endpoint.
+        "GET /scalar/{documentName?}",
+        "GET /scalar/favicon.svg",
+        "GET /scalar/scalar.aspnetcore.js",
+        "GET /scalar/scalar.js",
     ];
 
     private static string Describe(RouteEndpoint endpoint)

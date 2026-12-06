@@ -89,7 +89,7 @@ dotnet ef migrations add YourMigrationName \
   -o Data/Migrations
 ```
 
-Migrations are applied automatically on startup in Development (see `DatabaseConfigurations.StartDatabase`), or set `Database:ApplyMigrationsOnStartup` to apply them elsewhere.
+The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migrations before the API starts. The API also applies them on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, and seeds the development data.
 
 ## Further reading
 

@@ -1,4 +1,5 @@
-﻿using Aspire.Hosting.JavaScript;
+﻿using Aspire.Hosting.Docker;
+using Aspire.Hosting.JavaScript;
 
 namespace Cartly.AppHost;
 
@@ -54,6 +55,74 @@ internal static class AppHostExtensions
     }
 
     /// <summary>
+    /// Publishes the resource's <paramref name="containerPort"/> on the host's loopback only, at the
+    /// port the deployment chooses (<paramref name="hostPort"/>, a variable in the Compose
+    /// <c>.env</c>), for the server's nginx. Never on every interface: Docker's published ports
+    /// bypass the host's firewall. Replaces the service's published ports, so applying it twice is
+    /// harmless.
+    /// </summary>
+    public static IResourceBuilder<T> PublishOnLoopback<T>(
+        this IResourceBuilder<T> resource,
+        IResourceBuilder<ParameterResource> hostPort,
+        int containerPort
+    )
+        where T : IResourceWithEndpoints, IComputeResource
+    {
+        // Fail at publish time, not on the server, when the port isn't one the resource serves.
+        if (
+            !resource
+                .Resource.Annotations.OfType<EndpointAnnotation>()
+                .Any(endpoint => endpoint.TargetPort == containerPort)
+        )
+        {
+            throw new InvalidOperationException(
+                $"'{resource.Resource.Name}' has no endpoint on container port {containerPort}."
+            );
+        }
+
+        return resource.PublishAsDockerComposeService(
+            (composeService, service) =>
+            {
+                service.Ports =
+                [
+                    $"127.0.0.1:{hostPort.AsEnvironmentPlaceholder(composeService)}:{containerPort}",
+                ];
+                // Expose only documents ports: on the Compose network every port is reachable. Drop
+                // it, since Aspire lists endpoints the container doesn't serve (the API's https).
+                service.Expose = [];
+            }
+        );
+    }
+
+    /// <summary>
+    /// Gives the environment's Compose network, the one every service joins, the subnet in
+    /// <paramref name="subnet"/> (a CIDR such as <c>172.30.0.0/24</c>), so the API can trust exactly
+    /// that network as its proxy's. The subnet is the parameter's <c>.env</c> variable, which the
+    /// API's <c>ForwardedHeaders__KnownNetworks__0</c> also reads.
+    /// </summary>
+    public static IResourceBuilder<DockerComposeEnvironmentResource> WithNetworkSubnet(
+        this IResourceBuilder<DockerComposeEnvironmentResource> compose,
+        IResourceBuilder<ParameterResource> subnet
+    )
+    {
+        // The network Aspire creates for the environment (DefaultNetworkName only names an
+        // external one, which we don't use).
+        const string NetworkName = "aspire";
+        var variable = subnet.Resource.Name.ToUpperInvariant().Replace('-', '_');
+        return compose.ConfigureComposeFile(file =>
+        {
+            if (!file.Networks.TryGetValue(NetworkName, out var network))
+            {
+                throw new InvalidOperationException(
+                    $"The Compose file has no '{NetworkName}' network."
+                );
+            }
+
+            network.Ipam = new() { Config = [new() { ["subnet"] = $"${{{variable}}}" }] };
+        });
+    }
+
+    /// <summary>
     /// When deployed, the provider's SMTP server and sender, as the deployment's parameters
     /// (<c>Parameters:mailserver-hostname</c>, ... in configuration, or environment variables),
     /// with its login: for Resend, the user name <c>resend</c> and an API key, a secret.
@@ -71,6 +140,7 @@ internal static class AppHostExtensions
                 "Mailserver__FromAddress",
                 builder.AddParameter("mailserver-from-address")
             )
+            .WithEnvironment("Mailserver__Security", builder.AddParameter("mailserver-security"))
             .WithEnvironment("Mailserver__Username", builder.AddParameter("mailserver-username"))
             .WithEnvironment(
                 "Mailserver__Password",

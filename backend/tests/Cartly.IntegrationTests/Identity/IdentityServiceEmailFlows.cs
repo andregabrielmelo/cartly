@@ -47,9 +47,9 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
         return (created.Value, email);
     }
 
-    private Dictionary<string, string> LastLinkQuery(EmailAddress email) =>
+    private Dictionary<string, string> LastLinkParams(EmailAddress email) =>
         QueryHelpers
-            .ParseQuery(Emails.LastLinkTo(email.Value).Query)
+            .ParseQuery(Emails.LastLinkTo(email.Value).Fragment.TrimStart('#'))
             .ToDictionary(part => part.Key, part => part.Value.ToString());
 
     [Fact]
@@ -59,7 +59,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
 
         await Identity.SendEmailConfirmationAsync(id, Cancellation);
         var link = Emails.LastLinkTo(email.Value);
-        var query = LastLinkQuery(email);
+        var query = LastLinkParams(email);
 
         link.AbsolutePath.ShouldBe("/auth/confirm-email");
         query["userId"].ShouldBe(id.Value.ToString(CultureInfo.InvariantCulture));
@@ -97,7 +97,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
         var stampBefore = await StampAsync(id);
 
         await Identity.SendPasswordResetAsync(email, Cancellation);
-        var query = LastLinkQuery(email);
+        var query = LastLinkParams(email);
         var reset = await Identity.ResetPasswordAsync(
             email,
             query["code"],

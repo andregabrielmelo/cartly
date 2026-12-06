@@ -24,6 +24,7 @@ Security points are called out wherever they come up.
 | [Mediator]({{< relref "stack/mediator" >}}) | Commands, queries, their handlers, pipeline behaviors and domain events |
 | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) | Persistence: the model, interceptors, concurrency, migrations, raw SQL reads |
 | [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, telemetry, and publishing to Docker Compose |
+| [nginx]({{< relref "stack/nginx" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers |
 | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) | Accounts, the session cookie, bearer tokens, CSRF and permissions, as one design |
 | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) | Caching query results, invalidating them, and what's safe to cache |
 | [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Ardalis.Result, SmartEnum, GuardClauses, Specification and Vogen |
@@ -43,6 +44,7 @@ The versions live in `backend/Directory.Packages.props` (central package managem
 | Email | MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email](#email), below |
 | Observability | Serilog (AspNetCore, Console, Settings.Configuration), OpenTelemetry (hosting, OTLP exporter, ASP.NET Core, HTTP and runtime instrumentation) | [Logging and telemetry](#logging-and-telemetry), below |
 | Hosting | Aspire.Hosting.* (PostgreSQL, Redis, JavaScript, Dotnet, Docker), Microsoft.Extensions.ServiceDiscovery, Microsoft.Extensions.Http.Resilience | [.NET Aspire]({{< relref "stack/aspire" >}}) |
+| Edge (production) | nginx and certbot, on the server, outside the repository's packages | [nginx]({{< relref "stack/nginx" >}}) |
 | Tests | xunit.v3, Shouldly, NSubstitute, Testcontainers, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
 | Frontend | Angular, Spartan, Tailwind CSS, TanStack Table, ng-icons (lucide), Vitest, openapi-typescript, ESLint, Prettier | [The frontend](#the-frontend), below |
 
@@ -56,12 +58,12 @@ Messages on hot paths, the ones that run on every request, are source-generated 
 Nothing is redacted, so never log request objects or DTOs: commands carry passwords and tokens. [ADR 028]({{< relref "architecture-decisions/adr-028-logging-with-ilogger" >}}) has the rules, including when an `IsEnabled` check pays off.
 
 ### Email
-MailKit sends the mail. `Infrastructure/Email/MimeKitEmailSender.cs` is the only class that talks SMTP, and a password only ever travels over TLS. The wording lives in one plain-text template per email, under `Infrastructure/Email/Templates/`.
+MailKit sends the mail. `Infrastructure/Email/MimeKitEmailSender.cs` is the only class that talks SMTP, and a password only ever travels over TLS. Each email has a plain-text body and an HTML one, sent together as `multipart/alternative`. The wording lives in one template per email, under `Infrastructure/Email/Templates/`, and the HTML comes from one small layout there (`EmailLayout`), which HTML-encodes every value. There's no template engine and no provider-hosted templates ([ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}})).
 
-In development, the AppHost starts Mailpit, which catches every email and shows it in a web UI, so nothing reaches a real inbox. Links in emails are built from the `WebApp:Url` setting, never from the request's `Host` header, which a client controls.
+In development, the AppHost starts Mailpit, which catches every email and shows it in a web UI, so nothing reaches a real inbox. Links in emails are built from the `WebApp:Url` setting, never from the request's `Host` header, which a client controls. A link that carries a code or token puts it in the fragment (`#code=…`), which browsers never send to a server.
 
 ### OpenAPI
-FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a reference page in development.
+FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a public reference page, `/api/scalar/v1` on the live site.
 
 The document is committed as `backend/openapi/v1.json`, and the frontend's TypeScript types are generated from it. See [API Reference]({{< relref "api-reference" >}}).
 
