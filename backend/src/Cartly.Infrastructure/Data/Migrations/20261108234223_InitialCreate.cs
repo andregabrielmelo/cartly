@@ -213,10 +213,11 @@ namespace Cartly.Infrastructure.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "pk_asp_net_user_logins",
-                        x => new { x.login_provider, x.provider_key }
-                    );
+                    table.PrimaryKey("pk_asp_net_user_logins", x => new
+                    {
+                        x.login_provider,
+                        x.provider_key,
+                    });
                     table.ForeignKey(
                         name: "fk_asp_net_user_logins_asp_net_users_user_id",
                         column: x => x.user_id,
@@ -265,15 +266,12 @@ namespace Cartly.Infrastructure.Data.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey(
-                        "pk_asp_net_user_tokens",
-                        x => new
-                        {
-                            x.user_id,
-                            x.login_provider,
-                            x.name,
-                        }
-                    );
+                    table.PrimaryKey("pk_asp_net_user_tokens", x => new
+                    {
+                        x.user_id,
+                        x.login_provider,
+                        x.name,
+                    });
                     table.ForeignKey(
                         name: "fk_asp_net_user_tokens_asp_net_users_user_id",
                         column: x => x.user_id,

@@ -22,10 +22,8 @@ var cache = builder
 
 // The API, HTTPS only
 var api = builder
-    .AddDotnetProject(
-        "web",
-        "../Cartly.Web/Cartly.Web.csproj",
-        options => options.LaunchProfileName = "https"
+    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj", options =>
+        options.LaunchProfileName = "https"
     )
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
     .WithReference(applicationDatabase)

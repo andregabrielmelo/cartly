@@ -84,22 +84,18 @@ public static class RateLimitingConfigurations
                         }
                     );
 
-                    options.AddPolicy(
-                        AuthenticationPolicy,
-                        context =>
-                            FixedWindow(
-                                $"auth:{AddressPartition(context.Connection.RemoteIpAddress)}",
-                                settings.Value.AuthenticationPermitLimit
-                            )
+                    options.AddPolicy(AuthenticationPolicy, context =>
+                        FixedWindow(
+                            $"auth:{AddressPartition(context.Connection.RemoteIpAddress)}",
+                            settings.Value.AuthenticationPermitLimit
+                        )
                     );
 
-                    options.AddPolicy(
-                        InvitationsPolicy,
-                        context =>
-                            FixedWindow(
-                                $"invitations:{context.User.FindFirst(AppClaimTypes.UserId)?.Value ?? AddressPartition(context.Connection.RemoteIpAddress)}",
-                                settings.Value.InvitationPermitLimit
-                            )
+                    options.AddPolicy(InvitationsPolicy, context =>
+                        FixedWindow(
+                            $"invitations:{context.User.FindFirst(AppClaimTypes.UserId)?.Value ?? AddressPartition(context.Connection.RemoteIpAddress)}",
+                            settings.Value.InvitationPermitLimit
+                        )
                     );
 
                     options.OnRejected = async (rejected, cancellationToken) =>

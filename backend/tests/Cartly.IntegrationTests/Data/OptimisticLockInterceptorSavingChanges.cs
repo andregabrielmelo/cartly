@@ -36,20 +36,16 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded => AddMilk(loaded, itemId));
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
 
-        await ChangeAsync(
-            list.Id,
-            loaded => loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
+        await ChangeAsync(list.Id, loaded =>
+            loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
         );
         (await ReloadAsync(list.Id)).Version.ShouldBe(3);
 
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.RemoveItem(itemId);
-                return Result.Success();
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.RemoveItem(itemId);
+            return Result.Success();
+        });
         (await ReloadAsync(list.Id)).Version.ShouldBe(4);
     }
 
@@ -58,14 +54,11 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     {
         var list = await SavedListAsync();
 
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.Rename(ShoppingListName.From("Party"));
-                return Result.Success();
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.Rename(ShoppingListName.From("Party"));
+            return Result.Success();
+        });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
     }
@@ -87,15 +80,12 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     {
         var list = await SavedListAsync();
 
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.Rename(ShoppingListName.From("Party"));
-                AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
-                return AddMilk(loaded, ShoppingListItemId.New());
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.Rename(ShoppingListName.From("Party"));
+            AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+            return AddMilk(loaded, ShoppingListItemId.New());
+        });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
     }
@@ -106,23 +96,19 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         var list = await SavedListAsync();
         var itemId = ShoppingListItemId.New();
         await ChangeAsync(list.Id, loaded => AddMilk(loaded, itemId));
-        await ChangeAsync(
-            list.Id,
-            loaded => loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
+        await ChangeAsync(list.Id, loaded =>
+            loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
         );
 
         // The same name, an item already checked, and an item already there: nothing EF can see.
-        await ChangeAsync(
-            list.Id,
-            loaded =>
-            {
-                loaded.Rename(loaded.Name);
-                loaded
-                    .SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
-                    .IsSuccess.ShouldBeTrue();
-                return AddMilk(loaded, itemId);
-            }
-        );
+        await ChangeAsync(list.Id, loaded =>
+        {
+            loaded.Rename(loaded.Name);
+            loaded
+                .SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
+                .IsSuccess.ShouldBeTrue();
+            return AddMilk(loaded, itemId);
+        });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(3);
     }

@@ -29,9 +29,8 @@ public class UserContextEnrichment(UserContextEnrichment.Factory factory)
     {
         var (user, session) = await factory.CreateSignedInSessionAsync();
 
-        var request = await RecordRequestActivityAsync(
-            "/users/me",
-            () => session.Client.GetAsync("/users/me", TestContext.Current.CancellationToken)
+        var request = await RecordRequestActivityAsync("/users/me", () =>
+            session.Client.GetAsync("/users/me", TestContext.Current.CancellationToken)
         );
 
         request.GetTagItem(UserContextEnrichmentMiddleware.UserIdTag).ShouldBe(user.Id.Value);
@@ -65,13 +64,11 @@ public class UserContextEnrichment(UserContextEnrichment.Factory factory)
     {
         factory.Logs.Clear();
 
-        var request = await RecordRequestActivityAsync(
-            "/auth/antiforgery-token",
-            () =>
-                new TestSession(factory).Client.GetAsync(
-                    "/auth/antiforgery-token",
-                    TestContext.Current.CancellationToken
-                )
+        var request = await RecordRequestActivityAsync("/auth/antiforgery-token", () =>
+            new TestSession(factory).Client.GetAsync(
+                "/auth/antiforgery-token",
+                TestContext.Current.CancellationToken
+            )
         );
 
         request.GetTagItem(UserContextEnrichmentMiddleware.UserIdTag).ShouldBeNull();

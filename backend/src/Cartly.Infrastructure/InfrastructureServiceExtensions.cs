@@ -155,15 +155,12 @@ public static class InfrastructureServiceExtensions
                 options.DefaultChallengeScheme = SessionOrBearerScheme;
                 options.DefaultForbidScheme = SessionOrBearerScheme;
             })
-            .AddPolicyScheme(
-                SessionOrBearerScheme,
-                "Session cookie or bearer token",
-                options =>
-                    options.ForwardDefaultSelector = context =>
-                        context.Request.Headers.Authorization.ToString() is var header
-                        && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
-                            ? JwtBearerDefaults.AuthenticationScheme
-                            : IdentityConstants.ApplicationScheme
+            .AddPolicyScheme(SessionOrBearerScheme, "Session cookie or bearer token", options =>
+                options.ForwardDefaultSelector = context =>
+                    context.Request.Headers.Authorization.ToString() is var header
+                    && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)
+                        ? JwtBearerDefaults.AuthenticationScheme
+                        : IdentityConstants.ApplicationScheme
             )
             .AddJwtBearer();
         builder
