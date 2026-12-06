@@ -1,4 +1,5 @@
-﻿using Aspire.Hosting.JavaScript;
+﻿using Aspire.Hosting.Docker;
+using Aspire.Hosting.JavaScript;
 
 namespace Cartly.AppHost;
 
@@ -54,6 +55,94 @@ internal static class AppHostExtensions
     }
 
     /// <summary>
+    /// Publishes the resource's <paramref name="containerPort"/> on the host's loopback only, at the
+    /// port the deployment chooses (<paramref name="hostPort"/>, a variable in the Compose
+    /// <c>.env</c>), for the server's nginx. Never on every interface: Docker's published ports
+    /// bypass the host's firewall. Replaces the service's ports, so applying it twice is harmless.
+    /// </summary>
+    public static IResourceBuilder<T> PublishOnLoopback<T>(
+        this IResourceBuilder<T> resource,
+        IResourceBuilder<ParameterResource> hostPort,
+        int containerPort
+    )
+        where T : IResourceWithEndpoints, IComputeResource
+    {
+        // Fail at publish time, not on the server, when the port isn't one the resource serves.
+        if (
+            !resource
+                .Resource.Annotations.OfType<EndpointAnnotation>()
+                .Any(endpoint => endpoint.TargetPort == containerPort)
+        )
+        {
+            throw new InvalidOperationException(
+                $"'{resource.Resource.Name}' has no endpoint on container port {containerPort}."
+            );
+        }
+
+        return resource.PublishAsDockerComposeService(
+            (composeService, service) =>
+            {
+                service.Ports =
+                [
+                    $"127.0.0.1:{hostPort.AsEnvironmentPlaceholder(composeService)}:{containerPort}",
+                ];
+                service.Expose = [];
+            }
+        );
+    }
+
+    /// <summary>
+    /// Publishes the Aspire dashboard's UI on the host's loopback only, at the port in the
+    /// <c>DASHBOARD_HOST_PORT</c> variable; reach it through an SSH tunnel. Aspire would publish it
+    /// on every interface.
+    /// </summary>
+    public static IResourceBuilder<DockerComposeEnvironmentResource> WithLoopbackDashboard(
+        this IResourceBuilder<DockerComposeEnvironmentResource> compose
+    )
+    {
+        const string Variable = "DASHBOARD_HOST_PORT";
+        var serviceName = $"{compose.Resource.Name}-dashboard";
+        return compose
+            .ConfigureComposeFile(file =>
+            {
+                if (!file.Services.TryGetValue(serviceName, out var dashboard))
+                {
+                    throw new InvalidOperationException(
+                        $"The Compose file has no '{serviceName}' service."
+                    );
+                }
+
+                dashboard.Ports = [$"127.0.0.1:${{{Variable}}}:18888"];
+            })
+            .ConfigureEnvFile(variables =>
+                variables[Variable] = new CapturedEnvironmentVariable
+                {
+                    Name = Variable,
+                    Description = "The host's loopback port for the Aspire dashboard",
+                }
+            );
+    }
+
+    /// <summary>
+    /// Gives the Compose network the subnet in <paramref name="subnet"/> (a CIDR such as
+    /// <c>172.30.0.0/24</c>), so the API can trust exactly that network as its proxy's.
+    /// </summary>
+    public static IResourceBuilder<DockerComposeEnvironmentResource> WithNetworkSubnet(
+        this IResourceBuilder<DockerComposeEnvironmentResource> compose,
+        IResourceBuilder<ParameterResource> subnet
+    )
+    {
+        var variable = subnet.Resource.Name.ToUpperInvariant().Replace('-', '_');
+        return compose.ConfigureComposeFile(file =>
+        {
+            foreach (var network in file.Networks.Values)
+            {
+                network.Ipam = new() { Config = [new() { ["subnet"] = $"${{{variable}}}" }] };
+            }
+        });
+    }
+
+    /// <summary>
     /// When deployed, the provider's SMTP server and sender, as the deployment's parameters
     /// (<c>Parameters:mailserver-hostname</c>, ... in configuration, or environment variables),
     /// with its login: for Resend, the user name <c>resend</c> and an API key, a secret.
@@ -71,6 +160,7 @@ internal static class AppHostExtensions
                 "Mailserver__FromAddress",
                 builder.AddParameter("mailserver-from-address")
             )
+            .WithEnvironment("Mailserver__Security", builder.AddParameter("mailserver-security"))
             .WithEnvironment("Mailserver__Username", builder.AddParameter("mailserver-username"))
             .WithEnvironment(
                 "Mailserver__Password",

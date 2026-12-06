@@ -4,7 +4,8 @@ using Microsoft.Extensions.Hosting;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose file
-builder.AddDockerComposeEnvironment("compose");
+// the server runs on its own, behind its nginx (docs/content/guides/deploying.md).
+var compose = builder.AddDockerComposeEnvironment("compose");
 
 // Postgres, with a persistent data volume, and the application's database.
 var postgres = builder
@@ -22,10 +23,8 @@ var cache = builder
 
 // The API, HTTPS only
 var api = builder
-    .AddDotnetProject(
-        "web",
-        "../Cartly.Web/Cartly.Web.csproj",
-        options => options.LaunchProfileName = "https"
+    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj", options =>
+        options.LaunchProfileName = "https"
     )
     .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
     .WithReference(applicationDatabase)
@@ -36,9 +35,7 @@ var api = builder
 // The Angular app
 var frontend = builder
     .AddJavaScriptApp("angular", "../../../frontend", runScriptName: "start")
-    .WithNpm(installCommand: "ci")
-    .WithReference(api)
-    .WaitFor(api);
+    .WithNpm(installCommand: "ci");
 
 if (builder.ExecutionContext.IsRunMode)
 {
@@ -46,12 +43,57 @@ if (builder.ExecutionContext.IsRunMode)
     api.WithHttpHealthCheck("/health", endpointName: "https")
         .WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"))
         .WithMailpit();
-    frontend.WithDevelopmentCertificate();
+    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, nginx does.
+    frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
 }
 else
 {
+#pragma warning disable ASPIRECOMPUTE003, ASPIREPIPELINES003 // Aspire's registry and image tag APIs are experimental.
+    // The images go to a registry (`aspire do push`); the server only pulls them. The tag is
+    // Deployment:ImageTag (Deployment__ImageTag=<commit>), so each release can be rolled back.
+    var registry = builder.AddContainerRegistry(
+        "registry",
+        builder.AddParameter("registry-endpoint"),
+        builder.AddParameter("registry-repository")
+    );
+    var imageTag = builder.Configuration["Deployment:ImageTag"] ?? "latest";
+
+    // The ports inside the containers, never published as is: the API's own, and the one Aspire's
+    // static-site container listens on.
+    const int WebContainerPort = 8080;
+    const int StaticSiteContainerPort = 5000;
+
+    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
+    // nginx on the host reaches the containers through Docker's port mapping, from that network.
+    var composeSubnet = builder.AddParameter("compose-subnet");
+    compose.WithLoopbackDashboard().WithNetworkSubnet(composeSubnet);
+
     api.WithMailServerParameters()
-        .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"));
+        .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
+        .WithEnvironment("ForwardedHeaders__KnownNetworks__0", composeSubnet)
+        .WithEndpoint("http", endpoint => endpoint.TargetPort = WebContainerPort)
+        .WithContainerRegistry(registry)
+        .WithRemoteImageTag(imageTag)
+        .PublishOnLoopback(builder.AddParameter("web-host-port"), WebContainerPort)
+        .PublishAsDockerComposeService(
+            (_, service) =>
+                // Aspire's flag adds a second forwarded-headers middleware that trusts every
+                // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
+                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+        );
+
+    // The production build, served by a small static-site container. nginx routes /api to the
+    // API itself, so the site proxies nothing.
+    frontend
+        .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser")
+        // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
+        // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
+        .WithDockerfileBaseImage(buildImage: "node:24-slim")
+        .WithHttpEndpoint(targetPort: StaticSiteContainerPort, name: "http")
+        .WithContainerRegistry(registry)
+        .WithRemoteImageTag(imageTag)
+        .PublishOnLoopback(builder.AddParameter("angular-host-port"), StaticSiteContainerPort);
+#pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 
 if (builder.Environment.IsDevelopment())
