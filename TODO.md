@@ -258,4 +258,3 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Order:** study them in the order a request uses them: FastEndpoints → Mediator → the domain libraries → EF Core and Postgres → Identity and authentication → caching → email → logging and telemetry → Aspire and Docker → the tests.
     - **Start from the docs' [stack pages](docs/content/stack/_index.md):** one per major tool (FastEndpoints, Mediator, EF Core and Postgres, Aspire, Identity and authentication, HybridCache and Redis, the domain toolkit, testing). Add what you learn there, and give a tool a page of its own when its paragraph on the section's index outgrows it.
     - **Sources:** each library's official docs, the ADRs in `docs/content/architecture-decisions/`, and `docs/content/further-reading.md`. Note what you learn in the docs site where it explains a decision.
-- [ ] **The container of the share dialog bugs after sending a e-mail invite in the iphone.**
