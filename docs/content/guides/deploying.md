@@ -91,7 +91,7 @@ The project's own server uses:
 
 | Port | Service | Reached |
 |---|---|---|
-| `127.0.0.1:18080` | `DASHBOARD_HOST_PORT`, the Aspire dashboard | through an SSH tunnel only |
+| `127.0.0.1:18080` | `DASHBOARD_HOST_PORT`, the Aspire dashboard | through an SSH tunnel only ([step 3](#3-harden-ssh)) |
 | `127.0.0.1:18081` | `WEB_HOST_PORT`, the API | by nginx, at `/api` |
 | `127.0.0.1:18082` | `ANGULAR_HOST_PORT`, the static site | by nginx, everything else |
 | `80`, `443` | nginx | the internet |
@@ -102,16 +102,183 @@ Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which w
 
 ### The server
 
-- Install Docker Engine (with the Compose plugin) and nginx. No .NET SDK, Node or Aspire CLI.
-- Point the domain's DNS (`A`, and `AAAA` with IPv6) at the server, and open only SSH, 80 and 443: `sudo ufw allow OpenSSH && sudo ufw allow 'Nginx Full' && sudo ufw enable`.
-- Set `WEBAPP_URL` in `.env` to the public address (`https://cartly.example.com`): the links in emails use it.
-- Copy `docker-compose.yaml` and `.env` to a folder of their own (`scp`), then `chmod 600 .env`.
-- `docker login <registry>` if the images are private.
+Setting one up from scratch, or moving to another: see [A new server, step by step](#a-new-server-step-by-step). Day to day:
+
 - **Start or update:** `docker compose pull && docker compose up -d`. Compose starts `postgres`, runs `migrations` to completion, then starts `web`. If a migration fails, `web` isn't started: read `docker compose logs migrations`.
 - **Roll back:** put the previous tag back in `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove).
 - **The dashboard:** `ssh -L 18888:127.0.0.1:<DASHBOARD_HOST_PORT> <server>`, then open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`.
 - **Check** that nothing listens publicly but nginx: `ss -tlnp` shows the three ports on `127.0.0.1` only.
 - Back up the volumes (section 7).
+
+### A new server, step by step
+
+For an Ubuntu server, the domain `cartly.example.com`, a `deploy` user and the ports in the table above. The project's own server is `cartly.andremelo.me`, with the site file `deploy/nginx/cartly.andremelo.me.conf`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before nginx loads the site.
+
+#### 0. Moving from an old server
+Skip this for a fresh start. On the old server, dump the database, then copy the dump to your machine:
+
+```bash
+cd ~/cartly && docker compose exec -T postgres pg_dump -U postgres -Fc cartly > cartly.dump
+scp deploy@<old-server-ip>:~/cartly/cartly.dump .
+```
+
+The dump includes the `data_protection_keys` table, so sessions and emailed links keep working after the move. Redis needs no copy: it only holds cache entries. A day before, lower the DNS record's TTL to 300 seconds, so the switch is quick.
+
+#### 1. The hosting provider's firewall
+Allow inbound TCP 22 (only from your own address, if you can), 80 and 443, for IPv4 and IPv6, and nothing else. It's a second layer in front of ufw (step 4).
+
+#### 2. First login as root
+Update the system, turn on security updates, and create the user:
+
+```bash
+apt update && apt full-upgrade -y && apt install -y unattended-upgrades
+adduser deploy && usermod -aG sudo deploy
+```
+
+From your own machine, copy your SSH key to it:
+
+```bash
+ssh-copy-id deploy@<server-ip>
+```
+
+Check that `ssh deploy@<server-ip>` works with the key, in a new terminal. Keep the root session open until step 3 is done.
+
+#### 3. Harden SSH
+Keys only, no root, and only `deploy`. The file is named `10-…` because sshd keeps the first value it reads for each setting, and Ubuntu's `50-cloud-init.conf` turns passwords back on:
+
+```bash
+sudo tee /etc/ssh/sshd_config.d/10-hardening.conf <<'CONF'
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AllowUsers deploy
+MaxAuthTries 3
+X11Forwarding no
+AllowTcpForwarding no
+CONF
+```
+
+The dashboard is reached through an SSH tunnel, so `deploy` may forward to its port and nowhere else; without this, the tunnel fails with `administratively prohibited`. A `Match` block applies to every line after it, so it goes at the end of the main file, not in the drop-in:
+
+```bash
+sudo tee -a /etc/ssh/sshd_config <<'CONF'
+
+Match User deploy
+    AllowTcpForwarding local
+    PermitOpen 127.0.0.1:18080
+CONF
+```
+
+Check the syntax, restart, and log in again from a new terminal before closing the old one. Then read the settings sshd actually applies:
+
+```bash
+sudo sshd -t && sudo systemctl restart ssh
+sudo sshd -T -C user=deploy,host=x,addr=1.2.3.4 | grep -Ei 'passwordauth|permitroot|tcpforwarding|permitopen'
+```
+
+#### 4. The server's firewall
+```bash
+sudo ufw default deny incoming && sudo ufw default allow outgoing
+sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
+```
+
+Docker's published ports bypass ufw, which is why every port the Compose file publishes is bound to `127.0.0.1`. `fail2ban` (`sudo apt install -y fail2ban`) adds bans for repeated SSH failures.
+
+#### 5. Shell and tools
+```bash
+sudo apt install -y btop ncdu jq curl dnsutils tmux git unzip
+```
+
+`btop` shows CPU, memory and processes, `ncdu` what fills the disk, `dig` (dnsutils) DNS answers, and `tmux` keeps a session alive if SSH drops.
+
+**GPG over SSH:** anything that asks GPG for a passphrase in an SSH session (`docker login` storing its credentials through `pass`, signing, decrypting) fails with `gpg: signing failed: Inappropriate ioctl for device`, or waits for a prompt that never shows, because GPG can't tell which terminal to ask on. Tell it, in every new shell:
+
+```bash
+echo 'export GPG_TTY=$(tty)' >> ~/.bashrc && source ~/.bashrc
+```
+
+In fish, add `set -gx GPG_TTY (tty)` to `~/.config/fish/config.fish`.
+
+#### 6. Docker Engine
+From Docker's own apt repository, not Ubuntu's `docker.io`:
+
+```bash
+sudo install -m 0755 -d /etc/apt/keyrings
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo $VERSION_CODENAME) stable" | sudo tee /etc/apt/sources.list.d/docker.list
+sudo apt update && sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo usermod -aG docker deploy
+```
+
+Log out and back in for the group to apply. Membership of `docker` is as good as root, so keep `deploy` its only member. If the images are private, log in with a read-only token (`docker login ghcr.io`); if it asks for a GPG passphrase and fails, `GPG_TTY` (step 5) is missing.
+
+#### 7. DNS
+Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +short cartly.example.com` answers the new address: certbot (step 10) fails until it does.
+
+#### 8. Copy the Compose files
+From the folder where you ran `aspire publish -o deploy`:
+
+```bash
+ssh deploy@<server-ip> 'mkdir -p ~/cartly'
+scp deploy/docker-compose.yaml deploy/.env deploy@<server-ip>:~/cartly/
+scp cartly.example.com.conf deploy@<server-ip>:~/
+```
+
+On the server, `chmod 600 ~/cartly/.env`, then check it:
+- `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` and `DASHBOARD_HOST_PORT` match the nginx site and the `PermitOpen` line (step 3).
+- `COMPOSE_SUBNET` overlaps none of the server's networks (`ip route`).
+- `WEBAPP_URL` is the public address, `https://cartly.example.com`.
+- `MAILSERVER_*` is the SMTP provider; with a login, `MAILSERVER_SECURITY` is `SslOnConnect` on port 465 or `StartTls` on 587.
+- `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE` carry the tag you mean to run.
+
+#### 9. Start it
+With a dump from step 0, start Postgres alone and restore it before the migrations and the API run:
+
+```bash
+cd ~/cartly && docker compose pull && docker compose up -d postgres
+docker compose exec -T postgres pg_restore -U postgres -d cartly --clean --if-exists < ~/cartly.dump
+```
+
+Then start everything; `migrations` applies whatever is newer than the dump:
+
+```bash
+docker compose up -d && docker compose ps
+```
+
+`migrations` should have exited with 0 and `web` be running. If not, read `docker compose logs migrations web`.
+
+#### 10. nginx and the certificate
+Get the certificate before enabling the site: `nginx -t` fails while its files are missing.
+
+```bash
+sudo apt install -y nginx certbot python3-certbot-nginx
+sudo certbot certonly --nginx -d cartly.example.com
+```
+
+Copy the site from section 2 (the file itself: `cp -r` of a folder makes `sites-available/cartly` a directory, and nginx fails with `pread() … Is a directory`), enable it, and remove the default site:
+
+```bash
+sudo cp ~/cartly.example.com.conf /etc/nginx/sites-available/cartly
+sudo ln -s /etc/nginx/sites-available/cartly /etc/nginx/sites-enabled/cartly
+sudo rm /etc/nginx/sites-enabled/default
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot renew --dry-run
+```
+
+#### 11. Verify
+- `sudo ss -tlnp`: nginx on 80 and 443, and the three Compose ports on `127.0.0.1` only.
+- `curl -I https://cartly.example.com/` answers 200 with the CSP and HSTS headers; `/lists/x` answers 200 (index.html); `/missing.js` and `/api/_test_url_cache_` answer 404.
+- `curl -i https://cartly.example.com/api/auth/antiforgery-token` answers 204 with `Set-Cookie`.
+- In a browser: `/api/scalar/v1` loads with no CSP errors in the console, registering sends an email with a button, and a password reset leaves no code in the access log (`sudo grep code= /var/log/nginx/access.log` finds nothing).
+- The dashboard: `ssh -L 18080:127.0.0.1:18080 deploy@<server-ip>`, then `http://localhost:18080`, with the token from `docker compose logs compose-dashboard`.
+- A 502 means nginx's ports and `.env`'s differ: `sudo tail /var/log/nginx/error.log` shows `connect() failed (111: Connection refused)`.
+
+#### 12. Afterwards
+- Schedule the database backups (section 7), off the server.
+- Raise the DNS TTL again.
+- Retire the old server once the new one has served for a few days.
+- Update anything that still points at the old address, such as CI secrets or SSH configs.
 
 ## 1. Build the artifacts
 
@@ -271,6 +438,8 @@ The probes (`/alive`, `/health`) are mapped only in Development. To use them for
 - [ ] `ASPNETCORE_ENVIRONMENT=Production`, and every required setting is set (startup fails otherwise).
 - [ ] The SPA and `/api` are served from one origin over HTTPS, with the security headers.
 - [ ] `ForwardedHeaders__KnownProxies__*` or `ForwardedHeaders__KnownNetworks__*` lists the proxy, and nothing wider.
+- [ ] SSH takes keys only, with no root login and no password ([step 3](#3-harden-ssh)).
+- [ ] The hosting provider's firewall allows only 22, 80 and 443.
 - [ ] Nothing but the proxy listens on a public interface (`ss -tlnp`); the API's and the dashboard's ports are bound to loopback.
 - [ ] Migrations ran before the API started.
 - [ ] `/_test_url_cache_` is blocked.
