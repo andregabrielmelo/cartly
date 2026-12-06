@@ -61,7 +61,7 @@ MailKit sends the mail. `Infrastructure/Email/MimeKitEmailSender.cs` is the only
 In development, the AppHost starts Mailpit, which catches every email and shows it in a web UI, so nothing reaches a real inbox. Links in emails are built from the `WebApp:Url` setting, never from the request's `Host` header, which a client controls.
 
 ### OpenAPI
-FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a reference page in development.
+FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a public reference page, `/api/scalar/v1` on the live site.
 
 The document is committed as `backend/openapi/v1.json`, and the frontend's TypeScript types are generated from it. See [API Reference]({{< relref "api-reference" >}}).
 

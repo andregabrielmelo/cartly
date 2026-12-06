@@ -30,6 +30,8 @@ public static class AntiforgeryConfigurations
             // The HttpOnly half of the token pair.
             options.Cookie.Name = "cartly_antiforgery";
             options.Cookie.SameSite = SameSiteMode.Strict;
+            // The whole site, not the forwarded PathBase (/api), which would be the default.
+            options.Cookie.Path = "/";
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             // Antiforgery would add X-Frame-Options: SAMEORIGIN to the token response. Framing is
             // the host's call: it sends X-Frame-Options: DENY on every response (best-practices.md).

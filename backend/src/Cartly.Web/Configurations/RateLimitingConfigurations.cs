@@ -158,7 +158,11 @@ public static class RateLimitingConfigurations
                     options.ForwardedHeaders =
                         options.KnownProxies.Count == 0 && options.KnownIPNetworks.Count == 0
                             ? ForwardedHeaders.None
-                            : ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                            : ForwardedHeaders.XForwardedFor
+                                | ForwardedHeaders.XForwardedProto
+                                // The prefix the proxy strips (/api), as PathBase, so the API
+                                // reference links under it.
+                                | ForwardedHeaders.XForwardedPrefix;
                 }
             );
 

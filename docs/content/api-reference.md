@@ -22,11 +22,13 @@ Non-nullable properties are marked `required` (`RequireNonNullablePropertiesSche
 
 ## Browsing it
 
-All three are wired up in `MiddlewareConfigurations.UseAppMiddleware` and only mapped in the `Development` environment:
+All three are wired up in `MiddlewareConfigurations.UseAppMiddleware`. The document and Scalar are public in every environment: the API serves a public web app, which already shows every route it calls. Both are anonymous, and calls made from Scalar still need a session or a bearer token. The live site has them at [`/api/scalar/v1`](https://cartly.andremelo.me/api/scalar/v1) and `/api/openapi/v1.json`.
 
-- **[Scalar](https://scalar.com/)** at `/scalar` - the recommended interactive reference (try-it-out, code samples).
-- **Swagger UI** at `/swagger` - the more traditional alternative, if your workflow already expects it.
+- **[Scalar](https://scalar.com/)** at `/scalar/v1` - the recommended interactive reference (try-it-out, code samples).
+- **Swagger UI** at `/swagger` - Development only, the more traditional alternative, if your workflow already expects it.
 - **Raw document** at `/openapi/v1.json` - what both UIs above render; also what you'd feed to a client code generator (e.g. `openapi-generator`, NSwag's own client generator, or Orval for the Angular side) or import into Postman/Insomnia.
+
+Behind the `/api` prefix (nginx in production, the Angular dev server's proxy in development), the proxy sends `X-Forwarded-Prefix: /api`, which the API trusts from its known proxies only and turns into `PathBase`. Scalar and the document's `servers` then point under `/api`. The session and antiforgery cookies set `Path=/` explicitly, so they don't move to `/api` with it. Scalar's page runs an inline script, so nginx gives `/api/scalar/` its own CSP ([deploying]({{< relref "guides/deploying#2-configure-the-reverse-proxy" >}})).
 
 ## OpenAPI version
 

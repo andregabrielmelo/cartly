@@ -10,8 +10,9 @@ using Microsoft.Extensions.Options;
 namespace Cartly.FunctionalTests.Security;
 
 /// <summary>
-/// Which peers the API takes <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c> from: only the
-/// proxies and networks in <c>ForwardedHeaders</c>, and nobody when none is listed. The Compose
+/// Which peers the API takes <c>X-Forwarded-For</c>, <c>X-Forwarded-Proto</c> and
+/// <c>X-Forwarded-Prefix</c> from: only the proxies and networks in <c>ForwardedHeaders</c>, and
+/// nobody when none is listed. The Compose
 /// deployment trusts its network's subnet, where the host's nginx connects from.
 /// </summary>
 public class ForwardedHeadersOptionsSetup
@@ -24,7 +25,9 @@ public class ForwardedHeadersOptionsSetup
         options.KnownIPNetworks.ShouldBe([System.Net.IPNetwork.Parse("172.30.0.0/24")]);
         options.KnownProxies.ShouldBeEmpty();
         options.ForwardedHeaders.ShouldBe(
-            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+            ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedPrefix
         );
     }
 
@@ -36,7 +39,9 @@ public class ForwardedHeadersOptionsSetup
         options.KnownProxies.ShouldBe([IPAddress.Parse("10.0.0.4")]);
         options.KnownIPNetworks.ShouldBeEmpty();
         options.ForwardedHeaders.ShouldBe(
-            ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+            ForwardedHeaders.XForwardedFor
+                | ForwardedHeaders.XForwardedProto
+                | ForwardedHeaders.XForwardedPrefix
         );
     }
 

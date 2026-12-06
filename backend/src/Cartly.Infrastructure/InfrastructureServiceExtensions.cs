@@ -151,6 +151,10 @@ public static class InfrastructureServiceExtensions
             options.Cookie.SameSite = SameSiteMode.Strict;
             // Every request is HTTPS, development included (ADR 016).
             options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+            // The whole site, not the forwarded PathBase (/api behind a proxy), which would be the
+            // default: a session cookie set before the API trusted the prefix has path /, and a
+            // second one at /api would shadow it, so signing out would leave the first behind.
+            options.Cookie.Path = "/";
             // An API answers 401 and 403; it doesn't redirect to a login page.
             options.Events.OnRedirectToLogin = context =>
             {

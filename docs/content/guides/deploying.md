@@ -104,8 +104,9 @@ Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which w
 
 - **Routes:** `/api/*` goes to the API with the `/api` prefix removed; everything else goes to the static files, with `index.html` for the app's routes.
 - **TLS** ends at the proxy. Redirect HTTP to HTTPS there, and send `Strict-Transport-Security`.
-- **Forwarded headers:** the proxy sets `X-Forwarded-For` (overwriting whatever the client sent) and `X-Forwarded-Proto`. The API honors them only from the addresses in `ForwardedHeaders__KnownProxies__0`, `__1`, ... or the networks in `ForwardedHeaders__KnownNetworks__0`, ... (CIDRs, as narrow as possible). Without that, every client shares one rate-limit partition, and the API thinks requests arrived over HTTP.
+- **Forwarded headers:** the proxy sets `X-Forwarded-For` (overwriting whatever the client sent), `X-Forwarded-Proto` and `X-Forwarded-Prefix: /api` (the prefix it strips, which becomes the API's `PathBase`, so the API reference's links stay under `/api`). The API honors them only from the addresses in `ForwardedHeaders__KnownProxies__0`, `__1`, ... or the networks in `ForwardedHeaders__KnownNetworks__0`, ... (CIDRs, as narrow as possible). Without that, every client shares one rate-limit partition, and the API thinks requests arrived over HTTP.
 - **Security headers** for both the SPA and `/api`: the CSP from `angular.json` (`frontend/angular.json`, the dev server's `headers`, without the `ws:`/`wss:` the dev server's live reload needs), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `X-Frame-Options`/`frame-ancestors`. The API sends none of its own except HSTS (`UseHsts`, outside Development), so let the proxy's win.
+- **The API reference** is public: the OpenAPI document at `/api/openapi/v1.json` and Scalar's page at `/api/scalar/v1`. Scalar's page runs an inline script, so `/api/scalar/` gets its own CSP with `'unsafe-inline'` for scripts; the app's CSP stays strict.
 - **Block `/_test_url_cache_`** at the proxy (FastEndpoints 8.3 maps it anonymously; [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})).
 
 For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
@@ -138,6 +139,9 @@ server {
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $remote_addr;   # overwrite: a client can't pick its address
     proxy_set_header X-Forwarded-Proto $scheme;
+    # What proxy_pass strips below, as the API's PathBase: the API reference links under /api.
+    # Here only, like add_header: a location with a proxy_set_header of its own drops these.
+    proxy_set_header X-Forwarded-Prefix /api;
 
     location = /api {
         return 308 /api/;
@@ -145,6 +149,18 @@ server {
 
     location ^~ /api/_test_url_cache_ {
         return 404;
+    }
+
+    # The API reference (Scalar): its page runs an inline script, so it gets its own CSP. With
+    # an add_header here, none of the server's apply, so every header is repeated.
+    location ^~ /api/scalar/ {
+        proxy_pass http://127.0.0.1:8080/scalar/;
+        proxy_hide_header Strict-Transport-Security;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header X-Frame-Options "DENY" always;
+        add_header Strict-Transport-Security "max-age=31536000" always;
     }
 
     # The API, /api stripped by proxy_pass's trailing slash. An unknown route stays the API's 404.
