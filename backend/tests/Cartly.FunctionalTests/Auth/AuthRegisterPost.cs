@@ -25,6 +25,25 @@ public class AuthRegisterPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task CreatesTheAccountWhenTheConfirmationEmailFails()
+    {
+        var email = NewEmail();
+        var session = new TestSession(factory);
+        factory.EmailSender.FailWith = new InvalidOperationException("SMTP down");
+        try
+        {
+            (await session.RegisterAsync(email)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        }
+        finally
+        {
+            factory.EmailSender.FailWith = null;
+        }
+
+        // The account exists, unconfirmed: the right password is refused as unconfirmed.
+        (await session.LoginAsync(email)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+    }
+
+    [Fact]
     public async Task TheAccountCanSignInOnlyOnceItsEmailIsConfirmed()
     {
         var email = NewEmail();

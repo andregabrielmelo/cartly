@@ -42,6 +42,22 @@ public class AuthResendConfirmationPost(CustomWebApplicationFactory<Program> fac
     }
 
     [Fact]
+    public async Task AnswersTheSameWhenTheEmailCannotBeSent()
+    {
+        var email = $"resend-{Guid.NewGuid():N}@example.com";
+        await new TestSession(factory).RegisterAsync(email);
+        factory.EmailSender.FailWith = new InvalidOperationException("SMTP down");
+        try
+        {
+            (await Resend(email)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+        finally
+        {
+            factory.EmailSender.FailWith = null;
+        }
+    }
+
+    [Fact]
     public async Task AnswersTheSameForAnUnknownEmailAndSendsNothing()
     {
         var email = $"unknown-{Guid.NewGuid():N}@example.com";

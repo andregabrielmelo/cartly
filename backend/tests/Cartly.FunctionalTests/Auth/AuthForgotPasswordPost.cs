@@ -26,6 +26,21 @@ public class AuthForgotPasswordPost(CustomWebApplicationFactory<Program> factory
     }
 
     [Fact]
+    public async Task AnswersTheSameWhenTheEmailCannotBeSent()
+    {
+        var user = await factory.CreateUserAsync();
+        factory.EmailSender.FailWith = new InvalidOperationException("SMTP down");
+        try
+        {
+            (await Forgot(user.Email.Value)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        }
+        finally
+        {
+            factory.EmailSender.FailWith = null;
+        }
+    }
+
+    [Fact]
     public async Task AnswersTheSameForAnUnknownEmailAndSendsNothing()
     {
         var email = $"unknown-{Guid.NewGuid():N}@example.com";
