@@ -1,46 +1,36 @@
 import { TestBed } from '@angular/core/testing';
-import type { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
-import { Router } from '@angular/router';
+import type { UrlTree } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import type { Observable } from 'rxjs';
 import { firstValueFrom, of } from 'rxjs';
-import { vi } from 'vitest';
 import { authGuard } from './auth-guard';
 import { AuthService } from '../services/auth-service';
 
 describe('authGuard', () => {
-  const route = {} as ActivatedRouteSnapshot;
-  const state = { url: '/users' } as RouterStateSnapshot;
-
-  function runGuard() {
-    return firstValueFrom(
-      TestBed.runInInjectionContext(() => authGuard(route, state) as Observable<boolean | UrlTree>),
+  // A real router on /users: the guard gets real snapshots and builds a real redirect.
+  async function runGuard(signedIn: boolean) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: 'users', children: [] }]),
+        { provide: AuthService, useValue: { ensureSession: () => of(signedIn) } },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    await router.navigateByUrl('/users');
+    const { snapshot } = router.routerState;
+    const result = await firstValueFrom(
+      TestBed.runInInjectionContext(
+        () => authGuard(snapshot.root, snapshot) as Observable<boolean | UrlTree>,
+      ),
     );
+    return typeof result === 'boolean' ? result : router.serializeUrl(result);
   }
 
   it('allows navigation when there is a session', async () => {
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: AuthService, useValue: { ensureSession: () => of(true) } },
-        { provide: Router, useValue: { createUrlTree: vi.fn() } },
-      ],
-    });
-
-    expect(await runGuard()).toBe(true);
+    expect(await runGuard(true)).toBe(true);
   });
 
-  it('redirects to /auth, remembering where to go back, when there is none', async () => {
-    const urlTree = {} as UrlTree;
-    const createUrlTree = vi.fn().mockReturnValue(urlTree);
-    TestBed.configureTestingModule({
-      providers: [
-        { provide: AuthService, useValue: { ensureSession: () => of(false) } },
-        { provide: Router, useValue: { createUrlTree } },
-      ],
-    });
-
-    expect(await runGuard()).toBe(urlTree);
-    expect(createUrlTree).toHaveBeenCalledWith(['/auth/login'], {
-      queryParams: { returnUrl: '/users' },
-    });
+  it('redirects to /auth/login, remembering where to go back, when there is none', async () => {
+    expect(await runGuard(false)).toBe('/auth/login?returnUrl=%2Fusers');
   });
 });

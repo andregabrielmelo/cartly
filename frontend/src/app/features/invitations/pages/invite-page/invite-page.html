@@ -12,8 +12,7 @@
     @if (preview(); as invitation) {
       <p class="mb-2">
         {{ invitation.invitedBy ?? 'Someone' }} invited you to the shopping list
-        <strong>{{ invitation.listName }}</strong
-        >.
+        <strong>{{ invitation.listName }}</strong>.
       </p>
       <p class="text-muted-foreground mb-6 text-sm">
         You'll be able to add, change and check items.

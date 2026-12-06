@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using System.Text.Json;
 using Cartly.Infrastructure.Email;
 using DotNet.Testcontainers.Builders;
