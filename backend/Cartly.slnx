@@ -8,6 +8,7 @@
   <Folder Name="/src/">
     <Project Path="src/Cartly.AppHost/Cartly.AppHost.csproj" />
     <Project Path="src/Cartly.Core/Cartly.Core.csproj" />
+    <Project Path="src/Cartly.Gateway/Cartly.Gateway.csproj" />
     <Project Path="src/Cartly.Infrastructure/Cartly.Infrastructure.csproj" />
     <Project Path="src/Cartly.MigrationService/Cartly.MigrationService.csproj" />
     <Project Path="src/Cartly.ServiceDefaults/Cartly.ServiceDefaults.csproj" />
@@ -19,6 +20,7 @@
     <Project Path="tests/Cartly.ArchitectureTests/Cartly.ArchitectureTests.csproj" />
     <Project Path="tests/Cartly.AspireTests/Cartly.AspireTests.csproj" />
     <Project Path="tests/Cartly.FunctionalTests/Cartly.FunctionalTests.csproj" />
+    <Project Path="tests/Cartly.GatewayTests/Cartly.GatewayTests.csproj" />
     <Project Path="tests/Cartly.IntegrationTests/Cartly.IntegrationTests.csproj" />
     <Project Path="tests/Cartly.UnitTests/Cartly.UnitTests.csproj" />
   </Folder>
