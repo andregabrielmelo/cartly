@@ -100,7 +100,7 @@ internal static class AppHostExtensions
     /// Publishes the gateway as the deployment's edge: the host's ports 80 and 443, on every
     /// interface, to <paramref name="httpPort"/> and <paramref name="httpsPort"/> in the container,
     /// with the certificate from the host's <paramref name="certificatesDirectory"/> (certbot's,
-    /// copied there by deploy/server/cartly-cert-hook.sh) and certbot's challenge files from
+    /// copied there by deploy/server/cartly-cert-hook.sh) and certbot's webroot,
     /// <paramref name="acmeDirectory"/>, both read-only. Both are the parameters' <c>.env</c>
     /// variables (<c>GATEWAY_CERTS_DIR</c>, <c>GATEWAY_ACME_DIR</c>).
     /// </summary>
@@ -129,7 +129,11 @@ internal static class AppHostExtensions
                 "Kestrel__Endpoints__Https__Certificate__KeyPath",
                 $"{CertificatesMount}/privkey.pem"
             )
-            .WithEnvironment("Gateway__AcmeChallengePath", AcmeMount)
+            // certbot --webroot writes its challenges under .well-known/acme-challenge.
+            .WithEnvironment(
+                "Gateway__AcmeChallengePath",
+                AcmeMount + "/.well-known/acme-challenge"
+            )
             .PublishAsDockerComposeService(
                 (composeService, service) =>
                 {
