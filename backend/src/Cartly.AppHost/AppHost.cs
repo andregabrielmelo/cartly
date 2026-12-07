@@ -4,7 +4,7 @@ using Microsoft.Extensions.Hosting;
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose file
-// the server runs on its own, behind its nginx (docs/content/guides/deploying.md).
+// the server runs on its own, with the gateway as its edge (docs/content/guides/deploying.md).
 var compose = builder.AddDockerComposeEnvironment("compose");
 
 // Postgres, with a persistent data volume, and the application's database.
@@ -52,7 +52,7 @@ if (builder.ExecutionContext.IsRunMode)
     api.WithHttpHealthCheck("/health", endpointName: "https")
         .WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"))
         .WithMailpit();
-    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, nginx does.
+    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, the gateway does.
     frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
 }
 else
@@ -75,13 +75,14 @@ else
         );
     }
 
-    // The ports inside the containers, never published as is: the API's own, and the one Aspire's
-    // static-site container listens on.
+    // The ports inside the containers: the API's own, and the gateway's, which the .NET image's
+    // non-root user can't bind as 80 and 443.
     const int WebContainerPort = 8080;
-    const int StaticSiteContainerPort = 5000;
+    const int GatewayHttpPort = 8080;
+    const int GatewayHttpsPort = 8443;
 
-    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
-    // nginx on the host reaches the containers through Docker's port mapping, from that network.
+    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from: the
+    // gateway's.
     var composeSubnet = builder.AddParameter("compose-subnet");
     compose
         .WithDashboard(dashboard =>
@@ -95,27 +96,46 @@ else
         .WithEndpoint("http", endpoint => endpoint.TargetPort = WebContainerPort)
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("web-host-port"), WebContainerPort)
+        // Reached only through the gateway, on the Compose network: no port on the host.
         .PublishAsDockerComposeService(
             (_, service) =>
+            {
+                service.Ports = [];
+                // Expose only documents ports, and Aspire lists the https endpoint the container
+                // doesn't serve (a WEB_PORT variable nothing sets).
+                service.Expose = [];
                 // Aspire's flag adds a second forwarded-headers middleware that trusts every
                 // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
-                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED");
+            }
         );
 
     migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
 
-    // The production build, served by a small static-site container. nginx routes /api to the
-    // API itself, so the site proxies nothing.
+    // The production build, only built: its files go into the gateway's image.
     frontend
-        .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser")
         // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
         // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
         .WithDockerfileBaseImage(buildImage: "node:24-slim")
-        .WithHttpEndpoint(targetPort: StaticSiteContainerPort, name: "http")
+        // Angular's output folder, not the default /app/dist, which would nest it in wwwroot.
+        .ClearContainerFilesSources()
+        .WithContainerFilesSource("/app/dist/frontend/browser");
+
+    // The edge (ADR 033): TLS, the security headers, the Angular app's files and /api to the API.
+    builder
+        .AddDotnetProject("gateway", "../Cartly.Gateway/Cartly.Gateway.csproj")
+        // The API's plain HTTP endpoint only: inside the Compose network, TLS ends at the gateway.
+        .WithReference(api.GetEndpoint("http"))
+        .WaitFor(api)
+        .PublishWithContainerFiles(frontend, "./wwwroot")
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("angular-host-port"), StaticSiteContainerPort);
+        .PublishAsEdge(
+            builder.AddParameter("gateway-certs-dir"),
+            builder.AddParameter("gateway-acme-dir"),
+            GatewayHttpPort,
+            GatewayHttpsPort
+        );
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 

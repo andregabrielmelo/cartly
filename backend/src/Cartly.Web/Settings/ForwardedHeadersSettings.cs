@@ -5,7 +5,7 @@ namespace Cartly.Web.Settings;
 /// (<c>ForwardedHeaders</c> in appsettings), by address or by network. Only they can set the client
 /// address the rate limiter partitions by; from anyone else the headers are ignored. Empty by
 /// default: Development trusts loopback (the Angular dev server's proxy), and the Compose
-/// deployment trusts its network's subnet (the host's nginx connects from it).
+/// deployment trusts its network's subnet (the gateway connects from it).
 /// </summary>
 public sealed class ForwardedHeadersSettings
 {

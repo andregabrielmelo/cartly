@@ -1,4 +1,6 @@
-﻿using Aspire.Hosting.Docker;
+﻿using System.Globalization;
+using Aspire.Hosting.Docker;
+using Aspire.Hosting.Docker.Resources.ServiceNodes;
 using Aspire.Hosting.JavaScript;
 
 namespace Cartly.AppHost;
@@ -57,8 +59,8 @@ internal static class AppHostExtensions
     /// <summary>
     /// Publishes the resource's <paramref name="containerPort"/> on the host's loopback only, at the
     /// port the deployment chooses (<paramref name="hostPort"/>, a variable in the Compose
-    /// <c>.env</c>), for the server's nginx. Never on every interface: Docker's published ports
-    /// bypass the host's firewall. Replaces the service's published ports, so applying it twice is
+    /// <c>.env</c>), reached through an SSH tunnel. Never on every interface: Docker's published
+    /// ports bypass the host's firewall. Replaces the service's published ports, so applying it twice is
     /// harmless.
     /// </summary>
     public static IResourceBuilder<T> PublishOnLoopback<T>(
@@ -92,6 +94,72 @@ internal static class AppHostExtensions
                 service.Expose = [];
             }
         );
+    }
+
+    /// <summary>
+    /// Publishes the gateway as the deployment's edge: the host's ports 80 and 443, on every
+    /// interface, to <paramref name="httpPort"/> and <paramref name="httpsPort"/> in the container,
+    /// with the certificate from the host's <paramref name="certificatesDirectory"/> (certbot's,
+    /// copied there by deploy/server/cartly-cert-hook.sh) and certbot's challenge files from
+    /// <paramref name="acmeDirectory"/>, both read-only. Both are the parameters' <c>.env</c>
+    /// variables (<c>GATEWAY_CERTS_DIR</c>, <c>GATEWAY_ACME_DIR</c>).
+    /// </summary>
+    public static IResourceBuilder<T> PublishAsEdge<T>(
+        this IResourceBuilder<T> gateway,
+        IResourceBuilder<ParameterResource> certificatesDirectory,
+        IResourceBuilder<ParameterResource> acmeDirectory,
+        int httpPort,
+        int httpsPort
+    )
+        where T : IResourceWithEnvironment, IComputeResource
+    {
+        const string CertificatesMount = "/certs";
+        const string AcmeMount = "/acme";
+        // Plain strings: an interpolated one would bind to Aspire's ReferenceExpression overload.
+        var httpUrl = string.Create(CultureInfo.InvariantCulture, $"http://+:{httpPort}");
+        var httpsUrl = string.Create(CultureInfo.InvariantCulture, $"https://+:{httpsPort}");
+        return gateway
+            .WithEnvironment("Kestrel__Endpoints__Http__Url", httpUrl)
+            .WithEnvironment("Kestrel__Endpoints__Https__Url", httpsUrl)
+            .WithEnvironment(
+                "Kestrel__Endpoints__Https__Certificate__Path",
+                $"{CertificatesMount}/fullchain.pem"
+            )
+            .WithEnvironment(
+                "Kestrel__Endpoints__Https__Certificate__KeyPath",
+                $"{CertificatesMount}/privkey.pem"
+            )
+            .WithEnvironment("Gateway__AcmeChallengePath", AcmeMount)
+            .PublishAsDockerComposeService(
+                (composeService, service) =>
+                {
+                    service.Ports = [$"80:{httpPort}", $"443:{httpsPort}"];
+                    service.Expose = [];
+                    service.Volumes.Add(
+                        new Volume
+                        {
+                            Name = "certs",
+                            Type = "bind",
+                            Source = certificatesDirectory.AsEnvironmentPlaceholder(composeService),
+                            Target = CertificatesMount,
+                            ReadOnly = true,
+                        }
+                    );
+                    service.Volumes.Add(
+                        new Volume
+                        {
+                            Name = "acme",
+                            Type = "bind",
+                            Source = acmeDirectory.AsEnvironmentPlaceholder(composeService),
+                            Target = AcmeMount,
+                            ReadOnly = true,
+                        }
+                    );
+                    // The edge must not trust a client's X-Forwarded-For: Aspire's flag would make
+                    // it the client's address, and so the API's rate-limit partition.
+                    service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED");
+                }
+            );
     }
 
     /// <summary>

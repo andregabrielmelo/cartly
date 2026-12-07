@@ -9,8 +9,8 @@ public static class MiddlewareConfigurations
 
     public static async Task<IApplicationBuilder> UseAppMiddleware(this WebApplication app)
     {
-        // First: the client address, scheme and path prefix (/api behind nginx and the Angular
-        // proxy) from a known proxy (ForwardedHeadersSettings), before anything reads them.
+        // First: the client address, scheme and path prefix (/api behind the gateway and the
+        // Angular proxy) from a known proxy (ForwardedHeadersSettings), before anything reads them.
         app.UseForwardedHeaders();
 
         // Every request is HTTPS (ADR 016): the API listens on HTTPS only, and behind a host that

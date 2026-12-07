@@ -38,8 +38,7 @@ builder
         // themselves are same-origin, so the browser also sends the session cookie.
     });
 
-// No response compression: the reverse proxy or CDN compresses, and compressing HTTPS responses
-// that mix secrets with client input invites BREACH (docs/content/best-practices.md).
+// No response compression: the gateway in front compresses (ADR 033), so the API doesn't twice.
 
 var app = builder.Build();
 
