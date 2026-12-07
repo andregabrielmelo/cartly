@@ -59,7 +59,7 @@ Every backend change: a change in observable behavior changes or adds tests in t
 5. **Run** the project you touched, then the whole solution before calling it done.
 
 ## What to cover
-- **Aggregate methods:** success, each refusal (`<Aggregate>Errors` value), limits at the boundary, idempotent repeats.
+- **Aggregate methods:** success, each refusal (`Should.Throw<TooManyItemsException>(...)`), limits at the boundary, idempotent repeats.
 - **Value objects:** valid, each invalid input, normalization (trimming), equality, rounding by currency.
 - **Handlers:** every `Result` they can return: success, `Unauthorized`, hidden `NotFound` for a caller not on the resource, `Forbidden` for a non-owner, the permission that overrides ownership, `Invalid` with its field, stale version.
 - **Endpoints:** the success status and body, a 400 with the field name, each failure status, 401 signed out, and for a public route its entry in `EndpointAuthorization`.

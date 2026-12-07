@@ -28,9 +28,9 @@ Adding or changing what the application does for one request. Model on `backend/
    1. **Who is calling:** `var userId = currentUser.Id; if (userId is null) return Result<T>.Unauthorized();`
    2. **Load** the aggregate through its specification (`FirstOrDefaultAsync(new ShoppingListByIdSpecification(id), cancellationToken)`), whole, children included.
    3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` that names the action ("Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
-   4. **Preconditions** the request carries: `If-Match` through `ConcurrencyResults.Matches` (412).
+   4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
    5. **Build** values that can fail: `Money.Create(...).ForField("unitPrice")`; return the failure with `created.Map()`.
-   6. **Change** the aggregate through its methods; return a refusal as is (`if (!added.IsSuccess) return added;`).
+   6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
    7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws `ConcurrencyConflictException` (409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.
    9. **Return** a DTO (`ShoppingListDto.From(list)`), never the aggregate.
