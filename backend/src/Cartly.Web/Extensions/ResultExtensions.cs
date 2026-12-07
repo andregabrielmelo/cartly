@@ -57,7 +57,7 @@ public static class ResultExtensions
                 }
             ),
             // A stale If-Match (ADR 020): the caller saw an older version of the resource.
-            ResultStatus.Error when result.Errors.Contains(ConcurrencyResults.PreconditionFailed) =>
+            ResultStatus.Error when result.Errors.Contains(ConcurrencyErrors.PreconditionFailed) =>
                 Problem(
                     StatusCodes.Status412PreconditionFailed,
                     "The list has changed since you loaded it. Load it again and retry."

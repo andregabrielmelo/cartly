@@ -35,9 +35,9 @@ public class UpdateShoppingListHandler(
                 "Only the list's owner can rename it or change its store."
             );
         }
-        if (!ConcurrencyResults.Matches(command.ExpectedVersion, list))
+        if (!ConcurrencyErrors.Matches(command.ExpectedVersion, list))
         {
-            return ConcurrencyResults.StaleVersion<ShoppingListDto>();
+            return ConcurrencyErrors.StaleVersion<ShoppingListDto>();
         }
 
         if (command.Name is not null)
