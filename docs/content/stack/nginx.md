@@ -5,6 +5,8 @@ weight: 45
 
 # nginx
 
+> **Being replaced.** The production edge is now the [YARP gateway]({{< relref "stack/gateway" >}}) ([ADR 033]({{< relref "architecture-decisions/adr-033-yarp-gateway-at-the-edge" >}})). This page and `deploy/nginx/` stay only until the server has moved to it, and for rolling back until then.
+
 ## Overview
 [nginx](https://nginx.org/) is a web server and reverse proxy. In Cartly's production deployment it runs on the host, outside Docker. It is the only thing listening publicly (ports 80 and 443): it terminates TLS, sends the security headers, and passes each request to one of the Compose containers, which listen on `127.0.0.1` only.
 

@@ -6,7 +6,7 @@ weight: 80
 # Testing
 
 ## Overview
-Cartly's backend has five test projects. Each tests a different slice, with the tools that suit it:
+Cartly's backend has six test projects. Each tests a different slice, with the tools that suit it:
 
 | Project | What it tests | Main tools |
 |---|---|---|
@@ -14,6 +14,7 @@ Cartly's backend has five test projects. Each tests a different slice, with the 
 | `Cartly.IntegrationTests` | Infrastructure against a real Postgres: repositories, `IdentityService`, query services, migrations | Testcontainers |
 | `Cartly.FunctionalTests` | The whole HTTP pipeline, from request to Postgres and back | `WebApplicationFactory`, Testcontainers (Postgres and Redis), `FakeTimeProvider`, Ardalis.HttpClientTestExtensions |
 | `Cartly.ArchitectureTests` | The layering and conventions | NetArchTest |
+| `Cartly.GatewayTests` | The production gateway: routing `/api`, headers, the app's files, redirects, against a stand-in API | `WebApplicationFactory` |
 | `Cartly.AspireTests` | The whole local composition, and browser journeys | Aspire.Hosting.Testing, Playwright |
 
 - [xUnit v3](https://xunit.net/) runs the tests.

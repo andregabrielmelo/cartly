@@ -96,7 +96,7 @@ Each developer trusts the certificate once, with `dotnet dev-certs https --trust
 Open the app from the dashboard: the `angular` resource's URL. Each resource's console output, structured logs, traces and metrics are there too, with links to Mailpit's inbox and Redis Insight. A signed-in request's trace carries `user.id`, and its logs a `UserId` scope, so you can filter by user.
 
 ### Publishing
-`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `migrations`, `web`, `angular` (the production build in a static-site container), Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the reverse proxy in front, settings, migrations and backups.
+`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `migrations`, `web`, `gateway` (the edge, with the Angular build copied into its image by `PublishWithContainerFiles`; [Gateway]({{< relref "stack/gateway" >}})), Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the certificate, settings, migrations and backups.
 
 ### Tests
 `Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).
@@ -105,7 +105,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 - **Pass the API only what depends on the composition,** each value explicitly: connection strings (`WithReference`), the Angular app's address, and Mailpit's host and port. The API's own defaults live in its `appsettings*.json`. Never forward a whole configuration section.
 - **A new backing service is a resource with a reference,** never a hard-coded address: add it in `AppHost.cs`, then `WithReference` and `WaitFor` it from the API.
 - **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `AppHostExtensions.cs` when it's more than a line.
-- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, or your own setup, behind a reverse proxy.
+- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, with the gateway in front, or your own setup behind a reverse proxy.
 
 ## Gotchas and limitations
 > [!WARNING]

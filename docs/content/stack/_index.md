@@ -24,11 +24,11 @@ Security points are called out wherever they come up.
 | [Mediator]({{< relref "stack/mediator" >}}) | Commands, queries, their handlers, pipeline behaviors and domain events |
 | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) | Persistence: the model, interceptors, concurrency, migrations, raw SQL reads |
 | [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, telemetry, and publishing to Docker Compose |
-| [nginx]({{< relref "stack/nginx" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers |
+| [Gateway (YARP)]({{< relref "stack/gateway" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers, compression and caching |
 | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) | Accounts, the session cookie, bearer tokens, CSRF and permissions, as one design |
 | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) | Caching query results, invalidating them, and what's safe to cache |
 | [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Ardalis.Result, SmartEnum, GuardClauses, Specification and Vogen |
-| [Testing]({{< relref "stack/testing" >}}) | The five test projects and the libraries they use |
+| [Testing]({{< relref "stack/testing" >}}) | The six test projects and the libraries they use |
 
 ## Every package, by concern
 The versions live in `backend/Directory.Packages.props` (central package management) and `frontend/package.json`, so they aren't repeated here.
@@ -44,7 +44,7 @@ The versions live in `backend/Directory.Packages.props` (central package managem
 | Email | MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email](#email), below |
 | Observability | Serilog (AspNetCore, Console, Settings.Configuration), OpenTelemetry (hosting, OTLP exporter, ASP.NET Core, HTTP and runtime instrumentation) | [Logging and telemetry](#logging-and-telemetry), below |
 | Hosting | Aspire.Hosting.* (PostgreSQL, Redis, JavaScript, Dotnet, Docker), Microsoft.Extensions.ServiceDiscovery, Microsoft.Extensions.Http.Resilience | [.NET Aspire]({{< relref "stack/aspire" >}}) |
-| Edge (production) | nginx and certbot, on the server, outside the repository's packages | [nginx]({{< relref "stack/nginx" >}}) |
+| Edge (production) | Yarp.ReverseProxy, Microsoft.Extensions.ServiceDiscovery.Yarp, plus certbot on the server | [Gateway (YARP)]({{< relref "stack/gateway" >}}) |
 | Tests | xunit.v3, Shouldly, NSubstitute, Testcontainers, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
 | Frontend | Angular, Spartan, Tailwind CSS, TanStack Table, ng-icons (lucide), Vitest, openapi-typescript, ESLint, Prettier | [The frontend](#the-frontend), below |
 

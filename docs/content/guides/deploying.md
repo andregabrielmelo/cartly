@@ -31,49 +31,50 @@ The SPA and the API share **one origin**. The session cookie is `SameSite=Strict
 
 ## With Docker Compose, from the AppHost
 
-The AppHost writes this shape as a Docker Compose deployment. Aspire runs only where you build (your machine or CI): it builds the images, pushes them to a container registry and writes the Compose file. The server runs nothing but Docker Compose and nginx.
+The AppHost writes this shape as a Docker Compose deployment. Aspire runs only where you build (your machine or CI): it builds the images, pushes them to a container registry and writes the Compose file. The server runs nothing but Docker Compose, plus certbot for the certificate.
 
 ```
-            Internet ── 443 ──▶ nginx (on the host: TLS, headers, routes)
-                                  │                         │
-                 127.0.0.1:$ANGULAR_HOST_PORT    127.0.0.1:$WEB_HOST_PORT
-                                  ▼                         ▼
-                      angular (static site)          web (the API)
-                                                            │
-                     Compose network ($COMPOSE_SUBNET): postgres, cache,
-                     and migrations, which runs to completion before web starts
+       Internet ── 80, 443 ──▶ gateway (TLS, headers, the Angular app's files)
+                                  │  /api/* (stripped)
+                                  ▼
+                            web (the API)
+                                  │
+                Compose network ($COMPOSE_SUBNET): postgres, cache,
+                and migrations, which runs to completion before web starts
      127.0.0.1:$DASHBOARD_HOST_PORT: the Aspire dashboard, through an SSH tunnel
 ```
 
 **Services:**
-- **`web`:** the API, from .NET's container publishing.
+- **`gateway`:** `Cartly.Gateway`, the edge ([Gateway]({{< relref "stack/gateway" >}}), [ADR 033]({{< relref "architecture-decisions/adr-033-yarp-gateway-at-the-edge" >}})). It terminates TLS with the host's Let's Encrypt certificate, sends the security headers, serves the `ng build` output (copied into its image when it's built) with `index.html` for the app's routes, and passes `/api` to `web` with YARP.
+- **`web`:** the API, from .NET's container publishing. Only the gateway reaches it, on the Compose network.
 - **`migrations`:** `Cartly.MigrationService`, which applies the EF Core migrations and exits. `web` waits for it to exit successfully (`depends_on: condition: service_completed_successfully`), so the API never starts on an old schema (section 4).
-- **`angular`:** the `ng build` output in Aspire's static-site container (YARP). It serves files and `index.html` at `/`, but answers 404 for Angular's routes (`/lists/…`), so nginx falls back to `index.html` for them (below).
 - **`postgres` and `cache`:** internal to the Compose network, with generated passwords.
 - **`compose-dashboard`:** the Aspire dashboard, which receives the services' telemetry.
 
-**Ports:** every published port is bound to `127.0.0.1`, at a port the deployment chooses in `.env`. Docker's published ports bypass the host's firewall, so nothing else is published.
+**Ports:** the gateway publishes 80 and 443 on every interface; the dashboard's port is bound to `127.0.0.1`. Nothing else is published: Docker's published ports bypass the host's firewall.
 
 ### Release (where you build)
 
 ```bash
 docker login ghcr.io                                         # or your registry
-Deployment__ImageTag=$(git rev-parse --short HEAD) aspire do push   # builds and pushes web, migrations and angular
+Deployment__ImageTag=$(git rev-parse --short HEAD) aspire do push   # builds and pushes web, migrations and gateway
 Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
 ```
 
 - `aspire do push` asks for `registry-endpoint` (such as `ghcr.io` or `docker.io`) and `registry-repository` (such as `<owner>/cartly`). It tags the three images with `Deployment__ImageTag`, which publishing requires (it stops without one): a tag per commit is what makes a rollback possible.
 - `aspire publish -o deploy` writes `deploy/docker-compose.yaml` and `deploy/.env`. Never commit them (the default output folder, `aspire-output/`, is gitignored); `.env` holds the secrets.
-- The Angular image is built on `node:24-slim`: the lock file is npm 12's, which the npm 10 in Aspire's default `node:22` image refuses.
+- `aspire publish` also asks for `gateway-certs-dir` and `gateway-acme-dir`, the server's folders for the certificate and certbot's challenges (`.env`, below).
+- The Angular app is built on `node:24-slim` (the lock file is npm 12's, which the npm 10 in Aspire's default `node:22` image refuses), and its output is copied into the gateway's image: there's no Angular image.
 
 ### `.env`
 
 | Variable | Notes |
 |---|---|
-| `WEB_IMAGE`, `MIGRATIONS_IMAGE`, `ANGULAR_IMAGE` | The pushed images, with their tag. |
-| `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` | The loopback ports nginx proxies to, such as `18081` and `18082` (see Ports, below). |
+| `WEB_IMAGE`, `MIGRATIONS_IMAGE`, `GATEWAY_IMAGE` | The pushed images, with their tag. |
+| `GATEWAY_CERTS_DIR` | The server's folder holding the certificate for the gateway, such as `/home/deploy/cartly/certs`: `fullchain.pem` and `privkey.pem`, copied from certbot's by `deploy/server/cartly-cert-hook.sh` ([step 9](#9-the-certificate)). Mounted read-only. |
+| `GATEWAY_ACME_DIR` | certbot's webroot, such as `/home/deploy/cartly/acme`: the gateway answers Let's Encrypt's challenges from its `.well-known/acme-challenge`. Mounted read-only. |
 | `DASHBOARD_HOST_PORT` | The dashboard's loopback port, such as `18080` or `18888`. |
-| `COMPOSE_SUBNET` | The Compose network's subnet, such as `172.30.0.0/24`. Pick one that overlaps none of the server's networks (`ip route`, `docker network inspect $(docker network ls -q)`). The API trusts `X-Forwarded-For` only from it (`ForwardedHeaders__KnownNetworks__0`): nginx connects through Docker's port mapping, so the API sees it coming from this network's gateway. |
+| `COMPOSE_SUBNET` | The Compose network's subnet, such as `172.30.0.0/24`. Pick one that overlaps none of the server's networks (`ip route`, `docker network inspect $(docker network ls -q)`). The API trusts `X-Forwarded-For` only from it (`ForwardedHeaders__KnownNetworks__0`), where the gateway connects from. |
 | `WEBAPP_URL` | The app's public address, such as `https://cartly.example.com`, used for the links in emails. |
 | `MAILSERVER_HOSTNAME`, `MAILSERVER_PORT`, `MAILSERVER_FROM_ADDRESS`, `MAILSERVER_SECURITY`, `MAILSERVER_USERNAME`, `MAILSERVER_PASSWORD` | The SMTP provider (section 3). With a login, `MAILSERVER_SECURITY` must be `SslOnConnect` or `StartTls`. |
 | `JWT_SIGNING_KEY` | `openssl rand -base64 32`. |
@@ -81,38 +82,32 @@ Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
 
 ### Ports
 
-No standard assigns ports that are bound only to loopback. What matters:
-- above 1023, so nothing needs root;
-- outside Linux's ephemeral range (32768–60999, `cat /proc/sys/net/ipv4/ip_local_port_range`), where outgoing connections take their local ports;
-- not used by anything else on the server (`ss -tlnp`);
-- stable, and written down in both `.env` and the nginx site, since nginx can't read `.env`.
+The dashboard's port is the only one the deployment chooses. No standard assigns ports bound only to loopback; pick one above 1023, outside Linux's ephemeral range (32768–60999, `cat /proc/sys/net/ipv4/ip_local_port_range`), and unused on the server (`ss -tlnp`).
 
 The project's own server uses:
 
 | Port | Service | Reached |
 |---|---|---|
 | `127.0.0.1:18080` | `DASHBOARD_HOST_PORT`, the Aspire dashboard | through an SSH tunnel only ([step 3](#3-harden-ssh)) |
-| `127.0.0.1:18081` | `WEB_HOST_PORT`, the API | by nginx, at `/api` |
-| `127.0.0.1:18082` | `ANGULAR_HOST_PORT`, the static site | by nginx, everything else |
-| `80`, `443` | nginx | the internet |
+| `80`, `443` | the gateway (8080 and 8443 in its container, whose non-root user can't bind below 1024) | the internet |
 
 Setting `DASHBOARD_HOST_PORT=18888`, the dashboard's own port, lets the login link it prints work through `ssh -L 18888:127.0.0.1:18888` as is.
 
-Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which would add a second forwarded-headers middleware that trusts every peer. The AppHost removes it from `web`, which keeps its own, trusting only `COMPOSE_SUBNET`.
+Aspire also sets `ASPNETCORE_FORWARDEDHEADERS_ENABLED` on .NET services, which adds a forwarded-headers middleware that trusts every peer. The AppHost removes it from `web`, which keeps its own, trusting only `COMPOSE_SUBNET`, and from `gateway`, which must never take a client's `X-Forwarded-For`: it would become the client's address, and its rate-limit partition.
 
 ### The server
 
 Setting one up from scratch, or moving to another: see [A new server, step by step](#a-new-server-step-by-step). Day to day:
 
 - **Start or update:** `docker compose pull && docker compose up -d`. Compose starts `postgres`, runs `migrations` to completion, then starts `web`. If a migration fails, `web` isn't started: read `docker compose logs migrations`.
-- **Roll back:** put the previous tag back in `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove).
+- **Roll back:** put the previous tag back in `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `GATEWAY_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove). The gateway's routes, headers and TLS settings roll back with it.
 - **The dashboard:** `ssh -L 18888:127.0.0.1:<DASHBOARD_HOST_PORT> <server>`, then open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`.
-- **Check** that nothing listens publicly but nginx: `ss -tlnp` shows the three ports on `127.0.0.1` only.
+- **Check** that nothing listens publicly but the gateway: `ss -tlnp` shows 80 and 443 (`docker-proxy`) and the dashboard's port on `127.0.0.1` only.
 - Back up the volumes (section 7).
 
 ### A new server, step by step
 
-For an Ubuntu server, the domain `cartly.example.com`, a `deploy` user and the ports in the table above. The project's own server is `cartly.andremelo.me`, with the site file `deploy/nginx/cartly.andremelo.me.conf`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before nginx loads the site.
+For an Ubuntu server, the domain `cartly.example.com`, a `deploy` user and the ports in the table above. The project's own server is `cartly.andremelo.me`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before the gateway starts.
 
 #### 0. Moving from an old server
 Skip this for a fresh start. On the old server, dump the database, then copy the dump to your machine:
@@ -183,7 +178,7 @@ sudo ufw default deny incoming && sudo ufw default allow outgoing
 sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
 ```
 
-Docker's published ports bypass ufw, which is why every port the Compose file publishes is bound to `127.0.0.1`. `fail2ban` (`sudo apt install -y fail2ban`) adds bans for repeated SSH failures.
+Docker's published ports bypass ufw, which is why the Compose file publishes only the gateway's 80 and 443 (open anyway) and binds the dashboard's port to `127.0.0.1`. `fail2ban` (`sudo apt install -y fail2ban`) adds bans for repeated SSH failures.
 
 #### 5. Shell and tools
 ```bash
@@ -214,7 +209,7 @@ sudo usermod -aG docker deploy
 Log out and back in for the group to apply. Membership of `docker` is as good as root, so keep `deploy` its only member. If the images are private, log in with a read-only token (`docker login ghcr.io`); if it asks for a GPG passphrase and fails, `GPG_TTY` (step 5) is missing.
 
 #### 7. DNS
-Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +short cartly.example.com` answers the new address: certbot (step 10) fails until it does.
+Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +short cartly.example.com` answers the new address: certbot (step 9) fails until it does.
 
 #### 8. Copy the Compose files
 From the folder where you ran `aspire publish -o deploy`:
@@ -222,17 +217,35 @@ From the folder where you ran `aspire publish -o deploy`:
 ```bash
 ssh deploy@<server-ip> 'mkdir -p ~/cartly'
 scp deploy/docker-compose.yaml deploy/.env deploy@<server-ip>:~/cartly/
-scp cartly.example.com.conf deploy@<server-ip>:~/
+scp deploy/server/cartly-cert-hook.sh deploy@<server-ip>:~/
 ```
 
 On the server, `chmod 600 ~/cartly/.env`, then check it:
-- `WEB_HOST_PORT`, `ANGULAR_HOST_PORT` and `DASHBOARD_HOST_PORT` match the nginx site and the `PermitOpen` line (step 3).
+- `DASHBOARD_HOST_PORT` matches the `PermitOpen` line (step 3).
+- `GATEWAY_CERTS_DIR` is `/home/deploy/cartly/certs` and `GATEWAY_ACME_DIR` is `/home/deploy/cartly/acme` (or wherever you keep the Compose files).
 - `COMPOSE_SUBNET` overlaps none of the server's networks (`ip route`).
 - `WEBAPP_URL` is the public address, `https://cartly.example.com`.
 - `MAILSERVER_*` is the SMTP provider; with a login, `MAILSERVER_SECURITY` is `SslOnConnect` on port 465 or `StartTls` on 587.
-- `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE` carry the tag you mean to run.
+- `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `GATEWAY_IMAGE` carry the tag you mean to run.
 
-#### 9. Start it
+#### 9. The certificate
+The gateway reads its certificate when it starts, so get one first. Nothing listens on port 80 yet, so certbot can answer the challenge itself (`--standalone`):
+
+```bash
+sudo apt install -y certbot
+sudo certbot certonly --standalone -d cartly.example.com
+```
+
+Install the hook that hands the certificate to the gateway, and run it once: it copies `fullchain.pem` and `privkey.pem` into `~/cartly/certs` for the gateway's container user (uid 1654; Let's Encrypt's key is root's only) and creates certbot's webroot, `~/cartly/acme`:
+
+```bash
+sudo install -m 755 ~/cartly-cert-hook.sh /usr/local/bin/cartly-cert-hook
+sudo RENEWED_LINEAGE=/etc/letsencrypt/live/cartly.example.com CARTLY_DIR=/home/deploy/cartly cartly-cert-hook
+```
+
+Renewals are set up in step 10, once the gateway answers the challenges.
+
+#### 10. Start it
 With a dump from step 0, start Postgres alone and restore it before the migrations and the API run:
 
 ```bash
@@ -246,33 +259,27 @@ Then start everything; `migrations` applies whatever is newer than the dump:
 docker compose up -d && docker compose ps
 ```
 
-`migrations` should have exited with 0 and `web` be running. If not, read `docker compose logs migrations web`.
+`migrations` should have exited with 0, and `web` and `gateway` be running. If not, read `docker compose logs migrations web gateway`.
 
-#### 10. nginx and the certificate
-Get the certificate before enabling the site: `nginx -t` fails while its files are missing.
-
-```bash
-sudo apt install -y nginx certbot python3-certbot-nginx
-sudo certbot certonly --nginx -d cartly.example.com
-```
-
-Copy the site from section 2 (the file itself: `cp -r` of a folder makes `sites-available/cartly` a directory, and nginx fails with `pread() … Is a directory`), enable it, and remove the default site:
+Now let certbot renew through the gateway: from here on it writes the challenge into the webroot, the gateway serves it on port 80, and the hook installs the new certificate and restarts the gateway (a few seconds, every two to three months). `reconfigure` runs a test renewal first:
 
 ```bash
-sudo cp ~/cartly.example.com.conf /etc/nginx/sites-available/cartly
-sudo ln -s /etc/nginx/sites-available/cartly /etc/nginx/sites-enabled/cartly
-sudo rm /etc/nginx/sites-enabled/default
-sudo nginx -t && sudo systemctl reload nginx
+sudo certbot reconfigure --cert-name cartly.example.com --webroot -w /home/deploy/cartly/acme \
+  --deploy-hook "CARTLY_DIR=/home/deploy/cartly /usr/local/bin/cartly-cert-hook"
 sudo certbot renew --dry-run
 ```
 
 #### 11. Verify
-- `sudo ss -tlnp`: nginx on 80 and 443, and the three Compose ports on `127.0.0.1` only.
-- `curl -I https://cartly.example.com/` answers 200 with the CSP and HSTS headers; `/lists/x` answers 200 (index.html); `/missing.js` and `/api/_test_url_cache_` answer 404.
+- `sudo ss -tlnp`: `docker-proxy` on 80 and 443, and the dashboard's port on `127.0.0.1` only.
+- `curl -sI https://cartly.example.com/` answers 200 with the CSP, `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `Cache-Control: no-cache` and no `Server` header; `/lists/x` answers 200 (index.html); `/missing.js` and `/api/_test_url_cache_` answer 404.
+- `curl -sI -H 'Accept-Encoding: gzip' https://cartly.example.com/main-<hash>.js` (the name is in `index.html`) shows `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`.
+- `curl -sI http://cartly.example.com/lists` answers 308 to `https://`.
+- `openssl s_client -connect cartly.example.com:443 -tls1_1 </dev/null` fails the handshake, and `-tls1_2` and `-tls1_3` connect.
 - `curl -i https://cartly.example.com/api/auth/antiforgery-token` answers 204 with `Set-Cookie`.
-- In a browser: `/api/scalar/v1` loads with no CSP errors in the console, registering sends an email with a button, and a password reset leaves no code in the access log (`sudo grep code= /var/log/nginx/access.log` finds nothing).
+- In a browser: `/api/scalar/v1` loads with no CSP errors in the console, and registering sends an email with a button.
+- The client's address reaches the API: sign in, then find your own address (not `$COMPOSE_SUBNET`'s gateway) in `docker compose logs web`'s request traces or the dashboard. Over IPv6, Docker's port mapping can hide it behind its proxy ([Gateway, Gotchas]({{< relref "stack/gateway#gotchas-and-limitations" >}})).
 - The dashboard: `ssh -L 18080:127.0.0.1:18080 deploy@<server-ip>`, then `http://localhost:18080`, with the token from `docker compose logs compose-dashboard`.
-- A 502 means nginx's ports and `.env`'s differ: `sudo tail /var/log/nginx/error.log` shows `connect() failed (111: Connection refused)`.
+- A 502 from the gateway means it can't reach `web`: `docker compose ps` and `docker compose logs gateway web`.
 
 #### 12. Afterwards
 - Schedule the database backups (section 7), off the server.
@@ -296,124 +303,7 @@ sudo certbot renew --dry-run
 - **The API reference** is public: the OpenAPI document at `/api/openapi/v1.json` and Scalar's page at `/api/scalar/v1`. Scalar's page runs an inline script, so `/api/scalar/` gets its own CSP with `'unsafe-inline'` for scripts; the app's CSP stays strict.
 - **Block `/_test_url_cache_`** at the proxy (FastEndpoints 8.3 maps it anonymously; [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})).
 
-For the Compose deployment above, with nginx on the same host (`/etc/nginx/sites-available/cartly`, certificates from certbot; replace the ports with your `.env`'s). [nginx]({{< relref "stack/nginx" >}}) explains each part and the mistakes this deployment ran into. The project's own deployment uses this file with its domain filled in, `deploy/nginx/cartly.andremelo.me.conf`; a change to one belongs in the other:
-
-```nginx
-# Shared by every server below: at http level, nginx keeps one copy of the certificate in memory.
-ssl_certificate     /etc/letsencrypt/live/cartly.example.com/fullchain.pem;
-ssl_certificate_key /etc/letsencrypt/live/cartly.example.com/privkey.pem;
-server_tokens off;   # no nginx version in the Server header or on error pages
-
-# Angular's hashed bundles never change under their name, so browsers keep them a year; the rest
-# of the app (index.html, the app's routes, favicon.svg, theme-init.js) revalidates, so a deploy
-# shows at once. The API sends its own ("" sends nothing).
-map $uri $cartly_cache_control {
-    default                                                        "no-cache";
-    ~^/api/                                                        "";
-    "~^/(main|chunk|polyfills|styles)-[A-Za-z0-9_-]{8}\.(js|css)$" "public, max-age=31536000, immutable";
-}
-
-server {
-    listen 80;
-    listen [::]:80;
-    server_name cartly.example.com;
-    return 301 https://$host$request_uri;
-}
-
-server {
-    listen 443 ssl;
-    listen [::]:443 ssl;
-    http2 on;
-    server_name cartly.example.com;
-
-    # Here, not at the top: Ubuntu's nginx.conf already sets ssl_protocols (with TLS 1.0 and 1.1)
-    # and gzip at http level, and repeating them there adds to its list or fails as a duplicate.
-    ssl_protocols TLSv1.2 TLSv1.3;
-    # TLS 1.2's ciphers (1.3's are fixed): forward secrecy and AEAD only, Mozilla's "intermediate".
-    ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
-
-    # nginx.conf turns gzip on for text/html; these add the app's bundles and the API's JSON.
-    # Compressing the API is safe from BREACH: the session cookie is SameSite=Strict, so another
-    # site can't have the browser fetch a signed-in response to measure.
-    gzip_vary on;
-    gzip_min_length 1024;
-    gzip_comp_level 5;
-    gzip_types text/javascript application/javascript application/json application/problem+json text/css text/plain image/svg+xml;
-
-    # Here only: a location with an add_header of its own would drop all of these.
-    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
-    add_header X-Content-Type-Options "nosniff" always;
-    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-    add_header X-Frame-Options "DENY" always;
-    # includeSubDomains covers *.cartly.example.com only, never the parent domain; no preload.
-    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    add_header Cache-Control $cartly_cache_control always;
-
-    proxy_set_header Host $host;
-    proxy_set_header X-Forwarded-For $remote_addr;   # overwrite: a client can't pick its address
-    proxy_set_header X-Forwarded-Proto $scheme;
-    # What proxy_pass strips below, as the API's PathBase: the API reference links under /api.
-    # Here only, like add_header: a location with a proxy_set_header of its own drops these.
-    proxy_set_header X-Forwarded-Prefix /api;
-
-    location = /api {
-        return 308 /api/;
-    }
-
-    location ^~ /api/_test_url_cache_ {
-        return 404;
-    }
-
-    # The API reference (Scalar): its page runs an inline script, so it gets its own CSP. With
-    # an add_header here, none of the server's apply, so every header is repeated.
-    location ^~ /api/scalar/ {
-        proxy_pass http://127.0.0.1:18081/scalar/;
-        proxy_hide_header Strict-Transport-Security;
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'" always;
-        add_header X-Content-Type-Options "nosniff" always;
-        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-        add_header X-Frame-Options "DENY" always;
-        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
-    }
-
-    # The API, /api stripped by proxy_pass's trailing slash. An unknown route stays the API's 404.
-    location ^~ /api/ {
-        proxy_pass http://127.0.0.1:18081/;
-        proxy_hide_header Strict-Transport-Security;   # the API's UseHsts; the header above wins
-    }
-
-    # Files (anything with an extension) keep their real status: a missing script is a 404,
-    # never index.html.
-    location ~* \.[a-z0-9]+$ {
-        proxy_pass http://127.0.0.1:18082;
-        proxy_hide_header Cache-Control;   # the map above decides it
-    }
-
-    # The app's routes (/lists/…, /invite): the static site answers 404, so serve index.html.
-    location / {
-        proxy_pass http://127.0.0.1:18082;
-        proxy_hide_header Cache-Control;
-        proxy_intercept_errors on;
-        error_page 404 = @spa;
-    }
-
-    location @spa {
-        rewrite ^ /index.html break;
-        proxy_pass http://127.0.0.1:18082;
-        proxy_hide_header Cache-Control;
-    }
-}
-```
-
-Get the certificate before enabling the site, since `nginx -t` fails while its files are missing: `sudo apt install certbot python3-certbot-nginx`, then `sudo certbot certonly --nginx -d cartly.example.com`. Certbot's nginx authenticator answers its own challenge on port 80, so the site needs no `.well-known` location, and its timer renews the certificate and reloads nginx (`sudo certbot renew --dry-run` checks it).
-
-Then `nginx -t && systemctl reload nginx`. Check it from outside:
-- `https://cartly.example.com/lists/x` returns the app, and `/missing.js` a 404;
-- `/api/auth/antiforgery-token` returns 204 with its cookies, and `/api/nonexistent` the API's 404;
-- `curl -sI https://cartly.example.com/` shows `Strict-Transport-Security: max-age=31536000; includeSubDomains`, `Cache-Control: no-cache` and `Server: nginx` with no version;
-- `curl -sI -H 'Accept-Encoding: gzip' https://cartly.example.com/main-<hash>.js` (the name is in `index.html`) shows `Content-Encoding: gzip` and `Cache-Control: public, max-age=31536000, immutable`;
-- `openssl s_client -connect cartly.example.com:443 -tls1_1 </dev/null` fails the handshake, and `-tls1_2` connects;
-- the API's and the dashboard's ports don't answer from another machine.
+For the Compose deployment above, the gateway does all of this: `Cartly.Gateway`, with YARP for `/api` ([Gateway]({{< relref "stack/gateway" >}}) explains each part). Its tests (`backend/tests/Cartly.GatewayTests`) pin the routes, headers, caching and redirects, and its settings ship and roll back with its image. On another platform, give your proxy or ingress the same rules, and check them with the commands in [step 11](#11-verify).
 
 ## 3. Settings and secrets
 
@@ -473,7 +363,7 @@ The probes (`/alive`, `/health`) are mapped only in Development. To use them for
 - [ ] `ForwardedHeaders__KnownProxies__*` or `ForwardedHeaders__KnownNetworks__*` lists the proxy, and nothing wider.
 - [ ] SSH takes keys only, with no root login and no password ([step 3](#3-harden-ssh)).
 - [ ] The hosting provider's firewall allows only 22, 80 and 443.
-- [ ] Nothing but the proxy listens on a public interface (`ss -tlnp`); the API's and the dashboard's ports are bound to loopback.
+- [ ] Nothing but the proxy (the gateway) listens on a public interface (`ss -tlnp`); the dashboard's port is bound to loopback.
 - [ ] Migrations ran before the API started.
 - [ ] `/_test_url_cache_` is blocked.
 - [ ] Postgres backups run, and a restore has been tested.

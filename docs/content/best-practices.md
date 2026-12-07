@@ -40,7 +40,7 @@ Explicit guidelines for projects built from this template, so every project that
 - **The Angular dev server sends the SPA's CSP** in development (`angular.json`, `serve.options.headers`), so a violation shows up locally.
 - **No `X-XSS-Protection`.** Browsers removed the filter it controlled, and enabling it could introduce leaks.
 - **Keep the build CSP-compatible.** The SPA must work under a strict `Content-Security-Policy`: scripts only from the same origin, no inline `<script>`, no inline event handlers, no `eval` (styles may allow `'unsafe-inline'`, because Angular injects component styles at runtime). Angular's critical CSS inlining is off in `angular.json`, because it adds an `onload` handler such a CSP blocks, which would leave the page unstyled. If you add a third-party script, font or image host, add its origin to the matching CSP directive instead of loosening `script-src`.
-- **No response compression.** Compressing HTTPS responses that mix secrets with attacker-influenced input enables [BREACH](https://www.breachattack.com/)-style attacks, and the reverse proxy or CDN in front of a real deployment compresses static assets better anyway. Don't add `UseResponseCompression()` to the API.
+- **No response compression in the API.** The gateway in front compresses, so the API doesn't twice. Compressing HTTPS responses that mix secrets with attacker-influenced input can enable [BREACH](https://www.breachattack.com/)-style attacks; the gateway does it safely only because the session cookie is SameSite=Strict ([ADR 033]({{< relref "architecture-decisions/adr-033-yarp-gateway-at-the-edge" >}})). Don't add `UseResponseCompression()` to the API.
 
 ## Production deployment
 

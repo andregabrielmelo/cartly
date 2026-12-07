@@ -23,7 +23,7 @@ Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/a
 - **Angular** frontend with Tailwind CSS
 - **ASP.NET Core Identity** cookie sign-in, with accounts, roles and permissions
 - **.NET Aspire** orchestrating all of the above for local development, and publishing it as a Docker Compose file
-- **nginx** in front in production: TLS, `/api` to the API, everything else to the app
+- **A YARP gateway** (`Cartly.Gateway`) in front in production: TLS, the security headers, `/api` to the API, and the Angular app
 
 ## Running it
 
@@ -42,7 +42,7 @@ See [Getting Started](docs/content/getting-started.md) for prerequisites and det
 
 ## Deploying
 
-Aspire publishes the app as container images and a Docker Compose file. The server runs only Docker Compose, with every container on loopback, behind the host's nginx (`deploy/nginx/`), which terminates TLS and routes `/api` and the app. See [Deploying to production](docs/content/guides/deploying.md) and the [nginx page](docs/content/stack/nginx.md).
+Aspire publishes the app as container images and a Docker Compose file. The server runs only Docker Compose and certbot: the gateway container is the only thing on ports 80 and 443, terminating TLS, serving the app and routing `/api` to the API. See [Deploying to production](docs/content/guides/deploying.md) and the [gateway page](docs/content/stack/gateway.md).
 
 ## Docs
 
