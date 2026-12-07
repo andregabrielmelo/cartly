@@ -40,6 +40,9 @@ public static class MiddlewareConfigurations
         // A write that lost a race to another write is 409 (ADR 020), not a 500.
         app.UseMiddleware<ConcurrencyConflictMiddleware>();
 
+        // A business rule an aggregate refused is 409, or 404 for something not in it (ADR 032).
+        app.UseMiddleware<DomainExceptionMiddleware>();
+
         app.UseFastEndpoints();
 
         // The API reference is public in every environment: the API serves a public web app,

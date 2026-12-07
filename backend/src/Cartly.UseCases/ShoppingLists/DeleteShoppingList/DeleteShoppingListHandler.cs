@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
 
@@ -41,9 +40,9 @@ public class DeleteShoppingListHandler(
             return Result.Forbidden("Only the list's owner can delete it.");
         }
 
-        if (!ConcurrencyResults.Matches(command.ExpectedVersion, list))
+        if (!ConcurrencyErrors.Matches(command.ExpectedVersion, list))
         {
-            return ConcurrencyResults.StaleVersion();
+            return ConcurrencyErrors.StaleVersion();
         }
 
         await shoppingLists.DeleteAsync(list, cancellationToken);

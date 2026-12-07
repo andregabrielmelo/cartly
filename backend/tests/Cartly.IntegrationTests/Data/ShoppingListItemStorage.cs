@@ -54,17 +54,15 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
                 new ShoppingListByIdSpecification(listId),
                 CancellationToken
             );
-            list!
-                .AddItem(
-                    ShoppingListItemId.New(),
-                    ShoppingListItemName.From("Eggs"),
-                    null,
-                    null,
-                    Money.Create(12m, Currency.BRL).Value,
-                    list.OwnerId,
-                    DateTimeOffset.UtcNow
-                )
-                .IsSuccess.ShouldBeTrue();
+            list!.AddItem(
+                ShoppingListItemId.New(),
+                ShoppingListItemName.From("Eggs"),
+                null,
+                null,
+                Money.Create(12m, Currency.BRL).Value,
+                list.OwnerId,
+                DateTimeOffset.UtcNow
+            );
             await lists.SaveChangesAsync(CancellationToken);
         }
 
@@ -85,15 +83,14 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
             null
         );
         list.AddItem(
-                ShoppingListItemId.New(),
-                ShoppingListItemName.From("Apples"),
-                null,
-                quantity,
-                price,
-                owner.Id,
-                DateTimeOffset.UtcNow
-            )
-            .IsSuccess.ShouldBeTrue();
+            ShoppingListItemId.New(),
+            ShoppingListItemName.From("Apples"),
+            null,
+            quantity,
+            price,
+            owner.Id,
+            DateTimeOffset.UtcNow
+        );
         await GetRepository<ShoppingList>().AddAsync(list, CancellationToken);
         return list.Id;
     }

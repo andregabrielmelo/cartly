@@ -213,7 +213,7 @@ public static class SeedData
                 }
 
                 var itemId = ShoppingListItemId.New();
-                var added = list.AddItem(
+                list.AddItem(
                     itemId,
                     ShoppingListItemName.From(product.Name),
                     Random.Shared.Next(5) == 0
@@ -224,13 +224,9 @@ public static class SeedData
                     owner.Id,
                     now
                 );
-                var checkedResult =
-                    added.IsSuccess && Random.Shared.Next(10) < 3
-                        ? list.SetItemChecked(itemId, true, owner.Id, now)
-                        : added;
-                if (!checkedResult.IsSuccess)
+                if (Random.Shared.Next(10) < 3)
                 {
-                    throw new InvalidOperationException($"Seeding the item {product.Name} failed.");
+                    list.SetItemChecked(itemId, true, owner.Id, now);
                 }
             }
 
@@ -247,10 +243,7 @@ public static class SeedData
             }
             foreach (var other in others)
             {
-                if (!list.AddMember(other.Id, now).IsSuccess)
-                {
-                    throw new InvalidOperationException($"Seeding a member of {list.Name} failed.");
-                }
+                list.AddMember(other.Id, now);
             }
 
             dbContext.ShoppingLists.Add(list);

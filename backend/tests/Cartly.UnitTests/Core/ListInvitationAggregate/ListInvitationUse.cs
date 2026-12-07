@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
@@ -18,16 +19,16 @@ public class ListInvitationUse
     {
         var invitation = Link(maxUses: 2);
 
-        invitation.Use(Now).IsSuccess.ShouldBeTrue();
-        invitation.Use(Now).IsSuccess.ShouldBeTrue();
+        invitation.Use(Now);
+        invitation.Use(Now);
 
-        invitation.Use(Now).Status.ShouldBe(ResultStatus.NotFound);
+        Should.Throw<InvitationNotUsableException>(() => invitation.Use(Now));
     }
 
     [Fact]
     public void IsNotUsableOnceExpired()
     {
-        Link().Use(Now.AddDays(7)).Status.ShouldBe(ResultStatus.NotFound);
+        Should.Throw<InvitationNotUsableException>(() => Link().Use(Now.AddDays(7)));
     }
 
     [Fact]
@@ -37,7 +38,7 @@ public class ListInvitationUse
 
         invitation.Revoke(Now);
 
-        invitation.Use(Now).Status.ShouldBe(ResultStatus.NotFound);
+        Should.Throw<InvitationNotUsableException>(() => invitation.Use(Now));
     }
 
     [Fact]

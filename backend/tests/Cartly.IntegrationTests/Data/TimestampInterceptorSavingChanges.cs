@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
@@ -40,7 +39,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            return Result.Success();
         });
 
         var renamed = await ReloadAsync(list.Id);
@@ -78,7 +76,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.RemoveItem(itemId);
-            return Result.Success();
         });
         var removed = await ReloadAsync(list.Id);
 
@@ -164,7 +161,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         updates.Select(update => update.Version).ShouldBe([2, 3, 4]);
     }
 
-    private static Result AddMilk(ShoppingList list) =>
+    private static void AddMilk(ShoppingList list) =>
         list.AddItem(
             ShoppingListItemId.New(),
             ShoppingListItemName.From("Milk"),
@@ -190,7 +187,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     }
 
     /// <summary>Loads the list in another scope (another request), changes it and saves.</summary>
-    private async Task ChangeAsync(ShoppingListId id, Func<ShoppingList, Result> change)
+    private async Task ChangeAsync(ShoppingListId id, Action<ShoppingList> change)
     {
         using var scope = NewScope();
         var lists = scope.ServiceProvider.GetRequiredService<IRepository<ShoppingList>>();
@@ -198,7 +195,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
             new ShoppingListByIdSpecification(id),
             CancellationToken
         );
-        change(loaded!).IsSuccess.ShouldBeTrue();
+        change(loaded!);
         await lists.SaveChangesAsync(CancellationToken);
     }
 

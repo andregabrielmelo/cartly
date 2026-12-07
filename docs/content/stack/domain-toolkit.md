@@ -37,9 +37,9 @@ There's little to configure:
 ## Usage in Cartly
 
 ### Ardalis.Result
-Handlers return a `Result` for every outcome a caller should expect. An aggregate's rule violations are ready-made results, with their status and message, kept next to the aggregate.
+Handlers return a `Result` for every outcome a caller should expect. The ones they return often are ready-made results, with their status and message, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
 
-`backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/Errors/ShoppingListErrors.cs`:
+`backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
 public static readonly Result NotFound = Result.NotFound(
     "This list doesn't exist or isn't shared with you."

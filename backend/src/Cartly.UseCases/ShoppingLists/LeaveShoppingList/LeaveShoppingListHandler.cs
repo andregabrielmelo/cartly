@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 
 namespace Cartly.UseCases.ShoppingLists.LeaveShoppingList;
@@ -28,11 +27,8 @@ public class LeaveShoppingListHandler(
         {
             return ShoppingListErrors.NotFound;
         }
-        var left = list.RemoveMember(userId.Value);
-        if (!left.IsSuccess)
-        {
-            return left;
-        }
+        // The owner leaving throws OwnerCannotLeaveException (409).
+        list.RemoveMember(userId.Value);
         // A save that loses a race to another write throws ConcurrencyConflictException (409).
         await shoppingLists.SaveChangesAsync(cancellationToken);
         return Result.Success();

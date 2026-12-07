@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -11,7 +12,7 @@ public class ShoppingListSetItemChecked
         var list = New();
         var item = Add(list);
 
-        list.SetItemChecked(item.Id, true, Other, Now).IsSuccess.ShouldBeTrue();
+        list.SetItemChecked(item.Id, true, Other, Now);
 
         item.IsChecked.ShouldBeTrue();
         item.CheckedBy.ShouldBe(Other);
@@ -46,10 +47,10 @@ public class ShoppingListSetItemChecked
     }
 
     [Fact]
-    public void ReturnsNotFoundForAnUnknownItem()
+    public void ThrowsForAnUnknownItem()
     {
-        New()
-            .SetItemChecked(ShoppingListItemId.New(), true, Owner, Now)
-            .Status.ShouldBe(ResultStatus.NotFound);
+        Should.Throw<ShoppingListItemNotFoundException>(() =>
+            New().SetItemChecked(ShoppingListItemId.New(), true, Owner, Now)
+        );
     }
 }

@@ -1,5 +1,5 @@
 using Ardalis.GuardClauses;
-using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Enumerations;
 
@@ -108,39 +108,36 @@ public class ShoppingList
     /// Shares the list with <paramref name="userId"/>. Idempotent: someone already on the list
     /// stays as they are.
     /// </summary>
-    public Result AddMember(UserId userId, DateTimeOffset now)
+    public void AddMember(UserId userId, DateTimeOffset now)
     {
         if (RoleOf(userId) is not null)
         {
-            return Result.Success();
+            return;
         }
 
         if (_members.Count >= MaxMembers)
         {
-            return ShoppingListErrors.TooManyMembers;
+            throw new TooManyMembersException();
         }
 
         _members.Add(new ShoppingListMember(Id, userId, now));
-
-        return Result.Success();
     }
 
     /// <summary>
     /// Takes a member off the list, whether the owner removes them or they leave. Removing
     /// someone who isn't a member succeeds; the owner can't be removed.
     /// </summary>
-    public Result RemoveMember(UserId userId)
+    public void RemoveMember(UserId userId)
     {
         if (OwnerId == userId)
         {
-            return ShoppingListErrors.OwnerCannotLeave;
+            throw new OwnerCannotLeaveException();
         }
         var member = _members.FirstOrDefault(member => member.UserId == userId);
         if (member is not null)
         {
             _members.Remove(member);
         }
-        return Result.Success();
     }
 
     public void Rename(ShoppingListName name) => Name = name;
@@ -151,7 +148,7 @@ public class ShoppingList
     /// Adds an item at the end of the list. Idempotent on the id: adding an item that's already
     /// there (a retried request) leaves it unchanged.
     /// </summary>
-    public Result AddItem(
+    public void AddItem(
         ShoppingListItemId id,
         ShoppingListItemName name,
         ShoppingListItemNote? note,
@@ -163,11 +160,11 @@ public class ShoppingList
     {
         if (FindItem(id) is not null)
         {
-            return Result.Success();
+            return;
         }
         if (_items.Count >= MaxItems)
         {
-            return ShoppingListErrors.TooManyItems;
+            throw new TooManyItemsException();
         }
         EnsureCurrency(unitPrice);
 
@@ -176,17 +173,16 @@ public class ShoppingList
         item.SetNote(note);
         item.SetQuantityAndUnitPrice(quantity, unitPrice);
         _items.Add(item);
-        return Result.Success();
     }
 
     /// <summary>Edits an item's fields, like a PATCH: only the fields given change.</summary>
-    public Result UpdateItem(ShoppingListItemId id, ShoppingListItemChanges changes)
+    public void UpdateItem(ShoppingListItemId id, ShoppingListItemChanges changes)
     {
         Guard.Against.Null(changes);
         var item = FindItem(id);
         if (item is null)
         {
-            return ShoppingListErrors.ItemNotFound;
+            throw new ShoppingListItemNotFoundException();
         }
         if (changes.UnitPrice.TryGetValue(out var newUnitPrice))
         {
@@ -208,11 +204,10 @@ public class ShoppingList
                 changes.UnitPrice.GetValueOr(item.UnitPrice)
             );
         }
-        return Result.Success();
     }
 
     /// <summary>Puts an item in the cart or takes it out. Absolute, so sending it twice changes nothing.</summary>
-    public Result SetItemChecked(
+    public void SetItemChecked(
         ShoppingListItemId id,
         bool isChecked,
         UserId actor,
@@ -222,10 +217,9 @@ public class ShoppingList
         var item = FindItem(id);
         if (item is null)
         {
-            return ShoppingListErrors.ItemNotFound;
+            throw new ShoppingListItemNotFoundException();
         }
         item.SetChecked(isChecked, actor, now);
-        return Result.Success();
     }
 
     /// <summary>Removes an item. Removing one that's already gone changes nothing, so a retry is harmless.</summary>

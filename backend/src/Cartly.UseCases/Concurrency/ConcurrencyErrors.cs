@@ -5,7 +5,7 @@ namespace Cartly.UseCases.Concurrency;
 /// <c>Error</c> carrying <see cref="PreconditionFailed"/>, which Web maps to 412; a save that
 /// lost a race is a <c>Conflict</c> (409).
 /// </summary>
-public static class ConcurrencyResults
+public static class ConcurrencyErrors
 {
     /// <summary>The error code Web turns into 412 Precondition Failed.</summary>
     public const string PreconditionFailed = "Concurrency.PreconditionFailed";

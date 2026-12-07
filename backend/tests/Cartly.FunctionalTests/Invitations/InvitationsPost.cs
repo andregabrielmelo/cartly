@@ -88,9 +88,7 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         problem
             .GetProperty("detail")
             .GetString()
-            .ShouldBe(
-                Cartly.Core.Aggregates.ListInvitationAggregate.Errors.ListInvitationErrors.NotFound.Errors.Single()
-            );
+            .ShouldBe(Cartly.UseCases.Invitations.ListInvitationErrors.NotFound.Errors.Single());
     }
 
     [Fact]

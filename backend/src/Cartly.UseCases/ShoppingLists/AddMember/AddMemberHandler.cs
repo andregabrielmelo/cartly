@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
@@ -73,17 +72,9 @@ public class AddMemberHandler(
             }
         }
 
-        var used = invitation.Use(now);
-        if (!used.IsSuccess)
-        {
-            return used;
-        }
-
-        var added = shoppingList.AddMember(userId, now);
-        if (!added.IsSuccess)
-        {
-            return added;
-        }
+        // Open was checked above; a full list throws TooManyMembersException (409).
+        invitation.Use(now);
+        shoppingList.AddMember(userId, now);
 
         // Both are tracked by the request's one unit of work, so this saves them together.
         await listInvitations.SaveChangesAsync(cancellationToken);

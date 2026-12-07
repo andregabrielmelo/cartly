@@ -50,20 +50,20 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    // ...
    public IReadOnlyCollection<ShoppingListItem> Items => _items.AsReadOnly();
    ```
-6. **Behavior:** one public method per thing the business does (`AddItem`, `RemoveMember`, `Rename`). A method that can be refused returns `Result` (a ready-made `<Name>Errors` value); one that can't returns `void`. Never return `this` (CQS). Time comes in as `DateTimeOffset now`, the acting user as a `UserId`. Make repeats harmless where a client may retry (adding an existing id succeeds and changes nothing).
+6. **Behavior:** one public method per thing the business does (`AddItem`, `RemoveMember`, `Rename`). Actions return `void`; one that can be refused throws its rule's exception (ADR 032). Never return `this` (CQS). Time comes in as `DateTimeOffset now`, the acting user as a `UserId`. Make repeats harmless where a client may retry (adding an existing id succeeds and changes nothing).
 
    `backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/ShoppingList.cs`:
    ```csharp
    if (FindItem(id) is not null)
    {
-       return Result.Success();
+       return;
    }
    if (_items.Count >= MaxItems)
    {
-       return ShoppingListErrors.TooManyItems;
+       throw new TooManyItemsException();
    }
    ```
-7. **Errors:** `Errors/<Name>Errors.cs`, a static class of `public static readonly Result` values with a status and a message written for the user ([results and exceptions](results-and-exceptions.md)).
+7. **Exceptions:** `Exceptions/<Rule>Exception.cs`, one sealed class per rule deriving from `DomainException`, with a `public const string DefaultMessage` written for the user ([results and exceptions](results-and-exceptions.md)). The `Result`s handlers return go in `UseCases/<Aggregate>/<Name>Errors.cs`, not here.
 8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child; read-only ones end with `.AsNoTracking()`.
 9. **Persistence and tests:** a configuration, a migration and the Vogen converter ([persistence](persistence.md)); unit tests per method, `<Root><Method>` ([testing](testing.md)).
 
@@ -144,6 +144,6 @@ When one is warranted:
 ## Checklist
 - [ ] The behavior is in the first place that fits: root, value object, then (rarely) a domain service.
 - [ ] Private setters, `internal` child mutators, a private EF constructor and a static `Create`.
-- [ ] Methods return `Result` or `void`, with refusals from `<Name>Errors`.
+- [ ] Methods return `void`, and refusals throw a `DomainException` from `Exceptions/`.
 - [ ] Other aggregates referenced by id only.
 - [ ] Unit tests for each method's success and each refusal; `dotnet test tests/Cartly.UnitTests` and `tests/Cartly.ArchitectureTests`.

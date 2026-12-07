@@ -37,7 +37,8 @@ Never move a class to another layer to dodge writing the right abstraction (AGEN
 | Commands, queries, handlers | `<VerbNoun>Command`/`Query`, `<VerbNoun>Handler` | `AddShoppingListItemCommand`, `AddShoppingListItemHandler` |
 | Endpoints | `<VerbNoun>Endpoint`, folder `<VerbNoun>` | `AddShoppingListItemEndpoint` |
 | DTOs | `<Name>Dto` in UseCases, `<Name>Record` for Web responses | `ShoppingListDto`, `ShoppingListRecord` |
-| Errors | `<Aggregate>Errors` | `ShoppingListErrors.TooManyItems` |
+| Domain exceptions | `<Rule>Exception`, in `Aggregates/<Aggregate>/Exceptions/` | `TooManyItemsException` |
+| Errors (handler results) | `<Aggregate>Errors`, in `UseCases/<Aggregate>/` | `ShoppingListErrors.NotFound` |
 | Specifications | `<Entity>By<What>Specification` | `ShoppingListByIdSpecification`, `UsersByIdsSpecification` |
 | Domain events | a past-tense fact + `Event` | `UserNameUpdatedEvent`, `UserRegisteredDomainEvent` |
 | EF configurations | `<Entity>Configuration` | `ShoppingListItemConfiguration` |

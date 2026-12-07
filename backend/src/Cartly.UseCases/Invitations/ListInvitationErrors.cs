@@ -1,9 +1,12 @@
-namespace Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
+
+namespace Cartly.UseCases.Invitations;
 
 /// <summary>
-/// An invitation's failures, each a complete result returned as is
+/// An invitation's failures handlers report, each a complete result returned as is
 /// (<c>return ListInvitationErrors.NotUsable;</c>); Ardalis.Result converts it to any
-/// <c>Result&lt;T&gt;</c>.
+/// <c>Result&lt;T&gt;</c>. Using an invitation that's no longer open is the aggregate's
+/// <see cref="InvitationNotUsableException"/>, with the same message (ADR 032).
 /// </summary>
 public static class ListInvitationErrors
 {
@@ -12,7 +15,7 @@ public static class ListInvitationErrors
     /// for a list that's gone), so the answer can't be used to probe tokens.
     /// </summary>
     public static readonly Result NotUsable = Result.NotFound(
-        "This invitation is not valid. Ask for a new one."
+        InvitationNotUsableException.DefaultMessage
     );
 
     /// <summary>An invitation the owner is managing that's gone (revoked or expired away).</summary>
