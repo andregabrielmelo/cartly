@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 

@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
@@ -44,7 +43,6 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.RemoveItem(itemId);
-            return Result.Success();
         });
         (await ReloadAsync(list.Id)).Version.ShouldBe(4);
     }
@@ -57,7 +55,6 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            return Result.Success();
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
@@ -83,8 +80,8 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
-            return AddMilk(loaded, ShoppingListItemId.New());
+            AddMilk(loaded, ShoppingListItemId.New());
+            AddMilk(loaded, ShoppingListItemId.New());
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
@@ -104,10 +101,8 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(loaded.Name);
-            loaded
-                .SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
-                .IsSuccess.ShouldBeTrue();
-            return AddMilk(loaded, itemId);
+            loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow);
+            AddMilk(loaded, itemId);
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(3);
@@ -130,7 +125,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         {
             using var scope = services.CreateScope();
             var (lists, loaded) = await LoadAsync(scope, list.Id);
-            AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+            AddMilk(loaded, ShoppingListItemId.New());
             await lists.SaveChangesAsync(CancellationToken);
         }
 
@@ -146,10 +141,10 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         var (firstLists, firstCopy) = await LoadAsync(first, list.Id);
         var (secondLists, secondCopy) = await LoadAsync(second, list.Id);
 
-        AddMilk(firstCopy, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+        AddMilk(firstCopy, ShoppingListItemId.New());
         await firstLists.SaveChangesAsync(CancellationToken);
 
-        AddMilk(secondCopy, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+        AddMilk(secondCopy, ShoppingListItemId.New());
         await Should.ThrowAsync<ConcurrencyConflictException>(() =>
             secondLists.SaveChangesAsync(CancellationToken)
         );
@@ -196,7 +191,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
                 IRepository<ListInvitation>
             >();
             var loaded = await invitations.GetByIdAsync(invitation.Id, CancellationToken);
-            loaded!.Use(DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+            loaded!.Use(DateTimeOffset.UtcNow);
             await invitations.SaveChangesAsync(CancellationToken);
         }
 
@@ -208,7 +203,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         stored.Uses.ShouldBe(1);
     }
 
-    private static Result AddMilk(ShoppingList list, ShoppingListItemId id) =>
+    private static void AddMilk(ShoppingList list, ShoppingListItemId id) =>
         list.AddItem(
             id,
             ShoppingListItemName.From("Milk"),
@@ -247,11 +242,11 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     }
 
     /// <summary>Loads the list in another scope (another request), changes it and saves.</summary>
-    private async Task ChangeAsync(ShoppingListId id, Func<ShoppingList, Result> change)
+    private async Task ChangeAsync(ShoppingListId id, Action<ShoppingList> change)
     {
         using var scope = NewScope();
         var (lists, loaded) = await LoadAsync(scope, id);
-        change(loaded).IsSuccess.ShouldBeTrue();
+        change(loaded);
         await lists.SaveChangesAsync(CancellationToken);
     }
 

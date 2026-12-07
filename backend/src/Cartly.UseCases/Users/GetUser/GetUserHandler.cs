@@ -1,4 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate.Errors;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 
 namespace Cartly.UseCases.Users.GetUser;

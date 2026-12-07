@@ -35,7 +35,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
             Currency.BRL,
             store: null
         );
-        shared.AddMember(owner.Id, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+        shared.AddMember(owner.Id, DateTimeOffset.UtcNow);
         await GetRepository<ShoppingList>().AddAsync(shared, CancellationToken);
 
         var page = await ListAsync(owner, new(ShoppingListSortField.Name), string.Empty);
@@ -265,20 +265,19 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
     {
         var id = ShoppingListItemId.New();
         list.AddItem(
-                id,
-                ShoppingListItemName.From("Item"),
-                null,
-                null,
-                price is null ? null : Money.Create(price.Value, list.Currency).Value,
-                owner.Id,
-                DateTimeOffset.UtcNow
-            )
-            .IsSuccess.ShouldBeTrue();
+            id,
+            ShoppingListItemName.From("Item"),
+            null,
+            null,
+            price is null ? null : Money.Create(price.Value, list.Currency).Value,
+            owner.Id,
+            DateTimeOffset.UtcNow
+        );
         return id;
     }
 
     private static void Check(ShoppingList list, User owner, ShoppingListItemId id) =>
-        list.SetItemChecked(id, true, owner.Id, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+        list.SetItemChecked(id, true, owner.Id, DateTimeOffset.UtcNow);
 
     private Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         User owner,

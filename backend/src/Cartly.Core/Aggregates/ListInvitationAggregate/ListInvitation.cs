@@ -1,5 +1,5 @@
 using Ardalis.GuardClauses;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Errors;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 
@@ -107,15 +107,14 @@ public class ListInvitation
             email is not null && string.Equals(email.Value, InviteeEmail, StringComparison.Ordinal)
         );
 
-    /// <summary>Uses the invitation once; one that's no longer open is <c>NotFound</c>.</summary>
-    public Result Use(DateTimeOffset now)
+    /// <summary>Uses the invitation once; one that's no longer open throws <see cref="InvitationNotUsableException"/>.</summary>
+    public void Use(DateTimeOffset now)
     {
         if (!IsOpen(now))
         {
-            return ListInvitationErrors.NotUsable;
+            throw new InvitationNotUsableException();
         }
         Uses++;
-        return Result.Success();
     }
 
     /// <summary>Stops the invitation working at once. Revoking it again changes nothing.</summary>

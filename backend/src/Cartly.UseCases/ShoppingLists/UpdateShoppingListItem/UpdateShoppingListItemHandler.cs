@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
@@ -64,23 +63,15 @@ public class UpdateShoppingListItemHandler(
             Quantity = quantity.Value,
             UnitPrice = price.Value,
         };
-        var updated = list.UpdateItem(command.ItemId, changes);
-        if (!updated.IsSuccess)
-        {
-            return updated;
-        }
+        list.UpdateItem(command.ItemId, changes);
         if (command.Checked is not null)
         {
-            var checkedResult = list.SetItemChecked(
+            list.SetItemChecked(
                 command.ItemId,
                 command.Checked.Value,
                 userId.Value,
                 time.GetUtcNow()
             );
-            if (!checkedResult.IsSuccess)
-            {
-                return checkedResult;
-            }
         }
 
         // A save that loses a race to another write throws ConcurrencyConflictException (409).

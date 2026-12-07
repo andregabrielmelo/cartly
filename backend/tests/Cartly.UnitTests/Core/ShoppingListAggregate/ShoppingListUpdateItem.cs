@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -12,10 +13,9 @@ public class ShoppingListUpdateItem
         var item = Add(list, "Milk", price: 4.50m, quantity: 2m);
 
         list.UpdateItem(
-                item.Id,
-                new ShoppingListItemChanges { Name = ShoppingListItemName.From("Oat milk") }
-            )
-            .IsSuccess.ShouldBeTrue();
+            item.Id,
+            new ShoppingListItemChanges { Name = ShoppingListItemName.From("Oat milk") }
+        );
 
         item.Name.Value.ShouldBe("Oat milk");
         item.UnitPrice!.Amount.ShouldBe(4.50m);
@@ -32,7 +32,7 @@ public class ShoppingListUpdateItem
             new ShoppingListItemChanges { Note = ShoppingListItemNote.From("Lactose free") }
         );
 
-        list.UpdateItem(item.Id, new ShoppingListItemChanges()).IsSuccess.ShouldBeTrue();
+        list.UpdateItem(item.Id, new ShoppingListItemChanges());
 
         item.Name.Value.ShouldBe("Milk");
         item.Note.ShouldBe(ShoppingListItemNote.From("Lactose free"));
@@ -114,7 +114,8 @@ public class ShoppingListUpdateItem
     {
         var list = New();
 
-        list.UpdateItem(ShoppingListItemId.New(), new ShoppingListItemChanges())
-            .Status.ShouldBe(ResultStatus.NotFound);
+        Should.Throw<ShoppingListItemNotFoundException>(() =>
+            list.UpdateItem(ShoppingListItemId.New(), new ShoppingListItemChanges())
+        );
     }
 }

@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate.Errors;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
@@ -67,7 +66,8 @@ public class AddShoppingListItemHandler(
             unitPrice = created.Value;
         }
 
-        var added = list.AddItem(
+        // A full list throws TooManyItemsException (409).
+        list.AddItem(
             itemId,
             command.Name,
             command.Note,
@@ -76,10 +76,6 @@ public class AddShoppingListItemHandler(
             userId.Value,
             time.GetUtcNow()
         );
-        if (!added.IsSuccess)
-        {
-            return added;
-        }
 
         // A save that loses a race to another write throws ConcurrencyConflictException (409).
         await shoppingLists.SaveChangesAsync(cancellationToken);

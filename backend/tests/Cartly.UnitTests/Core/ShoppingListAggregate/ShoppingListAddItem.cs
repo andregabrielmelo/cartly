@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -40,7 +41,8 @@ public class ShoppingListAddItem
             Add(list, $"Item {i}");
         }
 
-        list.AddItem(
+        Should.Throw<TooManyItemsException>(() =>
+            list.AddItem(
                 ShoppingListItemId.New(),
                 ShoppingListItemName.From("One too many"),
                 null,
@@ -49,7 +51,7 @@ public class ShoppingListAddItem
                 Owner,
                 Now
             )
-            .Status.ShouldBe(ResultStatus.Conflict);
+        );
     }
 
     [Fact]
