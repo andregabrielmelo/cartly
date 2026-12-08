@@ -51,7 +51,7 @@ Title/version/description for the generated document are set in `Program.cs`:
 });
 ```
 
-Update these (via `scripts/rename-template.sh` for the title, directly for the description) as the API grows beyond the `User` reference feature.
+Update them there when the API's title or description changes.
 
 ## API conventions
 
