@@ -1,0 +1,108 @@
+name: Publish
+
+# Builds the release from main, following Aspire's app lifecycle (https://aspire.dev/deployment/app-lifecycle/):
+# `aspire do push` builds the web, migrations and angular images and pushes them to GitHub's
+# container registry, tagged with the commit, and `aspire publish` writes the Compose file that
+# runs them, uploaded as this run's artifact. Deploying it to the server stays a manual step
+# (docs/content/guides/deploying.md). It doesn't run the tests again: a PR merges into main only
+# once the Backend and Frontend checks pass.
+on:
+  push:
+    branches:
+      - main # merging a release/* or hotfix/* PR
+  workflow_dispatch: # publish main again, e.g. after a registry failure
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false # every release is published
+
+jobs:
+  publish:
+    name: Publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    permissions:
+      contents: read
+      packages: write # push the images to ghcr.io
+
+    defaults:
+      run:
+        working-directory: backend
+
+    env:
+      # Read by the AppHost in publish mode: the images' tag (it stops without one) and the
+      # registry-endpoint and registry-repository parameters. GHCR needs a lowercase repository.
+      Deployment__ImageTag: ${{ github.sha }}
+      Parameters__registry_endpoint: ghcr.io
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup .NET SDK (global.json)
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: backend/**/packages.lock.json
+
+      # The Aspire CLI, pinned in backend/.config/dotnet-tools.json with csharpier and dotnet-ef.
+      - name: Restore the Aspire CLI
+        run: dotnet tool restore
+
+      - name: Log in to GitHub's container registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Build and push the images
+        run: |
+          export Parameters__registry_repository="${GITHUB_REPOSITORY,,}"
+          # shellcheck disable=SC1010 # `do` is aspire's command, not the shell keyword
+          dotnet aspire do push --apphost src/Cartly.AppHost/Cartly.AppHost.csproj --non-interactive --nologo
+
+      # The Compose file and a .env with every variable it needs, all blank: the server's own .env
+      # holds the values. Fail rather than upload a .env that has values in it, since anyone
+      # signed in to GitHub can download a public repository's artifacts.
+      - name: Write the Compose file
+        run: |
+          dotnet aspire publish --apphost src/Cartly.AppHost/Cartly.AppHost.csproj \
+            --output-path "$RUNNER_TEMP/deployment" --non-interactive --nologo
+          if grep -E '^[A-Za-z0-9_]+=.+' "$RUNNER_TEMP/deployment/.env"; then
+            echo "::error::aspire publish wrote values into .env; refusing to upload it."
+            exit 1
+          fi
+          mv "$RUNNER_TEMP/deployment/.env" "$RUNNER_TEMP/deployment/env.template"
+
+      - name: Upload the Compose file
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deployment-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/deployment/docker-compose.yaml
+            ${{ runner.temp }}/deployment/env.template
+          if-no-files-found: error
+          retention-days: 90
+
+      - name: Summarize the release
+        run: |
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          {
+            echo "## Published ${GITHUB_SHA::7}"
+            echo
+            echo "| Image | Reference |"
+            echo "|---|---|"
+            for image in web migrations angular; do
+              echo "| \`$image\` | \`$repository/$image:$Deployment__ImageTag\` |"
+            done
+            echo
+            echo "To deploy it, on the server set \`WEB_IMAGE\`, \`MIGRATIONS_IMAGE\` and \`ANGULAR_IMAGE\` in \`.env\` to these references, then run \`docker compose pull && docker compose up -d\`."
+            echo "If the AppHost's topology changed, replace \`docker-compose.yaml\` with the one in this run's \`deployment-$GITHUB_SHA\` artifact first, and add any new variable from its \`env.template\`."
+          } >> "$GITHUB_STEP_SUMMARY"
