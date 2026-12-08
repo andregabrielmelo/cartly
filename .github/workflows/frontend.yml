@@ -1,4 +1,4 @@
-name: Frontend Build
+name: Frontend
 
 # One Linux job checks everything the Angular app needs to ship: its API types match the
 # committed contract, it's formatted and linted, its tests pass and it builds for production.
@@ -10,9 +10,9 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/openapi/**' # the API contract the frontend's types are generated from
-      - '.github/workflows/frontend-build.yml'
+      - '.github/workflows/frontend.yml'
   # Path-filtered too: a PR that doesn't touch the frontend gets no run. A PR into main that needs
-  # `Frontend CI` without a frontend change runs it with workflow_dispatch on its branch (see README).
+  # `Frontend` without a frontend change runs it with workflow_dispatch on its branch (see README).
   pull_request:
     branches:
       - main
@@ -20,7 +20,7 @@ on:
     paths:
       - 'frontend/**'
       - 'backend/openapi/**'
-      - '.github/workflows/frontend-build.yml'
+      - '.github/workflows/frontend.yml'
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   frontend:
-    name: Frontend CI
+    name: Frontend
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -46,7 +46,7 @@ jobs:
         with:
           persist-credentials: false
 
-      # The same Node the backend workflow's Aspire tests use. Angular 22 needs Node ^22.22.3
+      # The same Node backend.yml's Aspire tests use. Angular 22 needs Node ^22.22.3
       # or ^24.15.0, and package-lock.json is npm 12's (package.json's packageManager), which
       # Node 22's npm 10 rejects ("Missing: ... from lock file"); Node 24's npm 11 reads it.
       - name: Setup Node.js
