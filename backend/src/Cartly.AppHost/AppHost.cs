@@ -1,9 +1,12 @@
+using Aspire.Hosting.Yarp;
+using Aspire.Hosting.Yarp.Transforms;
 using Cartly.AppHost;
+using Yarp.ReverseProxy.Transforms;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
 // The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose file
-// the server runs on its own, behind its nginx (docs/content/guides/deploying.md).
+// the server runs on its own, with the gateway (YARP) as its only public service.
 var compose = builder.AddDockerComposeEnvironment("compose");
 
 // Postgres, with a persistent data volume, and the application's database. Locally, AddDatabase
@@ -65,7 +68,7 @@ if (builder.ExecutionContext.IsRunMode)
         .WithEnvironment("Mailserver__Hostname", smtp.Property(EndpointProperty.Host))
         .WithEnvironment("Mailserver__Port", smtp.Property(EndpointProperty.Port))
         .WaitFor(mailpit);
-    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, nginx does.
+    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, the gateway does.
     frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
 }
 else
@@ -73,11 +76,7 @@ else
 #pragma warning disable ASPIRECOMPUTE003, ASPIREPIPELINES003 // Aspire's registry and image tag APIs are experimental.
     // The images go to a registry (`aspire do push`); the server only pulls them. The tag is
     // Deployment:ImageTag (Deployment__ImageTag=<commit>), so each release can be rolled back.
-    var registry = builder.AddContainerRegistry(
-        "registry",
-        builder.AddParameter("registry-endpoint"),
-        builder.AddParameter("registry-repository")
-    );
+    var registry = builder.AddContainerRegistry("registry", "ghcr.io", "andregabrielmelo/cartly");
 
     var imageTag = builder.Configuration["Deployment:ImageTag"];
     if (string.IsNullOrWhiteSpace(imageTag))
@@ -88,47 +87,61 @@ else
         );
     }
 
-    // The ports inside the containers, never published as is: the API's own, and the one Aspire's
-    // static-site container listens on.
-    const int WebContainerPort = 8080;
-    const int StaticSiteContainerPort = 5000;
+    // The gateway's HTTPS port inside its container, which Kestrel listens on, published as the
+    // server's 443. The only published port; Aspire chooses the others.
+    const int GatewayContainerPort = 8443;
 
-    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
-    // nginx on the host reaches the containers through Docker's port mapping, from that network.
-    var composeSubnet = builder.AddParameter("compose-subnet");
-    compose
-        .WithDashboard(dashboard =>
-            dashboard.PublishOnLoopback(builder.AddParameter("dashboard-host-port"), 18888)
-        )
-        .WithNetworkSubnet(composeSubnet);
-
+    // Aspire's ASPNETCORE_FORWARDEDHEADERS_ENABLED makes the API read X-Forwarded-For and -Proto
+    // from any peer. Safe while only the gateway can reach it: the API has no host port, and the
+    // gateway sets those headers itself, overwriting whatever the client sent.
     api.WithMailServerParameters()
         .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
-        .WithEnvironment("ForwardedHeaders__KnownNetworks__0", composeSubnet)
-        .WithEndpoint("http", endpoint => endpoint.TargetPort = WebContainerPort)
         .WithContainerRegistry(registry)
-        .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("web-host-port"), WebContainerPort)
-        .PublishAsDockerComposeService(
-            (_, service) =>
-                // Aspire's flag adds a second forwarded-headers middleware that trusts every
-                // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
-                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
-        );
+        .WithRemoteImageTag(imageTag);
 
     migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
 
-    // The production build, served by a small static-site container. nginx routes /api to the
-    // API itself, so the site proxies nothing.
+    // The production build, served by a small static-site container. The gateway routes /api to
+    // the API itself, so the site proxies nothing.
     frontend
         .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser")
         // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
         // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
         .WithDockerfileBaseImage(buildImage: "node:24-slim")
-        .WithHttpEndpoint(targetPort: StaticSiteContainerPort, name: "http")
         .WithContainerRegistry(registry)
-        .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("angular-host-port"), StaticSiteContainerPort);
+        .WithRemoteImageTag(imageTag);
+
+    // The only public service: TLS, the routes and the security headers. Proxying the app too,
+    // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
+    // only proxied responses. The order makes /api win, and only extensionless paths (the app's
+    // routes) fall back to index.html, so a missing file stays a 404.
+    builder
+        .AddYarp("gateway")
+        .WithHttpsEndpoint(port: 443, targetPort: GatewayContainerPort, name: "https")
+        // External: published on the server's port 443, on every interface. YARP's own http
+        // endpoint stays internal (WithExternalHttpEndpoints would publish it too).
+        .WithEndpoint("https", endpoint => endpoint.IsExternal = true)
+        .WithConfiguration(yarp =>
+        {
+            yarp.AddRoute("/api/{**catch-all}", api)
+                .WithTransformPathRemovePrefix("/api")
+                // YARP's own prefix is the request's PathBase, empty here: send the stripped one.
+                .WithTransformXForwarded(
+                    "X-Forwarded-",
+                    ForwardedTransformActions.Set,
+                    xPrefix: ForwardedTransformActions.Off
+                )
+                // Set, not appended to a prefix the client sent.
+                .WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false)
+                .WithSecurityHeaders()
+                .WithOrder(0);
+            yarp.AddRoute("/{**path:nonfile}", frontend)
+                .WithTransformPathSet("/index.html")
+                .WithSecurityHeaders()
+                .WithOrder(1);
+            yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
+        })
+        .WithHttpsCertificateFiles(GatewayContainerPort);
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 
