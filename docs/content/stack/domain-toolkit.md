@@ -1,6 +1,6 @@
 ---
 title: "The domain toolkit"
-weight: 70
+weight: 25
 ---
 
 # The domain toolkit
@@ -8,15 +8,15 @@ weight: 70
 ## Overview
 Five small libraries shape how Core and UseCases are written:
 
-| Library | What it gives Cartly |
-|---|---|
-| [Ardalis.Result](https://github.com/ardalis/Result) | A `Result` and `Result<T>` that carry success or an expected failure (not found, forbidden, invalid, conflict) instead of exceptions |
-| [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value |
-| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors |
-| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them |
-| [Vogen](https://github.com/SteveDunn/Vogen) | Source-generated value objects: strongly typed ids and validated primitives |
+| Library | What it gives Cartly | Referenced by |
+|---|---|---|
+| [Ardalis.Result](https://github.com/ardalis/Result) | A `Result` and `Result<T>` that carry success or an expected failure (not found, forbidden, invalid, conflict) instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
+| [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value | Core (`Currency`, `MeasurementUnit`), UseCases (`Permission`, `Role`, `CacheProfile`) |
+| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | SharedKernel, Core, Infrastructure, Web |
+| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | SharedKernel (`IRepository<T>`), so Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
+| [Vogen](https://github.com/SteveDunn/Vogen) | Source-generated value objects: strongly typed ids and validated primitives | Core; Infrastructure's EF Core converters |
 
-They're all in SharedKernel or Core, so every layer uses them the same way.
+They enter at SharedKernel or Core, so every layer above uses them the same way.
 
 ## Why Cartly uses it
 They come from the templates Cartly builds on (ardalis/CleanArchitecture), and each removes a common class of bug:

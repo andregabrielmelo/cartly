@@ -20,59 +20,37 @@ Security points are called out wherever they come up.
 
 | Page | What it covers |
 |---|---|
-| [FastEndpoints]({{< relref "stack/fastendpoints" >}}) | The HTTP API: one class per endpoint, request validation, OpenAPI |
+| [FastEndpoints]({{< relref "stack/fastendpoints" >}}) | The HTTP API: one class per endpoint, request validation, results as problem details |
+| [OpenAPI and the API contract]({{< relref "stack/openapi" >}}) | The OpenAPI document, Scalar, the committed `v1.json` and the frontend's generated types |
 | [Mediator]({{< relref "stack/mediator" >}}) | Commands, queries, their handlers, pipeline behaviors and domain events |
+| [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Ardalis.Result, SmartEnum, GuardClauses, Specification and Vogen, and when to use a result or an exception |
 | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) | Persistence: the model, interceptors, concurrency, migrations, raw SQL reads |
-| [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, telemetry, and publishing to Docker Compose |
-| [The gateway (YARP)]({{< relref "stack/gateway" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers |
 | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) | Accounts, the session cookie, bearer tokens, CSRF and permissions, as one design |
 | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) | Caching query results, invalidating them, and what's safe to cache |
-| [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Ardalis.Result, SmartEnum, GuardClauses, Specification and Vogen |
+| [Email]({{< relref "stack/email" >}}) | MailKit, the templates, Mailpit locally and an SMTP provider in production |
+| [Observability]({{< relref "stack/observability" >}}) | Logs, traces and metrics: `ILogger<T>`, Serilog, OpenTelemetry and the Aspire dashboard |
+| [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, and publishing to Docker Compose |
+| [The gateway (YARP)]({{< relref "stack/gateway" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers |
+| [The frontend]({{< relref "stack/frontend" >}}) | Angular, Spartan and Tailwind, Signal Forms, TanStack Table, Vitest and the lint checks |
 | [Testing]({{< relref "stack/testing" >}}) | The five test projects and the libraries they use |
+| [CI and tooling]({{< relref "stack/ci-and-tooling" >}}) | The SDK pin, local tools, formatters and analyzers, the workflows and the checks they run |
 
 ## Every package, by concern
-The versions live in `backend/Directory.Packages.props` (central package management) and `frontend/package.json`, so they aren't repeated here.
+The versions live in `backend/Directory.Packages.props` (central package management), `backend/.config/dotnet-tools.json` (local tools) and `frontend/package.json`, so they aren't repeated here.
 
 | Concern | Packages | Covered in |
 |---|---|---|
-| API | FastEndpoints, FastEndpoints.Swagger, Scalar.AspNetCore | [FastEndpoints]({{< relref "stack/fastendpoints" >}}) |
+| API | FastEndpoints, FastEndpoints.Swagger, Scalar.AspNetCore | [FastEndpoints]({{< relref "stack/fastendpoints" >}}), [OpenAPI]({{< relref "stack/openapi" >}}) |
 | Application | Mediator.Abstractions, Mediator.SourceGenerator | [Mediator]({{< relref "stack/mediator" >}}) |
 | Domain | Ardalis.Result, Ardalis.SmartEnum, Ardalis.GuardClauses, Ardalis.Specification, Vogen | [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) |
-| Data | Microsoft.EntityFrameworkCore, Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Ardalis.Specification.EntityFrameworkCore, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) |
+| Data | Microsoft.EntityFrameworkCore (and .Relational, .Design), Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Ardalis.Specification.EntityFrameworkCore, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) |
 | Security | Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.AspNetCore.Authentication.JwtBearer, plus ASP.NET Core's Data Protection, antiforgery and rate limiting | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) |
 | Caching | Microsoft.Extensions.Caching.Hybrid, Aspire.StackExchange.Redis.DistributedCaching | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) |
-| Email | MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email](#email), below |
-| Observability | Serilog (AspNetCore, Console, Settings.Configuration), OpenTelemetry (hosting, OTLP exporter, ASP.NET Core, HTTP and runtime instrumentation) | [Logging and telemetry](#logging-and-telemetry), below |
-| Hosting | Aspire.Hosting.* (PostgreSQL, Redis, JavaScript, Dotnet, Docker), Microsoft.Extensions.ServiceDiscovery, Microsoft.Extensions.Http.Resilience | [.NET Aspire]({{< relref "stack/aspire" >}}) |
-| Edge (production) | Aspire's YARP container (`Aspire.Hosting.Yarp`), with certbot on the server for the certificate | [The gateway (YARP)]({{< relref "stack/gateway" >}}) |
-| Tests | xunit.v3, Shouldly, NSubstitute, Testcontainers, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
-| Frontend | Angular, Spartan, Tailwind CSS, TanStack Table, ng-icons (lucide), Vitest, openapi-typescript, ESLint, Prettier | [The frontend](#the-frontend), below |
+| Email | MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email]({{< relref "stack/email" >}}) |
+| Observability | Microsoft.Extensions.Logging.Abstractions, Serilog.AspNetCore, OpenTelemetry (Extensions.Hosting, Exporter.OpenTelemetryProtocol, Instrumentation.AspNetCore, .Http, .Runtime) | [Observability]({{< relref "stack/observability" >}}) |
+| Hosting | Aspire.Hosting.* (PostgreSQL, Redis, JavaScript, Dotnet, Docker, Yarp), Microsoft.Extensions.ServiceDiscovery, Microsoft.Extensions.Http.Resilience | [.NET Aspire]({{< relref "stack/aspire" >}}), [The gateway]({{< relref "stack/gateway" >}}) |
+| Tests | xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk, coverlet.collector, Shouldly, NSubstitute, Testcontainers.PostgreSql, Testcontainers.Redis, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
+| Frontend | Angular 22 (and its CDK), Spartan (`@spartan-ng/brain`, the CLI), Tailwind CSS 4, TanStack Table, ng-icons (lucide), class-variance-authority, Vitest with jsdom, openapi-typescript, ESLint with angular-eslint and typescript-eslint, Prettier | [The frontend]({{< relref "stack/frontend" >}}) |
+| Tooling | The .NET SDK (pinned in `global.json`), CSharpier, dotnet-ef and the Aspire CLI as local tools, Node 24 with npm 12 | [CI and tooling]({{< relref "stack/ci-and-tooling" >}}) |
 
-## Tools without a page of their own
-
-### Logging and telemetry
-Every layer logs through `ILogger<T>` from Microsoft.Extensions.Logging. Core and UseCases see only its abstractions; Web picks the providers. Serilog writes to the console (`Web/Configurations/LoggerConfigs.cs`), and OpenTelemetry, set up by ServiceDefaults, exports the same logs, along with traces and metrics, to the Aspire dashboard.
-
-Messages on hot paths, the ones that run on every request, are source-generated with `[LoggerMessage]` and grouped in one `LogMessages` class per project (`Web/Logging/LogMessages.cs`).
-
-Nothing is redacted, so never log request objects or DTOs: commands carry passwords and tokens. [ADR 028]({{< relref "architecture-decisions/adr-028-logging-with-ilogger" >}}) has the rules, including when an `IsEnabled` check pays off.
-
-### Email
-MailKit sends the mail. `Infrastructure/Email/MimeKitEmailSender.cs` is the only class that talks SMTP, and a password only ever travels over TLS. Each email has a plain-text body and an HTML one, sent together as `multipart/alternative`. The wording lives in one template per email, under `Infrastructure/Email/Templates/`, and the HTML comes from one small layout there (`EmailLayout`), which HTML-encodes every value. There's no template engine and no provider-hosted templates ([ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}})).
-
-In development, the AppHost starts Mailpit, which catches every email and shows it in a web UI, so nothing reaches a real inbox. Links in emails are built from the `WebApp:Url` setting, never from the request's `Host` header, which a client controls. A link that carries a code or token puts it in the fragment (`#code=…`), which browsers never send to a server.
-
-### OpenAPI
-FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a public reference page, `/api/scalar/v1` on the live site.
-
-The document is committed as `backend/openapi/v1.json`, and the frontend's TypeScript types are generated from it. See [API Reference]({{< relref "stack/openapi" >}}).
-
-### The frontend
-- **Angular 22**, with standalone components and signals.
-- **Signal Forms** for forms ([ADR 026]({{< relref "architecture-decisions/adr-026-signal-forms" >}})).
-- **Spartan** components styled with **Tailwind CSS 4**, using only the theme's tokens ([ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}})).
-- **TanStack Table** for data tables.
-- **Vitest** for the specs.
-- **openapi-typescript** for the API types.
-
-The folder layout is [ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}}), and [The frontend guide]({{< relref "guides/frontend" >}}) covers configuration and API errors.
+**Transitive pins.** `CentralPackageTransitivePinningEnabled` makes every `PackageVersion` apply to transitive dependencies too, so an entry nothing references directly pins a version that would otherwise come from a package's own dependencies: Microsoft.Extensions.Options, Serilog, Serilog.Extensions.Logging, Serilog.Settings.Configuration and Serilog.Sinks.Console are such pins. Remove one once the packages that bring it in require that version themselves.

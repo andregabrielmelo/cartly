@@ -6,24 +6,29 @@ weight: 10
 # FastEndpoints
 
 ## Overview
+
 [FastEndpoints](https://fast-endpoints.com/) is a library on top of ASP.NET Core's minimal APIs. Each HTTP operation is one class, with its own request type, response type, validator and mapper: the REPR pattern (Request, Endpoint, Response).
 
 It handles routing, model binding, validation with FluentValidation, authorization, and OpenAPI generation. Cartly has no MVC controllers.
 
 ## Why Cartly uses it
+
 An endpoint class owns exactly one operation, so the HTTP layer stays thin and a change to one operation can't leak into another. FastEndpoints also binds and validates requests without the ceremony of controllers.
 
 The decision is [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}). The folder layout, one folder per endpoint, is [ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}}).
 
 ## Configuration
+
 - **Registration:** `backend/src/Cartly.Web/Program.cs`, with `AddFastEndpoints()` and `SwaggerDocument(...)`. `ShortSchemaNames` names OpenAPI schemas after their type alone, and `MarkNonNullablePropsAsRequired()` makes the generated TypeScript types non-optional where the C# type is non-nullable.
-- **Middleware:** `backend/src/Cartly.Web/Configurations/MiddlewareConfigurations.cs`, with `UseFastEndpoints()`. It runs after authentication, the rate limiter, the antiforgery check and authorization, so those already ran when an endpoint starts.
+- **Middleware:** `backend/src/Cartly.Web/Configurations/MiddlewareConfigurations.cs`, with `UseFastEndpoints()`. It runs after forwarded headers, the HTTPS redirect, the exception handler, authentication, `UserContextEnrichmentMiddleware`, the rate limiter, the antiforgery check and authorization, so those already ran when an endpoint starts. Just before it, `ConcurrencyConflictMiddleware` and `DomainExceptionMiddleware` catch what an endpoint's use case throws for a lost race or a refused business rule and answer with problem details (409, or 404 for the not-found rules).
 - **Errors:** outside Development, `UseDefaultExceptionHandler(useGenericReason: true)` logs an unhandled exception and answers a 500 without its message.
 
 ## Usage in Cartly
+
 **An endpoint** declares its route and authorization in `Configure()`, then turns the request into a command or query for [Mediator]({{< relref "stack/mediator" >}}). Endpoints are authenticated unless marked otherwise, and coarse permission checks happen here, before Mediator runs.
 
 `backend/src/Cartly.Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`:
+
 ```csharp
 public override void Configure()
 {
@@ -34,6 +39,7 @@ public override void Configure()
 **A public endpoint** says so explicitly, and gets a rate-limit policy of its own.
 
 `backend/src/Cartly.Web/Endpoints/Authentication/Login/LoginEndpoint.cs`:
+
 ```csharp
 Post("/auth/login");
 AllowAnonymous();
@@ -42,11 +48,12 @@ Options(builder =>
 );
 ```
 
-**The request** is a plain class in the endpoint's folder. Route values and the body bind into the same object: `{id}` in `/shopping-lists/{id}/items` fills `Id`.
+**The request** is a plain class in the endpoint's folder. Route values, headers and the body bind into the same object: `{id}` in `/shopping-lists/{id}/items` fills `Id`, and `[FromHeader("If-Match", isRequired: false)]` reads an optional header. Query parameters are named with `[BindFrom("per_page")]`.
 
 **The validator** checks the request's shape before the endpoint runs. FastEndpoints discovers it by its `Validator<TRequest>` base class, and an invalid request gets a 400 with an `errors` map keyed by field.
 
 `backend/src/Cartly.Web/Endpoints/ShoppingLists/AddShoppingListItem/AddShoppingListItemValidator.cs`:
+
 ```csharp
 public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItemRequest>
 {
@@ -60,6 +67,7 @@ public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItem
 **The result** of a use case is an `Ardalis.Result`. Endpoints turn it into HTTP only through `Web/Extensions/ResultExtensions.cs`, which writes RFC 9457 problem details for failures ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
 `backend/src/Cartly.Web/Extensions/ResultExtensions.cs`:
+
 ```csharp
 ResultStatus.NotFound => Problem(StatusCodes.Status404NotFound, MessagesOf(result)),
 ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(result)),
@@ -68,15 +76,17 @@ ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(resul
 **`Summary`, `Tags` and `Description`** in `Configure()` describe the operation for OpenAPI. Together with the XML comments on the request, they become `backend/openapi/v1.json`, from which the frontend's types are generated.
 
 ## Project conventions
+
 - **One folder per endpoint,** `Web/Endpoints/<Aggregate>/<UseCase>/`, named like the use case it calls (`ShoppingLists/AddShoppingListItem/`). The class is `<Folder>Endpoint`.
 - **The request and validator live next to their endpoint** and are never shared with another endpoint, and endpoints never inherit from each other. A response or mapper only one endpoint uses lives there too. Records that several endpoints return (`ShoppingListRecord`, `UserRecord`) stay at the feature level.
 - **Permissions are declared in `Configure()`** (`Permissions(Permission.X)`). Rules that depend on the resource, such as "only the list's owner", belong in the use case.
 - **A public endpoint says `AllowAnonymous()`** and gets a rate-limit policy, and `EndpointAuthorization` (a functional test) pins the list of anonymous routes, so update it when you add one.
-- **Results map only through `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToProblem`), so every error has the same shape.
+- **Results map only through `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, `ToProblem`), so every error has the same shape. Endpoints declare their typed results (`Results<Ok<T>, ProblemHttpResult>`), which also document the responses.
 - **Routes are resources,** with a few deliberate exceptions. Read [Designing the API]({{< relref "guides/api-design" >}}) before adding one.
 - **After changing an endpoint, request or response,** run `scripts/export-openapi.sh`, then `npm run api:generate` in `frontend/`. CI fails if either file is stale.
 
 ## Gotchas and limitations
+
 - **Operation ids come from namespaces.** FastEndpoints builds each operation's id from the endpoint's namespace and class (`CartlyWebEndpointsUsersGetUserGetUserEndpoint`), so moving or renaming an endpoint's folder changes `v1.json` and `api-types.ts`. Schema names come from the type names alone, and the Angular app uses only those.
 - **Static state.** FastEndpoints keeps configuration in static state, so the functional test classes run one at a time (`xunit.runner.json`) rather than in parallel.
 - **Validation answers 400 before the use case runs.** A request the validator rejects never reaches Mediator, so the domain keeps its own checks for invariants: a validator protects the API, not the model.
@@ -88,6 +98,7 @@ ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(resul
 > **Don't use FastEndpoints' `Throttle`.** It partitions callers by a header the client sends, so a client can sidestep it. Rate limiting is ASP.NET Core's limiter, partitioned by the signed-in user or the connection's address ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})).
 
 ## Further reading
+
 - [FastEndpoints documentation](https://fast-endpoints.com/docs/get-started): endpoints, model binding, validation, security and Swagger.
 - [REPR design pattern](https://deviq.com/design-patterns/repr-design-pattern) on DevIQ.
 - [Designing the API]({{< relref "guides/api-design" >}}) and [Adding a feature]({{< relref "guides/adding-a-feature#6-web-the-endpoints" >}}), whose step 6 builds complete endpoints.

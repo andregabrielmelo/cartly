@@ -1,6 +1,6 @@
 ---
 title: "The gateway (YARP)"
-weight: 45
+weight: 60
 aliases: ["/stack/nginx/"]
 ---
 

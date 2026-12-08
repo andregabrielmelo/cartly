@@ -77,7 +77,7 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 - **A new cross-cutting concern is a pipeline behavior** in `Web/Behaviors/`, registered in `MediatorConfigurations`, where its place in the order matters.
 
 ## Gotchas and limitations
-- **Domain events are best-effort.** They're published after the save has committed, in the same process. A failing handler is logged and never fails the request, and nothing retries it. Work that must reliably follow a change needs a transactional outbox, which Cartly leaves out (see [Design decisions]({{< relref "architecture/design-decisions" >}}), Transactions and side effects).
+- **Domain events are best-effort.** They're published after the save has committed, in the same process. A failing handler is logged and never fails the request, and nothing retries it. An event a use case publishes itself after saving (`RegisterUserHandler`'s `IMediator.Publish`) isn't wrapped that way: a failing handler fails that request, after the save. Work that must reliably follow a change needs a transactional outbox, which Cartly leaves out (see [Design decisions]({{< relref "architecture/design-decisions" >}}), Transactions and side effects).
 - **A use case can publish an event itself,** after saving, as registration does, because the new user's id only exists once the row is added. Then a failing handler does fail the request.
 - **Behaviors see every message,** commands included. Keep them cheap, and never log a message's contents: commands carry passwords and invitation tokens.
 
