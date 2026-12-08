@@ -11,12 +11,12 @@ The rules are in [`AGENTS.md`](https://github.com/andregabrielmelo/cartly/blob/m
 
 | Principle | What it means here | Cartly example |
 |---|---|---|
-| **KISS** | The simplest design that meets today's need. | A write that loses a race is answered 409 and the client reloads, rather than a retry loop or Polly (ADR 024). |
-| **YAGNI** | Nothing built for a predicted need. | One delivery sender, one port method per email a use case asks for (`IEmailNotificationService`), and plain-text template classes in Infrastructure, with no HTML files or template engine until HTML or translations are needed. Invitation tokens are a static class (`InvitationTokens`), not a port: plain BCL code has nothing to swap. The shopping list itself was cut to its essentials, and the extras wait in the backlog. |
+| **KISS** | The simplest design that meets today's need. | A write that loses a race is answered 409 and the client reloads, rather than a retry loop or Polly (ADRs 024 and 038). |
+| **YAGNI** | Nothing built for a predicted need. | One delivery sender, one port method per email a use case asks for (`IEmailNotificationService`), and one template class per email in Infrastructure, filling a shared `EmailLayout`, with no template engine until translations or a designer need one (ADR 031). Invitation tokens are a static class (`InvitationTokens`), not a port: plain BCL code has nothing to swap. The shopping list itself was cut to its essentials, and the extras wait in the backlog. |
 | **DRY** | One home per piece of knowledge, not per look-alike line. | Each refusal's message lives once, in its exception's `DefaultMessage` (`TooManyItemsException`). Request validators stay separate per endpoint even when they look alike (ADR 023), because they change for different reasons. |
 | **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailNotificationService`, `IIdentityService`) only for external resources, defined by the layer that needs them and implemented by Infrastructure (DIP); no endpoint base classes. |
 | **CQS** | Commands change state, queries answer. | Aggregate actions return `void`, never `this` (`User.UpdateName`). |
-| **Fail fast** | Programming errors throw; user-caused refusals are results. | `EnsureCurrency` throws on mixed currencies; `ShoppingList.Rename` returns `NotActive`. |
+| **Fail fast** | Programming errors throw at once; what a user can cause is a result, or a domain exception when an aggregate refuses it. | `Money.Add` throws on mixed currencies, which only a bug can cause; a 501st item is a `TooManyItemsException` the API answers with 409 (ADR 032); a missing list is `ShoppingListErrors.NotFound`. |
 | **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money.Create` refuses 3 decimals although the request validator already does; the use case names the field (`ForField`). |
 
 ## When principles collide
