@@ -41,20 +41,6 @@ internal static class AppHostExtensions
     }
 
     /// <summary>
-    /// Locally, Mailpit: a development SMTP catcher whose web UI (the <c>mailpit</c> resource's
-    /// http endpoint) shows every email the API sends. Local tooling only, never published.
-    /// </summary>
-    public static IResourceBuilder<T> WithMailpit<T>(this IResourceBuilder<T> api)
-        where T : IResourceWithEnvironment, IResourceWithWaitSupport
-    {
-        var mailpit = api.ApplicationBuilder.AddMailPit("mailpit", httpPort: 8025, smtpPort: 1025);
-        var smtp = mailpit.GetEndpoint("smtp");
-        return api.WithEnvironment("Mailserver__Hostname", smtp.Property(EndpointProperty.Host))
-            .WithEnvironment("Mailserver__Port", smtp.Property(EndpointProperty.Port))
-            .WaitFor(mailpit);
-    }
-
-    /// <summary>
     /// Publishes the resource's <paramref name="containerPort"/> on the host's loopback only, at the
     /// port the deployment chooses (<paramref name="hostPort"/>, a variable in the Compose
     /// <c>.env</c>), for the server's nginx. Never on every interface: Docker's published ports
