@@ -2,7 +2,7 @@ using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using Yarp.ReverseProxy.Transforms;
 
-namespace Cartly.AppHost;
+namespace Cartly.AppHost.Extensions;
 
 /// <summary>
 /// The published gateway: Aspire's YARP container (Kestrel), the only service the internet

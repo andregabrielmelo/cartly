@@ -17,14 +17,14 @@ The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orch
 
 ## Configuration
 - **The topology:** `backend/src/Cartly.AppHost/AppHost.cs`. What differs between running and publishing is chosen by `builder.ExecutionContext.IsRunMode`.
-- **The helpers:** `backend/src/Cartly.AppHost/AppHostExtensions.cs` has `WithDevelopmentCertificate`, `WithMailpit` and `WithMailServerParameters`.
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`), `MailServerExtensions` (`WithMailServerParameters`) and `GatewayExtensions` (`WithSecurityHeaders`, `WithHttpsCertificateFiles`).
 - **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
 - **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*` and `Authentication:Jwt:SigningKey`. Run outside Aspire, the same settings come from environment variables.
 
 ## Usage in Cartly
 
 ### The topology
-This is what `AppHost.cs` and `AppHostExtensions.cs` declare.
+This is what `AppHost.cs` and its `Extensions/` declare.
 
 ```mermaid
 flowchart LR
@@ -104,7 +104,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 ## Project conventions
 - **Pass the API only what depends on the composition,** each value explicitly: connection strings (`WithReference`), the Angular app's address, and Mailpit's host and port. The API's own defaults live in its `appsettings*.json`. Never forward a whole configuration section.
 - **A new backing service is a resource with a reference,** never a hard-coded address: add it in `AppHost.cs`, then `WithReference` and `WaitFor` it from the API.
-- **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `AppHostExtensions.cs` when it's more than a line.
+- **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `Extensions/` when it's more than a line: in the class for its concern, or a new `<Concern>Extensions`.
 - **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, or your own setup, behind a reverse proxy.
 
 ## Gotchas and limitations

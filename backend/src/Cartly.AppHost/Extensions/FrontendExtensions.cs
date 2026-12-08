@@ -1,9 +1,9 @@
-﻿using Aspire.Hosting.JavaScript;
+using Aspire.Hosting.JavaScript;
 
-namespace Cartly.AppHost;
+namespace Cartly.AppHost.Extensions;
 
-/// <summary>What the AppHost passes the API that depends on the composition, not the API's own settings.</summary>
-internal static class AppHostExtensions
+/// <summary>The Angular app's run-mode setup: the dev server over HTTPS.</summary>
+internal static class FrontendExtensions
 {
     /// <summary>
     /// Serves the Angular dev server (<c>ng serve</c>) over HTTPS with the development certificate,
@@ -37,31 +37,5 @@ internal static class AppHostExtensions
             .WithHttpHealthCheck("/", endpointName: "https")
             .WithExternalHttpEndpoints();
 #pragma warning restore ASPIRECERTIFICATES001
-    }
-
-    /// <summary>
-    /// When deployed, the provider's SMTP server and sender, as the deployment's parameters
-    /// (<c>Parameters:mailserver-hostname</c>, ... in configuration, or environment variables),
-    /// with its login: for Resend, the user name <c>resend</c> and an API key, a secret.
-    /// </summary>
-    public static IResourceBuilder<T> WithMailServerParameters<T>(this IResourceBuilder<T> api)
-        where T : IResourceWithEnvironment
-    {
-        var builder = api.ApplicationBuilder;
-        return api.WithEnvironment(
-                "Mailserver__Hostname",
-                builder.AddParameter("mailserver-hostname")
-            )
-            .WithEnvironment("Mailserver__Port", builder.AddParameter("mailserver-port"))
-            .WithEnvironment(
-                "Mailserver__FromAddress",
-                builder.AddParameter("mailserver-from-address")
-            )
-            .WithEnvironment("Mailserver__Security", builder.AddParameter("mailserver-security"))
-            .WithEnvironment("Mailserver__Username", builder.AddParameter("mailserver-username"))
-            .WithEnvironment(
-                "Mailserver__Password",
-                builder.AddParameter("mailserver-password", secret: true)
-            );
     }
 }
