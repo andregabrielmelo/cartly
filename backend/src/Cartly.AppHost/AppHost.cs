@@ -1,6 +1,6 @@
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
-using Cartly.AppHost;
+using Cartly.AppHost.Extensions;
 using Yarp.ReverseProxy.Transforms;
 
 var builder = DistributedApplication.CreateBuilder(args);
