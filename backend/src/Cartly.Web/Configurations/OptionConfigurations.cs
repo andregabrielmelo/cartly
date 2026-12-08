@@ -103,7 +103,9 @@ public static class OptionConfigurations
                         .List.Where(profile => profile != CacheProfile.None)
                         .All(profile =>
                             caching.Profiles.TryGetValue(profile.Name, out var lifetime)
-                            && lifetime.IsValid
+                            && lifetime.Expiration > TimeSpan.Zero
+                            && lifetime.LocalExpiration > TimeSpan.Zero
+                            && lifetime.LocalExpiration <= lifetime.Expiration
                         ),
                 $"Caching:Profiles needs every cache profile ({string.Join(", ", CacheProfile.List.Where(profile => profile != CacheProfile.None).Select(profile => profile.Name))}) with a positive Expiration and a LocalExpiration no longer than it."
             )

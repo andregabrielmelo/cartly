@@ -8,10 +8,4 @@ public sealed class CacheLifetime
 
     /// <summary>The lifetime in each instance's memory (L1); at most <see cref="Expiration"/>.</summary>
     public TimeSpan LocalExpiration { get; set; }
-
-    /// <summary>Both positive, and the memory copy never outlives the Redis one.</summary>
-    public bool IsValid =>
-        Expiration > TimeSpan.Zero
-        && LocalExpiration > TimeSpan.Zero
-        && LocalExpiration <= Expiration;
 }
