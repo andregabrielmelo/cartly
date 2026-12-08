@@ -41,6 +41,6 @@ Every commit message follows [Conventional Commits 1.0.0](https://www.convention
 
 The [PR Conventions](workflows/pr-conventions.yml) workflow checks both rules on every PR: the branch name against its target, and every non-merge commit subject. To fix a rejected commit message, reword it with `git rebase -i` and force-push.
 
-A PR into `main` can merge once its required checks pass: `Linux CI` (the backend), `Frontend CI` and the PR Conventions checks, `Gitflow branch` and `Conventional Commits`. The build workflows run only when their side changed, so for a PR into `main` that doesn't touch the backend or the frontend, run Backend Build or Frontend Build by hand on its branch (Actions → the workflow → Run workflow). See [Required checks](workflows/README.md#required-checks).
+A PR into `main` can merge once its required checks pass: `Backend`, `Frontend`, the PR Conventions checks (`Gitflow branch` and `Conventional Commits`) and `Secret scan`. Merging it publishes the release's images ([Publish](workflows/publish.yml)). The build workflows run only when their side changed, so for a PR into `main` that doesn't touch the backend or the frontend, run Backend or Frontend by hand on its branch (Actions → the workflow → Run workflow). See [Required checks](workflows/README.md#required-checks).
 
 Thanks for taking the time to improve it.

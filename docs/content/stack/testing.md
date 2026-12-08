@@ -89,7 +89,7 @@ public void UseCases_DependOnNeitherInfrastructureNorWeb() =>
 ## Project conventions
 - **One class per member or behavior,** named `<Type><Member>`: `GetUserHandlerHandle`, `UserCreate`, `ShoppingListsGet`. Method names read as sentences (`ListsOnlyTheCallersListsWithTheirTotals`).
 - **Pass `TestContext.Current.CancellationToken`** wherever a test calls something cancellable.
-- **Mark every class that needs a container** `[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`. CI's Windows and macOS jobs skip them, because they can't run Linux containers.
+- **Mark every class that needs a container** `[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`. A machine without Docker skips them with `--filter "Category!=RequiresDocker"` (`BuildTestFormat.cs --no-docker`).
 - **Each test uses its own data:** new users and lists per test, since the classes in a project share one database.
 - **Cover each `Result` a handler can return** in unit tests: success, `NotFound`, `Forbidden`, and the permission that overrides ownership. Cover the HTTP contract (status codes, problem details, headers) in functional tests.
 - **Keep browser tests to journeys.** Rules belong in the unit and functional tests, which are faster and fail more precisely.

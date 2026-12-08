@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Runs what CI runs (backend-build.yml and frontend-build.yml), locally, and prints a summary.
+// Runs what CI runs (backend.yml and frontend.yml), locally, and prints a summary.
 // A .NET 10 file-based app, after NimblePros/eShopOnWeb's BuildTestFormat.cs. From the repository root:
 //
 //   dotnet scripts/BuildTestFormat.cs               everything
