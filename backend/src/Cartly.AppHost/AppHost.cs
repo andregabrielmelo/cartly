@@ -74,9 +74,18 @@ if (builder.ExecutionContext.IsRunMode)
 else
 {
 #pragma warning disable ASPIRECOMPUTE003, ASPIREPIPELINES003 // Aspire's registry and image tag APIs are experimental.
-    // The images go to a registry (`aspire do push`); the server only pulls them. The tag is
-    // Deployment:ImageTag (Deployment__ImageTag=<commit>), so each release can be rolled back.
-    var registry = builder.AddContainerRegistry("registry", "ghcr.io", "andregabrielmelo/cartly");
+    // The images go to a registry (`aspire do push`); the server only pulls them. Its address and
+    // repository are the deployment's (Parameters:registry-endpoint, e.g. ghcr.io, and
+    // registry-repository, e.g. andregabrielmelo/cartly). The tag is Deployment:ImageTag
+    // (Deployment__ImageTag=<commit>), so each release can be rolled back.
+    var registryEndpoint = builder.AddParameter("registry-endpoint");
+    var registryRepository = builder.AddParameter("registry-repository");
+
+    var registry = builder.AddContainerRegistry(
+        "container-registry",
+        registryEndpoint,
+        registryRepository
+    );
 
     var imageTag = builder.Configuration["Deployment:ImageTag"];
     if (string.IsNullOrWhiteSpace(imageTag))
