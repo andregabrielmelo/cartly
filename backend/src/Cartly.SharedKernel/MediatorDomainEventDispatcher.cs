@@ -4,7 +4,7 @@
 /// Publishes domain events through Mediator. Best-effort: by the time events are dispatched the
 /// change that raised them is saved, so a failing handler is logged and never fails the caller
 /// (a 500 for a write that happened invites the client to repeat it). Work that must happen
-/// reliably needs a transactional outbox, which this template leaves out.
+/// reliably needs a transactional outbox, which Cartly leaves out.
 /// </summary>
 public partial class MediatorDomainEventDispatcher(
     IMediator mediator,

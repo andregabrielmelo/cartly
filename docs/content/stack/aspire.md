@@ -17,14 +17,14 @@ The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orch
 
 ## Configuration
 - **The topology:** `backend/src/Cartly.AppHost/AppHost.cs`. What differs between running and publishing is chosen by `builder.ExecutionContext.IsRunMode`.
-- **The helpers:** `backend/src/Cartly.AppHost/AppHostExtensions.cs` has `WithDevelopmentCertificate` and `WithMailServerParameters`, and `backend/src/Cartly.AppHost/GatewayExtensions.cs` the published gateway's `WithSecurityHeaders` and `WithHttpsCertificateFiles` ([The gateway]({{< relref "stack/gateway" >}})).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`), `MailServerExtensions` (`WithMailServerParameters`) and `GatewayExtensions` (`WithSecurityHeaders`, `WithHttpsCertificateFiles`).
 - **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
 - **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*` and `Authentication:Jwt:SigningKey`. Run outside Aspire, the same settings come from environment variables.
 
 ## Usage in Cartly
 
 ### The topology
-This is what `AppHost.cs` and `AppHostExtensions.cs` declare when running. Publishing adds the gateway ([Publishing](#publishing)).
+This is what `AppHost.cs` and its `Extensions/` declare.
 
 ```mermaid
 flowchart LR
@@ -113,8 +113,8 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 ## Project conventions
 - **Pass the API only what depends on the composition,** each value explicitly: connection strings (`WithReference`), the Angular app's address, and Mailpit's host and port. The API's own defaults live in its `appsettings*.json`. Never forward a whole configuration section.
 - **A new backing service is a resource with a reference,** never a hard-coded address: add it in `AppHost.cs`, then `WithReference` and `WaitFor` it from the API.
-- **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `AppHostExtensions.cs` (or `GatewayExtensions.cs`, for the gateway) when it's more than a line.
-- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, with its gateway in front, or your own setup behind a reverse proxy.
+- **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `Extensions/` when it's more than a line: in the class for its concern, or a new `<Concern>Extensions`.
+- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, or your own setup, behind a reverse proxy.
 
 ## Gotchas and limitations
 > [!WARNING]

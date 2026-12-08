@@ -1,23 +1,38 @@
-name: Deploy Hugo site to Pages
+name: Docs
 
+# Builds the docs/ Hugo site and checks the code snippets its pages quote against the code
+# (scripts/check-doc-snippets.py) on PRs, so a broken page or a stale snippet fails before it
+# ships, as ardalis/CleanArchitecture's docs-build does. Pushes to main also deploy it to Pages.
 on:
   push:
     branches:
       - main
     paths:
       - 'docs/**'
-      - '.github/workflows/hugo-docs.yml'
+      - '.github/workflows/docs.yml'
+  # Code changes too: a snippet goes stale when the code it quotes changes.
+  pull_request:
+    branches:
+      - main
+      - develop
+    paths:
+      - 'docs/**'
+      - 'backend/src/**'
+      - 'frontend/src/**'
+      - 'scripts/check-doc-snippets.py'
+      - '.github/workflows/docs.yml'
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Docs
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
@@ -45,16 +60,22 @@ jobs:
           hugo-version: ${{ env.HUGO_VERSION }}
           extended: true
 
+      - name: Check the code snippets
+        run: python3 -I scripts/check-doc-snippets.py
+
       - name: Build
         working-directory: ./docs
         run: hugo --minify
 
       - name: Upload artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ./docs/public
 
   deploy:
+    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     permissions:
       pages: write # publish the site
       id-token: write # OIDC token deploy-pages uses to verify the deployment's origin

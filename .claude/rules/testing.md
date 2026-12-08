@@ -67,7 +67,7 @@ Every backend change: a change in observable behavior changes or adds tests in t
 
 ## Rules
 - **`TestContext.Current.CancellationToken`** wherever something takes a token.
-- **`[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`** on every class that needs Postgres or Redis (integration, functional); CI's Windows and macOS jobs skip them.
+- **`[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`** on every class that needs Postgres or Redis (integration, functional); a machine without Docker skips them with `--filter "Category!=RequiresDocker"`.
 - **Each test makes its own users and lists;** classes in a project share one database, and functional classes run one at a time (FastEndpoints' static state).
 - **Shouldly** for assertions, **NSubstitute** for doubles; no other assertion or mocking library.
 - **The clock:** a test that moves `factory.Time` gets its own factory (as `SessionStampValidation` does). A test expecting a cache hit right after a removal advances the clock first.
