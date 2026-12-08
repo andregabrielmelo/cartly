@@ -213,6 +213,12 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - CI builds and pushes `web` and `angular` on a release tag (with the commit as `Deployment__ImageTag`), and attaches the Compose file.
     - Migrations as an automated step before `up -d` (the bundle in a container on the Compose network).
     - A post-deployment check (the app, `/api/auth/antiforgery-token`) and a scripted rollback to the previous tag.
+- [ ] **Move the database seeding into the migration service.** Aspire's migrations guide (https://aspire.dev/integrations/databases/efcore/migrations/) seeds in the migration worker, right after `MigrateAsync`, so the API only serves requests. Today the API seeds in Development (`DatabaseConfigurations.StartDatabase` → `SeedData.InitializeAsync`), after migrating again itself. To move it:
+    - the worker needs what `SeedData` uses: Identity's `UserManager<ApplicationUser>` (with its stores and roles) and a `TimeProvider`;
+    - seed only in Development. The worker has no launch profile, so check which environment it runs in under the AppHost, and never seed when published;
+    - keep it idempotent (`InitializeAsync` skips a database that has profiles), since the worker runs on every start;
+    - decide what the API keeps: it still migrates in Development for running it alone and for the functional tests. Check whether those tests rely on its seeding;
+    - remove the `TODO` in `MigrationWorker.cs` and update `CLAUDE.md` ("Seed data … is only ever added in Development, by the API").
 - [ ] **Fix the build warnings, then keep them out.** `dotnet build Cartly.slnx -c Release` passes with 15 warnings (seen in CI's Cross-platform job). `CodeAnalysisTreatWarningsAsErrors` only covers the analyzers, so compiler, NuGet and xUnit warnings slip through.
     - **NU1510** (`Cartly.SharedKernel.csproj`): the `Microsoft.Extensions.Logging.Abstractions` reference is redundant on .NET 11, which provides it. Remove it (and its `Directory.Packages.props` entry if nothing else uses it), then regenerate the lock files. Core and UseCases still get the logging abstractions through SharedKernel (`LayerDependencyTests`).
     - **CS1734** (`ListInvitationByTokenHashSpecification.cs:3`): the XML comment's `<paramref name="tokenHash"/>` names no parameter; match it to the constructor's.
