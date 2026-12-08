@@ -14,7 +14,7 @@ A map of the repository for your first hour in it: where things live, what happe
 | `backend/` | The .NET solution (`Cartly.slnx`): the API, the Aspire host and the tests |
 | `frontend/` | The Angular app |
 | `docs/` | This documentation site (Hugo) |
-| `scripts/` | `rename-template.sh` (run once, when starting a project) and `export-openapi.sh` (after changing the API) |
+| `scripts/` | `BuildTestFormat.cs` (every CI check, locally), `export-openapi.sh` (after changing the API) and `check-doc-snippets.py` (after changing code these docs quote) |
 | `.github/` | CI workflows, Dependabot, and path-specific instructions for agents |
 | `AGENTS.md`, `CLAUDE.md` | Rules and commands for coding agents. Worth reading for people too |
 

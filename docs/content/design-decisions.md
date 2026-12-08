@@ -5,14 +5,14 @@ weight: 20
 
 # Goals
 
-This template's goal is to give a well-factored starting point for a full-stack project - a .NET backend following Clean Architecture, an Angular frontend, and .NET Aspire tying local development together - without being a real "sample app." The `User` feature exists to show you where things belong; replace it with your own domain as soon as you understand the shape.
+Cartly aims to be a well-factored full-stack app - a .NET backend following Clean Architecture, an Angular frontend, and .NET Aspire tying local development together - that stays easy to change as it grows. The `User` feature is the reference slice that shows where things belong, and the shopping lists follow its shape.
 
 Learn more about the underlying architecture:
 
 - [Domain-Driven Design Fundamentals](https://www.pluralsight.com/courses/fundamentals-domain-driven-design)
 - [SOLID Principles for C# Developers](https://www.pluralsight.com/courses/csharp-solid-principles)
 
-This template's Clean Architecture layout is itself based on [Ardalis' Clean Architecture template](https://github.com/ardalis/CleanArchitecture) - see that project's own [design decisions](https://github.com/ardalis/CleanArchitecture/blob/main/docs/content/design-decisions.md) for a deeper treatment of the layering.
+Cartly's Clean Architecture layout is based on [Ardalis' Clean Architecture template](https://github.com/ardalis/CleanArchitecture) - see that project's own [design decisions](https://github.com/ardalis/CleanArchitecture/blob/main/docs/content/design-decisions.md) for a deeper treatment of the layering.
 
 # Where To Validate
 
@@ -43,11 +43,11 @@ The ASP.NET Core entry point. [FastEndpoints](https://fast-endpoints.com/) + the
 
 ## SharedKernel
 
-Small cross-cutting pieces shared by every layer above Core (base entity, aggregate and value object types, the repository interfaces, domain event dispatch and the persistence exceptions use cases react to). The Mediator pipeline behaviors (`LoggingBehavior`, `CachingBehavior`) live in `Web/Behaviors`. Kept in-repo rather than as a separate NuGet package since this template is meant to be a single, self-contained starting point - split it out if you end up sharing it across multiple solutions.
+Small cross-cutting pieces shared by every layer above Core (base entity, aggregate and value object types, the repository interfaces, domain event dispatch and the persistence exceptions use cases react to). The Mediator pipeline behaviors (`LoggingBehavior`, `CachingBehavior`) live in `Web/Behaviors`. Kept in-repo rather than as a separate NuGet package since Cartly is a single, self-contained solution - split it out if you end up sharing it across multiple solutions.
 
 # When To Abstract
 
-Clean Architecture should make change easier. It shouldn't make a simple database lookup pass through five layers of indirection. The template *supports* each of these building blocks, but a feature only uses one when it buys something:
+Clean Architecture should make change easier. It shouldn't make a simple database lookup pass through five layers of indirection. The codebase *supports* each of these building blocks, but a feature only uses one when it buys something:
 
 | Building block | Add it when | Don't add it when |
 |---|---|---|
@@ -61,7 +61,7 @@ Every use case still goes through Mediator. That one seam stays uniform on purpo
 
 # Supported vs Required
 
-A template should *support* a capability without *requiring* every application to use it. This simple variant goes further and leaves out what most projects never need. The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has each of these built, tested and documented, ready to copy:
+A codebase should *support* a capability without *requiring* every feature to use it. Cartly started from the simple variant of its template, which goes further and leaves out what most projects never need. The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has each of these built, tested and documented, ready to copy:
 
 - background jobs (Hangfire) and job management
 - a transactional outbox and inbox, for work that must reliably follow a database change

@@ -5,7 +5,7 @@ weight: 22
 
 # Patterns
 
-The design patterns this template uses, where each one lives, and where to read more. Modeled on [NimblePros/eShopOnWeb's pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md); the *why* behind each choice is in the [design decisions]({{< relref "design-decisions" >}}) and the ADRs. Paths are under `backend/src/Cartly.*`.
+The design patterns Cartly uses, where each one lives, and where to read more. Modeled on [NimblePros/eShopOnWeb's pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md); the *why* behind each choice is in the [design decisions]({{< relref "design-decisions" >}}) and the ADRs. Paths are under `backend/src/Cartly.*`.
 
 ## Clean Architecture
 
