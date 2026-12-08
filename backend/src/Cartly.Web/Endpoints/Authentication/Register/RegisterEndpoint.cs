@@ -6,7 +6,7 @@ using Cartly.Web.Configurations;
 namespace Cartly.Web.Endpoints.Authentication.Register;
 
 /// <summary>
-/// Creates an account and emails its confirmation link. It signs in (<see cref="LoginEndpoint"/>)
+/// Creates an account and emails its confirmation link. It signs in (<see cref="Login.LoginEndpoint"/>)
 /// once the email is confirmed, so registration returns no tokens.
 /// </summary>
 public class RegisterEndpoint(IMediator mediator)

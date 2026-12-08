@@ -18,7 +18,7 @@ Core declared `ILoggerAdapter<T>`, and Infrastructure's `LoggerAdapter<T>` forwa
 
 ## Decision
 - **Every layer injects `ILogger<T>`.** `T` is the class that logs, and the parameter is kept in a `private readonly` field as with any dependency.
-  - Core and UseCases get `Microsoft.Extensions.Logging.Abstractions` through SharedKernel. They never use a provider or a logger factory: `LayerDependencyTests.CoreAndUseCases_LogOnlyThroughTheAbstractions` forbids Serilog, OpenTelemetry, `LoggerFactory` and `ILoggerFactory` there.
+  - Core and UseCases get `Microsoft.Extensions.Logging.Abstractions` from the framework (part of `Microsoft.NETCore.App` since .NET 11, so no project references the package; SharedKernel did before). They never use a provider or a logger factory: `LayerDependencyTests.CoreAndUseCases_LogOnlyThroughTheAbstractions` forbids Serilog, OpenTelemetry, `LoggerFactory` and `ILoggerFactory` there.
   - Choosing and configuring providers stays Web's job.
   - Startup, before the host exists, logs through `startupLoggerFactory.CreateLogger<Program>()` in `Program.cs`, which is passed to each `Add...Configurations` method.
 - **Hot paths use source-generated messages.** A hot path is a log that runs on every request or query: `LoggingBehavior` twice per request, `CachingBehavior` on each cache miss.
