@@ -62,8 +62,14 @@ public class MigrationWorker(
         await strategy.ExecuteAsync(async () =>
         {
             // Run migration in a transaction to avoid partial migration if it fails.
-            var pendingMigrations = await applicationDatabaseContext.Database.GetPendingMigrationsAsync(cancellationToken);
-            _logger.LogInformation("Applying {Count} pending migrations", pendingMigrations.Count());
+            var pendingMigrations =
+                await applicationDatabaseContext.Database.GetPendingMigrationsAsync(
+                    cancellationToken
+                );
+            _logger.LogInformation(
+                "Applying {Count} pending migrations",
+                pendingMigrations.Count()
+            );
             await applicationDatabaseContext.Database.MigrateAsync(cancellationToken);
         });
 
