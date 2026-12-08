@@ -34,7 +34,7 @@ var api = builder
 The worker (`backend/src/Cartly.MigrationService/MigrationWorker.cs`) follows the guide's shape: `ExecuteAsync` lists the steps, and each step is its own method. Where Cartly differs from the guide's sample:
 - **The database registration:** it uses Infrastructure's `AddApplicationDatabase`, the same registration as the API (Npgsql, snake_case, Aspire's EF client integration), so both build the same model. The guide's `AddSqlServerDbContext` is the SQL Server equivalent.
 - **The execution strategy:** it runs `MigrateAsync` inside Aspire's retrying strategy. That also waits out a Postgres that is still starting, since Compose starts the worker as soon as the Postgres container has started, not when it accepts connections.
-- **Failure:** it sets `Environment.ExitCode = 1`, logs the error and records it on the trace, rather than rethrowing. The exit code is what `WaitForCompletion` and `service_completed_successfully` read.
+- **Failure:** as in the guide, it records the exception on the trace and rethrows. The host logs it ("BackgroundService failed") and stops, and the unhandled exception ends the process with a non-zero exit code (134 on Linux). That exit code is what `WaitForCompletion` and `service_completed_successfully` read.
 - **Tracing:** a "Migrating database" span, from the worker's `Migrations` activity source (registered in its `Program.cs`).
 - **The database:** `MigrateAsync` creates a missing database first. On a server, where the AppHost (and `AddDatabase`'s creation) never runs, the worker is what creates `cartly`.
 - **No seeding yet:** the API still seeds in Development. Moving it here is a `TODO` in the worker and in `TODO.md`.
