@@ -9,7 +9,7 @@ public static class MiddlewareConfigurations
 
     public static async Task<IApplicationBuilder> UseAppMiddleware(this WebApplication app)
     {
-        // First: the client address, scheme and path prefix (/api behind nginx and the Angular
+        // First: the client address, scheme and path prefix (/api behind the gateway and the Angular
         // proxy) from a known proxy (ForwardedHeadersSettings), before anything reads them.
         app.UseForwardedHeaders();
 
