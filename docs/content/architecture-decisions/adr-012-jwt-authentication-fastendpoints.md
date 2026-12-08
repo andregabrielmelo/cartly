@@ -8,6 +8,8 @@ weight: 120
 ## Status
 Superseded by [ADR 015]({{< relref "adr-015-cookie-sessions-aspnetcore-identity" >}}): sessions are ASP.NET Core Identity's cookie, and the API issues no JWTs. Previously: accepted. Supersedes [ADR 010]({{< relref "adr-010-authentication-api-issued-tokens" >}}), keeping its credentials, password hashing and one-origin setup. Amended by [ADR 013]({{< relref "adr-013-user-management-aspnetcore-identity" >}}): accounts, passwords and roles are now ASP.NET Core Identity's, which adds lockout; roles and permissions are smart enums (ADR 011).
 
+**Update (2026-12-07, FastEndpoints 9.0):** the route-listing gap under Consequences is closed. The opt-in came in FastEndpoints 9.0 (there was no 8.4): `GET /_test_url_cache_` is mapped only when the `FastEndpoints:ExposeTestUrlCache` setting is `true`, which FastEndpoints says never to enable in production and which Cartly sets nowhere, tests included. The functional test `Security/TestUrlCache` checks that the route isn't mapped and answers 404, signed in or not. No fallback policy was added, and the host no longer needs to block the path.
+
 ## Context
 ADR 010 had the API issue its own tokens, but built everything by hand: a token issuer, plain `AddJwtBearer`, token families with sliding and absolute expiry, `xmin`-guarded rotation with a 10-second reuse window and 409s, an `Origin` allow-list, antiforgery cookies and a sign-in rate limit. Each piece had a reason, but together they were more than a *simple* template should ask a new project to understand and own.
 

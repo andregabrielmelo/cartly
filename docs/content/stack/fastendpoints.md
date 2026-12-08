@@ -82,7 +82,7 @@ ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(resul
 - **Validation answers 400 before the use case runs.** A request the validator rejects never reaches Mediator, so the domain keeps its own checks for invariants: a validator protects the API, not the model.
 
 > [!WARNING]
-> **`GET /_test_url_cache_` is anonymous.** FastEndpoints 8.3 maps it outside its own pipeline, and it lists every route and endpoint type. It stays anonymous until FastEndpoints 8.4+, so block it at the reverse proxy in production ([ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}}), [Deploying]({{< relref "guides/deploying" >}})).
+> **Never set `FastEndpoints:ExposeTestUrlCache`.** With it `true`, FastEndpoints 9 maps `GET /_test_url_cache_` outside its own pipeline, anonymously, and it lists every route and endpoint type. It exists for out-of-process tests (Aspire, Native AOT) that call endpoints by type; Cartly's tests run in process and don't need it, so it's set nowhere and the route answers 404 (`Security/TestUrlCache`, functional). FastEndpoints 8.3 and earlier mapped it always ([ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})).
 
 > [!WARNING]
 > **Don't use FastEndpoints' `Throttle`.** It partitions callers by a header the client sends, so a client can sidestep it. Rate limiting is ASP.NET Core's limiter, partitioned by the signed-in user or the connection's address ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})).

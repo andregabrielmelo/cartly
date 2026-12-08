@@ -8,6 +8,8 @@ weight: 80
 ## Status
 Superseded by [ADR 011]({{< relref "adr-011-role-based-permissions" >}}): roles on the user now grant the permissions, instead of Keycloak client roles.
 
+**Update (2026-12-07, FastEndpoints 9.0):** FastEndpoints 9.0 maps `GET /_test_url_cache_` only when the `FastEndpoints:ExposeTestUrlCache` setting is `true`, which Cartly never sets, so the route the fallback policy below guarded no longer exists ([ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})'s update).
+
 ## Context
 Until now any authenticated user could call every `/users` endpoint, including deleting other users. Only users with the right permissions may perform administrative actions. Some rules also depend on the resource itself: everyone may edit their own profile, but not anyone else's.
 
