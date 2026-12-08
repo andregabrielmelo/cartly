@@ -23,7 +23,7 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 
 ## Getting Started
 
-Use the **Use this template** button on GitHub, then head to [Getting Started]({{< relref "getting-started" >}}) to rename the solution and run it locally.
+Clone the repository, then follow [Getting Started]({{< relref "getting-started" >}}) to run it locally.
 
 The [Guides]({{< relref "guides" >}}) show how to work in it: how the project fits together, adding a feature step by step, and common tasks. See [Goals & Design Decisions]({{< relref "design-decisions" >}}) for why the stack is put together the way it is, [Architecture Decisions]({{< relref "architecture-decisions" >}}) for a record of the specific calls made along the way, [Best Practices]({{< relref "best-practices" >}}) for explicit conventions to follow, and [API Reference]({{< relref "api-reference" >}}) for how the OpenAPI docs work.
 

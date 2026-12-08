@@ -1,27 +1,49 @@
 # Contributing
 
-This is a personal template repository - the primary way to "use" it is clicking **Use this template**, not contributing back to it. That said, fixes and improvements to the template itself are welcome.
+Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. It runs at [cartly.andremelo.me](https://cartly.andremelo.me); the [README](../README.md) describes it, the [roadmap](../docs/content/roadmap.md) says what's built and what's next, and the [backlog](../docs/content/backlog.md) holds ideas for later. Bug reports, ideas and pull requests are welcome.
 
-## Reporting an issue
+## Reporting a bug or suggesting a feature
 
-- Check whether it's actually a problem with the template (missing piece, broken build, outdated doc) rather than something specific to your project after you've renamed and extended it.
-- Include enough to reproduce it: what you ran, what you expected, what happened instead.
+Check the roadmap, the backlog and the open issues first: it may already be planned or reported.
 
-## Branches and commits
+A bug report says:
 
-- Branching follows [Gitflow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow). Name work branches `feature/<name>` (from `develop`, merged back into `develop`), `release/<version>` or `hotfix/<name>`. Never commit directly to `main` or `develop`.
-- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), for example `feat(auth): add logout endpoint` or `fix(frontend): handle expired session`.
+- where it happened: the live site or a local run (and which commit)
+- the steps that lead to it, what you expected, and what happened instead
+- for something in the app's pages, the browser and device
 
-## Pull requests
+Never paste passwords, tokens, cookies or the links from Cartly's emails (they carry sign-in and invitation codes).
 
-- Keep PRs focused on one change - a bug fix, a doc update, a workflow tweak.
-- Run `dotnet csharpier format .` (backend) and `npm run format` (frontend) before committing - CI checks formatting.
-- If you're changing something architectural, consider whether it needs an [ADR](../docs/content/architecture-decisions/README.md).
-- Follow the conventions in [AGENTS.md](../AGENTS.md). It is written for coding agents, but the rules (layer boundaries, endpoint and use case shape, tests) apply to every change.
+## Security issues
+
+Report a vulnerability privately, never in a public issue: use **Security → Report a vulnerability** on the repository.
+
+## Setting up
+
+[Getting Started](../docs/content/getting-started.md) lists the prerequisites (.NET 10, Node 24, Docker or Podman, a trusted development certificate) and the dev container that has them all. Then, from `backend/`:
+
+```bash
+dotnet run --project src/Cartly.AppHost
+```
+
+## Making a change
+
+- Follow [AGENTS.md](../AGENTS.md). It is written for coding agents, but its rules (layer boundaries, endpoint and use case shape, tests, the done-means checklist) apply to every change.
+- The [guides](../docs/content/guides/) show how to build things: [how the project fits together](../docs/content/guides/project-map.md), [adding a feature](../docs/content/guides/adding-a-feature.md), [designing the API](../docs/content/guides/api-design.md) and [common tasks](../docs/content/guides/cookbook.md).
+- A significant decision (a new library, pattern or structural change) gets an [ADR](../docs/content/architecture-decisions/README.md).
+- Update the docs the change affects: `docs/content/`, `AGENTS.md`, `CLAUDE.md`.
+
+Before opening a pull request, run every CI check locally from the repository root:
+
+```bash
+dotnet scripts/BuildTestFormat.cs
+```
+
+It prints a pass/fail summary; `--no-docker` skips the tests that need Docker, and `--backend` or `--frontend` runs one side. To fix formatting, run `dotnet csharpier format .` in `backend/` and `npm run format` in `frontend/`. After changing an endpoint, request or response, run `scripts/export-openapi.sh` and then `npm run api:generate` in `frontend/`, and commit `backend/openapi/v1.json` and `frontend/src/app/core/types/api-types.ts`; CI fails when either is stale.
 
 ## Branching: Gitflow
 
-This repo follows [Gitflow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow):
+Cartly follows [Gitflow](https://www.atlassian.com/git/tutorials/comparing-workflows/gitflow-workflow):
 
 | Branch | Branched from | PR into |
 |---|---|---|
@@ -33,14 +55,19 @@ This repo follows [Gitflow](https://www.atlassian.com/git/tutorials/comparing-wo
 
 ## Commits: Conventional Commits
 
-Every commit message follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `<type>[(scope)][!]: <description>`, for example `feat(frontend): add a settings page` or `ci: pin actions to commit SHAs`.
+Every commit message follows [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/): `<type>[(scope)][!]: <description>`, for example `feat(frontend): show the cart total` or `fix(auth): handle an expired session`.
 
 - Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- The scope is optional and names the area touched: `backend`, `frontend`, `auth`, `apphost`, `ci`, and so on.
-- Write the description in the imperative mood, with no trailing period. Mark breaking changes with `!` and a `BREAKING CHANGE:` footer.
+- The scope is optional and names the area touched: `backend`, `frontend`, `auth`, `apphost`, `docs`, `ci`, and so on.
+- Write the description in the imperative mood, lowercase, with no trailing period. Mark breaking changes with `!` and a `BREAKING CHANGE:` footer.
+- Prefer several small commits, each of which builds, over one large one.
 
 The [PR Conventions](workflows/pr-conventions.yml) workflow checks both rules on every PR: the branch name against its target, and every non-merge commit subject. To fix a rejected commit message, reword it with `git rebase -i` and force-push.
 
-A PR into `main` can merge once its required checks pass: `Backend`, `Frontend`, the PR Conventions checks (`Gitflow branch` and `Conventional Commits`) and `Secret scan`. Merging it publishes the release's images ([Publish](workflows/publish.yml)). The build workflows run only when their side changed, so for a PR into `main` that doesn't touch the backend or the frontend, run Backend or Frontend by hand on its branch (Actions → the workflow → Run workflow). See [Required checks](workflows/README.md#required-checks).
+## Pull requests
 
-Thanks for taking the time to improve it.
+- Keep a PR to one change: a bug fix, a feature, a doc update, a workflow tweak.
+- Open feature PRs into `develop`, from a `feature/*` branch.
+- Say what changed and why, and which commands you ran with their results.
+
+A PR into `main` can merge once its required checks pass: `Linux CI` (the backend), `Frontend CI` and the PR Conventions checks, `Gitflow branch` and `Conventional Commits`. The build workflows run only when their side changed, so for a PR into `main` that doesn't touch the backend or the frontend, run Backend Build or Frontend Build by hand on its branch (Actions → the workflow → Run workflow). See [Required checks](workflows/README.md#required-checks).

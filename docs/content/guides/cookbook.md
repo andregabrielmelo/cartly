@@ -68,7 +68,7 @@ Never log the link, the code or the address. The codes are protected with Data P
 
 ## React to a domain event
 
-A domain event lets one part of the system react to something without the aggregate knowing who listens. The template has two, end to end: renaming a user raises `UserNameUpdatedEvent`, and registering publishes `UserRegisteredDomainEvent`; each has a handler in Core that logs it.
+A domain event lets one part of the system react to something without the aggregate knowing who listens. Cartly has two, end to end: renaming a user raises `UserNameUpdatedEvent`, and registering publishes `UserRegisteredDomainEvent`; each has a handler in Core that logs it.
 
 ```csharp
 // Core/Aggregates/UserAggregate/Events/UserRegisteredDomainEvent.cs
@@ -221,7 +221,7 @@ curl -s https://localhost:7243/users/me -H "Authorization: Bearer $TOKEN"
 - It expires after `Authentication:Jwt:TokenLifetimeMinutes` (15); then ask for a new one. Nothing revokes it sooner, not even signing out or changing the password, so don't raise the lifetime to avoid asking.
 - In tests, get one with `POST /auth/token` as `Security/BearerAuthentication` does.
 
-## Need more than this template has?
+## Need more than Cartly has?
 
 The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has these built, tested and documented. Copy the code, its tests and its ADR together:
 

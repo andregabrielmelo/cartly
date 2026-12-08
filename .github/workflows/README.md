@@ -70,10 +70,9 @@ It runs on every PR and enforces the [Git workflow rules](../CONTRIBUTING.md#bra
 
 ## `secret-scan.yml`
 
-It runs [gitleaks](https://github.com/gitleaks/gitleaks) over the **whole git history** on every PR and on pushes to `main`/`develop`. It fails on anything that looks like a credential: cloud keys, private keys, tokens, connection strings with passwords. It scans every commit, not only the PR's, because a secret removed in a later commit is still leaked.
-
-- **CLI, not `gitleaks-action`.** It downloads the gitleaks release archive, pinned by version and SHA-256 (`GITLEAKS_VERSION`/`GITLEAKS_SHA256`, from the release's `checksums.txt`). `gitleaks-action` needs a paid license for organization-owned repositories. Dependabot can't bump a downloaded binary, so update both values together by hand.
-- **Fingerprints only.** `.gitleaksignore` lists the history's false positives by fingerprint, printed in the log. Add a fingerprint only for a genuine false positive, with a comment saying what it is. Never exempt whole paths or file types.
+Runs [gitleaks](https://github.com/gitleaks/gitleaks) over the **whole git history** on every PR and on pushes to `main`/`develop`, and fails on anything that looks like a credential: cloud keys, private keys, tokens, connection strings with passwords. It scans every commit, not only the PR's, because a secret removed in a later commit is still leaked.
+- **CLI, not `gitleaks-action`.** It downloads the gitleaks release archive pinned by version and SHA-256 (`GITLEAKS_VERSION`/`GITLEAKS_SHA256`, from the release's `checksums.txt`). `gitleaks-action` needs a paid license for organization-owned repositories, so the CLI keeps the scan working if the repository moves to one. Dependabot can't bump a downloaded binary, so update both values together by hand.
+- **Fingerprints only.** `.gitleaksignore` lists the history's false positives by fingerprint (printed in the log): truncated example access tokens that an earlier OpenAPI contract and its generated types contained. Add a fingerprint only for a genuine false positive, with a comment saying what it is. Never exempt whole paths or file types.
 - **If it catches a real secret, rotate it first.** Removing it from the branch doesn't un-leak it. Then rewrite the branch's history before it merges.
 - Run it locally with `gitleaks git .` ([install](https://github.com/gitleaks/gitleaks#installing)).
 
