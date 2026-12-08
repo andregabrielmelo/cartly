@@ -1,46 +1,103 @@
+<div align="center">
+
+<img src="frontend/public/favicon.svg" alt="" width="72" height="72">
+
 # Cartly
+
+**Shared shopping lists for the supermarket.**
+Add what you need, see what it'll cost, check it off as it goes in the cart, and shop together.
+
+[**Open the app**](https://cartly.andremelo.me) ·
+[API reference](https://cartly.andremelo.me/api/scalar/v1) ·
+[Docs](https://andregabrielmelo.github.io/cartly/) ·
+[Roadmap](docs/content/roadmap.md)
 
 [![Backend](https://github.com/andregabrielmelo/cartly/actions/workflows/backend.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/backend.yml)
 [![Frontend](https://github.com/andregabrielmelo/cartly/actions/workflows/frontend.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/frontend.yml)
 [![Publish](https://github.com/andregabrielmelo/cartly/actions/workflows/publish.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/publish.yml)
 [![CodeQL](https://github.com/andregabrielmelo/cartly/actions/workflows/codeql.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Cartly manages your shopping list for the supermarket.
+</div>
 
-- **Lists and items:** add items as you think of them, with an optional quantity and unit (pieces, kg, liters…), price per unit and note, and the line total worked out as on a receipt; check them off as they go in the cart, and they drop to the bottom.
-- **Totals:** the list's total and what's already in the cart.
-- **Sharing:** invite people by email or link, and edit the same list together while you shop.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/static/screenshots/list-dark.png">
+  <img src="docs/static/screenshots/list-light.png" alt="A shopping list in Cartly: the list's total and what's in the cart at the top, items to buy with their quantity, unit price and line total, and the items already in the cart below">
+</picture>
 
-**Live at [cartly.andremelo.me](https://cartly.andremelo.me)**, with its API reference at [`/api/scalar/v1`](https://cartly.andremelo.me/api/scalar/v1).
+## What you can do
 
-See the [roadmap](docs/content/roadmap.md) for what's built and what's next, and the [backlog](docs/content/backlog.md) for later ideas.
+- **Make a list for each trip**, with the store you're going to and the currency you pay in.
+- **Add items as you think of them.** A name is enough; add a quantity in pieces, packs, kilograms, grams, liters or milliliters, the price per unit and a note when you know them. Cartly works out each line's total as a receipt would (`0.8 kg × R$8.49/kg = R$6.79`).
+- **Know what you'll spend.** The list shows its total, how many items are priced, and how much is already in the cart.
+- **Check items off as they go in the cart.** They move to an *In the cart* section, so what's left to find stays on top.
+- **Shop together.** Invite people by email, or make a link a few people can use for a few days. Everyone on the list adds, changes and checks items; only the owner renames or deletes it and manages who's on it. Two people editing at once never silently overwrite each other.
+- **On your phone or your laptop,** in a light or dark theme.
 
-## Stack
+## Screenshots
 
-Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`:
+<table>
+  <tr>
+    <td width="50%"><img src="docs/static/screenshots/lists.png" alt="The lists page: a table of your lists and the ones shared with you, with their store, items in the cart, total, owner and when they changed"></td>
+    <td width="50%"><img src="docs/static/screenshots/share.png" alt="The share dialog: invite by email, the people with access and their role, and a link that a chosen number of people can use until it expires"></td>
+  </tr>
+  <tr>
+    <td align="center">Your lists, and the ones shared with you</td>
+    <td align="center">Sharing a list by email or by link</td>
+  </tr>
+</table>
 
-- **.NET 10** backend using **Clean Architecture** (Core / UseCases / Infrastructure / Web)
-- **FastEndpoints** + **Mediator** for the API (REPR pattern + CQRS)
-- **EF Core** + **PostgreSQL** for persistence, with optimistic concurrency on lists (ADR 020)
-- **Angular** frontend with Tailwind CSS
-- **ASP.NET Core Identity** cookie sign-in, with accounts, roles and permissions
-- **.NET Aspire** orchestrating all of the above for local development, and publishing it as a Docker Compose file
-- A **YARP gateway** in front in production: TLS, `/api` to the API, everything else to the app
+<p align="center">
+  <img src="docs/static/screenshots/phone-light.png" alt="A shopping list on a phone, light theme" width="260">
+  &nbsp;&nbsp;
+  <img src="docs/static/screenshots/phone-dark.png" alt="A shopping list on a phone, dark theme" width="260">
+</p>
 
-## Running it
+## Try it
+
+Create an account at **[cartly.andremelo.me](https://cartly.andremelo.me)**, confirm your email, make a list, and share it with someone you shop with. To run your own copy, see [Running it locally](#running-it-locally).
+
+## How it's built
+
+Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
+
+| | |
+|---|---|
+| **Backend** | .NET 11 and ASP.NET Core in **Clean Architecture** layers (SharedKernel, Core, UseCases, Infrastructure, Web), checked by architecture tests; **FastEndpoints** (one class per endpoint, REPR) and source-generated **Mediator** (CQRS); a domain model with value objects (`Money`, `Quantity`) and strongly-typed ids (Vogen) |
+| **Data** | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis** |
+| **Accounts** | **ASP.NET Core Identity**: cookie sessions with antiforgery tokens, email confirmation and password reset, roles and permissions, short-lived bearer tokens for non-browser clients, rate limiting |
+| **Frontend** | **Angular** 22 with signals and Signal Forms, **Tailwind CSS** 4 and **Spartan** UI components, TypeScript types generated from the API's OpenAPI document |
+| **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway terminates TLS in production |
+| **Quality** | xUnit unit, integration and functional tests against real Postgres and Redis (Testcontainers), Aspire and Playwright end-to-end tests, Vitest; analyzer warnings as errors, CSharpier, ESLint and Prettier, all on CI |
+
+```mermaid
+flowchart LR
+  browser([Browser]) -->|HTTPS| gateway[YARP gateway]
+  gateway -->|/api| api[ASP.NET Core API]
+  gateway -->|everything else| app[Angular app]
+  api --> postgres[(PostgreSQL)]
+  api --> redis[(Redis)]
+  api --> smtp[SMTP]
+```
+
+Why it's built this way is written down: [Goals & Design Decisions](docs/content/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/).
+
+## Running it locally
+
+You need the .NET SDK [`global.json`](global.json) pins, Node.js 24 and Docker (or Podman). [Getting Started](docs/content/getting-started.md) has the details.
 
 1. Trust the ASP.NET Core development certificate once (every request is HTTPS, development included):
    ```bash
    dotnet dev-certs https --trust
    ```
-2. Run everything via Aspire (needs Docker or Podman):
+2. Run everything with Aspire:
    ```bash
    cd backend
    dotnet run --project src/Cartly.AppHost
    ```
-3. Open the `angular` resource's URL from the Aspire dashboard. Account emails (confirmation, password reset, list invitations) land in Mailpit.
+3. Open the `angular` resource's URL from the Aspire dashboard and sign in as `admin@example.com` / `Admin123!`, a development account with a few lists already made. Emails (confirmation, password reset, invitations) land in Mailpit, also linked from the dashboard.
 
-See [Getting Started](docs/content/getting-started.md) for prerequisites and details, and [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) for the commands and conventions.
+`dotnet scripts/BuildTestFormat.cs` runs every CI check locally. [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) have the commands and conventions.
 
 ## CI/CD (GitHub Actions)
 
@@ -56,7 +113,7 @@ Every PR into `develop` or `main` is checked by these workflows in [`.github/wor
 | [PR Conventions](.github/workflows/pr-conventions.yml) | every PR | Gitflow branch names and targets, Conventional Commits |
 | [Secret Scan](.github/workflows/secret-scan.yml) | every PR and push to `main`/`develop` | gitleaks over the whole history |
 
-`dotnet scripts/BuildTestFormat.cs` runs the Backend and Frontend checks locally. To release, merge a `release/*` branch into `main`. Publish then pushes the images, and you deploy that tag on the server. See [the workflows' README](.github/workflows/README.md) for the details and the required checks.
+To release, merge a `release/*` branch into `main`. Publish then pushes the images, and you deploy that tag on the server. See [the workflows' README](.github/workflows/README.md) for the details and the required checks.
 
 ## Deploying
 
@@ -64,10 +121,12 @@ Aspire publishes the app as container images and a Docker Compose file. The serv
 
 ## Docs
 
-- [Roadmap](docs/content/roadmap.md) and [backlog](docs/content/backlog.md)
-- [Guides](docs/content/guides/): how the project fits together, adding a feature step by step, and common tasks
-- [Goals & Design Decisions](docs/content/design-decisions.md)
-- [Architecture Decisions (ADRs)](docs/content/architecture-decisions/)
+The [docs site](https://andregabrielmelo.github.io/cartly/) is built from [`docs/content`](docs/content/):
+
+- [Roadmap](docs/content/roadmap.md) and [backlog](docs/content/backlog.md): what's built, what's next, and ideas for later
+- [Guides](docs/content/guides/): how the project fits together, designing the API, adding a feature step by step, common tasks, the frontend, and deploying
+- [The stack](docs/content/stack/): a page per major tool (FastEndpoints, Mediator, EF Core and Postgres, Aspire, the gateway, Identity, HybridCache and Redis, the tests) and how Cartly uses it
+- [Goals & Design Decisions](docs/content/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/)
 
 ## License
 
