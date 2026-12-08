@@ -108,6 +108,10 @@ else
         // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
         // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
         .WithDockerfileBaseImage(buildImage: "node:24-slim")
+        // The gateway's routes resolve the site through an http endpoint, but the one
+        // PublishAsStaticWebsite declares comes out as tcp (WithHttpEndpoint's too), and publishing
+        // fails ("Cannot find a http or https endpoint"). Aspire still chooses the port (5000).
+        .WithEndpoint("http", endpoint => endpoint.UriScheme = "http")
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag);
 
