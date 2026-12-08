@@ -19,7 +19,7 @@ The first shopping-list API had an action route for almost every operation that 
 A client had to learn each verb instead of guessing from resources and HTTP methods. The [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/) require verb-free URLs [141] and resources instead of actions [138]. Vinay Sahni's [pragmatic guide](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) agrees, but accepts an action route when nothing maps sensibly. Following every rule mechanically would invent nouns that help no one, and turn non-idempotent operations into PUTs.
 
 ## Decision
-- **API design follows [Designing the API]({{< relref "../guides/api-design" >}}).** Prefer resources. For an operation that isn't CRUD, try in order:
+- **API design follows [Designing the API]({{< relref "guides/api-design" >}}).** Prefer resources. For an operation that isn't CRUD, try in order:
   1. a field changed with PATCH;
   2. a sub-resource with PUT and DELETE;
   3. a new resource in a related collection;

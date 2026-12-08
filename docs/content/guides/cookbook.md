@@ -5,7 +5,7 @@ weight: 30
 
 # Common tasks
 
-Short recipes for things that come up after the first feature. Each one lists the files to touch and a file in the repository that already does it. For a whole new feature, follow [Adding a feature, step by step]({{< relref "adding-a-feature" >}}) instead.
+Short recipes for things that come up after the first feature. Each one lists the files to touch and a file in the repository that already does it. For a whole new feature, follow [Adding a feature, step by step]({{< relref "guides/adding-a-feature" >}}) instead.
 
 ## Add a permission and protect an endpoint
 
@@ -97,7 +97,7 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 **How this works:**
 - **Registration is automatic.** Mediator's source generator finds every handler.
 - **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder, carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, as `RegisterUserHandler` does with `IMediator.Publish`.
-- **When the handler runs:** after `SaveChanges` succeeds, in the same request (`EventDispatchInterceptor`); if it throws, the error is logged and the request still succeeds. Or when the use case publishes it itself right after saving (`RegisterUserHandler`); then a throwing handler fails the request, after the user was saved. Inside an explicit transaction, it runs before the commit. See [Transactions And Side Effects]({{< relref "design-decisions#transactions-and-side-effects" >}}).
+- **When the handler runs:** after `SaveChanges` succeeds, in the same request (`EventDispatchInterceptor`); if it throws, the error is logged and the request still succeeds. Or when the use case publishes it itself right after saving (`RegisterUserHandler`); then a throwing handler fails the request, after the user was saved. Inside an explicit transaction, it runs before the commit. See [Transactions And Side Effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}).
 - **Keep handlers short.** They add to the request's time.
 
 ## Add a role
@@ -136,7 +136,7 @@ Settings are classes bound from configuration and validated at startup, never re
 4. **Test it:** add the type to `WebOptions()` in `FunctionalTests/OptionsRegistration.cs`, which checks it's registered and validated.
 5. **Set values per environment** in `appsettings.{Environment}.json`, environment variables (`WelcomeEmail__Subject`) or, for local secrets, user secrets. A secret never goes in a committed file.
 
-A required value with no sensible default fails startup when missing: validate that it's present. An optional feature is off when its setting is empty, but once turned on, every setting is validated (Options, in [Best Practices]({{< relref "best-practices#options" >}})).
+A required value with no sensible default fails startup when missing: validate that it's present. An optional feature is off when its setting is empty, but once turned on, every setting is validated (Options, in [Best Practices]({{< relref "architecture/best-practices#options" >}})).
 
 ## Talk to an external service
 
@@ -149,7 +149,7 @@ Anything outside the process, such as an HTTP API, a payment provider or a messa
    - Handlers depend on the interface, so unit tests substitute it.
    - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces Infrastructure's `IEmailSender`.
    - Test the real client against a stub HTTP handler, not the live service.
-5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "best-practices#health-checks" >}})).
+5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "architecture/best-practices#health-checks" >}})).
 
 ## Limit one endpoint
 
@@ -198,7 +198,7 @@ On a hit the handler doesn't run: don't mark a query cacheable if its handler de
    - **Renames:** EF may generate drop-and-add, which loses data. Change it to `RenameColumn`.
 4. Run the tests. `MigrationDrift` (integration tests) fails if the model and the migrations disagree.
 
-In Development, migrations apply on startup. In production, run a migration bundle as a deployment step ([PostgreSQL & migrations]({{< relref "best-practices#postgresql--migrations" >}})).
+In Development, migrations apply on startup. In production, run a migration bundle as a deployment step ([PostgreSQL & migrations]({{< relref "architecture/best-practices#postgresql--migrations" >}})).
 
 ## Add a page only some users can open
 

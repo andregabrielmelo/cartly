@@ -132,4 +132,4 @@ The frontend hides what a user can't do, but the API always enforces it itself.
 ## Further reading
 - [Introduction to Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity), [Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/introduction), [antiforgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery), [policy schemes](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/policyschemes), [rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit) on Microsoft Learn.
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
-- [CORS and the single origin]({{< relref "notes/cors-and-proxy" >}}) and [Best practices]({{< relref "best-practices" >}}).
+- [CORS and the single origin]({{< relref "guides/frontend#reaching-the-api" >}}) and [Best practices]({{< relref "architecture/best-practices" >}}).

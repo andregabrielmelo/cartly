@@ -1,6 +1,8 @@
 ---
 title: "API Reference"
-weight: 40
+weight: 15
+aliases:
+  - "/api-reference/"
 ---
 
 # API Reference

@@ -1,6 +1,8 @@
 ---
 title: "Design principles"
-weight: 12
+weight: 20
+aliases:
+  - "/principles/"
 ---
 
 # Design principles

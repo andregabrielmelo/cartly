@@ -6,7 +6,7 @@ weight: 150
 # ADR 015: Cookie sessions with ASP.NET Core Identity
 
 ## Status
-Accepted. Supersedes [ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}}): the API no longer issues JWTs or refresh tokens. Amends [ADR 013]({{< relref "adr-013-user-management-aspnetcore-identity" >}}) (Identity now also runs the session) and [ADR 011]({{< relref "adr-011-role-based-permissions" >}}) (permissions travel in the cookie's claims).
+Accepted. Supersedes [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}}): the API no longer issues JWTs or refresh tokens. Amends [ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}) (Identity now also runs the session) and [ADR 011]({{< relref "architecture-decisions/adr-011-role-based-permissions" >}}) (permissions travel in the cookie's claims).
 
 ## Context
 ADR 012 signed users in with FastEndpoints.Security JWTs. Around them the template owned a lot of code:

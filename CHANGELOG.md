@@ -10,7 +10,7 @@ All notable changes to Cartly are documented here. Format follows [Keep a Change
 - Optimistic concurrency for lists: the row's `xmin` as a strong ETag, `If-Match` on list changes (412 when stale), retries for item changes, and a lost race answered with 409 by one middleware (ADR 020).
 - Domain enums stored by name, SmartEnums for the currency and units, application-made UUIDv7 ids (ADR 019), and an item's quantity and price stored whole as EF Core complex types.
 - Sharing (roadmap Phase 2): an owner and members who edit the list together, invitations by email or link (token kept only as a hash, link token in the URL fragment, email ones bound to the confirmed address), preview and accept, revoke, remove members and leave; a share panel and the `/invite` page (ADR 021).
-- One email sender with a template per kind of email, links from `WebApp:Url`, and design principles (KISS, YAGNI, DRY, SOLID, CQS) in `AGENTS.md` and `docs/content/principles.md`.
+- One email sender with a template per kind of email, links from `WebApp:Url`, and design principles (KISS, YAGNI, DRY, SOLID, CQS) in `AGENTS.md` and `docs/content/architecture/principles.md`.
 - Project started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
 
 [Unreleased]: https://github.com/andregabrielmelo/cartly/commits/main

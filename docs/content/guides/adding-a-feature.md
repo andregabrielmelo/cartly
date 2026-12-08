@@ -7,7 +7,7 @@ weight: 20
 
 This guide builds a complete feature, **projects**, through every layer: domain model, database, use cases, endpoints, permissions, the Angular page, and tests. Every code block was compiled and tested against this codebase before it was written down. Follow the same steps for your own feature, replacing `Project` with your name.
 
-Read [How the project fits together]({{< relref "project-map" >}}) first if the words *command*, *handler* or *query service* aren't familiar yet. Each step names the `User` file it mirrors, so you can compare with working code in the repository.
+Read [How the project fits together]({{< relref "guides/project-map" >}}) first if the words *command*, *handler* or *query service* aren't familiar yet. Each step names the `User` file it mirrors, so you can compare with working code in the repository.
 
 ## 1. Design the slice
 
@@ -128,7 +128,7 @@ public class ProjectByIdSpecification : Specification<Project>
 
 Add `.AsNoTracking()` when nothing will change what's loaded. Leave it off when the handler changes the entity and saves it.
 
-If something elsewhere should react when a project is created, raise a domain event with `RegisterDomainEvent`, as `User.UpdateName` does with `UserNameUpdatedEvent`, and handle it in Core (`Core/Aggregates/<Aggregate>/Handlers/`). See the [cookbook]({{< relref "cookbook#react-to-a-domain-event" >}}).
+If something elsewhere should react when a project is created, raise a domain event with `RegisterDomainEvent`, as `User.UpdateName` does with `UserNameUpdatedEvent`, and handle it in Core (`Core/Aggregates/<Aggregate>/Handlers/`). See the [cookbook]({{< relref "guides/cookbook#react-to-a-domain-event" >}}).
 
 ## 3. Infrastructure: the database
 
@@ -262,7 +262,7 @@ Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one flat verb+
 - **Reading a list, a projection or a join**: use a query service that returns DTOs. For lists it reads with `FromSqlRaw` (step 3).
 - **Reading one item to authorize and return it**: a repository with an `AsNoTracking` specification is fine, as in `GetProjectHandler` below.
 
-More detail in [When To Abstract]({{< relref "design-decisions#when-to-abstract" >}}).
+More detail in [When To Abstract]({{< relref "architecture/design-decisions#when-to-abstract" >}}).
 
 **The DTO** that handlers return. Plain data, never the entity:
 
@@ -319,7 +319,7 @@ public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser 
 }
 ```
 
-`AddAsync` saves immediately, in its own transaction, and EF reads back the database-generated `CreatedAtUtc`. A handler that makes several changes which must succeed together needs an explicit transaction ([Transactions And Side Effects]({{< relref "design-decisions#transactions-and-side-effects" >}})).
+`AddAsync` saves immediately, in its own transaction, and EF reads back the database-generated `CreatedAtUtc`. A handler that makes several changes which must succeed together needs an explicit transaction ([Transactions And Side Effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}})).
 
 ### Get: a query with a resource rule
 
@@ -492,7 +492,7 @@ Handlers never touch HTTP, EF Core or the `DbContext`. They return a `Result` fo
 
 ## 6. Web: the endpoints
 
-One folder per operation, `backend/src/Cartly.Web/Endpoints/Projects/<Endpoint>/`, in the namespace `Cartly.Web.Endpoints.Projects.<Endpoint>` ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})). The folder holds the endpoint, its own request and validator, and any response or mapper only it uses, one type per file. Never share a request or validator between endpoints. Types several endpoints return, like `ProjectRecord`, stay in `Endpoints/Projects/`. It mirrors `Web/Endpoints/Users/`. Choose routes and methods with [Designing the API]({{< relref "api-design" >}}).
+One folder per operation, `backend/src/Cartly.Web/Endpoints/Projects/<Endpoint>/`, in the namespace `Cartly.Web.Endpoints.Projects.<Endpoint>` ([ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}})). The folder holds the endpoint, its own request and validator, and any response or mapper only it uses, one type per file. Never share a request or validator between endpoints. Types several endpoints return, like `ProjectRecord`, stay in `Endpoints/Projects/`. It mirrors `Web/Endpoints/Users/`. Choose routes and methods with [Designing the API]({{< relref "guides/api-design" >}}).
 
 **The response shape**, shared by the endpoints:
 

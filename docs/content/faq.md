@@ -1,6 +1,6 @@
 ---
 title: "FAQ"
-weight: 90
+weight: 80
 ---
 
 # Frequently asked questions
@@ -20,7 +20,7 @@ Mapping is written by hand, in the endpoint or the use case: a few lines that th
 {{% /details %}}
 
 {{% details "Why do list queries use FromSqlRaw?" %}}
-A list is a read model, not an aggregate: it goes through a query service (`ListUsersQueryService`) instead of the repository. It starts from `FromSqlRaw` over every mapped column, with inputs only as parameters, and does the ordering, paging and projection in LINQ on top. The SQL stays visible and tunable, and EF still composes the rest safely. See [Best practices]({{< relref "best-practices" >}}) and the [cookbook's list recipe]({{< relref "guides/cookbook#filter-or-sort-a-list" >}}).
+A list is a read model, not an aggregate: it goes through a query service (`ListUsersQueryService`) instead of the repository. It starts from `FromSqlRaw` over every mapped column, with inputs only as parameters, and does the ordering, paging and projection in LINQ on top. The SQL stays visible and tunable, and EF still composes the rest safely. See [Best practices]({{< relref "architecture/best-practices" >}}) and the [cookbook's list recipe]({{< relref "guides/cookbook#filter-or-sort-a-list" >}}).
 {{% /details %}}
 
 {{% details "Do I need Redis?" %}}

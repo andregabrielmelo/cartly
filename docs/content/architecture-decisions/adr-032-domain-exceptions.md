@@ -6,7 +6,7 @@ weight: 320
 # ADR 032: Aggregates throw domain exceptions
 
 ## Status
-Accepted. Changes how aggregates report a refused rule. Before this, they returned the ready-made `Result`s of [ADR 009]({{< relref "adr-009-problem-details-error-contract" >}}).
+Accepted. Changes how aggregates report a refused rule. Before this, they returned the ready-made `Result`s of [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 
 ## Context
 Each aggregate had an `Errors/` folder in Core (`ShoppingListErrors`, `ListInvitationErrors`, `UserErrors`) holding `public static readonly Result` values, and its methods returned them (`return ShoppingListErrors.TooManyItems;`). That approach had three costs:

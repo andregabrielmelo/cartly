@@ -1,6 +1,6 @@
 ---
 title: "Further reading"
-weight: 95
+weight: 90
 ---
 
 # Further reading
@@ -11,7 +11,7 @@ Where to look when the ADRs don't settle a design question. These are the source
 
 - [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture): the Core / UseCases / Infrastructure / Web layout ([ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}})), ports in `Core/Interfaces`, query services in UseCases, `Ardalis.Result`, `Ardalis.Specification` and REPR endpoints with FastEndpoints. Its [MailserverConfiguration](https://github.com/ardalis/CleanArchitecture/blob/main/src/Clean.Architecture.Infrastructure/Email/MailserverConfiguration.cs) is the shape of Cartly's typed settings.
 - [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/CleanArchitecture): application pipeline behaviors (its [PerformanceBehaviour](https://github.com/jasontaylordev/CleanArchitecture/blob/main/src/Application/Common/Behaviours/PerformanceBehaviour.cs) is the model for `Web/Behaviors`).
-- [NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb): the token service and its settings validator (`ITokenClaimsService`, `JwtSettingsValidator`, [ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})), user context in traces and logs (`UserContextEnrichmentMiddleware`), the local build script (`scripts/BuildTestFormat.cs`), Playwright browser tests and the dev container. Its [pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md) and [FAQ](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/faq.md) are the models for this site's [Patterns]({{< relref "patterns" >}}) and [FAQ]({{< relref "faq" >}}).
+- [NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb): the token service and its settings validator (`ITokenClaimsService`, `JwtSettingsValidator`, [ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})), user context in traces and logs (`UserContextEnrichmentMiddleware`), the local build script (`scripts/BuildTestFormat.cs`), Playwright browser tests and the dev container. Its [pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md) and [FAQ](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/faq.md) are the models for this site's [Patterns]({{< relref "architecture/patterns" >}}) and [FAQ]({{< relref "faq" >}}).
 
 ## Articles behind specific decisions
 
@@ -25,7 +25,7 @@ By Milan Jovanović:
 ## Design principles
 
 - [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Alistair Cockburn): ports and adapters, the idea behind `IEmailNotificationService`: the use case owns the port, and Infrastructure's adapter decides how the email looks and is sent.
-- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "principles" >}})).
+- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "architecture/principles" >}})).
 - [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
 
 ## API design

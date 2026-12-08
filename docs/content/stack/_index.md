@@ -1,6 +1,6 @@
 ---
 title: "The stack"
-weight: 17
+weight: 50
 ---
 
 # The stack
@@ -65,7 +65,7 @@ In development, the AppHost starts Mailpit, which catches every email and shows 
 ### OpenAPI
 FastEndpoints.Swagger generates the OpenAPI document from the endpoints, their XML comments and their `Summary`. Scalar shows it as a public reference page, `/api/scalar/v1` on the live site.
 
-The document is committed as `backend/openapi/v1.json`, and the frontend's TypeScript types are generated from it. See [API Reference]({{< relref "api-reference" >}}).
+The document is committed as `backend/openapi/v1.json`, and the frontend's TypeScript types are generated from it. See [API Reference]({{< relref "stack/openapi" >}}).
 
 ### The frontend
 - **Angular 22**, with standalone components and signals.

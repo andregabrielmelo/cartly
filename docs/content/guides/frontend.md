@@ -1,6 +1,8 @@
 ---
 title: "The frontend: configuration and API errors"
-weight: 35
+weight: 28
+aliases:
+  - "/notes/cors-and-proxy/"
 ---
 
 # The frontend: configuration and API errors
@@ -190,14 +192,16 @@ There is no `environment.ts` and no API URL to configure. The app calls **relati
 | Where | Who serves the app | Who forwards `/api` |
 |---|---|---|
 | Development | `ng serve` (started by the AppHost) | the dev server's proxy, `frontend/proxy.conf.mjs`: strips `/api` and forwards to the API's HTTPS address, which Aspire passes as `services__web__https__0` |
-| Production | your host or CDN | your reverse proxy, which strips `/api` the same way ([Deploying to production]({{< relref "deploying" >}})) |
+| Production | the `angular` static-site container | the YARP gateway, which strips `/api` the same way and sends `X-Forwarded-Prefix: /api` ([The gateway]({{< relref "stack/gateway" >}}), [Deploying to production]({{< relref "guides/deploying" >}})) |
+
+Both legs are HTTPS in development, with the ASP.NET Core development certificate, and the proxy verifies the API's certificate ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})). The proxy also sends `X-Forwarded-For` (`xfwd`; the API trusts loopback as a proxy in Development, so rate limits see the browser's address) and `X-Forwarded-Prefix: /api`, which the API turns into its `PathBase`, so the API reference links under `/api`, as in production. Running `npm start` without the AppHost targets the API's launch-profile port (`https://localhost:7243`); pass the certificate to serve HTTPS: `npm start -- --ssl --ssl-cert <pem> --ssl-key <key>`.
 
 Keep it that way:
 
 - **Build feature URLs from `API_BASE`** (`` `${API_BASE}/users/${id}` ``), never from an absolute URL. A different API address belongs in the proxy's configuration, not in the app's code or build.
 - **One origin is what makes the security work.** The session cookie is `SameSite=Strict` and HttpOnly, and the API has no CORS. The browser sends the cookie only because `/api` shares the app's origin, and the app never sees or stores a credential (nothing in `localStorage`).
 - **The antiforgery token is automatic.** At startup and after signing in, `AuthService.fetchAntiforgeryToken()` calls `GET api/auth/antiforgery-token`, which sets the `XSRF-TOKEN` cookie. `withXsrfConfiguration` (in `app.config.ts`) makes `HttpClient` send it as `X-XSRF-TOKEN` on every unsafe request. Use `HttpClient` with relative URLs and you get it for free.
-- **Types come from the API's contract.** `npm run api:generate` writes `src/app/core/types/api-types.ts` from `backend/openapi/v1.json`, so requests and responses are typed from what the API actually accepts ([API reference]({{< relref "api-reference" >}})).
+- **Types come from the API's contract.** `npm run api:generate` writes `src/app/core/types/api-types.ts` from `backend/openapi/v1.json`, so requests and responses are typed from what the API actually accepts ([API reference]({{< relref "stack/openapi" >}})).
 
 ## What errors look like
 

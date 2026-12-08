@@ -1,11 +1,13 @@
 ---
 title: "Backlog"
-weight: 6
+weight: 20
+aliases:
+  - "/backlog/"
 ---
 
 # Backlog
 
-Ideas for after Milestone 2 of the [roadmap]({{< relref "roadmap" >}}). Nothing here is planned yet.
+Ideas for after Milestone 2 of the [roadmap]({{< relref "product/roadmap" >}}). Nothing here is planned yet.
 
 ## TODO: lists from receipts and invoices (needs more planning)
 

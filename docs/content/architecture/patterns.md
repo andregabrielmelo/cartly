@@ -1,11 +1,13 @@
 ---
 title: "Patterns"
-weight: 22
+weight: 30
+aliases:
+  - "/patterns/"
 ---
 
 # Patterns
 
-The design patterns Cartly uses, where each one lives, and where to read more. Modeled on [NimblePros/eShopOnWeb's pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md); the *why* behind each choice is in the [design decisions]({{< relref "design-decisions" >}}) and the ADRs. Paths are under `backend/src/Cartly.*`.
+The design patterns Cartly uses, where each one lives, and where to read more. Modeled on [NimblePros/eShopOnWeb's pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md); the *why* behind each choice is in the [design decisions]({{< relref "architecture/design-decisions" >}}) and the ADRs. Paths are under `backend/src/Cartly.*`.
 
 ## Clean Architecture
 
@@ -41,7 +43,7 @@ Closed sets with behavior are [Ardalis.SmartEnum](https://github.com/ardalis/Sma
 
 ## Domain events
 
-An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/EventDispatchInterceptor`, `MediatorDomainEventDispatcher`). Handlers live in Core next to their aggregate (`Core/Aggregates/UserAggregate/Handlers`) and use only Core ports; a reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does. Best-effort and in-process: see [Transactions and side effects]({{< relref "design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
+An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/EventDispatchInterceptor`, `MediatorDomainEventDispatcher`). Handlers live in Core next to their aggregate (`Core/Aggregates/UserAggregate/Handlers`) and use only Core ports; a reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does. Best-effort and in-process: see [Transactions and side effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
 
 ## Domain services
 
@@ -60,7 +62,7 @@ Tests substitute the ports; [DevIQ: Adapter](https://deviq.com/design-patterns/a
 
 ## Options, validated at startup
 
-Every setting is a typed options class bound from configuration and validated before the app serves a request (`ValidateOnStart`), so a missing or wrong value stops startup with the setting's name: `Web/Configurations/OptionConfigurations`. A rule too big for a lambda gets an `IValidateOptions<T>` class (`JwtSettingsValidator`, after eShopOnWeb's). [Best practices: Options]({{< relref "best-practices#options" >}}).
+Every setting is a typed options class bound from configuration and validated before the app serves a request (`ValidateOnStart`), so a missing or wrong value stops startup with the setting's name: `Web/Configurations/OptionConfigurations`. A rule too big for a lambda gets an `IValidateOptions<T>` class (`JwtSettingsValidator`, after eShopOnWeb's). [Best practices: Options]({{< relref "architecture/best-practices#options" >}}).
 
 ## Middleware for cross-cutting request concerns
 

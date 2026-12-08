@@ -118,6 +118,6 @@ public readonly partial struct ShoppingListId
 - **Ardalis.Result's `PagedResult<T>`** collides with Cartly's own `UseCases.PagedResult<T>` where both namespaces are imported; write the full name in Web.
 
 ## Further reading
-- [Patterns]({{< relref "patterns" >}}): Result, guard clauses, specifications, smart enums and value objects in context.
+- [Patterns]({{< relref "architecture/patterns" >}}): Result, guard clauses, specifications, smart enums and value objects in context.
 - [Money and units]({{< relref "further-reading#money-and-units" >}}) in Further reading: Fowler's Money, Quantity and Value Object.
 - Each library's README, linked in the overview.

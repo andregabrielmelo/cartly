@@ -1,11 +1,13 @@
 ---
 title: "Best Practices"
-weight: 25
+weight: 40
+aliases:
+  - "/best-practices/"
 ---
 
 # Best Practices
 
-Explicit guidelines for working on Cartly, so the code stays consistent as it grows. These are conventions to *follow*, not a restatement of the [design decisions]({{< relref "design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
+Explicit guidelines for working on Cartly, so the code stays consistent as it grows. These are conventions to *follow*, not a restatement of the [design decisions]({{< relref "architecture/design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
 
 ## C# & .NET
 
@@ -55,7 +57,7 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 - **Data Protection keys** (which protect the confirmation and reset codes) are in the `data_protection_keys` table, so every instance shares them. Anyone who can read that table can forge codes; add `ProtectKeysWith...` (a certificate or key vault) if the database isn't trusted enough.
 - **Sign-out ends one browser's session.** A copied session cookie stays valid until it expires (14 days, sliding) or the account's security stamp changes (a password change or reset); see [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}). The Data Protection keys in Postgres also protect the cookie, so every instance accepts it.
 - **Rate limits are per instance.** The limiter is in memory; with several instances, each counts separately, so use a distributed limiter or limit at the edge (WAF, CDN), which also stops attacks spread over many addresses.
-- **The API reference is public** (`/openapi/v1.json` and Scalar's `/scalar/v1`, anonymous in every environment; Swagger UI only in Development). It documents routes the public web app already calls, and every call made from it still needs a session or a bearer token. The host sends `X-Forwarded-Prefix` with the prefix it strips, so the page's links stay under it, and gives Scalar's page a CSP that allows its inline script ([API Reference]({{< relref "api-reference" >}})).
+- **The API reference is public** (`/openapi/v1.json` and Scalar's `/scalar/v1`, anonymous in every environment; Swagger UI only in Development). It documents routes the public web app already calls, and every call made from it still needs a session or a bearer token. The host sends `X-Forwarded-Prefix` with the prefix it strips, so the page's links stay under it, and gives Scalar's page a CSP that allows its inline script ([API Reference]({{< relref "stack/openapi" >}})).
 - **Keep codes and tokens out of URLs a server sees.** Access logs, proxies and `Referer` record query strings, so emailed links carry them in the fragment (`#code=…`), which browsers never send.
 - **Never set `FastEndpoints:ExposeTestUrlCache`.** With it `true`, FastEndpoints maps `/_test_url_cache_` outside its pipeline, listing every route and endpoint type to anyone. Since FastEndpoints 9 the route is off unless that setting is on, and Cartly sets it nowhere, so the route answers 404 (ADR 012).
 

@@ -55,7 +55,7 @@ cd backend
 dotnet run --project src/Cartly.AppHost
 ```
 
-The Aspire dashboard opens and starts Postgres (in a container, with a persistent data volume), Mailpit (catching development emails, such as the confirmation and reset links), the Web API, and the Angular frontend (via `npm ci` + `npm start`; its dev server proxies `/api` to the API - see the [CORS/proxy notes]({{< relref "notes/cors-and-proxy" >}})). Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On first run in Development, EF Core migrations are applied and the database is seeded automatically (see [`DatabaseConfigurations`](https://github.com/andregabrielmelo/cartly/blob/main/backend/src/Cartly.Web/Configurations/DatabaseConfigurations.cs)).
+The Aspire dashboard opens and starts Postgres (in a container, with a persistent data volume), Mailpit (catching development emails, such as the confirmation and reset links), the Web API, and the Angular frontend (via `npm ci` + `npm start`; its dev server proxies `/api` to the API - see the [CORS/proxy notes]({{< relref "guides/frontend#reaching-the-api" >}})). Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On first run in Development, EF Core migrations are applied and the database is seeded automatically (see [`DatabaseConfigurations`](https://github.com/andregabrielmelo/cartly/blob/main/backend/src/Cartly.Web/Configurations/DatabaseConfigurations.cs)).
 
 Before pushing, run what CI runs in one go, from the repository root:
 
@@ -87,7 +87,7 @@ The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migr
 ## Further reading
 
 - [Guides]({{< relref "guides" >}}) - how the project fits together, adding a feature, common tasks
-- [Goals & Design Decisions]({{< relref "design-decisions" >}}) - why the stack looks the way it does
+- [Goals & Design Decisions]({{< relref "architecture/design-decisions" >}}) - why the stack looks the way it does
 - [Architecture Decisions]({{< relref "architecture-decisions" >}}) - specific decisions and their trade-offs
-- [Best Practices]({{< relref "best-practices" >}}) - explicit conventions to follow as the project grows
-- [API Reference]({{< relref "api-reference" >}}) - how the OpenAPI docs work
+- [Best Practices]({{< relref "architecture/best-practices" >}}) - explicit conventions to follow as the project grows
+- [API Reference]({{< relref "stack/openapi" >}}) - how the OpenAPI docs work

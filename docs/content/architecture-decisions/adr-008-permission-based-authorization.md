@@ -6,7 +6,7 @@ weight: 80
 # ADR 008: Permission-based authorization with Keycloak client roles
 
 ## Status
-Superseded by [ADR 011]({{< relref "adr-011-role-based-permissions" >}}): roles on the user now grant the permissions, instead of Keycloak client roles.
+Superseded by [ADR 011]({{< relref "architecture-decisions/adr-011-role-based-permissions" >}}): roles on the user now grant the permissions, instead of Keycloak client roles.
 
 **Update (2026-12-07, FastEndpoints 9.0):** FastEndpoints 9.0 maps `GET /_test_url_cache_` only when the `FastEndpoints:ExposeTestUrlCache` setting is `true`, which Cartly never sets, so the route the fallback policy below guarded no longer exists ([ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})'s update).
 

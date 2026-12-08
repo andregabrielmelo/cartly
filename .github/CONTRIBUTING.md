@@ -1,6 +1,6 @@
 # Contributing
 
-Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. It runs at [cartly.andremelo.me](https://cartly.andremelo.me); the [README](../README.md) describes it, the [roadmap](../docs/content/roadmap.md) says what's built and what's next, and the [backlog](../docs/content/backlog.md) holds ideas for later. Bug reports, ideas and pull requests are welcome.
+Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. It runs at [cartly.andremelo.me](https://cartly.andremelo.me); the [README](../README.md) describes it, the [roadmap](../docs/content/product/roadmap.md) says what's built and what's next, and the [backlog](../docs/content/product/backlog.md) holds ideas for later. Bug reports, ideas and pull requests are welcome.
 
 ## Reporting a bug or suggesting a feature
 
@@ -30,7 +30,7 @@ dotnet run --project src/Cartly.AppHost
 
 - Follow [AGENTS.md](../AGENTS.md). It is written for coding agents, but its rules (layer boundaries, endpoint and use case shape, tests, the done-means checklist) apply to every change.
 - The [guides](../docs/content/guides/) show how to build things: [how the project fits together](../docs/content/guides/project-map.md), [adding a feature](../docs/content/guides/adding-a-feature.md), [designing the API](../docs/content/guides/api-design.md) and [common tasks](../docs/content/guides/cookbook.md).
-- A significant decision (a new library, pattern or structural change) gets an [ADR](../docs/content/architecture-decisions/README.md).
+- A significant decision (a new library, pattern or structural change) gets an [ADR](../docs/content/architecture-decisions/process.md).
 - Update the docs the change affects: `docs/content/`, `AGENTS.md`, `CLAUDE.md`.
 
 Before opening a pull request, run every CI check locally from the repository root:

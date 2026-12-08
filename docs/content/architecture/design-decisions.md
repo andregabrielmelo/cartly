@@ -1,6 +1,8 @@
 ---
 title: "Goals & Design Decisions"
-weight: 20
+weight: 10
+aliases:
+  - "/design-decisions/"
 ---
 
 # Goals
@@ -94,7 +96,7 @@ So a domain event handler that sends an email works, but the email can be lost, 
 
 # The Frontend
 
-Angular, kept deliberately unopinionated beyond the `auth`, `home`, `profile` and `users` features and a `core`/`shared` split. It holds no credential: the session is an HttpOnly cookie the browser sends by itself, so a reload or a new tab stays signed in, and HttpClient echoes the antiforgery cookie as a header. The Angular dev server proxies `/api` to the Web API over HTTPS, so the app has one origin and no CORS. See [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}) and the [single-origin notes]({{< relref "notes/cors-and-proxy" >}}).
+Angular, kept deliberately unopinionated beyond the `auth`, `home`, `profile` and `users` features and a `core`/`shared` split. It holds no credential: the session is an HttpOnly cookie the browser sends by itself, so a reload or a new tab stays signed in, and HttpClient echoes the antiforgery cookie as a header. The Angular dev server proxies `/api` to the Web API over HTTPS, so the app has one origin and no CORS. See [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}) and the [single-origin notes]({{< relref "guides/frontend#reaching-the-api" >}}).
 
 # Authentication
 
@@ -102,4 +104,4 @@ The API manages accounts with ASP.NET Core Identity (passwords, lockout, roles) 
 
 # Orchestration
 
-[.NET Aspire](https://learn.microsoft.com/dotnet/aspire/) wires up Postgres (containerized, with a persistent data volume), Mailpit (catching development emails), the Web API and the Angular app (via Aspire's JavaScript app hosting, `npm ci` + `npm start`) as one thing you run and observe together in local development, with service discovery and the Aspire dashboard for logs/traces. It's not used for anything in production - deploy the API and the built Angular app however you'd normally deploy them, behind one origin (see [Production deployment]({{< relref "best-practices#production-deployment" >}}), and `PublishAsDockerFile()` on the frontend resource in `AppHost.cs` for one option). Mailpit runs only in the `Development` environment; elsewhere the AppHost expects an SMTP server (the `mailserver-hostname` and `mailserver-port` parameters). Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).
+[.NET Aspire](https://learn.microsoft.com/dotnet/aspire/) wires up Postgres (containerized, with a persistent data volume), Mailpit (catching development emails), the Web API and the Angular app (via Aspire's JavaScript app hosting, `npm ci` + `npm start`) as one thing you run and observe together in local development, with service discovery and the Aspire dashboard for logs/traces. It's not used for anything in production - deploy the API and the built Angular app however you'd normally deploy them, behind one origin (see [Production deployment]({{< relref "architecture/best-practices#production-deployment" >}}), and `PublishAsDockerFile()` on the frontend resource in `AppHost.cs` for one option). Mailpit runs only in the `Development` environment; elsewhere the AppHost expects an SMTP server (the `mailserver-hostname` and `mailserver-port` parameters). Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).

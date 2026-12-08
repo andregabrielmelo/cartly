@@ -121,7 +121,7 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 > **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key` and `mailserver-password` parameters, and the generated Postgres and Redis passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the signing key the server already has: a new one invalidates every bearer token.
 
 - **Persistent containers outlive the AppHost.** Postgres and Redis keep running, with their data, between runs. After pulling a change that rewrote the `InitialCreate` migration, delete the Postgres data volume.
-- **Health probes are mapped only in Development,** so the AppHost adds the API's `WithHttpHealthCheck("/health")` in run mode only. Map probes deliberately before relying on them elsewhere ([Best practices]({{< relref "best-practices" >}})).
+- **Health probes are mapped only in Development,** so the AppHost adds the API's `WithHttpHealthCheck("/health")` in run mode only. Map probes deliberately before relying on them elsewhere ([Best practices]({{< relref "architecture/best-practices" >}})).
 - **The registry and image tag APIs are experimental** (`ASPIRECOMPUTE003`, `ASPIREPIPELINES003`, suppressed around the publish-mode block).
 - **Podman works,** with `ASPIRE_CONTAINER_RUNTIME=podman`.
 - **The dev certificate APIs are experimental** (`ASPIRECERTIFICATES001`, suppressed where they're used). `ng serve` also needs npm's `--` separator before `--ssl` and the certificate's paths, or npm keeps the options for itself.
@@ -132,4 +132,4 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 ## Further reading
 - [Aspire documentation](https://learn.microsoft.com/en-us/dotnet/aspire/): [app host](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/app-host-overview), [service defaults](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/service-defaults), [the dashboard](https://learn.microsoft.com/en-us/dotnet/aspire/fundamentals/dashboard/overview), [testing](https://learn.microsoft.com/en-us/dotnet/aspire/testing/overview).
 - [Getting started]({{< relref "getting-started" >}}): running the AppHost the first time.
-- [CORS and the single origin]({{< relref "notes/cors-and-proxy" >}}): why the dev server proxies `/api`.
+- [CORS and the single origin]({{< relref "guides/frontend#reaching-the-api" >}}): why the dev server proxies `/api`.

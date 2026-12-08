@@ -1,3 +1,10 @@
+---
+title: "The ADR process"
+weight: 1
+aliases:
+  - "/architecture-decisions/readme/"
+---
+
 # Architecture Decision Records (ADR)
 
 ## What is an ADR?

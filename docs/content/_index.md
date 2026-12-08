@@ -5,7 +5,7 @@ type: "docs"
 
 # Cartly
 
-Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. See the [Roadmap]({{< relref "roadmap" >}}) and the [Backlog]({{< relref "backlog" >}}).
+Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. See the [Roadmap]({{< relref "product/roadmap" >}}) and the [Backlog]({{< relref "product/backlog" >}}).
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`, and keeps that template's guides, design decisions and ADRs; Cartly's own decisions start at ADR 019.
 
@@ -25,7 +25,7 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 
 Clone the repository, then follow [Getting Started]({{< relref "getting-started" >}}) to run it locally.
 
-The [Guides]({{< relref "guides" >}}) show how to work in it: how the project fits together, adding a feature step by step, and common tasks. See [Goals & Design Decisions]({{< relref "design-decisions" >}}) for why the stack is put together the way it is, [Architecture Decisions]({{< relref "architecture-decisions" >}}) for a record of the specific calls made along the way, [Best Practices]({{< relref "best-practices" >}}) for explicit conventions to follow, and [API Reference]({{< relref "api-reference" >}}) for how the OpenAPI docs work.
+The [Guides]({{< relref "guides" >}}) show how to work in it: how the project fits together, adding a feature step by step, and common tasks. See [Goals & Design Decisions]({{< relref "architecture/design-decisions" >}}) for why the stack is put together the way it is, [Architecture Decisions]({{< relref "architecture-decisions" >}}) for a record of the specific calls made along the way, [Best Practices]({{< relref "architecture/best-practices" >}}) for explicit conventions to follow, and [API Reference]({{< relref "stack/openapi" >}}) for how the OpenAPI docs work.
 
 ## Inspiration
 

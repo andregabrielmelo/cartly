@@ -6,18 +6,18 @@ weight: 110
 # ADR 011: Permissions granted by the user's role
 
 ## Status
-Accepted. Supersedes [ADR 008]({{< relref "adr-008-permission-based-authorization" >}}), keeping its permissions and resource-based checks. Endpoints check permissions with FastEndpoints' `Permissions()` rather than one policy per permission, and the roles are ASP.NET Core Identity roles ([ADR 013]({{< relref "adr-013-user-management-aspnetcore-identity" >}})).
+Accepted. Supersedes [ADR 008]({{< relref "architecture-decisions/adr-008-permission-based-authorization" >}}), keeping its permissions and resource-based checks. Endpoints check permissions with FastEndpoints' `Permissions()` rather than one policy per permission, and the roles are ASP.NET Core Identity roles ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})).
 
 ## Context
-ADR 008 kept fine-grained permissions in code and took them from Keycloak client roles in the access token. Without Keycloak ([ADR 010]({{< relref "adr-010-authentication-api-issued-tokens" >}}), then [ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})), something in the application has to say who holds which permission.
+ADR 008 kept fine-grained permissions in code and took them from Keycloak client roles in the access token. Without Keycloak ([ADR 010]({{< relref "architecture-decisions/adr-010-authentication-api-issued-tokens" >}}), then [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})), something in the application has to say who holds which permission.
 
 ## Decision
 - **Permissions and roles are smart enums** ([Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum)) in `UseCases/Authorization`:
   - **`Permission : SmartEnum<Permission, string>`:** `UsersRead`, `UsersWrite` and `UsersDelete`, whose `Value` is the claim (`users:read`, `users:write`, `users:delete`). A permission converts to its value implicitly, so it passes wherever a string is expected; in text, write `.Value` (its `ToString()` is the C# name).
   - **`Role : SmartEnum<Role>`:** `Admin` (every permission) and `Member` (none). A role carries its `Permissions`; its `Name` is the Identity role name and its `Value` the seeded role id.
   - **`Role.PermissionsFor(roleNames)`** maps an account's Identity roles to their permissions, without duplicates; an unknown role name grants nothing.
-- **Accounts hold the roles** as ASP.NET Core Identity roles, seeded from `Role.List` by the migrations ([ADR 013]({{< relref "adr-013-user-management-aspnetcore-identity" >}})). Registration joins `Member`; the Development seed adds an `admin@example.com` admin.
-- **The session carries them.** Identity's claims factory (`ApplicationClaimsPrincipalFactory`, Infrastructure) adds the roles (`role` claims) and one `permissions` claim per permission they grant, at sign-in and at every security stamp check ([ADR 015]({{< relref "adr-015-cookie-sessions-aspnetcore-identity" >}})). Web reads them back (`CurrentUser`, the `AppClaimTypes.Permission` claim type); there is no claims transformation.
+- **Accounts hold the roles** as ASP.NET Core Identity roles, seeded from `Role.List` by the migrations ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})). Registration joins `Member`; the Development seed adds an `admin@example.com` admin.
+- **The session carries them.** Identity's claims factory (`ApplicationClaimsPrincipalFactory`, Infrastructure) adds the roles (`role` claims) and one `permissions` claim per permission they grant, at sign-in and at every security stamp check ([ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}})). Web reads them back (`CurrentUser`, the `AppClaimTypes.Permission` claim type); there is no claims transformation.
 - **Three levels of checks:**
   - **Endpoints** do the coarse checks with FastEndpoints' `Permissions(Permission.UsersRead)`, which checks the `permissions` claims. No policy per permission is registered.
   - **Handlers** decide what depends on the resource: `UpdateUserHandler` allows the caller's own profile (`ICurrentUser.Id == user.Id`) or anyone's with `users:write`, otherwise `Result.Forbidden()` → 403. Owning a profile is not a permission, which is why `Member` needs none.

@@ -1,13 +1,15 @@
 ---
 title: "Roadmap"
-weight: 5
+weight: 10
+aliases:
+  - "/roadmap/"
 ---
 
 # Cartly roadmap
 
 ## Context
 
-Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket, with an optional price and quantity for each item and the list's total. Generating lists from receipts and invoices is in the [backlog]({{< relref "backlog" >}}).
+Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket, with an optional price and quantity for each item and the list's total. Generating lists from receipts and invoices is in the [backlog]({{< relref "product/backlog" >}}).
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`. An earlier version of this roadmap targeted the full template (Keycloak with a backend for frontend, `/v1` routes, an outbox, auditing, Hangfire, S3). This version is rewritten for the simple base, which has:
 
@@ -29,7 +31,7 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 
 ## 1. Domain
 
-Cartly starts as a **simple shopping list**: create lists, share them, edit them together, add, change, check and remove items the way a paper list works, and see the total. Everything else that an earlier version had (budgets, completing trips and the history, archiving, "shop again", currencies, categories, reordering, Editor/Viewer roles, the mine/shared filter and price per kg) is in the [backlog]({{< relref "backlog" >}}), to come back one at a time when it's needed.
+Cartly starts as a **simple shopping list**: create lists, share them, edit them together, add, change, check and remove items the way a paper list works, and see the total. Everything else that an earlier version had (budgets, completing trips and the history, archiving, "shop again", currencies, categories, reordering, Editor/Viewer roles, the mine/shared filter and price per kg) is in the [backlog]({{< relref "product/backlog" >}}), to come back one at a time when it's needed.
 
 ### Primitives
 
@@ -142,4 +144,4 @@ Each needs something the simple list left out, brought back from the backlog fir
 
 ### Milestone 3: Backlog
 
-See [Backlog]({{< relref "backlog" >}}).
+See [Backlog]({{< relref "product/backlog" >}}).

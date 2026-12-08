@@ -60,7 +60,7 @@ On the `/api` route the gateway tells the API who the client is, how they connec
 .WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false)
 ```
 
-YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "api-reference" >}})).
+YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
 
 > [!WARNING]
 > **The API doesn't honor these headers yet.** It takes `X-Forwarded-For`, `-Proto` and `-Prefix` only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks`, and forwards nothing when both are empty ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The published Compose file sets neither. Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, which the AppHost leaves on `web`, doesn't change that: it configures the same `ForwardedHeadersOptions`, and the API's own configuration runs after it. Until the API trusts the gateway, every anonymous client shares the gateway's rate-limit partition, requests reach the API as plain HTTP (and antiforgery, whose cookie is `Secure` always, refuses to issue or check tokens over it), and the API reference's links miss the `/api` prefix.
