@@ -5,13 +5,13 @@ weight: 25
 
 # Best Practices
 
-Explicit guidelines for projects built from this template, so every project that starts here ends up consistent. These are conventions to *follow*, not a restatement of the [design decisions]({{< relref "design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
+Explicit guidelines for working on Cartly, so the code stays consistent as it grows. These are conventions to *follow*, not a restatement of the [design decisions]({{< relref "design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
 
 ## C# & .NET
 
-- **The build is the linter.** The recommended .NET analyzers run in every build and their warnings fail it (`backend/Directory.Build.props`), together with `throw ex;` (CA2200) and unused usings (IDE0005) from `backend/.editorconfig`. Fix findings rather than silencing them. The few rules that fight the template's conventions (underscored primary-constructor parameters, `…EventHandler` names, FastEndpoints' parameter names) are off in `.editorconfig`, each with its reason.
+- **The build is the linter.** The recommended .NET analyzers run in every build and their warnings fail it (`backend/Directory.Build.props`), together with `throw ex;` (CA2200) and unused usings (IDE0005) from `backend/.editorconfig`. Fix findings rather than silencing them. The few rules that fight the project's conventions (underscored primary-constructor parameters, `…EventHandler` names, FastEndpoints' parameter names) are off in `.editorconfig`, each with its reason.
 - Follow [Microsoft's C# coding conventions](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions) (PascalCase types/public members, `I`-prefixed interfaces, one statement per line). The compiler won't enforce this - `.editorconfig` and `dotnet csharpier` are what actually keep it consistent; don't fight them with inline overrides.
-- **Never add `System.ComponentModel.DataAnnotations` attributes (`[Required]`, etc.) to FastEndpoints request DTOs.** FastEndpoints validates through FluentValidation `Validator<T>` classes, not Data Annotations - the attributes silently do nothing. This template shipped with exactly that mistake in every `User` endpoint until it was caught; if you ever see a Data Annotations attribute on a request class next to a `Validator<T>`, delete the attribute.
+- **Never add `System.ComponentModel.DataAnnotations` attributes (`[Required]`, etc.) to FastEndpoints request DTOs.** FastEndpoints validates through FluentValidation `Validator<T>` classes, not Data Annotations - the attributes silently do nothing. The template Cartly started from shipped with exactly that mistake in every `User` endpoint until it was caught; if you ever see a Data Annotations attribute on a request class next to a `Validator<T>`, delete the attribute.
 - Repository + Specification (`IRepository<T>`, `Ardalis.Specification`) is for the **write** path, where domain rules matter. Read-only queries don't need it - project straight to a DTO in a query service (see `ListUsersQueryService`'s raw SQL) instead of loading and mapping full entities. Specifications used purely for lookups (not followed by a mutation) should call `.AsNoTracking()` - see `UserByIdSpecification`/`UserByEmailSpecification`.
 - Wrap a primitive in a [Vogen](https://github.com/SteveDunn/Vogen) value object when it has a real invariant to enforce or a real type-confusion risk (IDs, emails). Don't wrap everything - plain DTOs and read-only projections (`UserDto`, `UserRecord`) are supposed to stay plain.
 - EF Core: avoid queries in loops (N+1) - eager-load or batch instead. Reach for compiled queries only once a specific query is a measured hot path, not by default.
@@ -46,7 +46,7 @@ Explicit guidelines for projects built from this template, so every project that
 
 The AppHost is for local development ([ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}})). [Deploying to production]({{< relref "guides/deploying" >}}) walks through a deployment step by step. Wherever you deploy:
 
-- **Serve the SPA and `/api` from one origin** (the default this template assumes): the host strips `/api` before forwarding to the API, as the dev server proxy does, so the session and antiforgery cookies (`SameSite=Strict`) stay first-party and no CORS is needed.
+- **Serve the SPA and `/api` from one origin** (as Cartly does): the host strips `/api` before forwarding to the API, as the dev server proxy does, so the session and antiforgery cookies (`SameSite=Strict`) stay first-party and no CORS is needed.
   - `app.example.com` with `api.example.com` (same site, different origins) also works: enable CORS on the API for exactly the app's origin with credentials, and send requests `withCredentials`. Angular's HttpClient then no longer adds the antiforgery header by itself (it only does for same-origin URLs), so add it in an interceptor.
   - A fully cross-site SPA and API needs a `SameSite=None; Secure` cookie and is not supported as is.
 - **Security headers from the host,** for the SPA and `/api`: `Content-Security-Policy` (as above), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (or `frame-ancestors 'none'`), and `Strict-Transport-Security` over HTTPS. The API sends none of its own.
@@ -76,7 +76,7 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 - **New sensitive endpoints get a policy.** Anything anonymous that sends email or is expensive gets the `authentication` policy, or a named one of its own, with `Options(x => x.RequireRateLimiting(name))` (cookbook, Limit one endpoint).
 - **Partitions are never client-controlled.** Read `user_id` only from the validated session, and the client address from `X-Forwarded-For` only when the connection comes from a known proxy.
 - **Don't use FastEndpoints' `Throttle(...)`.** It keys on the raw `X-Forwarded-For` header, so a client can rotate it to get a fresh limit.
-- **No request timeout.** The template sets none; pass the `CancellationToken` through to EF Core and HttpClient calls so work stops when the client goes away. The full template has a global timeout if a project needs one.
+- **No request timeout.** Cartly sets none; pass the `CancellationToken` through to EF Core and HttpClient calls so work stops when the client goes away. The full template has a global timeout if a project needs one.
 
 ## Metrics
 

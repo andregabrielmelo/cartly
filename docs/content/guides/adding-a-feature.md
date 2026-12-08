@@ -5,7 +5,7 @@ weight: 20
 
 # Adding a feature, step by step
 
-This guide builds a complete feature, **projects**, through every layer: domain model, database, use cases, endpoints, permissions, the Angular page, and tests. Every code block was compiled and tested against this template before it was written down. Follow the same steps for your own feature, replacing `Project` with your name.
+This guide builds a complete feature, **projects**, through every layer: domain model, database, use cases, endpoints, permissions, the Angular page, and tests. Every code block was compiled and tested against this codebase before it was written down. Follow the same steps for your own feature, replacing `Project` with your name.
 
 Read [How the project fits together]({{< relref "project-map" >}}) first if the words *command*, *handler* or *query service* aren't familiar yet. Each step names the `User` file it mirrors, so you can compare with working code in the repository.
 
@@ -1061,7 +1061,7 @@ Some tests need no changes:
 
 ## 10. Finish
 
-Run the [done-means checklist](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple/blob/main/AGENTS.md#13-done-means). From `backend/`:
+Run the [done-means checklist](https://github.com/andregabrielmelo/cartly/blob/main/AGENTS.md#13-done-means). From `backend/`:
 
 ```bash
 dotnet csharpier format . && dotnet build Cartly.slnx && dotnet test Cartly.slnx

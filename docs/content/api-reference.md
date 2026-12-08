@@ -32,7 +32,7 @@ Behind the `/api` prefix (nginx in production, the Angular dev server's proxy in
 
 ## OpenAPI version
 
-Generation goes through [FastEndpoints.Swagger](https://fast-endpoints.com/docs/swagger-support), which is built on [NSwag](https://github.com/RicoSuter/NSwag) - it targets **OpenAPI 3.0.x**. The [OpenAPI Specification](https://spec.openapis.org/oas/) has since moved to 3.1 and [3.2](https://swagger.io/specification/v3.2/), which add things like JSON Schema 2020-12 alignment and webhooks; NSwag doesn't generate those newer versions yet. If you need 3.1+ output specifically, the alternative is .NET's own `Microsoft.AspNetCore.OpenApi` (via `AddOpenApi()`/`MapOpenApi()`), which does target 3.1 - that's a bigger change (it doesn't understand FastEndpoints metadata the same way NSwag's ASP.NET Core integration does) and isn't something this template does by default.
+Generation goes through [FastEndpoints.Swagger](https://fast-endpoints.com/docs/swagger-support), which is built on [NSwag](https://github.com/RicoSuter/NSwag) - it targets **OpenAPI 3.0.x**. The [OpenAPI Specification](https://spec.openapis.org/oas/) has since moved to 3.1 and [3.2](https://swagger.io/specification/v3.2/), which add things like JSON Schema 2020-12 alignment and webhooks; NSwag doesn't generate those newer versions yet. If you need 3.1+ output specifically, the alternative is .NET's own `Microsoft.AspNetCore.OpenApi` (via `AddOpenApi()`/`MapOpenApi()`), which does target 3.1 - that's a bigger change (it doesn't understand FastEndpoints metadata the same way NSwag's ASP.NET Core integration does) and isn't something Cartly does.
 
 ## Document metadata
 
