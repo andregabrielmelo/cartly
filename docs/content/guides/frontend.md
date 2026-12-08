@@ -1,13 +1,13 @@
 ---
-title: "The frontend: configuration and API errors"
+title: "The frontend"
 weight: 28
 aliases:
   - "/notes/cors-and-proxy/"
 ---
 
-# The frontend: configuration and API errors
+# The frontend
 
-How the Angular app reaches the API without any per-environment configuration, and how it should show the errors the API returns. For the API's side of the error contract, see [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
+How to build a screen in the Angular app: the UI kit and theme, a table and a dialog, the conventions every component follows, how the app reaches the API without any per-environment configuration, and how it shows the errors the API returns. The toolchain itself (Angular, Spartan, Tailwind, Vitest, the lint checks) is [The frontend stack]({{< relref "stack/frontend" >}}). For the API's side of the error contract, see [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 
 ## UI kit and theme
 
@@ -17,7 +17,7 @@ The UI is built from [Spartan](https://www.spartan.ng) components, vendored into
 
 The layout follows [Ismaestro/angular-example-app](https://github.com/Ismaestro/angular-example-app) ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}})); the frontend rules have the full tree and where a new file goes.
 
-- `core/`: what the app runs on. `services/` (`AuthService`, `CurrentUserService`, `ThemeService`), `router/` (the guards), `interceptors/`, `enums/` (`Permission`), `constants/` (`API_BASE`) and `types/` (the generated API types and `problem.ts`).
+- `core/`: what the app runs on. `services/` (`AuthService`, `CurrentUserService`, `ThemeService`), `router/` (the guards, `safeReturnUrl`, `takeFragmentParams`), `interceptors/`, `enums/` (`Permission`, `MeasurementUnit`, `Theme`), `constants/` (`API_BASE`, the measurement units' labels and symbols) and `types/` (the generated API types, `ApiSchema<'X'>` and `problem.ts`).
 - `shared/components/`: `AppLayout` (the top bar, `AppHeader`, with the sections, the theme toggle and the account menu) for signed-in pages, and `AuthLayout` (the logo, the toggle and a centered page) for the account pages and the invitation; `data-table`, the table every collection uses; `field-errors` and `reveal-toggle` for forms. `app.routes.ts` nests each feature's routes under one of the layouts. `public/theme-init.js` applies the theme before Angular starts.
 - `shared/validators/` (`fieldErrorsFrom`), `shared/ui/` (Spartan's Helm components, generated) and `shared/testing/` (spec helpers for the overlay and toasts).
 - `features/<feature>/`: its `<feature>.routes.ts`, `pages/`, `components/`, `services/`, `types/` and `testing/`.
@@ -184,6 +184,19 @@ onSubmit(event: Event): Promise<boolean> {
 ```
 
 `submit()` touches every field first, so an empty form shows each field's errors instead of sending anything. `app-field-errors` lists every message a field has (`errors()`), its validators' and the API's, and an API message goes away once the field is edited. A destructive action uses `hlm-alert-dialog` the same way, with `hlmAlertDialogCancel` and a `destructive` `hlmAlertDialogAction`.
+
+## Conventions
+
+The full rules are in `.github/instructions/frontend.instructions.md`; these are the ones that come up most:
+
+- **Stay in the structure:** `core/`, `shared/` and `features/<feature>/` (ADR 027). Hyphenated file names, one concept per file, and a component's `.ts`, `.html` and `.spec.ts` side by side. Features never import each other; `npm run lint` checks it.
+- **HTTP lives in feature services.** Each feature has a `<feature>-service.ts` that owns its API calls, and a `<feature>-model.ts` whose types are aliases of the generated ones (`ApiSchema<'UserRecord'>`), never hand-written copies. Components never inject `HttpClient`; ESLint fails the build if they do.
+- **`inject()`** in field initializers, not constructor parameters, and **signals** for state: local component state first, a read-only signal from a service when a few components share it. No global store.
+- **Forms are Signal Forms** ([ADR 026]({{< relref "architecture-decisions/adr-026-signal-forms" >}})), never reactive forms; see the dialog above.
+- **Guards are UX, not security.** `authGuard` and `permissionGuard` decide what to show; the API enforces every permission on its own.
+- **Strict typing is on** (`strict` and `strictTemplates`). Don't loosen it per file, and avoid `any`.
+- **Accessibility:** semantic elements, a label for every control, keyboard operation, and error text linked to its field. `npm run lint` runs Angular's template accessibility rules; fix what it reports rather than disabling the rule.
+- **Specs** run on Vitest, next to the file they test; overlays are found in `document` (`shared/testing`).
 
 ## Reaching the API
 

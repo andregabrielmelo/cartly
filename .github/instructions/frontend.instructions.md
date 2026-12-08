@@ -4,7 +4,7 @@ applyTo: "frontend/**"
 
 # Frontend instructions
 
-These extend [`AGENTS.md`](../../AGENTS.md). The general Angular guidelines are in [`docs/content/architecture/best-practices.md`](../../docs/content/architecture/best-practices.md#angular). For a complete feature (model, service, page, route and specs), see step 8 of [Adding a feature, step by step](../../docs/content/guides/adding-a-feature.md#8-frontend-the-angular-feature).
+These extend [`AGENTS.md`](../../AGENTS.md). The general Angular guidelines are in [`docs/content/guides/frontend.md`](../../docs/content/guides/frontend.md#conventions). For a complete feature (model, service, page, route and specs), see step 8 of [Adding a feature, step by step](../../docs/content/guides/adding-a-feature.md#8-frontend-the-angular-feature).
 
 ## Project structure (ADR 027)
 

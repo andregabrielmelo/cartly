@@ -20,11 +20,11 @@ Mapping is written by hand, in the endpoint or the use case: a few lines that th
 {{% /details %}}
 
 {{% details "Why do list queries use FromSqlRaw?" %}}
-A list is a read model, not an aggregate: it goes through a query service (`ListUsersQueryService`) instead of the repository. It starts from `FromSqlRaw` over every mapped column, with inputs only as parameters, and does the ordering, paging and projection in LINQ on top. The SQL stays visible and tunable, and EF still composes the rest safely. See [Best practices]({{< relref "architecture/best-practices" >}}) and the [cookbook's list recipe]({{< relref "guides/cookbook#filter-or-sort-a-list" >}}).
+A list is a read model, not an aggregate: it goes through a query service (`ListUsersQueryService`) instead of the repository. It starts from `FromSqlRaw` over every mapped column, with inputs only as parameters, and does the ordering, paging and projection in LINQ on top. The SQL stays visible and tunable, and EF still composes the rest safely. See [Best practices]({{< relref "architecture/best-practices" >}}) and the [cookbook's list recipe]({{< relref "guides/cookbook#sort-and-search-a-list" >}}).
 {{% /details %}}
 
 {{% details "Do I need Redis?" %}}
-No. HybridCache keeps an in-process cache on its own; Redis is its shared second level, which the AppHost starts in development. Without Redis, reads still work. Writes that invalidate the cache answer 500 while Redis is configured but down ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). With several API instances, configure it, or an instance can serve a stale entry until it expires locally.
+Yes, to start: the API always registers Redis as HybridCache's second level and needs the `cache` connection string, which the AppHost provides locally and the Compose deployment in production. What it tolerates is an outage. While Redis is down, reads fall back to the in-process cache and the handler, and never fail; writes that invalidate the cache still save, then answer 500 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}}), [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}})). Redis also keeps several API instances from serving each other's stale entries.
 {{% /details %}}
 
 {{% details "Why do some tests need Docker?" %}}

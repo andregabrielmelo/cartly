@@ -2,12 +2,12 @@
 title: "Best Practices"
 weight: 40
 aliases:
-  - "/best-practices/"
+    - "/best-practices/"
 ---
 
 # Best Practices
 
-Explicit guidelines for working on Cartly, so the code stays consistent as it grows. These are conventions to *follow*, not a restatement of the [design decisions]({{< relref "architecture/design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
+Explicit guidelines for working on Cartly, so the code stays consistent as it grows. These are conventions to _follow_, not a restatement of the [design decisions]({{< relref "architecture/design-decisions" >}}) (why the stack looks the way it does) or the [ADRs]({{< relref "architecture-decisions" >}}) (specific past decisions) - though there's naturally some overlap.
 
 ## C# & .NET
 
@@ -23,34 +23,24 @@ Explicit guidelines for working on Cartly, so the code stays consistent as it gr
 
 ## Angular
 
-- How the app reaches the API and shows its errors: [The frontend: configuration and API errors]({{< relref "guides/frontend" >}}).
-- Feature-folder structure (`core/`, `features/<feature>/`, and `shared/` once two features share something) is already the convention here - keep new code inside it rather than growing `components/`/`services/`-by-type folders. See the [official style guide](https://angular.dev/style-guide).
-- Hyphenate file names, one concept per file, co-locate a component's `.ts`/`.html`/`.css`/`.spec.ts`.
-- Prefer `inject()` at field-initializer time over constructor-parameter injection for new code - it reads better and infers types more reliably.
-- For state: local component state first; a signal exposed (read-only, via `computed()`) from a service when a few components need to share it; a route-scoped feature store only once that's not enough; NgRx SignalStore only once a feature genuinely needs a full store. Don't start with a global store.
-- Prefer native `[class]`/`[style]` bindings over `NgClass`/`NgStyle`.
-- Tests run on Vitest (already the default here) - keep specs next to the file they test, as `app.spec.ts` already does.
-- **HTTP lives in feature services.** Each feature has a `<feature>-service.ts` that owns its API calls and a `<feature>-model.ts` for the response shapes (see `features/users/`). Components call the service and never inject `HttpClient` - ESLint fails the build if they do.
-- **Guards are UX, not security.** `authGuard` and `permissionGuard` decide what to *show*; the API enforces every permission on its own. Never treat a hidden route as protected data.
-- **Errors** ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})): branch on `HttpErrorResponse.status` for the message, and for a 400 read `error.error.errors` - an object of camelCase field name to messages, matching the form control names - to show each message next to its field. Never render a raw error body.
-- **Strict typing is on** (`strict` and `strictTemplates` in `tsconfig.json`). Don't loosen it per file, and avoid `any`; give API responses an interface in the feature's model file.
-- **Accessibility:** semantic elements, a `<label>` for every control, keyboard operation, and error text linked to its field with `aria-describedby`. `npm run lint` runs Angular's template accessibility rules - fix what it reports rather than disabling the rule.
+The frontend's conventions (structure, feature services and generated types, signals, Signal Forms, guards, errors, strict typing, accessibility) are in [The frontend]({{< relref "guides/frontend#conventions" >}}) and `.github/instructions/frontend.instructions.md`; its toolchain is [The frontend stack]({{< relref "stack/frontend" >}}).
 
 ## Security headers
 
-- **The API sets none of its own** ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The host that serves the app and `/api` in production (a reverse proxy, CDN or static host) sends them; see Production deployment below.
+The host that serves the app and `/api` in production sends them, the gateway in Cartly's deployment ([Deploying]({{< relref "guides/deploying#rules-for-any-production-host" >}}), [The gateway]({{< relref "stack/gateway" >}})); the API sets none of its own except HSTS ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). What the code must do:
+
 - **The Angular dev server sends the SPA's CSP** in development (`angular.json`, `serve.options.headers`), so a violation shows up locally.
-- **No `X-XSS-Protection`.** Browsers removed the filter it controlled, and enabling it could introduce leaks.
 - **Keep the build CSP-compatible.** The SPA must work under a strict `Content-Security-Policy`: scripts only from the same origin, no inline `<script>`, no inline event handlers, no `eval` (styles may allow `'unsafe-inline'`, because Angular injects component styles at runtime). Angular's critical CSS inlining is off in `angular.json`, because it adds an `onload` handler such a CSP blocks, which would leave the page unstyled. If you add a third-party script, font or image host, add its origin to the matching CSP directive instead of loosening `script-src`.
-- **No response compression.** Compressing HTTPS responses that mix secrets with attacker-influenced input enables [BREACH](https://www.breachattack.com/)-style attacks, and the reverse proxy or CDN in front of a real deployment compresses static assets better anyway. Don't add `UseResponseCompression()` to the API.
+- **No `X-XSS-Protection`.** Browsers removed the filter it controlled, and enabling it could introduce leaks.
+- **No response compression.** Compressing HTTPS responses that mix secrets with attacker-influenced input enables [BREACH](https://www.breachattack.com/)-style attacks. Don't add `UseResponseCompression()` to the API.
 
 ## Production deployment
 
 The AppHost is for local development ([ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}})). [Deploying to production]({{< relref "guides/deploying" >}}) walks through a deployment step by step. Wherever you deploy:
 
 - **Serve the SPA and `/api` from one origin** (as Cartly does): the host strips `/api` before forwarding to the API, as the dev server proxy does, so the session and antiforgery cookies (`SameSite=Strict`) stay first-party and no CORS is needed.
-  - `app.example.com` with `api.example.com` (same site, different origins) also works: enable CORS on the API for exactly the app's origin with credentials, and send requests `withCredentials`. Angular's HttpClient then no longer adds the antiforgery header by itself (it only does for same-origin URLs), so add it in an interceptor.
-  - A fully cross-site SPA and API needs a `SameSite=None; Secure` cookie and is not supported as is.
+    - `app.example.com` with `api.example.com` (same site, different origins) also works: enable CORS on the API for exactly the app's origin with credentials, and send requests `withCredentials`. Angular's HttpClient then no longer adds the antiforgery header by itself (it only does for same-origin URLs), so add it in an interceptor.
+    - A fully cross-site SPA and API needs a `SameSite=None; Secure` cookie and is not supported as is.
 - **Security headers from the host,** for the SPA and `/api`: `Content-Security-Policy` (as above), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (or `frame-ancestors 'none'`), and `Strict-Transport-Security` over HTTPS. The API sends none of its own.
 - **List the proxies in front of the API** in `ForwardedHeaders__KnownProxies__0` (and `__1`, ...), as IP addresses, or, when the proxy's address isn't fixed (a Docker network's gateway), the narrowest network it connects from in `ForwardedHeaders__KnownNetworks__0`, as a CIDR; in JSON settings they're the arrays `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks`. Only then are `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Prefix` honored; without it, every client behind the proxy shares the proxy's rate limit partition.
 - **The web app's address:** `WebApp__Url` is the public URL of the web app, where the confirmation, reset and invitation links lead. Startup fails without it. It comes from configuration, never from the request's `Host` or `Origin`, which a client sets.
@@ -68,9 +58,9 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 - **Nothing is redacted, so don't log what must not be read.** **What may be logged:** ids (`UserId`), names of operations, counts, durations, status codes and error codes. **What must not be logged:** emails, phone numbers, addresses, passwords, tokens and codes (antiforgery, confirmation, reset), API keys, cookies, request bodies, and whole commands, queries or DTOs (`{@Command}`, or a record's `ToString()`, prints every property). The full template has a redaction pipeline if a project needs one.
 - `LoggingBehavior` logs every command and query by name, and how long it took, never its contents: registration and sign-in commands carry passwords, and a session carries tokens.
 - **Diagnosing a failed request in the Aspire dashboard:**
-  1. Note the failing request's route and time (error bodies carry no trace id, ADR 009).
-  2. In the dashboard, open **Traces** and find the request by its route and time, or open **Structured logs** and filter on the request path.
-  3. The trace shows every span: the API request, EF Core queries and outbound HTTP calls, with the failing one marked. Its logs, including any exception, are attached to the same trace.
+    1. Note the failing request's route and time (error bodies carry no trace id, ADR 009).
+    2. In the dashboard, open **Traces** and find the request by its route and time, or open **Structured logs** and filter on the request path.
+    3. The trace shows every span: the API request, EF Core queries and outbound HTTP calls, with the failing one marked. Its logs, including any exception, are attached to the same trace.
 
 ## Rate limiting
 
@@ -92,10 +82,10 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 - **Policy: Postgres is required.** Without it an instance can't serve anything.
 - **Two probes**, mapped by `MapDefaultEndpoints()` in **Development only**, as Aspire's template does (the AppHost's `WithHttpHealthCheck("/health")` uses `/health`). They answer only with `Healthy`/`Unhealthy`:
 
-  | Probe | Checks (tag) | Fails with | Use it for |
-  |---|---|---|---|
-  | `/alive` | the process itself (`live`) | 503 | liveness: restart the instance |
-  | `/health` | every check: the process and Postgres (`ready`) | 503 | readiness: stop sending traffic |
+    | Probe     | Checks (tag)                                    | Fails with | Use it for                      |
+    | --------- | ----------------------------------------------- | ---------- | ------------------------------- |
+    | `/alive`  | the process itself (`live`)                     | 503        | liveness: restart the instance  |
+    | `/health` | every check: the process and Postgres (`ready`) | 503        | readiness: stop sending traffic |
 
 - **In production,** map them deliberately (read [Aspire's note](https://aka.ms/dotnet/aspire/healthchecks) first), mark them `AllowAnonymous()`, and add them to `EndpointAuthorization`'s anonymous routes. Until then the fallback policy answers an anonymous request to them with 401.
 
@@ -115,9 +105,9 @@ Configuration reaches code through registered, validated options, never through 
 - **Register before use.** `AddOptions<T>().Bind(section)` with explicit validation rules and `ValidateOnStart()`. `ValidateOnStart` only runs the rules you wrote: without a rule, a missing value is just the default.
 - **No fallbacks at the call site.** `GetSection(...).Get<T>() ?? new T()` and `configuration["Key"] ?? "literal"` hide a misspelt section or a forgotten registration behind defaults that look like they work. Read `IOptions<T>` when the consumer is built instead: in a DI factory, or for framework options with `AddOptions<TFramework>().Configure<IOptions<T>>(...)`. Registration-time code only registers.
 - **Three kinds of settings.**
-  - *Required*: validated as present, and missing fails startup with the key in the message. `WebApp:Url` is one: its rule checks it is an absolute http(s) URL.
-  - *Optional feature*: empty means off, by design (for example a storage service URL). When it's on, every setting is validated, so a half-configured feature fails instead of silently switching itself off.
-  - *Safe defaults*: the default lives in the options class and the bound result is still validated. `appsettings*.json` keeps only the values we set.
+    - _Required_: validated as present, and missing fails startup with the key in the message. `WebApp:Url` is one: its rule checks it is an absolute http(s) URL.
+    - _Optional feature_: empty means off, by design (for example a storage service URL). When it's on, every setting is validated, so a half-configured feature fails instead of silently switching itself off.
+    - _Safe defaults_: the default lives in the options class and the bound result is still validated. `appsettings*.json` keeps only the values we set.
 - **Tested per composition root.** Each host's tests list the options it needs and assert they're registered and validated (`OptionsRegistrationTests`), plus startup tests for a missing or invalid required value (`StartupConfigurationTests`). A global reflection rule would force every options type into every host, which is the wrong boundary.
 
 ## Third-party configuration files

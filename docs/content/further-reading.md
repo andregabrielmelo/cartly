@@ -28,6 +28,17 @@ By Milan Jovanović:
 - [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "architecture/principles" >}})).
 - [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
 
+## Frontend
+
+- [Spartan](https://www.spartan.ng): the Angular components Cartly generates into `shared/ui`, built on its unstyled primitives ([ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}})).
+- [Angular Signal Forms](https://angular.dev/guide/forms/signals/overview): forms as a signal model with a schema of validators ([ADR 026]({{< relref "architecture-decisions/adr-026-signal-forms" >}})).
+- [Ismaestro/angular-example-app](https://github.com/Ismaestro/angular-example-app): the `core/`, `shared/`, `features/` layout ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}})).
+- [TanStack Table](https://tanstack.com/table/latest/docs/framework/angular/angular-table): the headless table behind `shared/components/data-table`, after Spartan's data table ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})).
+
+## Email
+
+- [MailKit](https://github.com/jstedfast/MailKit) and [MimeKit](https://github.com/jstedfast/MimeKit): SMTP delivery and the `multipart/alternative` messages ([Email]({{< relref "stack/email" >}})).
+
 ## API design
 
 - [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/): the detailed rules behind [Designing the API]({{< relref "guides/api-design" >}}), such as resource names, methods, status codes and query parameters.
@@ -50,7 +61,7 @@ By Milan Jovanović:
 
 - [Milan Jovanović](https://milanjovanovic.tech/blog): practical .NET architecture, EF Core and messaging patterns.
 - [Ardalis (Steve Smith)](https://ardalis.com/blog/): Clean Architecture, DDD, specifications and the Result pattern.
-- [Jason Taylor](https://jasontaylor.dev/): Clean Architecture with ASP.NET Core and the template's own reasoning.
+- [Jason Taylor](https://jasontaylor.dev/): Clean Architecture with ASP.NET Core and the reasoning behind his template.
 - [Martin Fowler](https://martinfowler.com/): the patterns underneath (enterprise application architecture, refactoring, testing, distributed systems).
 
 None of these is a rulebook. When one conflicts with an ADR, the ADR wins, and changing it means a new or amended ADR.
