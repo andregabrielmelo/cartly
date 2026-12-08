@@ -56,10 +56,12 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 ### Release (where you build)
 
+Merging a release or hotfix into `main` does this in CI: [`publish.yml`](https://github.com/andregabrielmelo/cartly/blob/main/.github/workflows/publish.yml) pushes the three images to `ghcr.io/<owner>/cartly/<name>:<commit SHA>`, attaches the Compose file and a blank `env.template` to the run (`deployment-<sha>`), and lists the image references in the run's summary. To deploy it, set `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE` in the server's `.env` to them and run `docker compose pull && docker compose up -d`. By hand, from the repository's `backend/` (the Aspire CLI comes from the tool manifest, `dotnet tool restore`):
+
 ```bash
 docker login ghcr.io                                         # or your registry
-Deployment__ImageTag=$(git rev-parse --short HEAD) aspire do push   # builds and pushes web, migrations and angular
-Deployment__ImageTag=$(git rev-parse --short HEAD) aspire publish -o deploy
+Deployment__ImageTag=$(git rev-parse HEAD) dotnet aspire do push   # builds and pushes web, migrations and angular
+Deployment__ImageTag=$(git rev-parse HEAD) dotnet aspire publish -o deploy
 ```
 
 - `aspire do push` asks for `registry-endpoint` (such as `ghcr.io` or `docker.io`) and `registry-repository` (such as `<owner>/cartly`). It tags the three images with `Deployment__ImageTag`, which publishing requires (it stops without one): a tag per commit is what makes a rollback possible.

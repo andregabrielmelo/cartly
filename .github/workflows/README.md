@@ -1,21 +1,70 @@
 # GitHub Actions Workflows
 
-## `backend-build.yml`
+| Workflow | Runs on | Job (check name) | What it does |
+|---|---|---|---|
+| [`backend.yml`](backend.yml) | pushes to `main`/`develop` and PRs into them that touch the backend; manual | `Backend` | Restore, format check, build, OpenAPI check and every test |
+| [`frontend.yml`](frontend.yml) | pushes to `main`/`develop` and PRs into them that touch the frontend; manual | `Frontend` | API types check, format check, lint, tests and the production build |
+| [`publish.yml`](publish.yml) | pushes to `main` (a merged release or hotfix); manual on `main` | `Publish` | Pushes the images to ghcr.io, tagged with the commit, and attaches the Compose file |
+| [`codeql.yml`](codeql.yml) | pushes to `main`/`develop`, PRs into them, weekly | `CodeQL (<language>)` | Security and quality scan of the C#, the TypeScript and the workflows |
+| [`docs.yml`](docs.yml) | PRs that touch the docs or the code they quote; pushes to `main` that touch `docs/` | `Docs`, `Deploy to GitHub Pages` | Checks the doc snippets and builds the Hugo site; on `main`, deploys it to Pages |
+| [`pr-conventions.yml`](pr-conventions.yml) | every PR | `Gitflow branch`, `Conventional Commits` | Branch name and target, commit messages |
+| [`secret-scan.yml`](secret-scan.yml) | every PR, pushes to `main`/`develop` | `Secret scan` | gitleaks over the whole history |
 
-Linux is where Cartly runs, so one job there runs everything, and a second checks only that the backend stays portable. Both run on pushes to `main`/`develop` and on PRs that touch `backend/**`, `scripts/export-openapi.sh`, `global.json` or the workflow itself, and on `workflow_dispatch`. There is no change-detection or gate job: GitHub skips the whole workflow when no path matches (see [Required checks](#required-checks)).
+A change goes through them like this. A feature PR into `develop` runs the build workflows for the sides it touches, plus CodeQL, the conventions and the secret scan. A release PR into `main` runs the same checks. Merging it runs `publish.yml`, which leaves the images in the registry and the Compose file in the run. Deploying them to the server is manual ([`deploying.md`](../../docs/content/guides/deploying.md)).
 
-- **`Linux CI`** installs the .NET SDK pinned in `global.json`, restores (`--locked-mode`, against the committed `packages.lock.json` files), format-checks (`dotnet csharpier check`) and builds in Release. It then re-exports the OpenAPI document (`scripts/export-openapi.sh --no-build`) and fails if `backend/openapi/v1.json` is stale; that runs before the tests, so a stale contract fails in seconds. Then it trusts the ASP.NET Core development certificate, sets up Node 24 and installs Chromium for the Aspire tests, and runs the whole suite: unit, architecture, integration and functional tests against a real Postgres and Redis started with [Testcontainers](https://dotnet.testcontainers.org/), and the Aspire smoke and Playwright browser tests. A failed run uploads the Playwright traces (`playwright-traces`).
-- **`Cross-platform (windows-latest)` and `(macos-latest)`** restore, format-check, build and run the tests that need no Docker (`--filter "Category!=RequiresDocker"`), since hosted Windows and macOS runners can't run Linux containers. `dotnet test` runs on Microsoft.Testing.Platform (`global.json`), which fails a test app that ran no tests with exit code 8; the filter leaves `Cartly.AspireTests` none, so that job passes `--ignore-exit-code 8`. They catch portability problems only: no Node, certificate, browser or OpenAPI check. `fail-fast: false`, so both report.
+## `backend.yml`
 
-NuGet packages are cached by `setup-dotnet`, keyed on the lock files' hash.
+One Linux job, **`Backend`**, runs everything the backend needs to ship:
+- It installs the .NET SDK pinned in `global.json`.
+- It restores with `--locked-mode`, against the committed `packages.lock.json` files.
+- It checks the formatting with `dotnet csharpier check` and builds in Release.
+- It re-exports the OpenAPI document with `scripts/export-openapi.sh --no-build` and fails if `backend/openapi/v1.json` is stale. This runs before the tests, so a stale contract fails in seconds.
+- It trusts the ASP.NET Core development certificate, sets up Node 24 and installs Chromium for the Aspire tests.
+- It runs the whole suite: unit, architecture, integration and functional tests against a real Postgres and Redis started with [Testcontainers](https://dotnet.testcontainers.org/), and the Aspire smoke and Playwright browser tests.
+- A failed run uploads the Playwright traces (`playwright-traces`).
 
-## `frontend-build.yml`
+It runs on pushes to `main`/`develop`, on PRs into them that touch `backend/**`, `scripts/export-openapi.sh`, `global.json` or the workflow itself, and on `workflow_dispatch`. `setup-dotnet` caches the NuGet packages, keyed on the lock files' hash.
 
-One Linux job, **`Frontend CI`**, on Node 24 (`package-lock.json` is npm 12's, `package.json`'s `packageManager`, and Node 22's npm 10 rejects it): it installs with `npm ci` (npm cache keyed on `frontend/package-lock.json`), regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/types/api-types.ts` is stale, format-checks (`npm run format:check`, prettier), lints (`npm run lint`: eslint via `@angular-eslint`, the theme token check and the structure check), tests (`npm run test`, Vitest, once) and builds the Angular app for production. It runs on pushes to `main`/`develop` and on PRs into them that touch `frontend/**`, `backend/openapi/**` (the contract the types come from) or the workflow itself, and on `workflow_dispatch`. There is no change-detection or gate job (see [Required checks](#required-checks)).
+Only Linux is tested. Cartly ships as Linux containers and is developed in a Linux dev container. `[Trait(TestCategories.Name, TestCategories.RequiresDocker)]` still marks the tests that need containers, so they can be skipped locally with `--filter "Category!=RequiresDocker"` or `dotnet scripts/BuildTestFormat.cs --no-docker`.
+
+## `frontend.yml`
+
+One Linux job, **`Frontend`**, on Node 24. Node 24 is needed because `package-lock.json` is npm 12's (`package.json`'s `packageManager`), and Node 22's npm 10 rejects it. The job:
+1. Installs with `npm ci`. The npm cache is keyed on `frontend/package-lock.json`.
+2. Regenerates the API types from `backend/openapi/v1.json` and fails if `src/app/core/types/api-types.ts` is stale.
+3. Checks the formatting (`npm run format:check`, prettier).
+4. Lints (`npm run lint`): eslint via `@angular-eslint`, the theme token check and the structure check.
+5. Runs the tests (`npm run test`, Vitest, once).
+6. Builds the Angular app for production.
+
+It runs on pushes to `main`/`develop`, on PRs into them that touch `frontend/**`, `backend/openapi/**` (the contract the types come from) or the workflow itself, and on `workflow_dispatch`.
+
+## `publish.yml`
+
+It runs on every push to `main`, which happens when a `release/*` or `hotfix/*` PR merges. It follows [Aspire's app lifecycle](https://aspire.dev/deployment/app-lifecycle/): CI builds and pushes, and the server only pulls and runs. The one job, **`Publish`**:
+1. Restores the Aspire CLI from the tool manifest (`backend/.config/dotnet-tools.json`, pinned, kept current by Dependabot), instead of `curl | bash`.
+2. Logs in to `ghcr.io` with the workflow's `GITHUB_TOKEN` (`packages: write`).
+3. Runs `aspire do push`. It builds `web`, `migrations` and `angular` and pushes them as `ghcr.io/<owner>/<repo>/<name>:<commit SHA>`. The AppHost reads the tag from `Deployment__ImageTag` and the registry from the `registry-endpoint` and `registry-repository` parameters (`Parameters__registry_endpoint`, `Parameters__registry_repository`, lowercased for GHCR).
+4. Runs `aspire publish` and uploads `docker-compose.yaml` with `env.template` as the `deployment-<sha>` artifact, kept 90 days. The template is the `.env` it writes with every variable blank. The step fails rather than upload a `.env` with values in it, since anyone signed in to GitHub can download a public repository's artifacts.
+5. Writes the image references and the deploy commands to the run's summary.
+
+It doesn't run the tests again: a PR merges into `main` only once `Backend` and `Frontend` pass. To deploy, set the three `*_IMAGE` lines in the server's `.env` to the new tag and run `docker compose pull && docker compose up -d`. Rolling back is the same with an older tag. Run it again from the Actions tab (Publish → Run workflow, on `main`) if a push failed. If the images' GHCR packages were first pushed by hand, give this repository write access in each package's settings (Manage Actions access), or the push is refused.
+
+## `codeql.yml`
+
+[CodeQL](https://codeql.github.com/) analyzes `csharp`, `javascript-typescript` and `actions` (the workflows themselves) with the `security-and-quality` queries, as ardalis/CleanArchitecture and jasontaylordev/CleanArchitecture do. `build-mode: none` reads the source without building it, so it needs no SDK or Node. It runs on pushes to `main`/`develop`, PRs into them, and weekly, so new queries reach unchanged code. Findings appear in the Security tab (Code scanning) and on the PR.
+
+## `docs.yml`
+
+It runs on PRs that touch `docs/**`, `backend/src/**`, `frontend/src/**` or `scripts/check-doc-snippets.py`, since a snippet goes stale when the code it quotes changes. Its job, **`Docs`**:
+- runs `scripts/check-doc-snippets.py`, which checks that the code the `docs/content/stack` pages quote still matches the code;
+- builds the Hugo site, with the `hugo-book` theme fetched fresh each run.
+
+On pushes to `main` that touch `docs/**`, it also deploys the site to GitHub Pages (`Deploy to GitHub Pages`). That requires Pages to be enabled for the repo with the source set to "GitHub Actions" (Settings → Pages).
 
 ## `pr-conventions.yml`
 
-Runs on every PR and enforces the [Git workflow rules](../CONTRIBUTING.md#branching-gitflow) in plain shell (no third-party actions):
+It runs on every PR and enforces the [Git workflow rules](../CONTRIBUTING.md#branching-gitflow) in plain shell, with no third-party actions:
 - **Gitflow branch:** `feature/*` may only target `develop`. Only `release/*` and `hotfix/*` may target `main`.
 - **Conventional Commits:** every non-merge commit in the PR must match `<type>[(scope)][!]: <description>`.
 
@@ -27,41 +76,42 @@ Runs [gitleaks](https://github.com/gitleaks/gitleaks) over the **whole git histo
 - **If it catches a real secret, rotate it first.** Removing it from the branch doesn't un-leak it. Then rewrite the branch's history before it merges.
 - Run it locally with `gitleaks git .` ([install](https://github.com/gitleaks/gitleaks#installing)).
 
-The job is named `Secret scan` and has no path filter, so it always reports and is safe to require. It is not yet in the `main`/`develop` ruleset; add it there to block merges on findings.
-
-## `hugo-docs.yml`
-
-Builds the `docs/` Hugo site (using the `hugo-book` theme, fetched fresh each run) and deploys it to GitHub Pages on pushes to `main` that touch `docs/**`. Requires Pages to be enabled for the repo with the source set to "GitHub Actions" (Settings → Pages).
-
 ## Conventions shared by every workflow
 
-- **Triggers:** build workflows run on `push` to the two long-lived [gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests into them, both path-filtered, not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
-- **Concurrency:** build workflows cancel an in-progress run when a newer commit lands on the same PR. Runs on `main` and `develop` are never cancelled, so their status history stays complete.
-- **Least-privilege token:** every workflow declares `permissions:` explicitly. Build workflows only get `contents: read`.
-- **Pinned actions:** every `uses:` points at a full commit SHA with the version as a trailing comment (e.g. `actions/checkout@<sha> # v7.0.1`). Tags are mutable and SHAs aren't. Dependabot (`.github/dependabot.yml`, `github-actions` ecosystem, grouped into one PR against `develop`) keeps both the SHA and the comment current, so don't hand-edit one without the other.
+- **Triggers:** build workflows run on `push` to the two long-lived [Gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests into them, not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
+- **Path filters:** `backend.yml`, `frontend.yml` and `docs.yml` run only when their side changed. See [Required checks](#required-checks) for what that means on PRs into `main`.
+- **Concurrency:** a newer commit on the same PR cancels the in-progress run. Runs on `main` and `develop` are never cancelled, so their status history stays complete. `publish.yml` never cancels a run.
+- **Least-privilege token:** every workflow declares `permissions:` explicitly, and they default to `contents: read`. A job that needs more asks for it itself: `packages: write` for the publish job, `security-events: write` for CodeQL, and `pages: write` for the Pages deploy.
+- **Pinned actions:** every `uses:` points at a full commit SHA with the version as a trailing comment (e.g. `actions/checkout@<sha> # v7.0.1`). Tags are mutable and SHAs aren't. Dependabot (`.github/dependabot.yml`, `github-actions` ecosystem, grouped into one PR against `develop`) keeps both the SHA and the comment current, so don't hand-edit one without the other. Tools are pinned too: the Aspire CLI, csharpier and dotnet-ef in the .NET tool manifest, and gitleaks by checksum.
 - **`persist-credentials: false`** on every checkout, since no workflow pushes back to the repo. Without it, the token stays in `.git/config` for later steps.
 - **`timeout-minutes`** on every job, so a hung job doesn't burn the 6-hour default.
 
 ## Required checks
 
-The ruleset (Settings → Rules, "PRs & conventional commits") protects `main`, where release and hotfix PRs land. Require **`Linux CI`** for the backend and **`Frontend CI`** for the frontend, and preferably `Gitflow branch`, `Conventional Commits` and `Secret scan`.
+The ruleset (Settings → Rules, "PRs & conventional commits") protects `main`, where release and hotfix PRs land. It requires **`Backend`**, **`Frontend`**, **`Gitflow branch`**, **`Conventional Commits`** and **`Secret scan`**.
 
-- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status, so a required check from it stays at "Expected — Waiting for status to be reported". Both build workflows are path-filtered with no gate job, because nearly every release PR touches both sides. When a PR into `main` doesn't touch one of them, run that workflow by hand on its branch (Actions → Backend Build or Frontend Build → Run workflow): the check is attached to the commit, so that run satisfies the PR.
-- **Don't require a matrix job.** Its check name contains the matrix value (`Cross-platform (windows-latest)`), and a skipped one reports under its unexpanded name, which never matches. `Cross-platform` is visible but not required.
+- **Path filters and required checks don't mix.** A workflow skipped by an `on.pull_request.paths` filter never reports a status, so a required check from it stays at "Expected — Waiting for status to be reported". Nearly every release PR touches both sides. When a PR into `main` doesn't touch one of them, run that workflow by hand on its branch (Actions → Backend or Frontend → Run workflow): the check is attached to the commit, so that run satisfies the PR.
+- **Don't require a matrix job** such as `CodeQL (csharp)`. A skipped one reports under its unexpanded name, which never matches.
 
-Renaming a required job means updating the ruleset too; a name can be picked there only after it has reported once.
+Renaming a required job means updating the ruleset too. A name can be picked there only after it has reported once.
 
 ## Dependency updates
 
-Dependabot (`.github/dependabot.yml`) opens weekly PRs into `develop` for NuGet (`backend/`), npm (`frontend/`), the GitHub Actions and the .NET SDK pinned in `global.json`. It never proposes a new major SDK: moving to the next .NET also means changing the target framework and packages, so do that deliberately. Packages that are released together are grouped into one PR (Aspire; the .NET platform with EF Core and Npgsql; OpenTelemetry; Serilog; Ardalis; the test packages; and on npm Angular, lint, Tailwind and the test packages). Their commits are `build(deps): ...` / `build(deps-dev): ...`, so the Conventional Commits check passes, and `dependabot/*` branches pass the Gitflow check into `develop`. If a NuGet PR fails the `--locked-mode` restore, check out its branch, run `dotnet restore` in `backend/`, and push the updated lock files.
+Dependabot (`.github/dependabot.yml`) opens weekly PRs into `develop` for NuGet (`backend/`, the tool manifest included), npm (`frontend/`), the GitHub Actions and the .NET SDK pinned in `global.json`. It never proposes a new major SDK: moving to the next .NET also means changing the target framework and packages, so do that deliberately. Packages that are released together are grouped into one PR:
+- on NuGet: Aspire, the .NET platform with EF Core and Npgsql, OpenTelemetry, Serilog, Ardalis and the test packages;
+- on npm: Angular, lint, Tailwind and the test packages.
+
+Their commits are `build(deps): ...` / `build(deps-dev): ...`, so the Conventional Commits check passes, and `dependabot/*` branches pass the Gitflow check into `develop`. If a NuGet PR fails the `--locked-mode` restore, check out its branch, run `dotnet restore` in `backend/`, and push the updated lock files.
 
 ## NuGet lock files
 
 `backend/Directory.Build.props` turns on `RestorePackagesWithLockFile`, so each project has a committed `packages.lock.json`. After changing a package version in `Directory.Packages.props`, run `dotnet restore` and commit the updated lock files. Otherwise CI's `--locked-mode` restore fails. `Cartly.AppHost` opts out because the Aspire SDK pulls OS-specific packages (`*.linux-x64`, `*.win-x64`, ...), so its lock file would only ever match the OS that generated it.
 
-## Adding a status badge
+## Status badges
 
 ```markdown
-![Backend Build](https://github.com/<owner>/<repo>/actions/workflows/backend-build.yml/badge.svg)
-![Frontend Build](https://github.com/<owner>/<repo>/actions/workflows/frontend-build.yml/badge.svg)
+![Backend](https://github.com/<owner>/<repo>/actions/workflows/backend.yml/badge.svg)
+![Frontend](https://github.com/<owner>/<repo>/actions/workflows/frontend.yml/badge.svg)
+![Publish](https://github.com/<owner>/<repo>/actions/workflows/publish.yml/badge.svg)
+![CodeQL](https://github.com/<owner>/<repo>/actions/workflows/codeql.yml/badge.svg)
 ```

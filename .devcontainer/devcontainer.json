@@ -7,7 +7,7 @@
   // .NET 10 SDK on Ubuntu; global.json pins the feature band (10.0.114 or later).
   "image": "mcr.microsoft.com/devcontainers/dotnet:2-10.0-noble",
   "features": {
-    // The Node version CI uses (frontend-build.yml).
+    // The Node version CI uses (frontend.yml).
     "ghcr.io/devcontainers/features/node:1": { "version": "24" },
     // Aspire starts Postgres, Redis and Mailpit as containers; the tests use Testcontainers.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},

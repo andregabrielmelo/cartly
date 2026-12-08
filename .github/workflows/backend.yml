@@ -1,7 +1,8 @@
-name: Backend Build
+name: Backend
 
-# Linux is where Cartly runs, so the Linux job runs everything. Windows and macOS only check
-# that the backend still restores, builds and passes the tests that need no Docker.
+# One Linux job checks everything the backend needs to ship: it restores against the lock files,
+# is formatted, builds, keeps the committed OpenAPI contract current and passes every test
+# (unit, architecture, integration, functional, and the Aspire smoke and browser tests).
 on:
     push:
         branches:
@@ -11,9 +12,9 @@ on:
             - "backend/**"
             - "scripts/export-openapi.sh"
             - "global.json"
-            - ".github/workflows/backend-build.yml"
+            - ".github/workflows/backend.yml"
     # Path-filtered too: a PR that doesn't touch the backend gets no run. A PR into main that needs
-    # `Linux CI` without a backend change runs it with workflow_dispatch on its branch (see README).
+    # `Backend` without a backend change runs it with workflow_dispatch on its branch (see README).
     pull_request:
         branches:
             - main
@@ -22,7 +23,7 @@ on:
             - "backend/**"
             - "scripts/export-openapi.sh"
             - "global.json"
-            - ".github/workflows/backend-build.yml"
+            - ".github/workflows/backend.yml"
     workflow_dispatch:
 
 permissions:
@@ -33,8 +34,8 @@ concurrency:
     cancel-in-progress: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/develop' }} # superseded PR runs are cancelled; every main/develop run finishes
 
 jobs:
-    linux:
-        name: Linux CI
+    backend:
+        name: Backend
         runs-on: ubuntu-latest
         timeout-minutes: 30 # pulls Postgres and Redis for Testcontainers and starts the AppHost
 
@@ -87,7 +88,7 @@ jobs:
                   echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs" >> "$GITHUB_ENV"
 
             # The Aspire tests start the AppHost, which runs `npm ci` and `ng serve` for the Angular app:
-            # use the Node version the frontend workflow pins, not whatever the runner image ships.
+            # use the Node version frontend.yml pins, not whatever the runner image ships.
             # Node 24: frontend/package-lock.json is npm 12's, which Node 22's npm 10 rejects.
             - name: Setup Node.js for the Aspire tests
               uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -119,42 +120,3 @@ jobs:
                   name: playwright-traces
                   path: backend/tests/Cartly.AspireTests/bin/Release/net11.0/TestResults/playwright/
                   if-no-files-found: ignore
-
-    # Portability only: hosted Windows and macOS runners can't run Linux containers, so they skip
-    # the tests marked RequiresDocker (integration, functional and Aspire).
-    cross-platform:
-        name: Cross-platform (${{ matrix.os }})
-        runs-on: ${{ matrix.os }}
-        timeout-minutes: 15
-
-        strategy:
-            matrix:
-                os: [windows-latest, macos-latest]
-            fail-fast: false # report both platforms instead of stopping at the first failure
-
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-              with:
-                  persist-credentials: false
-
-            - name: Setup .NET SDK (global.json)
-              uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-              with:
-                  global-json-file: global.json
-                  cache: true
-                  cache-dependency-path: backend/**/packages.lock.json
-
-            - name: Restore dependencies
-              working-directory: backend
-              run: dotnet restore Cartly.slnx --locked-mode
-
-            - name: Build
-              working-directory: backend
-              run: dotnet build Cartly.slnx --configuration Release --no-restore
-
-            # Every Cartly.AspireTests test needs Docker, so the filter leaves that project none, and
-            # Microsoft.Testing.Platform fails a test app that ran no tests with exit code 8.
-            - name: Test (without Docker)
-              working-directory: backend
-              run: dotnet test Cartly.slnx --configuration Release --no-build --filter "Category!=RequiresDocker" --ignore-exit-code 8 --output Detailed
