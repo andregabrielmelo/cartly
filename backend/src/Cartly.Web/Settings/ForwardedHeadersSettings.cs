@@ -4,8 +4,8 @@ namespace Cartly.Web.Settings;
 /// The reverse proxies whose <c>X-Forwarded-For</c> and <c>X-Forwarded-Proto</c> the API trusts
 /// (<c>ForwardedHeaders</c> in appsettings), by address or by network. Only they can set the client
 /// address the rate limiter partitions by; from anyone else the headers are ignored. Empty by
-/// default: Development trusts loopback (the Angular dev server's proxy), and the Compose
-/// deployment trusts its network's subnet (the host's nginx connects from it).
+/// default: Development trusts loopback (the Angular dev server's proxy), and a deployment lists
+/// the proxy in front of it.
 /// </summary>
 public sealed class ForwardedHeadersSettings
 {

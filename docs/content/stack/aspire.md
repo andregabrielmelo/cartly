@@ -35,7 +35,7 @@ flowchart LR
     end
 
     migrations["migrations: Cartly.MigrationService<br/>applies the migrations, then exits"]
-    web["web: Cartly.Web<br/>the https launch profile"]
+    web["web: Cartly.Web<br/>its https launch profile"]
     angular["angular: the Angular dev server<br/>npm ci, then npm start"]
 
     subgraph run["Run mode only: development tooling"]
@@ -45,7 +45,7 @@ flowchart LR
     insight["Redis Insight<br/>browses the cache"]
 
     subgraph params["Parameters"]
-        jwt[/"jwt-signing-key<br/>generated in Development,<br/>a secret elsewhere"/]
+        jwt[/"jwt-signing-key<br/>a generated secret"/]
         webappurl[/"webapp-url<br/>publish mode"/]
         mailserver[/"mailserver-*<br/>publish mode"/]
     end
@@ -54,11 +54,11 @@ flowchart LR
     postgres --- cartly
     migrations ==>|"WithReference + WaitFor"| cartly
     web ==>|"WaitForCompletion"| migrations
-    web ==>|"WithReference + WaitFor"| cartly
+    web ==>|"WithReference"| cartly
     web ==>|"WithReference + WaitFor"| cache
     angular ==>|"WithReference + WaitFor"| web
     angular -->|"its https endpoint is<br/>WebApp__Url (run mode)"| web
-    jwt --> web
+    jwt -->|"Authentication__Jwt__SigningKey"| web
     webappurl --> web
     mailserver --> web
     web -.->|"WaitFor, Mailserver__Hostname/Port"| mailpit
@@ -70,7 +70,7 @@ flowchart LR
 ```
 
 How to read it:
-- **Thick arrows** are runtime dependencies: `WithReference` passes the connection string or service URL, and `WaitFor` holds the resource back until the other is healthy. The API needs the database and the cache, and the Angular app's `/api` proxy needs the API. `WaitForCompletion` holds the API back until `migrations` has exited successfully, so it never starts on an old schema; the Compose publisher writes it as `depends_on: condition: service_completed_successfully`.
+- **Thick arrows** are runtime dependencies: `WithReference` passes the connection string or service URL, and `WaitFor` holds the resource back until the other is healthy. The API needs the database and the cache, and the Angular app's `/api` proxy needs the API. `WaitForCompletion` holds the API back until `migrations` has exited successfully, so it never starts on an old schema, and since `migrations` waits for the database, the API needs no `WaitFor` of its own on it. The Compose publisher writes it as `depends_on: condition: service_completed_successfully`.
 - **Thin arrows** are values passed in as environment variables. The API builds the links in its emails from `WebApp__Url`, so it gets the Angular app's address.
 - **Dashed boxes and arrows** are development tooling: Mailpit and the development certificate exist only in run mode, and Redis Insight is a browser for the cache that the API never uses.
 
@@ -79,13 +79,16 @@ In run mode, the API also gets an HTTP health check on `/health`, which reports 
 ### The API resource
 `backend/src/Cartly.AppHost/AppHost.cs`:
 ```csharp
-.WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
-.WithReference(applicationDatabase)
-.WaitFor(applicationDatabase)
-.WithReference(cache)
-.WaitFor(cache)
-.WaitForCompletion(migrations);
+var api = builder
+    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
+    .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
+    .WithReference(applicationDatabase)
+    .WithReference(cache)
+    .WaitFor(cache)
+    .WaitForCompletion(migrations);
 ```
+
+The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the two connection strings, and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty.
 
 ### HTTPS in development
 Every request is HTTPS, development included. The API uses its `https` launch profile. `WithDevelopmentCertificate` starts `ng serve` with the ASP.NET Core development certificate, and makes Node trust that certificate, so the dev server's `/api` proxy can verify the API's.
@@ -96,7 +99,13 @@ Each developer trusts the certificate once, with `dotnet dev-certs https --trust
 Open the app from the dashboard: the `angular` resource's URL. Each resource's console output, structured logs, traces and metrics are there too, with links to Mailpit's inbox and Redis Insight. A signed-in request's trace carries `user.id`, and its logs a `UserId` scope, so you can filter by user.
 
 ### Publishing
-`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode, the API gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address. The output has `migrations`, `web`, `angular` (the production build in a static-site container), Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the reverse proxy in front, settings, migrations and backups.
+`AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode:
+- **The API** gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address.
+- **The images** (`web`, `migrations`, `angular`) go to the registry in the `registry-endpoint` and `registry-repository` parameters (`AddContainerRegistry`), tagged with `Deployment:ImageTag`, which publishing requires: the commit SHA, so a release can be rolled back.
+- **`angular`** is the `ng build` output in Aspire's static-site container (`PublishAsStaticWebsite`), built on `node:24-slim`.
+- **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a host port (443). It terminates TLS, routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
+
+The output has those, Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
 
 ### Tests
 `Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).
@@ -109,10 +118,11 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 
 ## Gotchas and limitations
 > [!WARNING]
-> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key` and `mailserver-password` parameters into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. The signing key is generated per run only in Development, so set a real one everywhere else.
+> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key` and `mailserver-password` parameters, and the generated Postgres and Redis passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the signing key the server already has: a new one invalidates every bearer token.
 
 - **Persistent containers outlive the AppHost.** Postgres and Redis keep running, with their data, between runs. After pulling a change that rewrote the `InitialCreate` migration, delete the Postgres data volume.
-- **Health probes are mapped only in Development.** Outside it, the API's `WithHttpHealthCheck("/health")` never turns healthy, so map probes deliberately before relying on them ([Best practices]({{< relref "best-practices" >}})).
+- **Health probes are mapped only in Development,** so the AppHost adds the API's `WithHttpHealthCheck("/health")` in run mode only. Map probes deliberately before relying on them elsewhere ([Best practices]({{< relref "best-practices" >}})).
+- **The registry and image tag APIs are experimental** (`ASPIRECOMPUTE003`, `ASPIREPIPELINES003`, suppressed around the publish-mode block).
 - **Podman works,** with `ASPIRE_CONTAINER_RUNTIME=podman`.
 - **The dev certificate APIs are experimental** (`ASPIRECERTIFICATES001`, suppressed where they're used). `ng serve` also needs npm's `--` separator before `--ssl` and the certificate's paths, or npm keeps the options for itself.
 - **The AppHost SDK is deprecated.** The AppHost still uses `Aspire.AppHost.Sdk`, which Aspire 17 deprecates (ASPIRE012, suppressed with a reason). Moving to `Microsoft.NET.Sdk` needs the Aspire CLI on every machine and CI agent that builds it (TODO.md).

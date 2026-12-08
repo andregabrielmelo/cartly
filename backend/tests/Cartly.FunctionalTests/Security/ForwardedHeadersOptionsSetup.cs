@@ -12,8 +12,7 @@ namespace Cartly.FunctionalTests.Security;
 /// <summary>
 /// Which peers the API takes <c>X-Forwarded-For</c>, <c>X-Forwarded-Proto</c> and
 /// <c>X-Forwarded-Prefix</c> from: only the proxies and networks in <c>ForwardedHeaders</c>, and
-/// nobody when none is listed. The Compose
-/// deployment trusts its network's subnet, where the host's nginx connects from.
+/// nobody when none is listed. A deployment behind a Docker network lists that network's subnet.
 /// </summary>
 public class ForwardedHeadersOptionsSetup
 {
