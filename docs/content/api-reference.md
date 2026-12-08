@@ -28,7 +28,7 @@ All three are wired up in `MiddlewareConfigurations.UseAppMiddleware`. The docum
 - **Swagger UI** at `/swagger` - Development only, the more traditional alternative, if your workflow already expects it.
 - **Raw document** at `/openapi/v1.json` - what both UIs above render; also what you'd feed to a client code generator (e.g. `openapi-generator`, NSwag's own client generator, or Orval for the Angular side) or import into Postman/Insomnia.
 
-Behind the `/api` prefix (nginx in production, the Angular dev server's proxy in development), the proxy sends `X-Forwarded-Prefix: /api`, which the API trusts from its known proxies only and turns into `PathBase`. Scalar and the document's `servers` then point under `/api`. The session and antiforgery cookies set `Path=/` explicitly, so they don't move to `/api` with it. Scalar's page runs an inline script, so nginx gives `/api/scalar/` its own CSP ([deploying]({{< relref "guides/deploying#2-configure-the-reverse-proxy" >}})).
+Behind the `/api` prefix (the YARP gateway in production, the Angular dev server's proxy in development), the proxy sends `X-Forwarded-Prefix: /api`, which the API trusts from its known proxies only and turns into `PathBase`. Scalar and the document's `servers` then point under `/api`. The session and antiforgery cookies set `Path=/` explicitly, so they don't move to `/api` with it. Scalar's page runs an inline script, so `/api/scalar/` needs its own CSP ([deploying]({{< relref "guides/deploying#2-configure-the-reverse-proxy" >}})). The gateway doesn't give it one yet, and doesn't yet have its forwarded headers trusted by the API, so behind it the page is blocked and the prefix is lost ([The gateway]({{< relref "stack/gateway" >}})).
 
 ## OpenAPI version
 
