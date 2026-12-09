@@ -6,9 +6,7 @@ weight: 220
 # ADR 022: Pragmatic resource-oriented endpoints
 
 ## Status
-Accepted. It replaces the routes in ADRs 020 and 021, which stay as written.
-
-**Update (the simple list):** completing, reopening, archiving, restoring and copying a list are gone with the simple list, so of the routes below only `/shopping-lists`, the item `PATCH { checked }`, the members `POST`, `DELETE …/members/me` and `POST /invitations/preview` remain. The design order still holds for anything that comes back from the backlog.
+Accepted. It replaces the routes in ADRs 020 and 021, which stay as written. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): with the lifecycle gone, only `/shopping-lists`, the item `PATCH { checked }`, the members `POST`, `DELETE …/members/me` and `POST /invitations/preview` remain of the routes below. The design order still holds.
 
 ## Context
 The first shopping-list API had an action route for almost every operation that wasn't CRUD:

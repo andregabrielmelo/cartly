@@ -6,7 +6,7 @@ weight: 170
 # ADR 017: HybridCache for user reads, with Redis as its distributed layer
 
 ## Status
-Accepted. **Update (Redis required):** the API always registers Redis as L2 and needs the `cache` connection string to start; running without it (L1 only) is gone. An outage is handled as below: reads fall back to L1, and writes that invalidate answer 500. Functional tests share one Testcontainers Redis (`tests/Shared/RedisTestCache`), each test host with its own key prefix.
+Accepted. Revised: Redis is required. The API always registers it as L2 and needs the `cache` connection string to start; running without it (L1 only) is gone. An outage is handled as below: reads fall back to L1, and writes that invalidate answer 500. Functional tests share one Testcontainers Redis, each test host with its own key prefix.
 
 ## Context
 Some reads happen far more often than the data changes. The SPA calls `GET /users/me` on every page load, and a profile page reads `GET /users/{id}`; each one went to Postgres, and `/users/me` to the Identity account as well. Almost every endpoint is authenticated and permission-gated, so a cache must never serve data to someone who isn't allowed to see it, and must never serve stale data after a write.

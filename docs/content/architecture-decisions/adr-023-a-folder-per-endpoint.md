@@ -6,7 +6,7 @@ weight: 230
 # ADR 023: A folder per endpoint, one type per file
 
 ## Status
-Accepted. It replaces the "one file per endpoint" layout of ADR 003; the rest of ADR 003 stands.
+Accepted. Supersedes in part [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoints-mediator" >}}): its one-file-per-endpoint layout. The rest of ADR 003 stands.
 
 ## Context
 Each endpoint's request, validator, response and mapper lived in the endpoint's file. As the shopping lists grew, that meant:

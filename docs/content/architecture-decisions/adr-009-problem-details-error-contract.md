@@ -6,9 +6,7 @@ weight: 90
 # ADR 009: Problem details for use case results
 
 ## Status
-Accepted. Revised: the simple template keeps problem details for use case results only. Request validation and the framework's own errors (401, 403, 404, 500) use ASP.NET Core's and FastEndpoints' defaults, without extra configuration, and there is no `traceId` extension.
-
-**Update (messages for people):** the API now writes the message a client shows. The use cases' errors (and, since [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}), the domain exceptions an aggregate throws) carry a sentence for the caller (`ShoppingListErrors.NotFound`, "This list doesn't exist or isn't shared with you."; `AccountErrors.WrongCredentials`; `UserErrors.EmailNotUnique`, one message rather than a code and a message, since `detail` joins them), and an `Unauthorized` result passes its message on as `detail` like `Forbidden`. The Angular app shows `detail` with an inline fallback (`problemMessage(error, fallback)`, `core/types/problem.ts`) and decides what to do by the status alone, so a missing or unclear message is fixed here, once, for every client.
+Accepted. Revised: problem details are for use case results only; request validation and the framework's own errors (401, 403, 404, 500) use ASP.NET Core's and FastEndpoints' defaults, and there is no `traceId` extension. Revised again: every message a client shows is written by the API for people (the `<Aggregate>Errors`' messages, and an `Unauthorized` result's message as `detail`), and the Angular app shows `detail` with an inline fallback and decides by the status alone. Amended by [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}): aggregates throw domain exceptions, which Web turns into the same problem details.
 
 ## Context
 Error responses came from five places, and each made its own choice:

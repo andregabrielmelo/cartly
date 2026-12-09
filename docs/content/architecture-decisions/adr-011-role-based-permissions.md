@@ -6,7 +6,7 @@ weight: 110
 # ADR 011: Permissions granted by the user's role
 
 ## Status
-Accepted. Supersedes [ADR 008]({{< relref "architecture-decisions/adr-008-permission-based-authorization" >}}), keeping its permissions and resource-based checks. Endpoints check permissions with FastEndpoints' `Permissions()` rather than one policy per permission, and the roles are ASP.NET Core Identity roles ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})).
+Accepted. Supersedes [ADR 008]({{< relref "architecture-decisions/adr-008-permission-based-authorization" >}}), keeping its permissions and resource-based checks. Endpoints check permissions with FastEndpoints' `Permissions()` rather than one policy per permission. Amended by [ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}) (the roles are ASP.NET Core Identity roles) and [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}) (permissions travel in the session cookie's claims).
 
 ## Context
 ADR 008 kept fine-grained permissions in code and took them from Keycloak client roles in the access token. Without Keycloak ([ADR 010]({{< relref "architecture-decisions/adr-010-authentication-api-issued-tokens" >}}), then [ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})), something in the application has to say who holds which permission.

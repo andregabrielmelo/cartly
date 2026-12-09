@@ -6,7 +6,7 @@ weight: 60
 # ADR 006: xUnit, NSubstitute, and functional tests against real Postgres
 
 ## Status
-Accepted. Revised three times: functional tests originally ran on EF Core's InMemory provider and now run against a real Postgres (Testcontainers); architecture tests were added to enforce the layering mechanically; and the tests now follow [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture/tree/main/tests)'s conventions, with persistence tests in their own integration test project.
+Accepted. Revised three times: functional tests originally ran on EF Core's InMemory provider and now run against a real Postgres (Testcontainers); architecture tests were added to enforce the layering mechanically; and the tests now follow [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture/tree/main/tests)'s conventions, with persistence tests in their own integration test project. Amended by [ADR 035]({{< relref "architecture-decisions/adr-035-microsoft-testing-platform" >}}): `dotnet test` runs on Microsoft.Testing.Platform.
 
 ## Context
 The template needs a default testing setup that new projects inherit without a setup decision of their own, and that gives real confidence in the behavior a feature copies from the `User` reference slice.

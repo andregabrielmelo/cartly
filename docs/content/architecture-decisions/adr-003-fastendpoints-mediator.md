@@ -6,7 +6,7 @@ weight: 30
 # ADR 003: FastEndpoints + Mediator instead of MVC Controllers + MediatR
 
 ## Status
-Accepted
+Accepted. Superseded in part by [ADR 023]({{< relref "architecture-decisions/adr-023-a-folder-per-endpoint" >}}): one folder per endpoint, one type per file, rather than one file per endpoint.
 
 ## Context
 The Web layer needs a way to expose HTTP endpoints, and UseCases needs a way to dispatch CQRS commands/queries to their handlers. The conventional choices are ASP.NET Core MVC Controllers and MediatR.
