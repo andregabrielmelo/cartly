@@ -129,47 +129,22 @@ ssh-copy-id deploy@<server-ip>
 
 Check that `ssh deploy@<server-ip>` works with the key, in a new terminal. Keep the root session open until step 3 is done.
 
-#### 3. Harden SSH
-Keys only, no root, and only `deploy`. The file is named `10-…` because sshd keeps the first value it reads for each setting, and Ubuntu's `50-cloud-init.conf` turns passwords back on:
+#### 3. Harden SSH, fail2ban and ufw
+The SSH settings live in their own repository, [ssh-hardening](https://github.com/andregabrielmelo/ssh-hardening), so every server gets the same ones. Logged in as `deploy`, with the root session still open:
 
 ```bash
-sudo tee /etc/ssh/sshd_config.d/10-hardening.conf <<'CONF'
-PermitRootLogin no
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PubkeyAuthentication yes
-AllowUsers deploy
-MaxAuthTries 3
-X11Forwarding no
-AllowTcpForwarding no
-CONF
+sudo apt install -y git
+git clone https://github.com/andregabrielmelo/ssh-hardening.git ~/ssh-hardening
+sudo ~/ssh-hardening/install.sh --user deploy --permit-open '127.0.0.1:*' \
+    --fail2ban --ufw --allow 80/tcp --allow 443/tcp
 ```
 
-The dashboard is reached through an SSH tunnel, so `deploy` may forward to the server's loopback addresses and nowhere else; without this, the tunnel fails with `administratively prohibited`. Docker picks the dashboard's port, so the port is a wildcard. A `Match` block applies to every line after it, so it goes at the end of the main file, not in the drop-in:
+That allows keys only, no root, only `deploy`, and modern algorithms only; bans addresses after repeated SSH failures (fail2ban); and turns on ufw, denying everything incoming but SSH, 80 (certbot's challenge) and 443. `--permit-open '127.0.0.1:*'` lets `deploy` forward to the server's loopback addresses and nowhere else, for the dashboard's tunnel (without it, the tunnel fails with `administratively prohibited`); Docker picks the dashboard's port, so any port. The script refuses to run if `deploy` has no key, and asks sshd for the settings it actually applies (`sshd -T`): if another file overrides one, such as a `Match` block in `sshd_config` or Ubuntu's `50-cloud-init.conf`, it names the file and puts the old settings back.
 
-```bash
-sudo tee -a /etc/ssh/sshd_config <<'CONF'
-
-Match User deploy
-    AllowTcpForwarding local
-    PermitOpen 127.0.0.1:*
-CONF
-```
-
-Check the syntax, restart, and log in again from a new terminal before closing the old one. Then read the settings sshd actually applies:
-
-```bash
-sudo sshd -t && sudo systemctl restart ssh
-sudo sshd -T -C user=deploy,host=x,addr=1.2.3.4 | grep -Ei 'passwordauth|permitroot|tcpforwarding|permitopen'
-```
+Log in again from a new terminal before closing the old one. If you can't, `sudo ~/ssh-hardening/uninstall.sh` from the open session undoes it. Its [README](https://github.com/andregabrielmelo/ssh-hardening#readme) explains every setting, how to check them, and the host key prompt your machine shows on the next login.
 
 #### 4. The server's firewall
-```bash
-sudo ufw default deny incoming && sudo ufw default allow outgoing
-sudo ufw allow OpenSSH && sudo ufw allow 80/tcp && sudo ufw allow 443/tcp && sudo ufw enable
-```
-
-Docker's published ports bypass ufw: the gateway's 443 is reachable either way, and so is the dashboard's port, unless the provider's firewall (step 1) drops it. `fail2ban` (`sudo apt install -y fail2ban`) adds bans for repeated SSH failures.
+Step 3 turned on ufw. Docker's published ports bypass it: the gateway's 443 is reachable either way, and so is the dashboard's port, unless the provider's firewall (step 1) drops it. See the bans with `sudo fail2ban-client status sshd`.
 
 #### 5. Shell and tools
 ```bash
@@ -341,7 +316,7 @@ The probes (`/alive`, `/health`) are mapped only in Development. To use them for
 - [ ] `ASPNETCORE_ENVIRONMENT=Production`, and every required setting is set (startup fails otherwise).
 - [ ] The SPA and `/api` are served from one origin over HTTPS, with the security headers.
 - [ ] `ForwardedHeaders__KnownProxies__*` or `ForwardedHeaders__KnownNetworks__*` lists the proxy, and nothing wider.
-- [ ] SSH takes keys only, with no root login and no password ([step 3](#3-harden-ssh)).
+- [ ] SSH takes keys only, with no root login and no password ([step 3](#3-harden-ssh-fail2ban-and-ufw)).
 - [ ] The hosting provider's firewall allows only 22, 80 and 443.
 - [ ] Nothing but the proxy is reachable from the internet; the API has no published port, and the provider's firewall drops the dashboard's.
 - [ ] Migrations ran before the API started.
