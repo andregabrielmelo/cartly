@@ -31,7 +31,7 @@ cd cartly
 
 ### Or: the dev container
 
-Instead of installing those, open the repository in the dev container (`.devcontainer/`): in VS Code, **Reopen in Container** (Dev Containers extension), or create a GitHub Codespace. It has the .NET 10 SDK, Node 24 (as CI uses), a Docker engine for Aspire's containers and the tests, PowerShell for Playwright, and the C#, CSharpier, Angular, ESLint and Prettier extensions. On creation, `post-create.sh`:
+Instead of installing those, open the repository in the dev container (`.devcontainer/`): in VS Code, **Reopen in Container** (Dev Containers extension), or create a GitHub Codespace. It has the .NET 11 SDK, Node 24 (as CI uses), a Docker engine for Aspire's containers and the tests, PowerShell for Playwright, and the C#, CSharpier, Angular, ESLint and Prettier extensions. On creation, `post-create.sh`:
 
 - creates and trusts a development certificate inside the container, and sets `SSL_CERT_DIR` so Node and .NET trust it
 - restores the .NET tools and packages, and runs `npm ci`
