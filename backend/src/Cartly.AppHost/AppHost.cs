@@ -70,6 +70,9 @@ if (builder.ExecutionContext.IsRunMode)
         .WaitFor(mailpit);
     // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, the gateway does.
     frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
+    // The worker has no launch profile: give it the AppHost's environment, so it seeds the
+    // development accounts in Development. Run mode only, so a published container never seeds.
+    migrations.WithEnvironment("DOTNET_ENVIRONMENT", builder.Environment.EnvironmentName);
 }
 else
 {

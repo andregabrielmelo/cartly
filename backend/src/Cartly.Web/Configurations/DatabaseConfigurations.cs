@@ -7,8 +7,8 @@ public static class DatabaseConfigurations
 {
     public static async Task<IApplicationBuilder> StartDatabase(this WebApplication app)
     {
-        // Migrate in Development, or anywhere Database:ApplyMigrationsOnStartup is set. Seed data
-        // is demo fixtures, so it's only ever added in Development.
+        // Migrate in Development, or anywhere Database:ApplyMigrationsOnStartup is set. Under the
+        // AppHost the migration service has already migrated and seeded; the API never seeds.
         var shouldMigrate =
             app.Environment.IsDevelopment()
             || app.Configuration.GetValue<bool>("Database:ApplyMigrationsOnStartup");
@@ -16,11 +16,6 @@ public static class DatabaseConfigurations
         if (shouldMigrate)
         {
             await MigrateDatabaseAsync(app);
-        }
-
-        if (app.Environment.IsDevelopment())
-        {
-            await SeedDatabaseAsync(app);
         }
 
         return app;
@@ -56,25 +51,6 @@ public static class DatabaseConfigurations
                 ex.Message
             );
             throw; // Re-throw to make startup fail if migrations fail
-        }
-    }
-
-    static async Task SeedDatabaseAsync(WebApplication app)
-    {
-        using var scope = app.Services.CreateScope();
-        var services = scope.ServiceProvider;
-        var logger = services.GetRequiredService<ILogger<Program>>();
-
-        try
-        {
-            logger.LogInformation("Seeding database...");
-            await SeedData.InitializeAsync(services);
-            logger.LogInformation("Database seeded successfully");
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "An error occurred seeding the DB. {ExceptionMessage}", ex.Message);
-            // Don't re-throw for seeding errors - it's not critical
         }
     }
 }

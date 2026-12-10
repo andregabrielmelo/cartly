@@ -12,7 +12,7 @@ namespace Cartly.AspireTests;
 /// real AppHost (Postgres, Redis, Mailpit, the API and the Angular dev server) with throwaway
 /// containers (<see cref="ThrowawayContainers"/>). One AppHost per run, because two would run
 /// <c>npm ci</c> in the same <c>frontend/</c> folder at once. Aspire testing runs the AppHost in
-/// Development, so the API seeds its demo accounts (<c>SeedData</c>). The browser tests also get
+/// Development, so the migration service seeds its demo accounts (<c>MigrationWorker</c>). The browser tests also get
 /// a headless Chromium (<see cref="NewBrowserContextAsync"/>), launched on first use. Needs
 /// Docker, like the integration tests.
 /// </summary>

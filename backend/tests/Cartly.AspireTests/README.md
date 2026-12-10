@@ -39,4 +39,4 @@ or drop it on [trace.playwright.dev](https://trace.playwright.dev).
 - **Start from a recording** if it helps: run the AppHost, then `playwright.ps1 codegen <the angular URL>`, and clean the draft up.
 - **Locate what the user sees:** `GetByRole`, `GetByLabel` and `GetByText`, not CSS classes or XPath. Assert with `Expect(...)`, which waits and retries, never with fixed delays.
 - **One fresh context per test** (`app.NewBrowserContextAsync()`), so tests don't share cookies, and wrap the steps as `SignIn` does to save the trace on failure.
-- **Use the seeded accounts** (`admin@example.com`, `user1@example.com`, ...; `SeedData`) or register a new one; the database lives only for the run.
+- **Use the seeded accounts** (`admin@example.com`, `user1@example.com`, ...; seeded by the migration service) or register a new one; the database lives only for the run.

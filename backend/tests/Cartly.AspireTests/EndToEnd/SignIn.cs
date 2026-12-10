@@ -14,7 +14,7 @@ namespace Cartly.AspireTests.EndToEnd;
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class SignIn(AppHostFixture app)
 {
-    // The development admin (SeedData), seeded because the AppHost runs in Development.
+    // The development admin, seeded by the migration service because the AppHost runs in Development.
     private const string AdminEmail = "admin@example.com";
     private const string AdminPassword = "Admin123!";
 
