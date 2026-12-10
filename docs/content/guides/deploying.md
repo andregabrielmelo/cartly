@@ -291,7 +291,7 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 
 | Setting | Required | Notes |
 |---|---|---|
-| `ASPNETCORE_ENVIRONMENT` | yes | `Production`. Never `Development`: it seeds demo accounts and maps the health probes and API reference without protection. |
+| `ASPNETCORE_ENVIRONMENT` | yes | `Production`. Never `Development`: it maps the health probes and API reference without protection. |
 | `ConnectionStrings__cartly` | yes | Postgres. A secret: keep it in your platform's secret store, not in an image or a file in the repository. |
 | `ConnectionStrings__cache` | yes | Redis for HybridCache's L2, shared by every instance. The API doesn't start without it; while Redis is down, reads fall back to each instance's memory and writes that invalidate entries answer 500 ([ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}})). |
 | `Mailserver__Hostname`, `Mailserver__Port`, `Mailserver__FromAddress`, `Mailserver__Security`, `Mailserver__Username`, `Mailserver__Password` | yes (the login: both or neither) | The SMTP provider. `Security` is MailKit's `SecureSocketOptions` (`Auto` by default). With a user name and password the sender logs in, and only ever over TLS: startup fails unless `Security` is `SslOnConnect` (port 465, TLS from the first byte) or `StartTls` (port 587, STARTTLS required). Without them it connects without a login, as to Mailpit. For Resend: `smtp.resend.com`, port `465`, `Security` `SslOnConnect`, user name `resend`, an API key as the password (a secret), and a `FromAddress` on a domain you've verified in Resend (with its SPF and DKIM records), such as `no-reply@example.com`. |
@@ -318,7 +318,7 @@ Migrations are applied by a **separate step that finishes before the new API ver
   Run `out/migrate --connection "<connection string>"` from your pipeline.
 - Or an idempotent SQL script for a DBA to review and apply: `dotnet ef migrations script --idempotent ...`.
 
-Write migrations so the previous API version still works against the new schema (add before you remove), because old and new instances overlap during a rolling deployment. Seed data never runs outside Development.
+Write migrations so the previous API version still works against the new schema (add before you remove), because old and new instances overlap during a rolling deployment. Seed data never runs outside Development: the migration service seeds only in Development, and the AppHost gives it that environment only in run mode.
 
 ## 5. Health probes
 

@@ -55,7 +55,7 @@ cd backend
 dotnet run --project src/Cartly.AppHost
 ```
 
-The Aspire dashboard opens and starts Postgres (in a container, with a persistent data volume), Mailpit (catching development emails, such as the confirmation and reset links), the Web API, and the Angular frontend (via `npm ci` + `npm start`; its dev server proxies `/api` to the API - see the [CORS/proxy notes]({{< relref "notes/cors-and-proxy" >}})). Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On first run in Development, EF Core migrations are applied and the database is seeded automatically (see [`DatabaseConfigurations`](https://github.com/andregabrielmelo/cartly/blob/main/backend/src/Cartly.Web/Configurations/DatabaseConfigurations.cs)).
+The Aspire dashboard opens and starts Postgres (in a container, with a persistent data volume), Mailpit (catching development emails, such as the confirmation and reset links), the Web API, and the Angular frontend (via `npm ci` + `npm start`; its dev server proxies `/api` to the API - see the [CORS/proxy notes]({{< relref "notes/cors-and-proxy" >}})). Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On first run in Development, the AppHost's `migrations` resource applies the EF Core migrations and seeds the development accounts (see [`MigrationWorker`](https://github.com/andregabrielmelo/cartly/blob/main/backend/src/Cartly.MigrationService/MigrationWorker.cs)).
 
 Before pushing, run what CI runs in one go, from the repository root:
 
@@ -82,7 +82,7 @@ dotnet ef migrations add YourMigrationName \
   -o Data/Migrations
 ```
 
-The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migrations before the API starts. The API also applies them on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, and seeds the development data.
+The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migrations before the API starts and, in Development, seeds the development accounts. The API also applies the migrations on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, but never seeds.
 
 ## Further reading
 

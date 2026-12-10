@@ -111,7 +111,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Logging | `Web/Configurations/LoggerConfigs.cs`, the `Serilog` and `Logging` settings |
 | Settings and their validation | `Web/Configurations/OptionConfigurations.cs`, and the options class next to what uses it |
 | The database schema | `Infrastructure/Data/Configurations/`, then a migration in `Infrastructure/Data/Migrations/` |
-| Seed data (Development only) | `Infrastructure/Data/SeedData.cs` |
+| Seed data (Development only) | `MigrationService/MigrationWorker.cs` (`SeedDataAsync`) |
 | Email | `Infrastructure/Email/`, the `Mailserver` settings |
 | Health checks | `ServiceDefaults/Extensions.cs`, `Infrastructure/InfrastructureServiceExtensions.cs` |
 | Which services run locally | `AppHost/AppHost.cs` |
