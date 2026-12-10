@@ -20,7 +20,7 @@ Report a vulnerability privately, never in a public issue: use **Security → Re
 
 ## Setting up
 
-[Getting Started](../docs/content/getting-started.md) lists the prerequisites (.NET 10, Node 24, Docker or Podman, a trusted development certificate) and the dev container that has them all. Then, from `backend/`:
+[Getting Started](../docs/content/getting-started.md) lists the prerequisites (.NET 11, Node 24, Docker or Podman, a trusted development certificate) and the dev container that has them all. Then, from `backend/`:
 
 ```bash
 dotnet run --project src/Cartly.AppHost

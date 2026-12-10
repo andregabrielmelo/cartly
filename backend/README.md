@@ -1,6 +1,6 @@
 # Backend
 
-.NET 10 solution following Clean Architecture (`Core` / `UseCases` / `Infrastructure` / `Web`), orchestrated locally via Aspire.
+.NET 11 solution following Clean Architecture (`Core` / `UseCases` / `Infrastructure` / `Web`), orchestrated locally via Aspire.
 
 ```bash
 dotnet run --project src/Cartly.AppHost   # starts Postgres, the API, and the frontend together
