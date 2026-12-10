@@ -22,7 +22,7 @@ The deployment used to run nginx on the server for all of this, with every conta
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `WithHttpsCertificateFiles` (Kestrel's HTTPS endpoint and the certificate's files).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `WithHttpsCertificateFiles` (Kestrel's HTTPS endpoint and the certificate's files).
 - **The certificate:** Let's Encrypt's, from certbot in standalone mode on the server, copied into `~/cartly/certs` (next to `docker-compose.yaml`) by `deploy/certbot/cartly-deploy-hook.sh` after every renewal. Its header comment has the install commands, and [Deploying]({{< relref "guides/deploying#10-the-certificate" >}}) the steps.
 - **In `.env`:** `GATEWAY_BINDMOUNT_0`, the host folder mounted at `/certs` (`./certs`), and `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
@@ -68,7 +68,7 @@ YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empt
 ### Security headers
 `WithSecurityHeaders` sets the same five headers on every route, the app and the API alike, on every response (`ResponseCondition.Always`, errors included), replacing any the destination sent, such as the API's own HSTS:
 
-`backend/src/Cartly.AppHost/GatewayExtensions.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
     route
@@ -85,7 +85,7 @@ The CSP is the one the Angular dev server sends (`frontend/angular.json`), witho
 ### TLS
 The gateway serves HTTPS only. Kestrel listens on container port 8443, published as the server's 443, with the certificate's PEM files from the `./certs` bind mount. An endpoint in `Kestrel:Endpoints` replaces `ASPNETCORE_URLS`, so nothing listens on HTTP:
 
-`backend/src/Cartly.AppHost/GatewayExtensions.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 gateway
     .WithBindMount("./certs", CertificatesPath, isReadOnly: true)
