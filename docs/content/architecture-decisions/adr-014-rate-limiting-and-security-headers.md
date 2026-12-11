@@ -8,6 +8,8 @@ weight: 140
 ## Status
 Accepted. The file name still says "security headers": an earlier version of this decision also had the API send response headers, and that part was dropped (see Consequences).
 
+**Update (2026-12-07, FastEndpoints 9.0):** `/_test_url_cache_`, listed under Consequences, is no longer mapped: FastEndpoints 9.0 maps it only when `FastEndpoints:ExposeTestUrlCache` is `true`, which Cartly never sets ([ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})'s update).
+
 ## Context
 The API had no request limits. Identity's lockout protects one account at a time, but nothing stopped one client from guessing passwords across many accounts, registering in bulk, or making the account endpoints send email over and over.
 

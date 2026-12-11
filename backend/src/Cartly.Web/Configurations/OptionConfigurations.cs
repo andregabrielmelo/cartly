@@ -1,5 +1,4 @@
 using System.Net;
-using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
@@ -41,8 +40,8 @@ public static class OptionConfigurations
             // StartTlsWhenAvailable fall back to plain text when STARTTLS isn't offered.
             .Validate(
                 mail =>
-                    !string.IsNullOrEmpty(mail.Username) 
-                    && !string.IsNullOrEmpty(mail.Password)
+                    string.IsNullOrEmpty(mail.Username)
+                    || string.IsNullOrEmpty(mail.Password)
                     || mail.Security
                         is SecureSocketOptions.SslOnConnect
                             or SecureSocketOptions.StartTls,

@@ -5,7 +5,7 @@ namespace Cartly.Core.Enumerations;
 /// <summary>
 /// A currency Cartly supports, with how many decimals its amounts have and how they round.
 /// Amounts in different currencies are never added together: a shopping list, for one, has a
-/// single currency (ADR 019). Stored by <see cref="SmartEnum{T}.Name"/>, the ISO 4217 code.
+/// single currency (ADR 019). Stored by <see cref="SmartEnum{TEnum, TValue}.Name"/>, the ISO 4217 code.
 /// </summary>
 public sealed class Currency : SmartEnum<Currency>
 {

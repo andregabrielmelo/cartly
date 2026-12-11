@@ -82,7 +82,7 @@ public class CreateInvitationHandler(
         if (command.InviteeEmail is not null)
         {
             var email = command.InviteeEmail;
-            var inviter = await users.GetByIdAsync(currentUser.Id.Value, cancellationToken);
+            var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
             if (inviter is null)
             {
                 return Result<CreatedInvitationDto>.NotFound("Inviter not found.");
