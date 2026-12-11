@@ -16,7 +16,7 @@ public class AccountEmailHandlersHandle
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ConfirmEmailNamesTheCodeOfAnInvalidCode()
+    public async Task ConfirmEmailPassesOnAnInvalidCode()
     {
         _identity
             .ConfirmEmailAsync(UserId.From(3), "code", Arg.Any<CancellationToken>())
@@ -28,7 +28,9 @@ public class AccountEmailHandlersHandle
         );
 
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("code");
+        result
+            .ValidationErrors.ShouldHaveSingleItem()
+            .ErrorCode.ShouldBe(AccountErrors.InvalidCode);
     }
 
     [Fact]
@@ -110,9 +112,9 @@ public class AccountEmailHandlersHandle
     }
 
     [Theory]
-    [InlineData(AccountErrors.InvalidCode, "code")]
-    [InlineData(AccountErrors.PasswordRejected, "newPassword")]
-    public async Task ResetPasswordNamesTheFieldOfARefusal(string errorCode, string field)
+    [InlineData(AccountErrors.InvalidCode)]
+    [InlineData(AccountErrors.PasswordRejected)]
+    public async Task ResetPasswordPassesOnARefusalWithItsCode(string errorCode)
     {
         _identity
             .ResetPasswordAsync(
@@ -130,6 +132,8 @@ public class AccountEmailHandlersHandle
             Cancellation
         );
 
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe(field);
+        var error = result.ValidationErrors.ShouldHaveSingleItem();
+        error.ErrorCode.ShouldBe(errorCode);
+        error.Identifier.ShouldBeNullOrEmpty();
     }
 }

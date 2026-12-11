@@ -3,8 +3,8 @@ namespace Cartly.UseCases.Authentication;
 /// <summary>
 /// The account refusals a client can act on, as <see cref="Interfaces.IIdentityService"/> reports them:
 /// what went wrong, never which request field it belongs to. Each is an <c>Invalid</c> result
-/// whose errors carry an error code and no identifier; the use case, which knows its command,
-/// names the field with <c>ResultFields.ForField(field, errorCode)</c>. A taken email is
+/// whose errors carry an error code and no identifier; the 400 problem lists their messages by
+/// code (<c>codes</c>), and the client ties each code to its form field. A taken email is
 /// <c>UserErrors.EmailNotUnique</c> (409), and anything else Identity refuses is a generic
 /// <c>Error</c> (500).
 /// </summary>

@@ -1,3 +1,4 @@
+using Cartly.Core.ValueObjects;
 using Cartly.Web.Endpoints.ShoppingLists;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
@@ -120,10 +121,10 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task NamesTheQuantityWhenItDoesntFitTheItemsUnit()
+    public async Task ReturnsTheNotWholeCodeWhenTheQuantityDoesntFitTheItemsUnit()
     {
-        // Only the use case knows the item's unit, so the domain refuses this and the use case
-        // names the field.
+        // Only the use case knows the item's unit, so the domain refuses this with a code and
+        // the client ties it to the quantity field.
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
         list = await AddItemAsync(session, list.Id, new { name = "Eggs", quantity = 12m });
@@ -134,6 +135,6 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
             TestContext.Current.CancellationToken
         );
 
-        (await ErrorFields.OfAsync(response)).ShouldBe(["quantity"]);
+        (await ErrorFields.CodesOfAsync(response)).ShouldBe([QuantityErrors.NotWhole]);
     }
 }

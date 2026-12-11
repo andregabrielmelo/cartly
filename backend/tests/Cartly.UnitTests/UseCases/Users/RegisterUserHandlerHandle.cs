@@ -147,7 +147,7 @@ public class RegisterUserHandlerHandle
     }
 
     [Fact]
-    public async Task NamesTheFieldOfARefusedPassword()
+    public async Task PassesOnARefusedPasswordWithItsCode()
     {
         CreationReturns(
             Result<UserId>.Invalid(
@@ -161,7 +161,10 @@ public class RegisterUserHandlerHandle
 
         var result = await Register();
 
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("password");
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        var error = result.ValidationErrors.ShouldHaveSingleItem();
+        error.ErrorCode.ShouldBe(AccountErrors.PasswordRejected);
+        error.Identifier.ShouldBeNullOrEmpty();
     }
 
     [Fact]

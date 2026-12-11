@@ -1,4 +1,5 @@
 using System.Globalization;
+using Cartly.UseCases.Authentication;
 
 namespace Cartly.FunctionalTests.Auth;
 
@@ -9,7 +10,7 @@ public class AuthConfirmEmailPost(CustomWebApplicationFactory<Program> factory)
     [Theory]
     [InlineData("bm90LXRoZS1jb2Rl")] // valid Base64Url, but not this account's code
     [InlineData("not base64!")] // a mangled link
-    public async Task ReturnsBadRequestForTheCodeFieldGivenAWrongCode(string code)
+    public async Task ReturnsBadRequestWithTheInvalidCodeGivenAWrongCode(string code)
     {
         var email = $"confirm-{Guid.NewGuid():N}@example.com";
         var session = new TestSession(factory);
@@ -25,7 +26,7 @@ public class AuthConfirmEmailPost(CustomWebApplicationFactory<Program> factory)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        ).ShouldContain("\"code\"");
+        ).ShouldContain($"\"{AccountErrors.InvalidCode}\"");
     }
 
     [Fact]

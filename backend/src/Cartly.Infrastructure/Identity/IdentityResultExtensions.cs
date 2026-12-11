@@ -7,7 +7,7 @@ namespace Cartly.Infrastructure.Identity;
 
 /// <summary>
 /// Translates Identity's results into the application's. It knows Identity's error codes, never
-/// a request's fields: the use case names those (<c>ResultFields.ForField</c>).
+/// a request's fields: the client ties an error's code to its form field.
 /// </summary>
 public static class IdentityResultExtensions
 {

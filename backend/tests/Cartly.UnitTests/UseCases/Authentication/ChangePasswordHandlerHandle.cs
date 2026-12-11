@@ -40,28 +40,30 @@ public class ChangePasswordHandlerHandle
     }
 
     [Fact]
-    public async Task NamesAWrongCurrentPasswordWithoutRefreshingTheSession()
+    public async Task PassesOnAWrongCurrentPasswordWithoutRefreshingTheSession()
     {
         ChangeReturns(AccountErrors.CurrentPasswordIncorrectResult);
 
         var result = await Change();
 
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe("currentPassword");
+        result.ValidationErrors.Single().ErrorCode.ShouldBe(AccountErrors.CurrentPasswordIncorrect);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .RefreshSignInAsync(UserId.From(1), CancellationToken.None);
     }
 
     [Fact]
-    public async Task NamesARefusedNewPassword()
+    public async Task PassesOnARefusedNewPassword()
     {
         ChangeReturns(AccountErrors.PasswordRejectedResult(["Too short.", "Needs a digit."]));
 
         var result = await Change();
 
         result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.ShouldAllBe(error => error.Identifier == "newPassword");
+        result.ValidationErrors.ShouldAllBe(error =>
+            error.ErrorCode == AccountErrors.PasswordRejected
+        );
         result.ValidationErrors.Count().ShouldBe(2);
     }
 }
