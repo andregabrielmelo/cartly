@@ -10,8 +10,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 var compose = builder.AddDockerComposeEnvironment("compose");
 
 // Postgres, with a persistent data volume, and the application's database. Locally, AddDatabase
-// creates it; on a server the AppHost doesn't run, and the migrations worker creates it instead
-// (MigrateAsync creates a missing database before applying the migrations).
+// creates it; on a server the AppHost doesn't run, and the migration bundle creates it instead
+// (EF's migrator creates a missing database before applying the migrations).
 var postgres = builder
     .AddPostgres("postgres")
     .WithDataVolume()
@@ -25,13 +25,6 @@ var cache = builder
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
-
-// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
-// deployment never runs against an old schema (docs/content/guides/deploying.md).
-var migrations = builder
-    .AddDotnetProject("migrations", "../Cartly.MigrationService/Cartly.MigrationService.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase);
 
 // Signs the bearer tokens (ADR 018). Generated locally; on a server, JWT_SIGNING_KEY in .env
 // (`aspire do prepare-compose` generates one when it's empty).
@@ -57,8 +50,26 @@ var api = builder
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache)
-    .WaitForCompletion(migrations);
+    .WaitFor(cache);
+
+// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
+// deployment never runs against an old schema (docs/content/guides/deploying.md). The API is the
+// startup project (it registers the context); the migrations live in Infrastructure. Locally it
+// runs `dotnet ef database update`; published, it's a container running an EF migration bundle.
+var migrations = api.AddEFMigrations("migrations")
+    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase)
+    .RunDatabaseUpdateOnStart()
+    // Its default base image follows .NET 10; the API targets net11.0.
+    .PublishAsMigrationBundle(
+        publishContainer: true,
+        baseImage: "mcr.microsoft.com/dotnet/runtime:11.0"
+    )
+    // A one-shot job: Compose mustn't restart it once it has exited.
+    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+
+api.WaitForCompletion(migrations);
 
 // The Angular app
 var frontend = builder
