@@ -120,6 +120,30 @@ public class OptionsValidationAtStartup
         Should.NotThrow(() => provider.GetRequiredService<IStartupValidator>().Validate());
     }
 
+    [Theory]
+    [InlineData(SecureSocketOptions.Auto)]
+    [InlineData(SecureSocketOptions.None)]
+    [InlineData(SecureSocketOptions.StartTlsWhenAvailable)]
+    public void PassesGivenNoLoginOverAnySecurity(SecureSocketOptions security)
+    {
+        // Without a login no password travels, so any mode starts (Mailpit in Development).
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(
+                new Dictionary<string, string?>
+                {
+                    ["Mailserver:FromAddress"] = "noreply@app.test",
+                    ["Mailserver:Security"] = security.ToString(),
+                    ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["Authentication:Jwt:SigningKey"] =
+                        CustomWebApplicationFactory<Program>.JwtSigningKey,
+                }
+            )
+            .Build();
+        using var provider = Register(configuration, Environments.Production);
+
+        Should.NotThrow(() => provider.GetRequiredService<IStartupValidator>().Validate());
+    }
+
     [Fact]
     public void PassesGivenValidSettings()
     {
