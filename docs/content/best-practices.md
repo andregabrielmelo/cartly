@@ -57,7 +57,7 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 - **Rate limits are per instance.** The limiter is in memory; with several instances, each counts separately, so use a distributed limiter or limit at the edge (WAF, CDN), which also stops attacks spread over many addresses.
 - **The API reference is public** (`/openapi/v1.json` and Scalar's `/scalar/v1`, anonymous in every environment; Swagger UI only in Development). It documents routes the public web app already calls, and every call made from it still needs a session or a bearer token. The host sends `X-Forwarded-Prefix` with the prefix it strips, so the page's links stay under it, and gives Scalar's page a CSP that allows its inline script ([API Reference]({{< relref "api-reference" >}})).
 - **Keep codes and tokens out of URLs a server sees.** Access logs, proxies and `Referer` record query strings, so emailed links carry them in the fragment (`#code=…`), which browsers never send.
-- **Hide `/_test_url_cache_`.** FastEndpoints 8.3 maps it outside its pipeline, so it lists every route and endpoint type to anyone; block it at the host or move to FastEndpoints 8.4+ (ADR 012).
+- **Never set `FastEndpoints:ExposeTestUrlCache`.** With it `true`, FastEndpoints maps `/_test_url_cache_` outside its pipeline, listing every route and endpoint type to anyone. Since FastEndpoints 9 the route is off unless that setting is on, and Cartly sets it nowhere, so the route answers 404 (ADR 012).
 
 ## Logging
 
