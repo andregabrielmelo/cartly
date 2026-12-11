@@ -15,6 +15,7 @@ describe('readProblem', () => {
       title: 'Conflict',
       detail: 'The list changed.',
       errors: {},
+      codes: {},
     });
   });
 
@@ -45,6 +46,7 @@ describe('readProblem', () => {
         title: 42,
         detail: { text: 'no' },
         errors: { name: 'Required.', age: [1, 'Too old.'] },
+        codes: { 'Quantity.NotWhole': ['Whole.', 7], 'Money.Negative': 'No.' },
       }),
     );
 
@@ -53,6 +55,7 @@ describe('readProblem', () => {
       title: null,
       detail: null,
       errors: { age: ['Too old.'] },
+      codes: { 'Quantity.NotWhole': ['Whole.'] },
     });
   });
 
@@ -62,6 +65,7 @@ describe('readProblem', () => {
       title: null,
       detail: null,
       errors: {},
+      codes: {},
     });
   });
 

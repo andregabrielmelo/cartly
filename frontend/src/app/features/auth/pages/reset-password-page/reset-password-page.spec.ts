@@ -36,8 +36,10 @@ describe('ResetPasswordPage', () => {
     return { submit, text, errors, resetPassword };
   }
 
-  const badRequest = (errors: Record<string, string[]>) =>
-    throwError(() => new HttpErrorResponse({ status: 400, error: { errors } }));
+  const badRequest = (body: {
+    errors?: Record<string, string[]>;
+    codes?: Record<string, string[]>;
+  }) => throwError(() => new HttpErrorResponse({ status: 400, error: body }));
 
   it('sets the new password with the email and code in the link fragment', async () => {
     const { submit, text, resetPassword } = setup(vi.fn().mockReturnValue(of(undefined)));
@@ -51,7 +53,11 @@ describe('ResetPasswordPage', () => {
 
   it('offers a new link when the code is wrong or expired', async () => {
     const { submit, text } = setup(
-      vi.fn().mockReturnValue(badRequest({ code: ['The link is invalid or has expired.'] })),
+      vi
+        .fn()
+        .mockReturnValue(
+          badRequest({ codes: { 'Account.InvalidCode': ['The link is invalid or has expired.'] } }),
+        ),
     );
 
     await submit('a new passphrase');
@@ -61,9 +67,11 @@ describe('ResetPasswordPage', () => {
 
   it("shows every one of the API's password rules under the field", async () => {
     const { submit, errors, text } = setup(
-      vi
-        .fn()
-        .mockReturnValue(badRequest({ newPassword: ['Use a digit.', 'Use an uppercase letter.'] })),
+      vi.fn().mockReturnValue(
+        badRequest({
+          codes: { 'Account.PasswordRejected': ['Use a digit.', 'Use an uppercase letter.'] },
+        }),
+      ),
     );
 
     await submit('a new passphrase');

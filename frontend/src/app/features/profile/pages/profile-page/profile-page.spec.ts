@@ -104,7 +104,7 @@ describe('ProfilePage', () => {
         () =>
           new HttpErrorResponse({
             status: 400,
-            error: { errors: { currentPassword: ['Incorrect password.'] } },
+            error: { codes: { 'Account.CurrentPasswordIncorrect': ['Incorrect password.'] } },
           }),
       ),
     );

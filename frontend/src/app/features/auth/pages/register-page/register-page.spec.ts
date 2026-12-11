@@ -71,7 +71,9 @@ describe('RegisterPage', () => {
           new HttpErrorResponse({
             status: 400,
             error: {
-              errors: { password: ['Use a digit.', 'Use an uppercase letter.'] },
+              codes: {
+                'Account.PasswordRejected': ['Use a digit.', 'Use an uppercase letter.'],
+              },
             },
           }),
       ),

@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../../../core/enums/error-code';
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, minLength, required, submit } from '@angular/forms/signals';
@@ -108,10 +109,17 @@ export class ProfilePage implements OnInit {
         if (!(error instanceof HttpErrorResponse)) {
           throw error;
         }
-        const fieldErrors = fieldErrorsFrom(error, {
-          currentPassword: this.passwordForm.currentPassword,
-          newPassword: this.passwordForm.newPassword,
-        });
+        const fieldErrors = fieldErrorsFrom(
+          error,
+          {
+            currentPassword: this.passwordForm.currentPassword,
+            newPassword: this.passwordForm.newPassword,
+          },
+          {
+            [ErrorCode.AccountCurrentPasswordIncorrect]: this.passwordForm.currentPassword,
+            [ErrorCode.AccountPasswordRejected]: this.passwordForm.newPassword,
+          },
+        );
         if (fieldErrors.length === 0) {
           this.passwordMessage.set(
             problemMessage(error, 'Your password could not be changed. Please try again later.'),

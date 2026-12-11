@@ -35,6 +35,38 @@ describe('fieldErrorsFrom', () => {
     );
   });
 
+  it('puts the messages of an error code on the field the form ties it to', () => {
+    const signup = signUp();
+
+    const errors = fieldErrorsFrom(
+      new HttpErrorResponse({
+        status: 400,
+        error: { errors: {}, codes: { 'Account.PasswordRejected': ['Too short.'] } },
+      }),
+      { email: signup.email },
+      { 'Account.PasswordRejected': signup.password },
+    );
+
+    expect(errors.map((error) => [error.fieldTree, error.message])).toEqual([
+      [signup.password, 'Too short.'],
+    ]);
+  });
+
+  it('leaves out error codes the form does not tie to a field', () => {
+    const signup = signUp();
+
+    expect(
+      fieldErrorsFrom(
+        new HttpErrorResponse({
+          status: 400,
+          error: { codes: { 'Account.InvalidCode': ['Bad code.'] } },
+        }),
+        { email: signup.email },
+        { 'Account.PasswordRejected': signup.password },
+      ),
+    ).toEqual([]);
+  });
+
   it('gives nothing for anything but a 400', () => {
     const signup = signUp();
 

@@ -4,7 +4,8 @@ import type { ApiSchema } from './api-schema';
 /**
  * An API error, read from its body: the API answers every refusal with RFC 9457 problem details
  * (`ProblemDetails`), and request validation with FastEndpoints' `ErrorResponse`; both carry
- * the same `errors` map, field name to messages (ADR 009).
+ * the same `errors` map, field name to messages (ADR 009). A refusal from the domain or a use
+ * case also carries `codes`: its messages by error code, for the form to tie to its fields.
  */
 export interface Problem {
   /** The HTTP status; 0 when no response arrived (offline, a network error, not an HTTP error). */
@@ -14,17 +15,19 @@ export interface Problem {
   detail: string | null;
   /** The messages by camelCase request field, on a 400. */
   errors: Readonly<Record<string, readonly string[]>>;
+  /** The messages by error code, on a 400 whose errors have one. */
+  codes: Readonly<Record<string, readonly string[]>>;
 }
 
 /** The members of the two error bodies this reads, as the API's contract declares them. */
 type ErrorBody = Partial<Pick<ApiSchema<'ProblemDetails'>, 'title' | 'detail'>> &
-  Partial<Pick<ApiSchema<'ErrorResponse'>, 'errors'>>;
+  Partial<Pick<ApiSchema<'ErrorResponse'>, 'errors'>> & { codes?: unknown };
 
 const textOrNull = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value : null;
 
-/** The `errors` map, keeping only the fields whose value is a list of strings. */
-function errorsOf(value: unknown): Record<string, readonly string[]> {
+/** A map of message lists, keeping only the entries whose value is a list of strings. */
+function messagesOf(value: unknown): Record<string, readonly string[]> {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     return {};
   }
@@ -47,7 +50,7 @@ function errorsOf(value: unknown): Record<string, readonly string[]> {
  */
 export function readProblem(error: unknown): Problem {
   if (!(error instanceof HttpErrorResponse)) {
-    return { status: 0, title: null, detail: null, errors: {} };
+    return { status: 0, title: null, detail: null, errors: {}, codes: {} };
   }
   const body: ErrorBody =
     typeof error.error === 'object' && error.error !== null ? (error.error as ErrorBody) : {};
@@ -55,7 +58,8 @@ export function readProblem(error: unknown): Problem {
     status: error.status,
     title: textOrNull(body.title),
     detail: textOrNull(body.detail),
-    errors: errorsOf(body.errors),
+    errors: messagesOf(body.errors),
+    codes: messagesOf(body.codes),
   };
 }
 
