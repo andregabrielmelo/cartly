@@ -14,9 +14,3 @@ public interface IHasTimestamps
 
     DateTimeOffset UpdatedAtUtc { get; }
 }
-
-public abstract class HasTimestamps : IHasTimestamps
-{
-    public DateTimeOffset CreatedAtUtc { get; private set; }
-    public DateTimeOffset UpdatedAtUtc { get; private set; }
-}

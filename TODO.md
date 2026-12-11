@@ -200,4 +200,3 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - decide what the API keeps: it still migrates in Development for running it alone and for the functional tests. Check whether those tests rely on its seeding;
     - remove the `TODO` in `MigrationWorker.cs` and update `CLAUDE.md` ("Seed data … is only ever added in Development, by the API").
 - **Improve the project tests, like frontend tests with playwright, and load tests**
-- **Verify if there is a better way to handle behaviors in C#**
