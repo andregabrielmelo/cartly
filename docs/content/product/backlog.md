@@ -1,11 +1,13 @@
 ---
 title: "Backlog"
-weight: 6
+weight: 20
+aliases:
+  - "/backlog/"
 ---
 
 # Backlog
 
-Ideas for after Milestone 2 of the [roadmap]({{< relref "roadmap" >}}). Nothing here is planned yet.
+Ideas for after Milestone 2 of the [roadmap]({{< relref "product/roadmap" >}}). Nothing here is planned yet.
 
 ## TODO: lists from receipts and invoices (needs more planning)
 
@@ -26,7 +28,7 @@ The first version of the shopping list had these, and the simple list left them 
 - **The history** of completed trips, with what was spent.
 - **Archiving** a list and restoring it.
 - **Shop again:** a new list copied from an old one.
-- **Several currencies**, chosen per list, with the currency locked once an item has a price.
+- **Changing a list's currency.** Each list already has its own (BRL, USD or EUR), chosen when it's created and fixed from then on; changing it later would have to decide what happens to the prices already on it.
 - **Categories** (Produce, Dairy…) and grouping the list by them in store order.
 - **Reordering** items by hand.
 - **Editor and Viewer roles**, and changing a member's role.

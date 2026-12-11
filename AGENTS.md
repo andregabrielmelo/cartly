@@ -2,7 +2,7 @@
 
 The canonical rules for any coding agent (Claude Code, GitHub Copilot, Cursor, Codex and so on) working in this repository. Agent-specific files such as `CLAUDE.md` add tool-specific detail and point here. They must not contradict this file.
 
-Commands, project layout and the full architecture overview are in [`CLAUDE.md`](CLAUDE.md). The reasons behind the design are in [`docs/content/design-decisions.md`](docs/content/design-decisions.md) and the [ADRs](docs/content/architecture-decisions/). Path-specific rules are in [`.github/instructions/`](.github/instructions/) (for Copilot) and [`.claude/rules/`](.claude/rules/) (Claude Code's step-by-step recipes and checklists, loaded by path); both extend this file, which wins when they disagree.
+Commands, project layout and the full architecture overview are in [`CLAUDE.md`](CLAUDE.md). The reasons behind the design are in [`docs/content/architecture/design-decisions.md`](docs/content/architecture/design-decisions.md) and the [ADRs](docs/content/architecture-decisions/). Path-specific rules are in [`.github/instructions/`](.github/instructions/) (for Copilot) and [`.claude/rules/`](.claude/rules/) (Claude Code's step-by-step recipes and checklists, loaded by path); both extend this file, which wins when they disagree.
 
 ## 1. Before changing anything
 
@@ -15,7 +15,7 @@ Commands, project layout and the full architecture overview are in [`CLAUDE.md`]
 - Look at the related tests, DI registrations (`Web/Configurations/`, `Infrastructure/InfrastructureServiceExtensions.cs`) and configuration before creating something new.
 - Keep changes small and focused. Don't refactor unrelated code while implementing a feature.
 
-## Design principles ([Principles](docs/content/principles.md))
+## Design principles ([Principles](docs/content/architecture/principles.md))
 
 Follow these in every change; when two designs both work, choose the simpler one and say which principle decided it.
 
@@ -46,7 +46,7 @@ Dependencies point inward:
 - A dependency on an external resource (SMTP, an HTTP API, or our own Postgres beyond `IRepository<T>`) is an Infrastructure class behind an interface in `Core/Interfaces`; the doc comment names the implementation and its consumers. List query services, which return use-case DTOs, `IIdentityService`, which returns them too, and `ICurrentUser`, the request's caller, stay in UseCases (`UseCases/Interfaces`); Web implements `ICurrentUser` from the request.
 - Don't move a class to another layer to avoid writing the right abstraction.
 - Don't add projects, base classes, generic frameworks or DDD patterns without a concrete use and a clear benefit.
-- Before adding an interface, specification, domain event or pipeline behavior, check [When To Abstract](docs/content/design-decisions.md#when-to-abstract). Optional capabilities stay opt-in ([Supported vs Required](docs/content/design-decisions.md#supported-vs-required)).
+- Before adding an interface, specification, domain event or pipeline behavior, check [When To Abstract](docs/content/architecture/design-decisions.md#when-to-abstract). Optional capabilities stay opt-in ([Supported vs Required](docs/content/architecture/design-decisions.md#supported-vs-required)).
 
 ## 3. API endpoints ([ADR 003](docs/content/architecture-decisions/adr-003-fastendpoints-mediator.md))
 
@@ -78,7 +78,7 @@ Dependencies point inward:
   - List query services read with `FromSqlRaw` (see `ListUsersQueryService`): the SQL selects every mapped column by its snake_case name and filters with `WHERE`, input goes only through `{n}` placeholders, and ordering, paging, the DTO projection and the count are composed in LINQ on top.
   - Lookups that are not followed by a mutation call `.AsNoTracking()` in their specification.
   - Don't add a repository method for every query, and don't load whole aggregates for read-only endpoints.
-  - The full decision table is in [When To Abstract](docs/content/design-decisions.md#when-to-abstract).
+  - The full decision table is in [When To Abstract](docs/content/architecture/design-decisions.md#when-to-abstract).
 
 ## 5. Domain model ([ADR 005](docs/content/architecture-decisions/adr-005-vogen-strongly-typed-ids.md))
 
@@ -91,7 +91,7 @@ Dependencies point inward:
 - Aggregates reference each other by id only, never by a navigation property; a rule across aggregates lives in the use case.
 - **Domain services** ([ADR 029](docs/content/architecture-decisions/adr-029-domain-services.md)): put behavior in the aggregate (or an entity inside it) first, then in a value object. Add a domain service in `Core/Services/` only for a genuine domain operation over several domain objects that belongs to none of them; complex logic or a large entity isn't a reason. It's stateless, has no interface unless one is needed, and depends on nothing outside Core and SharedKernel (preferably nothing). Use-case orchestration (loading, authorization, saving, caching, email) stays in the UseCases handler.
 - Plain DTOs and projections (`UserDto`, `UserRecord`) stay plain. Don't wrap everything.
-- Domain events are for meaningful domain occurrences (`UserRegisteredDomainEvent`). They are dispatched in-process after `SaveChanges` succeeds (`EventDispatchInterceptor`), or by the use case right after saving when the event needs a database-assigned id (`RegisterUserHandler`, through `IMediator.Publish`). After `SaveChanges`, a failing handler is logged and never fails the request; one the use case publishes itself fails it. They are not a reliable delivery mechanism: work that must happen needs a transactional outbox (see [Transactions and side effects](docs/content/design-decisions.md#transactions-and-side-effects)).
+- Domain events are for meaningful domain occurrences (`UserRegisteredDomainEvent`). They are dispatched in-process after `SaveChanges` succeeds (`EventDispatchInterceptor`), or by the use case right after saving when the event needs a database-assigned id (`RegisterUserHandler`, through `IMediator.Publish`). After `SaveChanges`, a failing handler is logged and never fails the request; one the use case publishes itself fails it. They are not a reliable delivery mechanism: work that must happen needs a transactional outbox (see [Transactions and side effects](docs/content/architecture/design-decisions.md#transactions-and-side-effects)).
 
 ## 6. Persistence ([ADR 004](docs/content/architecture-decisions/adr-004-postgresql.md))
 
@@ -105,17 +105,17 @@ Dependencies point inward:
 - Register options before using them: `AddOptions<T>().Bind(...)` with explicit validation rules and `ValidateOnStart()`. `ValidateOnStart` alone makes nothing required; the rules do.
 - Never invent configuration at the call site: no `GetSection(...).Get<T>() ?? new T()`, no `configuration["Key"] ?? "literal"`. Read options through `IOptions<T>` when the service or framework options are built (`AddOptions<TFramework>().Configure<IOptions<T>>(...)`, DI factories), not at registration. A required value is validated with `ValidateOnStart`, so a missing value fails startup, not the first request.
 - Three kinds of settings: **required** (validated as present), **optional feature** (empty means off; when on, every setting is validated so a partial configuration fails), and **safe defaults** (defaults live in the options class, never in `appsettings*.json`, which keeps only values we set).
-- A new options type joins the explicit list in its composition root's tests (`OptionsRegistration` in the functional tests for Web). Why: `docs/content/best-practices.md`, Options.
+- A new options type joins the explicit list in its composition root's tests (`OptionsRegistration` in the functional tests for Web). Why: `docs/content/architecture/best-practices.md`, Options.
 - Never hardcode secrets, credentials or environment-specific URLs. Local services are wired by Aspire (`WithReference`/`WaitFor` in `AppHost.cs`); secrets are AppHost parameters or user secrets.
 - The AppHost passes an app only what depends on the composition, each value explicitly: `WithReference` for resources, `WithEnvironment` for addresses it knows (another resource's endpoint), `AddParameter` for deployment values and secrets. Never forward a whole configuration section. An app's own defaults, development ones included, live in its own `appsettings.json`/`appsettings.Development.json`.
 - Never inject a scoped service into a singleton.
 - Take dependencies through a primary constructor, with camelCase parameters. Services and adapters (query services, `IdentityService`, email senders, behaviors, middleware, event handlers) copy each dependency they keep into a `private readonly` field and use the field: `ListUsersQueryService(ApplicationDatabaseContext db)` declares `private readonly ApplicationDatabaseContext _db = db;`. A parameter used in a method would otherwise be captured into a hidden, mutable field. Mediator command and query handlers and FastEndpoints endpoints, thin classes that use a dependency in one method, may use the parameter directly. `ConventionTests.Services_KeepConstructorDependenciesInReadonlyFields` enforces it.
 - Document any new configuration key, environment variable or AppHost parameter.
-- A configuration file for a third-party service we run lists every option of the pinned version: options in effect are set explicitly, even to their default, and unused ones stay commented out with their default and when to use them. Re-check the file whenever the version is bumped. Why: `docs/content/best-practices.md`, Third-party configuration files.
+- A configuration file for a third-party service we run lists every option of the pinned version: options in effect are set explicitly, even to their default, and unused ones stay commented out with their default and when to use them. Re-check the file whenever the version is bumped. Why: `docs/content/architecture/best-practices.md`, Third-party configuration files.
 
 ## 8. Health checks
 
-- Postgres gates readiness (`/health`, tag `ready`). A new required dependency joins it; an optional one must not gate readiness, and the code that uses it fails open. One deliberate exception: with Redis down, cached reads fall back, but a write that must invalidate cache entries saves and then answers 500, because `RemoveByTagAsync` needs Redis (ADR 017). Never tag a dependency `live`. Policy: `docs/content/best-practices.md`, Health checks.
+- Postgres gates readiness (`/health`, tag `ready`). A new required dependency joins it; an optional one must not gate readiness, and the code that uses it fails open. One deliberate exception: with Redis down, cached reads fall back, but a write that must invalidate cache entries saves and then answers 500, because `RemoveByTagAsync` needs Redis (ADR 017). Never tag a dependency `live`. Policy: `docs/content/architecture/best-practices.md`, Health checks.
 
 ## 9. Testing ([ADR 006](docs/content/architecture-decisions/adr-006-testing-strategy.md))
 
@@ -137,7 +137,7 @@ See [`.github/instructions/frontend.instructions.md`](.github/instructions/front
 - Standalone components in `core/` and `features/<feature>/`. Create `shared/` only when two features need the same component, pipe or utility.
 - HTTP calls live in feature services, not components.
 - Guards are UX, not authorization.
-- The SPA must run under a strict CSP, sent by the production host: no inline scripts, inline event handlers or `eval`. New external origins go into the CSP directive, never `'unsafe-inline'` scripts (see `docs/content/best-practices.md`, Production deployment).
+- The SPA must run under a strict CSP, sent by the production host: no inline scripts, inline event handlers or `eval`. New external origins go into the CSP directive, never `'unsafe-inline'` scripts (see `docs/content/architecture/best-practices.md`, Production deployment).
 - The session is an HttpOnly cookie the app never reads ([ADR 015](docs/content/architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity.md)); `AuthService` only knows whether the API returns a profile. Never store a credential in `localStorage`, call `POST /auth/token` or add an `Authorization` header (bearer tokens are for non-browser clients, [ADR 018](docs/content/architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients.md)), or turn off HttpClient's XSRF support: it sends the antiforgery token. After anything that changes who is signed in, fetch a new token (`fetchAntiforgeryToken()`).
 
 ## 11. Code style
@@ -146,7 +146,7 @@ See [`.github/instructions/frontend.instructions.md`](.github/instructions/front
 - **Code analysis fails the build.** `backend/Directory.Build.props` turns on the recommended .NET analyzers (`AnalysisLevel` `latest-recommended`) and makes their warnings errors. `.editorconfig` also makes `throw ex;` (CA2200), unused usings (IDE0005), underscores in names outside the tests (CA1707: constants are PascalCase) and naming rule violations (IDE1006: parameters, primary-constructor ones included, are camelCase without an underscore) errors. Fix the code; don't silence the rule. Suppress only where the rule is wrong for the case: in `.editorconfig` with a comment saying why, or with `[SuppressMessage(..., Justification = "...")]`. Never use a bare `#pragma warning disable`.
 - Log through `ILogger<T>` in every layer, with PascalCase placeholders; `T` is the class that logs (ADR 028). Before the host exists (`Program.cs` and the `Add...Configurations` methods), use the `ILogger<Program>` that startup passes in. Core and UseCases use only the abstractions, never Serilog, OpenTelemetry or a logger factory (`LayerDependencyTests`). Hot paths (what runs on every request or query) log through source-generated messages in their project's `internal static partial class LogMessages` (`Web/Logging/LogMessages.cs`; static methods taking the `ILogger`, named for the event, with an `EventId` from the project's range); everything else is a plain `_logger.LogInformation(...)`, so CA1848 and CA1873 stay suggestions. Wrap an expensive argument (serializing, formatting a collection) in `if (_logger.IsEnabled(level))`, since arguments are evaluated before any level check; never for strings, ids or numbers. Compare strings with an explicit `StringComparison` (CA1310); pass `CultureInfo.InvariantCulture` for anything parsed back or stored (CA1305 is a suggestion).
 - After changing a package version, run `dotnet restore` and commit the regenerated `packages.lock.json` files.
-- Inject `ILogger<T>` and use message templates (`"{UserId} created"`), never string interpolation. Log ids and names, never tokens, passwords, personal data, request bodies, commands or DTOs (`{@Command}` or a record's `ToString()` prints every property): nothing redacts logs. See `docs/content/best-practices.md`, Logging.
+- Inject `ILogger<T>` and use message templates (`"{UserId} created"`), never string interpolation. Log ids and names, never tokens, passwords, personal data, request bodies, commands or DTOs (`{@Command}` or a record's `ToString()` prints every property): nothing redacts logs. See `docs/content/architecture/best-practices.md`, Logging.
 - Check for null explicitly. Don't use an empty property pattern to null-check and capture a value: no `x is { } y`, `x is not { } y`, or nested `Prop: { } y`. Write `is null` / `is not null`, then use the variable; for a nullable value type, read `.Value` after the check (`if (currentUser.Id is null) return ...; var userId = currentUser.Id.Value;`). Property patterns that test members (`account is { EmailConfirmed: true }`) and type patterns (`ex is PostgresException postgres`) are fine. `CodeStyleTests` (architecture tests) enforces it.
 - Comments explain *why*, not *what*. Don't add a dependency when the framework or an existing library already solves the problem.
 

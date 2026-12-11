@@ -4,8 +4,8 @@
 // Format: https://containers.dev/implementors/json_reference/
 {
   "name": "Cartly",
-  // .NET 10 SDK on Ubuntu; global.json pins the feature band (10.0.114 or later).
-  "image": "mcr.microsoft.com/devcontainers/dotnet:2-10.0-noble",
+  // .NET 11 SDK on Ubuntu; global.json pins the feature band (11.0.100 or later).
+  "image": "mcr.microsoft.com/devcontainers/dotnet:2-11.0-resolute",
   "features": {
     // The Node version CI uses (frontend.yml).
     "ghcr.io/devcontainers/features/node:1": { "version": "24" },

@@ -1,6 +1,6 @@
 ---
 title: "HybridCache and Redis"
-weight: 60
+weight: 40
 ---
 
 # HybridCache and Redis
@@ -68,7 +68,7 @@ Today three queries are cached:
 |---|---|---|---|
 | `GetUserQuery` | `GetUserQuery-{id}` | `users:{id}` | updating or deleting that user |
 | `GetCurrentUserQuery` | `GetCurrentUserQuery-{id}` | `users:{id}` | updating or deleting that user |
-| `ListUsersQuery` | `ListUsersQuery-{page}-{perPage}` | `users:list` | any registration, update or delete |
+| `ListUsersQuery` | `ListUsersQuery-{page}-{perPage}-{sort}-{search}` | `users:list` | any registration, update or delete |
 
 ## Caching and authorization
 > [!WARNING]

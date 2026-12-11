@@ -226,7 +226,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **xUnit1051** (`UnitTests/UseCases/Authentication/CreateTokenHandlerHandle.cs` lines 36, 45, 57; `FunctionalTests/Auth/AuthResendConfirmationPost.cs:29`, `AuthRegisterPost.cs:38`): pass `TestContext.Current.CancellationToken`, as the testing rules require.
     - **SYSLIB0066** (`FunctionalTests/OptionsRegistration.cs`, 5 uses): `IStartupValidator` is obsolete on .NET 11. Move the tests to `IAsyncStartupValidator` (`await ...ValidateAsync(...)`), keeping what they check: options registered with `ValidateOnStart` fail with the setting's name.
     - **Then keep it at zero:** turn on `TreatWarningsAsErrors` in `Directory.Build.props` (or `WarningsAsErrors` for these codes), so a new warning fails CI instead of piling up.
-- [ ] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step**
+- [x] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step** Done: [ssh-hardening](https://github.com/andregabrielmelo/ssh-hardening), used by the deploy guide's step 3.
 - [ ] **Study the project's dependencies.**
     - **For each one, learn:**
         - what problem it solves, and why Cartly uses it rather than the framework's default or an alternative (the ADRs often say why);

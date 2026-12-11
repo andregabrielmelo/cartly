@@ -5,28 +5,31 @@ type: "docs"
 
 # Cartly
 
-Cartly manages shopping lists for trips to the supermarket: items with quantities, units and prices, the list's running total, and lists shared with other people and edited together. See the [Roadmap]({{< relref "roadmap" >}}) and the [Backlog]({{< relref "backlog" >}}).
+Cartly manages shopping lists for trips to the supermarket. A list has items with an optional note, quantity, unit and unit price, and it shows its running total and what's already in the cart. Its owner shares it with other people by email or link, and everyone on it edits it together. It runs at [cartly.andremelo.me](https://cartly.andremelo.me).
 
-It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`, and keeps that template's guides, design decisions and ADRs; Cartly's own decisions start at ADR 019.
+It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`, and kept that template's architecture, guides and ADRs 001–018. Cartly's own decisions start at ADR 019.
 
-## Stack
+## Where to start
 
-- **.NET 10** backend using **Clean Architecture** (Core / UseCases / Infrastructure / Web)
-- **FastEndpoints** + the **REPR pattern** for API endpoints
-- **Mediator** for CQRS-style command/query handling
-- **EF Core** + **PostgreSQL** for persistence
-- **Angular** frontend, proxying `/api` to the API from its dev server
-- **Cookie sessions** with ASP.NET Core Identity (HttpOnly, `SameSite=Strict`, antiforgery tokens), with role-based permissions
-- **.NET Aspire** to orchestrate the API, database, and frontend together in local dev
+| You want to… | Read |
+|---|---|
+| Run it on your machine | [Getting Started]({{< relref "getting-started" >}}) |
+| Know what it does and what's next | [The product]({{< relref "product" >}}): the roadmap and the backlog |
+| Change or add something | [Guides]({{< relref "guides" >}}): the project map, adding a feature, designing endpoints, the frontend, recipes, deploying |
+| Understand why it's built this way | [Architecture]({{< relref "architecture" >}}) and the [Architecture Decisions]({{< relref "architecture-decisions" >}}) |
+| Look up a tool or library | [The stack]({{< relref "stack" >}}): a page per tool, with how Cartly configures it and its gotchas |
+| Get a quick answer | [FAQ]({{< relref "faq" >}}) and [Further reading]({{< relref "further-reading" >}}) |
 
-[The stack]({{< relref "stack" >}}) has a page per major tool: why Cartly uses it, how it's configured, the project's conventions and the gotchas.
+## The stack in short
 
-## Getting Started
-
-Clone the repository, then follow [Getting Started]({{< relref "getting-started" >}}) to run it locally.
-
-The [Guides]({{< relref "guides" >}}) show how to work in it: how the project fits together, adding a feature step by step, and common tasks. See [Goals & Design Decisions]({{< relref "design-decisions" >}}) for why the stack is put together the way it is, [Architecture Decisions]({{< relref "architecture-decisions" >}}) for a record of the specific calls made along the way, [Best Practices]({{< relref "best-practices" >}}) for explicit conventions to follow, and [API Reference]({{< relref "api-reference" >}}) for how the OpenAPI docs work.
+- **.NET 11** backend in **Clean Architecture** projects (SharedKernel, Core, UseCases, Infrastructure, Web).
+- **FastEndpoints**, one class per endpoint (REPR), and **Mediator** (source-generated) for commands and queries.
+- **EF Core** on **PostgreSQL**, with a separate worker that applies the migrations.
+- **ASP.NET Core Identity**: HttpOnly cookie sessions with antiforgery tokens for the app, short-lived bearer tokens for other clients, and permissions granted by role.
+- **HybridCache** with **Redis**, **MailKit** for email, **Serilog** and **OpenTelemetry** for logs, traces and metrics.
+- **Angular 22** with **Spartan** components, **Tailwind CSS 4**, **Signal Forms** and **TanStack Table**.
+- **.NET Aspire** to run everything locally and to publish the production **Docker Compose** deployment, with a **YARP** gateway at its edge.
 
 ## Inspiration
 
-Built on [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture) and [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/CleanArchitecture). For design questions the ADRs don't answer, see [Further reading]({{< relref "further-reading" >}}).
+Built on [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture) and [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/CleanArchitecture), with patterns from [NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb). For design questions the ADRs don't settle, see [Further reading]({{< relref "further-reading" >}}).

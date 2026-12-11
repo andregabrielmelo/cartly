@@ -1,17 +1,19 @@
 ---
 title: "Roadmap"
-weight: 5
+weight: 10
+aliases:
+  - "/roadmap/"
 ---
 
 # Cartly roadmap
 
 ## Context
 
-Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket, with an optional price and quantity for each item and the list's total. Generating lists from receipts and invoices is in the [backlog]({{< relref "backlog" >}}).
+Cartly is an app for creating, sharing and managing shopping lists for trips to the supermarket, with an optional price and quantity for each item and the list's total. Generating lists from receipts and invoices is in the [backlog]({{< relref "product/backlog" >}}).
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`. An earlier version of this roadmap targeted the full template (Keycloak with a backend for frontend, `/v1` routes, an outbox, auditing, Hangfire, S3). This version is rewritten for the simple base, which has:
 
-- Clean Architecture .NET 10 with FastEndpoints, Mediator, EF Core with Postgres (snake_case), Vogen, Ardalis.Result and Specification.
+- Clean Architecture .NET (now .NET 11) with FastEndpoints, Mediator, EF Core with Postgres (snake_case), Vogen, Ardalis.Result and Specification.
 - Cookie sign-in with ASP.NET Core Identity, accounts with email confirmation, roles and permissions as smart enums, and rate limiting.
 - HybridCache with Redis, email through MailKit (Mailpit in development), Angular with Tailwind, all orchestrated by Aspire.
 
@@ -29,7 +31,7 @@ These come from comparing AnyList, OurGroceries, Listonic, Bring!, List Ease, Sh
 
 ## 1. Domain
 
-Cartly starts as a **simple shopping list**: create lists, share them, edit them together, add, change, check and remove items the way a paper list works, and see the total. Everything else that an earlier version had (budgets, completing trips and the history, archiving, "shop again", currencies, categories, reordering, Editor/Viewer roles, the mine/shared filter and price per kg) is in the [backlog]({{< relref "backlog" >}}), to come back one at a time when it's needed.
+Cartly starts as a **simple shopping list**: create lists, share them, edit them together, add, change, check and remove items the way a paper list works, and see the total. Everything else that an earlier version had (budgets, completing trips and the history, archiving, "shop again", changing a list's currency, categories, reordering, Editor/Viewer roles, the mine/shared filter and price per kg) is in the [backlog]({{< relref "product/backlog" >}}), to come back one at a time when it's needed.
 
 ### Primitives
 
@@ -63,16 +65,16 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 
 ---
 
-## 2. Concurrency (ADR 020)
+## 2. Concurrency (ADRs 020, 024 and 038)
 
 The aggregate's version is an application-managed `int` on the list root (ADR 024): every change to the aggregate, even to one item, increases it, so the root row is written and the version covers the items too.
 
 | Operation | Examples | If-Match | On a race |
 |---|---|---|---|
-| Item intents | add (client ID), edit, check, uncheck, remove | not used | The server discards its changes, reloads and applies the intent again, up to 3 times, then 409. Removing an item that's already gone succeeds; editing or checking one gives 404. |
+| Item intents | add (client ID), edit, check, uncheck, remove | not used | 409: every write saves once and nothing retries ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})). Adding an item whose ID is already there adds nothing, and removing one that's already gone succeeds; editing or checking one that's gone gives 404. |
 | List changes | rename, change the store, delete | optional, honored | A stale If-Match gives 412; a race without it gives 409. |
 
-Reads and writes that return a list send its `ETag`. The client uses the list returned by each write, and on 409 or 412 refetches and says "the list changed".
+Reads and writes that return a list send its `ETag`. The client uses the list returned by each write, and on 409 or 412 reloads the list by itself and says it changed; the person then decides with fresh data.
 
 ---
 
@@ -127,8 +129,8 @@ Section 3: members, email and link invitations, accept and preview, revoke, leav
 **Phase 3: Real time (`feature/realtime-lists`)** — next.
 A SignalR hub that only sends `ListChanged { listId, version }` and `AccessRevoked { listId }`; changes stay on the HTTP endpoints. This base has no backend for frontend, so the hub authenticates with the session cookie: WebSockets only, an exact-match `Origin` check on the upgrade (cookies make cross-site WebSocket hijacking possible), a membership check on `JoinList`, at most 10 joined lists per connection, and a 4 KB message limit. Removing a member drops their connections from the list's group. Needs a Redis backplane and a connection registry for more than one instance, and an ADR.
 
-**Phase 4: A usable app (`feature/mvp-polish`)**
-Replace the template's home page and branding, finish the phone layout, and extend the Playwright journey: A creates a list and invites B, B accepts, B checks an item and A sees it, A adds prices and sees the total, A removes B and B loses access.
+**Phase 4: A usable app (`feature/mvp-polish`)** — in progress.
+Done: Cartly's own home page and branding, the phone layout (dialogs that scroll and fit the screen), and the production deployment ([release 1.0.0](https://github.com/andregabrielmelo/cartly/releases/tag/v1.0.0), live at [cartly.andremelo.me](https://cartly.andremelo.me), [Deploying]({{< relref "guides/deploying" >}})). Left: extend the Playwright journey, which today only signs in (`EndToEnd/SignIn`): A creates a list and invites B, B accepts, B checks an item and A sees it, A adds prices and sees the total, A removes B and B loses access.
 
 Milestone 1 is done when that journey passes and two phones can shop one list together.
 
@@ -142,4 +144,4 @@ Each needs something the simple list left out, brought back from the backlog fir
 
 ### Milestone 3: Backlog
 
-See [Backlog]({{< relref "backlog" >}}).
+See [Backlog]({{< relref "product/backlog" >}}).
