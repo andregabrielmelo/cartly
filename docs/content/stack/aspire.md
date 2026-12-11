@@ -125,8 +125,8 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 - **The registry and image tag APIs are experimental** (`ASPIRECOMPUTE003`, `ASPIREPIPELINES003`, suppressed around the publish-mode block).
 - **Podman works,** with `ASPIRE_CONTAINER_RUNTIME=podman`.
 - **The dev certificate APIs are experimental** (`ASPIRECERTIFICATES001`, suppressed where they're used). `ng serve` also needs npm's `--` separator before `--ssl` and the certificate's paths, or npm keeps the options for itself.
-- **The AppHost SDK is deprecated.** The AppHost still uses `Aspire.AppHost.Sdk`, which Aspire 17 deprecates (ASPIRE012, suppressed with a reason). Moving to `Microsoft.NET.Sdk` needs the Aspire CLI on every machine and CI agent that builds it (TODO.md).
-- **One package lags behind:** `Aspire.Npgsql.EntityFrameworkCore.PostgreSQL` is still on 13.6.5, since it has no 17 build yet.
+- **The AppHost is a plain `Microsoft.NET.Sdk` project** with `Aspire.Hosting.AppHost`, not the obsolete `Aspire.AppHost.Sdk` (ASPIRE012). It adds the services by path with `AddDotnetProject` and references no project, so there's no `Projects.Cartly_Web`. The Aspire tests use `Projects.Cartly_AppHost`, which the AppHost generates for itself.
+- **The dashboard and DCP come from the Aspire CLI's bundle,** found when the AppHost builds. If `aspire` is on the PATH, the build uses it. Otherwise it runs `dnx aspire.cli@<the Aspire.Hosting.AppHost version>`, which comes with the .NET SDK, and that sets the bundle up in `~/.aspire` the first time. So a machine or CI job that only builds and tests needs no install step. The tool manifest's `aspire.cli` is for the commands (`dotnet aspire publish`, `do push`). The build doesn't use it, but it pins the same version. The MSBuild properties `AspireCliPath` and `AspireCliBundlePath` override where the build looks.
 - **The AppHost has no lock file** (`RestorePackagesWithLockFile` is false): the Aspire SDK pulls OS-specific packages, so a lock file made on one OS fails a locked restore on the others. The Aspire tests have none either.
 
 ## Further reading
