@@ -1,6 +1,6 @@
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.GetCurrentUser;
+using Cartly.UseCases.Users.GetCurrent;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UnitTests.UseCases.Caching;

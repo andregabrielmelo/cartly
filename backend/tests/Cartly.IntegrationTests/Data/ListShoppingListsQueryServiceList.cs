@@ -2,7 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
-using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Sorting;
 
 namespace Cartly.IntegrationTests.Data;
