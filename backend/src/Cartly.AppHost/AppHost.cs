@@ -41,11 +41,20 @@ var jwtSigningKey = builder.AddParameter(
     secret: true
 );
 
+// Hashes the invitation tokens (ADR 021). Generated locally; on a server, TOKEN_HASHING_KEY in
+// .env. Changing it makes every open invitation unusable, so keep the server's.
+var tokenHashingKey = builder.AddParameter(
+    "token-hashing-key",
+    new GenerateParameterDefault { MinLength = 44, Special = false },
+    secret: true
+);
+
 // The API, HTTPS only. Its environment comes from its launch profile locally (Development) and
 // defaults to Production in a container. The database is ready once the migrations are.
 var api = builder
     .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
     .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
+    .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
     .WaitFor(cache)

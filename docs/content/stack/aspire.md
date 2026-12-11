@@ -20,7 +20,7 @@ The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orch
 - **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`), `MailServerExtensions` (`WithMailServerParameters`) and `GatewayExtensions` (`WithSecurityHeaders`, `WithHttpsCertificateFiles`).
 - **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
 - **The Aspire CLI:** a local tool in `backend/.config/dotnet-tools.json` (`dotnet tool restore`, then `dotnet aspire ...` from `backend/`), so `aspire do push` and `aspire publish` run the same version everywhere, `publish.yml` included. Running locally needs only `dotnet run --project src/Cartly.AppHost`.
-- **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*` and `Authentication:Jwt:SigningKey`. Run outside Aspire, the same settings come from environment variables.
+- **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*`, `Authentication:Jwt:SigningKey` and `TokenHashing:Key`. Run outside Aspire, the same settings come from environment variables.
 
 ## Usage in Cartly
 
@@ -47,6 +47,7 @@ flowchart LR
 
     subgraph params["Parameters"]
         jwt[/"jwt-signing-key<br/>a generated secret"/]
+        tokenkey[/"token-hashing-key<br/>a generated secret"/]
         webappurl[/"webapp-url<br/>publish mode"/]
         mailserver[/"mailserver-*<br/>publish mode"/]
     end
@@ -60,6 +61,7 @@ flowchart LR
     angular ==>|"WithReference + WaitFor"| web
     angular -->|"its https endpoint is<br/>WebApp__Url (run mode)"| web
     jwt -->|"Authentication__Jwt__SigningKey"| web
+    tokenkey -->|"TokenHashing__Key"| web
     webappurl --> web
     mailserver --> web
     web -.->|"WaitFor, Mailserver__Hostname/Port"| mailpit
@@ -89,7 +91,7 @@ var api = builder
     .WaitForCompletion(migrations);
 ```
 
-The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the two connection strings, and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty.
+The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the invitation tokens' hashing key, the two connection strings, and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty. `token-hashing-key` (`TOKEN_HASHING_KEY`) works the same way.
 
 ### HTTPS in development
 Every request is HTTPS, development included. The API uses its `https` launch profile. `WithDevelopmentCertificate` starts `ng serve` with the ASP.NET Core development certificate, and makes Node trust that certificate, so the dev server's `/api` proxy can verify the API's.
@@ -119,7 +121,7 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 
 ## Gotchas and limitations
 > [!WARNING]
-> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key` and `mailserver-password` parameters, and the generated Postgres and Redis passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the signing key the server already has: a new one invalidates every bearer token.
+> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key`, `token-hashing-key` and `mailserver-password` parameters, and the generated Postgres and Redis passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the keys the server already has: a new signing key invalidates every bearer token, and a new hashing key every open invitation.
 
 - **Persistent containers outlive the AppHost.** Postgres and Redis keep running, with their data, between runs. After pulling a change that rewrote the `InitialCreate` migration, delete the Postgres data volume.
 - **Health probes are mapped only in Development,** so the AppHost adds the API's `WithHttpHealthCheck("/health")` in run mode only. Map probes deliberately before relying on them elsewhere ([Best practices]({{< relref "architecture/best-practices" >}})).

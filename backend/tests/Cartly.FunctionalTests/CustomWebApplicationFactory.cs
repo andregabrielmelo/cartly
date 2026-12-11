@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -32,6 +33,11 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     /// <summary>The bearer tokens' signing key (Authentication:Jwt:SigningKey), random per run.</summary>
     public static readonly string JwtSigningKey = Convert.ToBase64String(
         RandomNumberGenerator.GetBytes(JwtSettings.MinimumKeyBytes)
+    );
+
+    /// <summary>The invitation tokens' hashing key (TokenHashing:Key), random per run.</summary>
+    public static readonly string TokenHashingKey = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(TokenHashingSettings.MinimumKeyBytes)
     );
 
     protected string? ConnectionString { get; set; }
@@ -72,6 +78,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
         builder.UseSetting("Mailserver:FromAddress", "noreply@app.test");
         builder.UseSetting("WebApp:Url", ClientUrl);
         builder.UseSetting("Authentication:Jwt:SigningKey", JwtSigningKey);
+        builder.UseSetting("TokenHashing:Key", TokenHashingKey);
         // Tests sign in many times from one address; RateLimitingTests set their own limits.
         builder.UseSetting("RateLimiting:AnonymousPermitLimit", "100000");
         builder.UseSetting("RateLimiting:AuthenticatedPermitLimit", "100000");

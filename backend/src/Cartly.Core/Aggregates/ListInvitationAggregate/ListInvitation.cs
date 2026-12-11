@@ -9,7 +9,8 @@ namespace Cartly.Core.Aggregates.ListInvitationAggregate;
 /// An invitation to a shopping list, by email (single use, bound to that address) or by a link
 /// (up to <see cref="MaxUses"/> people). It keeps only its token's hash, so a database leak
 /// doesn't leak working invitations; making the token and hashing it is the use case's job
-/// (UseCases' <c>InvitationTokens</c>), and the token itself is shown once, when it's made.
+/// (a keyed hash through UseCases' <c>ITokenHasher</c>), and the token itself is shown once,
+/// when it's made.
 /// Its version (<see cref="Version"/>, raised on each save that uses or revokes it) makes two
 /// people racing for the last use of a token conflict, so it's never used more than
 /// <see cref="MaxUses"/> times (ADRs 021 and 024).
