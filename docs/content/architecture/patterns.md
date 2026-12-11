@@ -27,7 +27,7 @@ Use cases load and save aggregates through a generic `IRepository<T>` (`SharedKe
 
 ## Result
 
-Use cases return `Result` / `Result<T>` ([Ardalis.Result](https://github.com/ardalis/Result)) instead of throwing for expected outcomes: `NotFound`, `Invalid`, `Forbidden`, `Conflict`. The ready-made ones live on `<Aggregate>Errors` (`ShoppingListErrors.NotFound`), and value objects' `Create` returns `Invalid`, which the use case names with `ForField`. Endpoints turn them into HTTP responses only through `Web/Extensions/ResultExtensions.cs`, as RFC 9457 problem details. [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
+Use cases return `Result` / `Result<T>` ([Ardalis.Result](https://github.com/ardalis/Result)) instead of throwing for expected outcomes: `NotFound`, `Invalid`, `Forbidden`, `Conflict`. The ready-made ones live on `<Aggregate>Errors` (`ShoppingListErrors.NotFound`), and value objects' `Create` returns `Invalid`, whose error carries a code the client ties to its form field. Endpoints turn them into HTTP responses only through `Web/Extensions/ResultExtensions.cs`, as RFC 9457 problem details. [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
 
 ## Guard clauses
 

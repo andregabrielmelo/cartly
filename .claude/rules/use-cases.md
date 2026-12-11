@@ -12,7 +12,7 @@ Adding or changing what the application does for one request. Model on `backend/
 
 ## Steps
 1. **Folder** `UseCases/<Aggregate>/<VerbNoun>/`: `<Aggregate>` is the root's plural (`ShoppingLists`, `Users`, `Invitations`) or a feature without one (`Authentication`); `<VerbNoun>` is flat, even for children (`AddShoppingListItem`, never `ShoppingLists/Items/Add`). The endpoint folder uses the same name.
-2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail with a field-level error (`decimal? Quantity`, checked in the handler with `ResultFields.ForField`). An XML comment says what's not obvious (idempotency, who may call it).
+2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail with a coded error (`decimal? Quantity`, built in the handler with `Quantity.Create`). An XML comment says what's not obvious (idempotency, who may call it).
 
    `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemCommand.cs`:
    ```csharp
@@ -29,7 +29,7 @@ Adding or changing what the application does for one request. Model on `backend/
    2. **Load** the aggregate through its specification (`FirstOrDefaultAsync(new ShoppingListByIdSpecification(id), cancellationToken)`), whole, children included.
    3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` that names the action ("Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
    4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
-   5. **Build** values that can fail: `Money.Create(...).ForField("unitPrice")`; return the failure with `created.Map()`.
+   5. **Build** values that can fail: `Money.Create(...)`; return the failure with `created.Map()` (its error code reaches the client in `codes`, and the frontend ties it to a field).
    6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
    7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws `ConcurrencyConflictException` (409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.

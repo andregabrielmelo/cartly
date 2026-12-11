@@ -46,13 +46,14 @@ public static readonly Result NotFound = Result.NotFound(
 );
 ```
 
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`. The failure names no request field, because the value object doesn't know which field the value came from. The use case does, so it names the field with `ResultFields.ForField`, and the 400 lands under the right field in the frontend's form.
+Value objects validate input from the outside world with `Create` methods that return a `Result<T>`. The failure carries an error code (`MoneyErrors`, `QuantityErrors`) and names no request field, because the value object doesn't know which field the value came from. The 400 problem lists the messages by code in `codes`, and the frontend's form ties each code to its field.
 
 `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
 ```csharp
-var created = Quantity
-    .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-    .ForField("quantity");
+var created = Quantity.Create(
+    command.Quantity.Value,
+    command.Unit ?? MeasurementUnit.Piece
+);
 ```
 
 ### Ardalis.SmartEnum
@@ -104,7 +105,7 @@ public readonly partial struct ShoppingListId
   - a user's bad input is a validator in Web, then a `Result.Invalid` from the domain;
   - a broken rule the caller can act on is another `Result` (`NotFound`, `Forbidden`, `Conflict`);
   - a bug is a guard that throws.
-- **Name request fields in the use case** with `ResultFields.ForField`, never inside a value object.
+- **Give a value object's errors a code, never a request field name.** The client ties the code to its field.
 - **Every id and constrained primitive is a Vogen type** (`UserId`, `ShoppingListName`), and its converter goes in `VogenEfCoreConverters`.
 - **A plain `enum` by default** (`ShoppingListRole`); **a SmartEnum only when each value carries data** (`Currency` with its minor units, `MeasurementUnit` with its dimension). ADR 019 has the rule. Renaming a value of either is a data migration and an API change, since the name is stored and sent.
 - **Load aggregates through specifications,** not ad hoc `Include`s.

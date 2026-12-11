@@ -87,7 +87,6 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **Domain exception** | What an aggregate throws when a business rule refuses an action; Web answers it with 409, or 404 for something not in the aggregate ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) | `TooManyItemsException` |
 | **Version / ETag** | A shopping list's `Version`, raised by every save that changes it, sent as a strong `ETag`; `If-Match` makes a change conditional, and a lost race is 409 | `IHasOptimisticLock`, `EntityTags` |
 | **`Optional<T>`** | A PATCH field that may be absent (`default`, leave it) or given, `null` included (clear it) | `ShoppingListItemChanges` |
-| **`ForField`** | `ResultFields`' extension: names the request field an `Invalid` result is about, so the 400 lands under that field | `price.ForField("unitPrice")` |
 | **Repository** | `IRepository<T>`: load, add, update and delete aggregates. Use it when you're going to change something | `IRepository<User>` |
 | **Specification** | A named, reusable query for the repository | `UserByIdSpecification` |
 | **Query service** | An interface in UseCases, implemented in Infrastructure, that reads straight into DTOs. Use it for lists, projections and joins | `IListUsersQueryService` |
