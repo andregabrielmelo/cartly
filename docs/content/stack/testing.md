@@ -1,6 +1,6 @@
 ---
 title: "Testing"
-weight: 80
+weight: 70
 ---
 
 # Testing
@@ -28,12 +28,14 @@ The layering of [ADR 006]({{< relref "architecture-decisions/adr-006-testing-str
 Cartly never uses EF Core's in-memory provider. It doesn't enforce unique indexes, cascades or raw SQL the way Postgres does, so tests against it can pass while production fails.
 
 ## Configuration
-- **Shared code:** `backend/tests/Shared/`, compiled into the integration and functional projects:
-  - `PostgresTestDatabase` starts one Postgres container per test run, with a fresh database per test host;
-  - `RedisTestCache` starts one Redis container;
-  - `TestCategories` defines the `RequiresDocker` trait.
+- **The runner:** `global.json` (repository root) sets `"test": { "runner": "Microsoft.Testing.Platform" }`, so `dotnet test` runs on Microsoft.Testing.Platform, not VSTest ([ADR 035]({{< relref "architecture-decisions/adr-035-microsoft-testing-platform" >}})). Its options differ: `--output Detailed` lists every test, `--filter` still takes the VSTest syntax, and a project that runs no tests exits with code 8, so a filter that empties one needs `--ignore-exit-code 8`.
+- **Shared code:** `backend/tests/Shared/`, linked into the projects that need it:
+  - `PostgresTestDatabase` (integration and functional) starts one Postgres container per test run, with a fresh database per test host;
+  - `RedisTestCache` (functional only) starts one Redis container, and each host gets its own key prefix;
+  - `TestCategories` (integration, functional and Aspire) defines the `RequiresDocker` trait.
+- **Other containers:** `MimeKitEmailSenderSend` (integration) starts a Mailpit container of its own, to test delivery, the HTML and text parts, and that a password never goes out without TLS.
 - **Sequential functional tests:** `backend/tests/Cartly.FunctionalTests/xunit.runner.json` turns off parallel test collections, because FastEndpoints keeps static state.
-- **The functional test host:** `CustomWebApplicationFactory<Program>` replaces the email sender (`FakeEmailSender`) and the clock (`FakeTimeProvider`, as `factory.Time`), and passes a random JWT signing key.
+- **The functional test host:** `CustomWebApplicationFactory<Program>` runs the API in the `Testing` environment (not Development: no seed data, no development-only pages), migrates its own fresh database, replaces the email sender (`FakeEmailSender`, as `factory.EmailSender`) and the clock (`FakeTimeProvider`, as `factory.Time`), and passes a random JWT signing key (`factory.JwtSigningKey`).
 - **Packages:** in `backend/Directory.Packages.props`, with a `packages.lock.json` per test project, except `Cartly.AspireTests`.
 
 ## Usage in Cartly
@@ -84,7 +86,7 @@ public void UseCases_DependOnNeitherInfrastructureNorWeb() =>
 
 **Aspire tests** start the real AppHost once per run (`AppHostFixture`), with throwaway containers, and wait for the API and the Angular app to be healthy:
 - `AppHostStartup` is the smoke test: it calls `/alive` and `/health`.
-- `EndToEnd/` holds a few Playwright browser tests of critical journeys, which save a trace and a screenshot when they fail.
+- `EndToEnd/` holds the Playwright browser tests of critical journeys, which save a trace and a screenshot when they fail. There's one so far, `SignIn` (the seeded admin signs in and sees the users); Chromium is installed on first use.
 
 ## Project conventions
 - **One class per member or behavior,** named `<Type><Member>`: `GetUserHandlerHandle`, `UserCreate`, `ShoppingListsGet`. Method names read as sentences (`ListsOnlyTheCallersListsWithTheirTotals`).

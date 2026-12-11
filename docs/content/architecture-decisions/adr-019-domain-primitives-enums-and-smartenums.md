@@ -6,9 +6,7 @@ weight: 190
 # ADR 019: Domain primitives: Vogen for ids and values, enums for closed sets, SmartEnum only when values carry data
 
 ## Status
-Accepted.
-
-**Update (the simple list):** the shopping list was cut to its essentials, so `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus` and `Dimension` are gone, and `ShoppingListRole` (now Owner and Member) is no longer stored. `Currency` and `MeasurementUnit` (without its dimension and base-unit factor) remain (`PriceBasis` went later, when an item kept only a unit price, a plain `Money`), and the rules below still apply to them and to any closed set that comes back from the backlog.
+Accepted. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus`, `Dimension` and `PriceBasis` are gone, and `ShoppingListRole` (Owner, Member) is no longer stored. The rules below still apply to `Currency`, `MeasurementUnit` and any closed set that comes back from the backlog.
 
 ## Context
 Shopping lists need closed sets of values. A few carry data of their own: a currency has its minor units and symbol and rounds amounts, a unit has its dimension, a factor to its base unit, and whether it allows fractions. Most are just names: a list's status, an item's state or category, how a price applies, a member's role. The template uses Vogen for ids and single values (ADR 005), and [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) only in UseCases, for `Role` and `Permission` (ADR 011), whose values each carry data (a role's permissions, a permission's claim).

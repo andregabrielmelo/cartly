@@ -30,7 +30,7 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 - **Make a list for each trip**, with the store you're going to and the currency you pay in.
 - **Add items as you think of them.** A name is enough; add a quantity in pieces, packs, kilograms, grams, liters or milliliters, the price per unit and a note when you know them. Cartly works out each line's total as a receipt would (`0.8 kg × R$8.49/kg = R$6.79`).
 - **Know what you'll spend.** The list shows its total, how many items are priced, and how much is already in the cart.
-- **Check items off as they go in the cart.** They move to an *In the cart* section, so what's left to find stays on top.
+- **Check items off as they go in the cart.** They move to an _In the cart_ section, so what's left to find stays on top.
 - **Shop together.** Invite people by email, or make a link a few people can use for a few days. Everyone on the list adds, changes and checks items; only the owner renames or deletes it and manages who's on it. Two people editing at once never silently overwrite each other.
 - **On your phone or your laptop,** in a light or dark theme.
 
@@ -61,14 +61,14 @@ Create an account at **[cartly.andremelo.me](https://cartly.andremelo.me)**, con
 
 Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
 
-| | |
-|---|---|
-| **Backend** | .NET 11 and ASP.NET Core in **Clean Architecture** layers (SharedKernel, Core, UseCases, Infrastructure, Web), checked by architecture tests; **FastEndpoints** (one class per endpoint, REPR) and source-generated **Mediator** (CQRS); a domain model with value objects (`Money`, `Quantity`) and strongly-typed ids (Vogen) |
-| **Data** | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis** |
-| **Accounts** | **ASP.NET Core Identity**: cookie sessions with antiforgery tokens, email confirmation and password reset, roles and permissions, short-lived bearer tokens for non-browser clients, rate limiting |
-| **Frontend** | **Angular** 22 with signals and Signal Forms, **Tailwind CSS** 4 and **Spartan** UI components, TypeScript types generated from the API's OpenAPI document |
-| **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway terminates TLS in production |
-| **Quality** | xUnit unit, integration and functional tests against real Postgres and Redis (Testcontainers), Aspire and Playwright end-to-end tests, Vitest; analyzer warnings as errors, CSharpier, ESLint and Prettier, all on CI |
+|                          |                                                                                                                                                                                                                                                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Backend**              | .NET 11 and ASP.NET Core in **Clean Architecture** layers (SharedKernel, Core, UseCases, Infrastructure, Web), checked by architecture tests; **FastEndpoints** (one class per endpoint, REPR) and source-generated **Mediator** (CQRS); a domain model with value objects (`Money`, `Quantity`) and strongly-typed ids (Vogen) |
+| **Data**                 | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis**                                                                                                                                                                                                               |
+| **Accounts**             | **ASP.NET Core Identity**: cookie sessions with antiforgery tokens, email confirmation and password reset, roles and permissions, short-lived bearer tokens for non-browser clients, rate limiting                                                                                                                              |
+| **Frontend**             | **Angular** 22 with signals and Signal Forms, **Tailwind CSS** 4 and **Spartan** UI components, TypeScript types generated from the API's OpenAPI document                                                                                                                                                                      |
+| **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway terminates TLS in production                                                                                                                                                                           |
+| **Quality**              | xUnit unit, integration and functional tests against real Postgres and Redis (Testcontainers), Aspire and Playwright end-to-end tests, Vitest; analyzer warnings as errors, CSharpier, ESLint and Prettier, all on CI                                                                                                           |
 
 ```mermaid
 flowchart LR
@@ -87,14 +87,14 @@ Why it's built this way is written down: [Goals & Design Decisions](docs/content
 You need the .NET SDK [`global.json`](global.json) pins, Node.js 24 and Docker (or Podman). [Getting Started](docs/content/getting-started.md) has the details.
 
 1. Trust the ASP.NET Core development certificate once (every request is HTTPS, development included):
-   ```bash
-   dotnet dev-certs https --trust
-   ```
+    ```bash
+    dotnet dev-certs https --trust
+    ```
 2. Run everything with Aspire:
-   ```bash
-   cd backend
-   dotnet run --project src/Cartly.AppHost
-   ```
+    ```bash
+    cd backend
+    dotnet run --project src/Cartly.AppHost
+    ```
 3. Open the `angular` resource's URL from the Aspire dashboard and sign in as `admin@example.com` / `Admin123!`, a development account with a few lists already made. Emails (confirmation, password reset, invitations) land in Mailpit, also linked from the dashboard.
 
 `dotnet scripts/BuildTestFormat.cs` runs every CI check locally. [`CLAUDE.md`](CLAUDE.md) and [`AGENTS.md`](AGENTS.md) have the commands and conventions.
@@ -103,15 +103,15 @@ You need the .NET SDK [`global.json`](global.json) pins, Node.js 24 and Docker (
 
 Every PR into `develop` or `main` is checked by these workflows in [`.github/workflows/`](.github/workflows/):
 
-| Workflow | When | What |
-|---|---|---|
-| [Backend](.github/workflows/backend.yml) | pushes and PRs that touch the backend | Restore against the lock files, csharpier, Release build, the OpenAPI contract check, and every test: unit, architecture, integration and functional against real Postgres and Redis (Testcontainers), and the Aspire smoke and Playwright browser tests |
-| [Frontend](.github/workflows/frontend.yml) | pushes and PRs that touch the frontend | The generated API types check, prettier, eslint, Vitest and the production build |
-| [Publish](.github/workflows/publish.yml) | merges into `main` | `aspire do push`: the `web`, `migrations` and `angular` images to `ghcr.io`, tagged with the commit; `aspire publish`: the Compose file, attached to the run |
-| [CodeQL](.github/workflows/codeql.yml) | pushes, PRs and weekly | Security and quality scan of the C#, TypeScript and workflows |
-| [Docs](.github/workflows/docs.yml) | PRs that touch the docs or the code they quote; pushes to `main` | Checks the docs' code snippets, builds the Hugo site and deploys it to GitHub Pages |
-| [PR Conventions](.github/workflows/pr-conventions.yml) | every PR | Gitflow branch names and targets, Conventional Commits |
-| [Secret Scan](.github/workflows/secret-scan.yml) | every PR and push to `main`/`develop` | gitleaks over the whole history |
+| Workflow                                               | When                                                             | What                                                                                                                                                                                                                                                     |
+| ------------------------------------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Backend](.github/workflows/backend.yml)               | pushes and PRs that touch the backend                            | Restore against the lock files, csharpier, Release build, the OpenAPI contract check, and every test: unit, architecture, integration and functional against real Postgres and Redis (Testcontainers), and the Aspire smoke and Playwright browser tests |
+| [Frontend](.github/workflows/frontend.yml)             | pushes and PRs that touch the frontend                           | The generated API types check, prettier, eslint, Vitest and the production build                                                                                                                                                                         |
+| [Publish](.github/workflows/publish.yml)               | merges into `main`                                               | `aspire do push`: the `web`, `migrations` and `angular` images to `ghcr.io`, tagged with the commit; `aspire publish`: the Compose file, attached to the run                                                                                             |
+| [CodeQL](.github/workflows/codeql.yml)                 | pushes, PRs and weekly                                           | Security and quality scan of the C#, TypeScript and workflows                                                                                                                                                                                            |
+| [Docs](.github/workflows/docs.yml)                     | PRs that touch the docs or the code they quote; pushes to `main` | Checks the docs' code snippets, builds the Hugo site and deploys it to GitHub Pages                                                                                                                                                                      |
+| [PR Conventions](.github/workflows/pr-conventions.yml) | every PR                                                         | Gitflow branch names and targets, Conventional Commits                                                                                                                                                                                                   |
+| [Secret Scan](.github/workflows/secret-scan.yml)       | every PR and push to `main`/`develop`                            | gitleaks over the whole history                                                                                                                                                                                                                          |
 
 To release, merge a `release/*` branch into `main`. Publish then pushes the images, and you deploy that tag on the server. See [the workflows' README](.github/workflows/README.md) for the details and the required checks.
 

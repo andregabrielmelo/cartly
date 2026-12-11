@@ -1,6 +1,6 @@
 ---
 title: "Further reading"
-weight: 95
+weight: 90
 ---
 
 # Further reading
@@ -11,7 +11,7 @@ Where to look when the ADRs don't settle a design question. These are the source
 
 - [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture): the Core / UseCases / Infrastructure / Web layout ([ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}})), ports in `Core/Interfaces`, query services in UseCases, `Ardalis.Result`, `Ardalis.Specification` and REPR endpoints with FastEndpoints. Its [MailserverConfiguration](https://github.com/ardalis/CleanArchitecture/blob/main/src/Clean.Architecture.Infrastructure/Email/MailserverConfiguration.cs) is the shape of Cartly's typed settings.
 - [jasontaylordev/CleanArchitecture](https://github.com/jasontaylordev/CleanArchitecture): application pipeline behaviors (its [PerformanceBehaviour](https://github.com/jasontaylordev/CleanArchitecture/blob/main/src/Application/Common/Behaviours/PerformanceBehaviour.cs) is the model for `Web/Behaviors`).
-- [NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb): the token service and its settings validator (`ITokenClaimsService`, `JwtSettingsValidator`, [ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})), user context in traces and logs (`UserContextEnrichmentMiddleware`), the local build script (`scripts/BuildTestFormat.cs`), Playwright browser tests and the dev container. Its [pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md) and [FAQ](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/faq.md) are the models for this site's [Patterns]({{< relref "patterns" >}}) and [FAQ]({{< relref "faq" >}}).
+- [NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb): the token service and its settings validator (`ITokenClaimsService`, `JwtSettingsValidator`, [ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}})), user context in traces and logs (`UserContextEnrichmentMiddleware`), the local build script (`scripts/BuildTestFormat.cs`), Playwright browser tests and the dev container. Its [pattern list](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/explore/patterns.md) and [FAQ](https://github.com/NimblePros/eShopOnWeb/blob/main/docs/faq.md) are the models for this site's [Patterns]({{< relref "architecture/patterns" >}}) and [FAQ]({{< relref "faq" >}}).
 
 ## Articles behind specific decisions
 
@@ -25,8 +25,19 @@ By Milan Jovanović:
 ## Design principles
 
 - [Hexagonal architecture](https://alistair.cockburn.us/hexagonal-architecture/) (Alistair Cockburn): ports and adapters, the idea behind `IEmailNotificationService`: the use case owns the port, and Infrastructure's adapter decides how the email looks and is sent.
-- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "principles" >}})).
+- [SOLID, DRY, KISS, YAGNI: design principles](https://geeksprogramming.com/key-principles-in-software-and-acronyms/#when-principles-collide): the principles and, in "When principles collide", how to choose between them ([Design principles]({{< relref "architecture/principles" >}})).
 - [KISS, DRY, SOLID, YAGNI: a simple guide](https://medium.com/@hlfdev/kiss-dry-solid-yagni-a-simple-guide-to-some-principles-of-software-engineering-and-clean-code-05e60233c79f): a short introduction to the same principles.
+
+## Frontend
+
+- [Spartan](https://www.spartan.ng): the Angular components Cartly generates into `shared/ui`, built on its unstyled primitives ([ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}})).
+- [Angular Signal Forms](https://angular.dev/guide/forms/signals/overview): forms as a signal model with a schema of validators ([ADR 026]({{< relref "architecture-decisions/adr-026-signal-forms" >}})).
+- [Ismaestro/angular-example-app](https://github.com/Ismaestro/angular-example-app): the `core/`, `shared/`, `features/` layout ([ADR 027]({{< relref "architecture-decisions/adr-027-frontend-structure" >}})).
+- [TanStack Table](https://tanstack.com/table/latest/docs/framework/angular/angular-table): the headless table behind `shared/components/data-table`, after Spartan's data table ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})).
+
+## Email
+
+- [MailKit](https://github.com/jstedfast/MailKit) and [MimeKit](https://github.com/jstedfast/MimeKit): SMTP delivery and the `multipart/alternative` messages ([Email]({{< relref "stack/email" >}})).
 
 ## API design
 
@@ -50,7 +61,7 @@ By Milan Jovanović:
 
 - [Milan Jovanović](https://milanjovanovic.tech/blog): practical .NET architecture, EF Core and messaging patterns.
 - [Ardalis (Steve Smith)](https://ardalis.com/blog/): Clean Architecture, DDD, specifications and the Result pattern.
-- [Jason Taylor](https://jasontaylor.dev/): Clean Architecture with ASP.NET Core and the template's own reasoning.
+- [Jason Taylor](https://jasontaylor.dev/): Clean Architecture with ASP.NET Core and the reasoning behind his template.
 - [Martin Fowler](https://martinfowler.com/): the patterns underneath (enterprise application architecture, refactoring, testing, distributed systems).
 
 None of these is a rulebook. When one conflicts with an ADR, the ADR wins, and changing it means a new or amended ADR.

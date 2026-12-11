@@ -39,7 +39,7 @@ builder
     });
 
 // No response compression: the reverse proxy or CDN compresses, and compressing HTTPS responses
-// that mix secrets with client input invites BREACH (docs/content/best-practices.md).
+// that mix secrets with client input invites BREACH (docs/content/architecture/best-practices.md).
 
 var app = builder.Build();
 

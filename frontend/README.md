@@ -12,4 +12,4 @@ npm run lint   # eslint (@angular-eslint)
 
 Formatting (prettier) and linting (eslint) are both enforced in CI - run `npm run format` and `npm run lint` before committing.
 
-See the [docs site](https://andregabrielmelo.github.io/cartly/notes/cors-and-proxy/) for the single-origin (dev server proxy) setup and the rest of the architecture.
+See the [docs site](https://andregabrielmelo.github.io/cartly/guides/frontend/#reaching-the-api) for the single-origin (dev server proxy) setup and the rest of the architecture.

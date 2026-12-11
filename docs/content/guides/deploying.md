@@ -5,7 +5,7 @@ weight: 40
 
 # Deploying to production
 
-The AppHost runs everything locally ([ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}})); it isn't how you run in production. This guide covers what a production host needs, whichever platform you choose (a VM with a reverse proxy, containers behind an ingress, a PaaS). The short rules live in [Best practices: Production deployment]({{< relref "best-practices#production-deployment" >}}); this page is the step-by-step version.
+Cartly runs in production as the Docker Compose file the AppHost publishes, with a YARP gateway at its edge, on one server ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}})). The AppHost itself never runs on the server: it runs where you build, and the server runs only Docker Compose and certbot. This page is the one home for production: the Compose deployment step by step, then what any production host needs, for another platform (a VM with a reverse proxy, containers behind an ingress, a PaaS).
 
 ## The shape
 
@@ -27,7 +27,7 @@ The AppHost runs everything locally ([ADR 002]({{< relref "architecture-decision
       Protection keys)
 ```
 
-The SPA and the API share **one origin**. The session cookie is `SameSite=Strict` and the API has no CORS, so the browser must see `/api` on the same scheme, host and port as the app. The proxy strips `/api` before forwarding, exactly as the Angular dev server's proxy does (`frontend/proxy.conf.mjs`). The [best practices]({{< relref "best-practices#production-deployment" >}}) describe the same-site alternative (`app.` and `api.` subdomains) and why fully cross-site isn't supported.
+The SPA and the API share **one origin**. The session cookie is `SameSite=Strict` and the API has no CORS, so the browser must see `/api` on the same scheme, host and port as the app. The proxy strips `/api` before forwarding, exactly as the Angular dev server's proxy does (`frontend/proxy.conf.mjs`). [The rules below](#rules-for-any-production-host) describe the same-site alternative (`app.` and `api.` subdomains) and why fully cross-site isn't supported.
 
 ## With Docker Compose, from the AppHost
 
@@ -134,6 +134,7 @@ ssh-copy-id deploy@<server-ip>
 Check that `ssh deploy@<server-ip>` works with the key, in a new terminal. Keep the root session open until step 3 is done.
 
 #### 3. Harden SSH, fail2ban and ufw
+
 The SSH settings live in their own repository, [ssh-hardening](https://github.com/andregabrielmelo/ssh-hardening), so every server gets the same ones. Logged in as `deploy`, with the root session still open:
 
 ```bash
@@ -148,6 +149,7 @@ That allows keys only, no root, only `deploy`, and modern algorithms only; bans 
 Log in again from a new terminal before closing the old one. If you can't, `sudo ~/ssh-hardening/uninstall.sh` from the open session undoes it. Its [README](https://github.com/andregabrielmelo/ssh-hardening#readme) explains every setting, how to check them, and the host key prompt your machine shows on the next login.
 
 #### 4. The server's firewall
+
 Step 3 turned on ufw. Docker's published ports bypass it: the gateway's 443 is reachable either way, and so is the dashboard's port, unless the provider's firewall (step 1) drops it. See the bans with `sudo fail2ban-client status sshd`.
 
 #### 5. Shell and tools
@@ -252,6 +254,23 @@ sudo certbot renew --dry-run
 - Retire the old server once the new one has served for a few days.
 - Update anything that still points at the old address, such as CI secrets or SSH configs.
 
+## Rules for any production host
+
+The Compose deployment above follows these; sections 1 to 7 below apply them step by step on another platform.
+
+- **Serve the SPA and `/api` from one origin** (as Cartly does): the host strips `/api` before forwarding to the API, as the dev server proxy does, so the session and antiforgery cookies (`SameSite=Strict`) stay first-party and no CORS is needed.
+    - `app.example.com` with `api.example.com` (same site, different origins) also works: enable CORS on the API for exactly the app's origin with credentials, and send requests `withCredentials`. Angular's HttpClient then no longer adds the antiforgery header by itself (it only does for same-origin URLs), so add it in an interceptor.
+    - A fully cross-site SPA and API needs a `SameSite=None; Secure` cookie and is not supported as is.
+- **Security headers from the host,** for the SPA and `/api`: `Content-Security-Policy` (strict, as the CSP-compatible build in [Best practices]({{< relref "architecture/best-practices#security-headers" >}}) allows), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` (or `frame-ancestors 'none'`), and `Strict-Transport-Security` over HTTPS. The API sends none of its own.
+- **List the proxies in front of the API** in `ForwardedHeaders__KnownProxies__0` (and `__1`, ...), as IP addresses, or, when the proxy's address isn't fixed (a Docker network's gateway), the narrowest network it connects from in `ForwardedHeaders__KnownNetworks__0`, as a CIDR; in JSON settings they're the arrays `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks`. Only then are `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Prefix` honored; without it, every client behind the proxy shares the proxy's rate limit partition.
+- **The web app's address:** `WebApp__Url` is the public URL of the web app, where the confirmation, reset and invitation links lead. Startup fails without it. It comes from configuration, never from the request's `Host` or `Origin`, which a client sets.
+- **Data Protection keys** (which protect the confirmation and reset codes) are in the `data_protection_keys` table, so every instance shares them. Anyone who can read that table can forge codes; add `ProtectKeysWith...` (a certificate or key vault) if the database isn't trusted enough.
+- **Sign-out ends one browser's session.** A copied session cookie stays valid until it expires (14 days, sliding) or the account's security stamp changes (a password change or reset); see [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}). The Data Protection keys in Postgres also protect the cookie, so every instance accepts it.
+- **Rate limits are per instance.** The limiter is in memory; with several instances, each counts separately, so use a distributed limiter or limit at the edge (WAF, CDN), which also stops attacks spread over many addresses.
+- **The API reference is public** (`/openapi/v1.json` and Scalar's `/scalar/v1`, anonymous in every environment; Swagger UI only in Development). It documents routes the public web app already calls, and every call made from it still needs a session or a bearer token. The host sends `X-Forwarded-Prefix` with the prefix it strips, so the page's links stay under it, and gives Scalar's page a CSP that allows its inline script ([API Reference]({{< relref "stack/openapi" >}})).
+- **Keep codes and tokens out of URLs a server sees.** Access logs, proxies and `Referer` record query strings, so emailed links carry them in the fragment (`#code=…`), which browsers never send.
+- **Never set `FastEndpoints__ExposeTestUrlCache`.** It maps `GET /_test_url_cache_`, which lists every route and endpoint type to anyone, for FastEndpoints' test helpers. FastEndpoints 9 maps it only when that setting is `true`, and Cartly never sets it.
+
 ## 1. Build the artifacts
 
 - **The API:** `dotnet publish backend/src/Cartly.Web -c Release -o out/api`, or a container image (`dotnet publish ... /t:PublishContainer`). It listens on HTTP behind the proxy (`ASPNETCORE_URLS=http://+:8080`); the proxy speaks HTTPS to the browser.
@@ -311,7 +330,7 @@ Write migrations so the previous API version still works against the new schema 
 
 ## 5. Health probes
 
-The probes (`/alive`, `/health`) are mapped only in Development. To use them for your platform's liveness and readiness checks, map them in production on purpose: mark them `AllowAnonymous()`, add them to `EndpointAuthorization`'s anonymous routes, and keep them on an internal port or path that the proxy doesn't expose ([Best practices: Health checks]({{< relref "best-practices#health-checks" >}})). Redis has no health check: it's optional, and the API keeps serving reads without it.
+The probes (`/alive`, `/health`) are mapped only in Development. To use them for your platform's liveness and readiness checks, map them in production on purpose: mark them `AllowAnonymous()`, add them to `EndpointAuthorization`'s anonymous routes, and keep them on an internal port or path that the proxy doesn't expose ([Best practices: Health checks]({{< relref "architecture/best-practices#health-checks" >}})). Redis has no health check: it's optional, and the API keeps serving reads without it.
 
 ## 6. Observe it
 

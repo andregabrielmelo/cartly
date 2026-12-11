@@ -6,7 +6,7 @@ weight: 250
 # ADR 025: Spartan UI, a light and dark theme, and the frontend's UI patterns
 
 ## Status
-Accepted.
+Accepted. Amended by [ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}): collections the API pages are sorted and searched by the API.
 
 ## Context
 

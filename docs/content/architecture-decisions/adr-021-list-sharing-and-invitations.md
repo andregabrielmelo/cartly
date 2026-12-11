@@ -6,11 +6,7 @@ weight: 210
 # ADR 021: Sharing lists with roles and invitation tokens
 
 ## Status
-Accepted.
-
-**Update (no access service):** `ShoppingListAccess` and `ShoppingListAction` are gone. Each use case loads the list with `ShoppingListByIdSpecification` and checks for itself: someone not on the list gets 404 (`RoleOf`), and a member trying an owner-only action gets 403 (`IsOwnedBy`). The rules below still hold. The list's response no longer has `yourRole` or `people`: it has `owner` and `members`, whose users' names come with a read (GET) and are null in a write's response.
-
-**Update (the simple list):** roles are Owner and Member: everyone a list is shared with changes its items, and only the owner manages the list (rename, delete, invite, remove people), so invitations no longer carry a role and the Editor/Viewer split is in the backlog. Making and hashing tokens moved out of the aggregate into `UseCases/Invitations/InvitationTokens`; `ListInvitation` keeps only the hash. The use case asks for the invitation email through the `IEmailNotificationService` port (UseCases), with an `InvitationEmailModel` that carries the token; Infrastructure's `EmailNotificationService` builds the link from `WebApp:Url`, renders the `InvitationEmail` template and sends it through the one `IEmailSender`. `IInvitationEmailSender` and `AccountLinks` are gone. Routes as in ADR 022.
+Accepted. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): roles are Owner and Member, invitations carry no role, and each use case checks access itself (no `ShoppingListAccess`). Since the code moved on: tokens are made and hashed by `UseCases/Invitations/InvitationTokens`, the invitation email goes through the `IEmailNotificationService` port, and the list's response has `owner` and `members` (names filled in by reads only) instead of `yourRole` and `people`. Routes as in [ADR 022]({{< relref "architecture-decisions/adr-022-pragmatic-resource-oriented-endpoints" >}}). The rules below still hold.
 
 ## Context
 A shopping list is often a household's: one person writes it, another shops. People need to share a list with someone, as an editor (who can change items and complete the trip) or a viewer, without the app ever revealing lists to people who weren't given them. The simple template has no outbox, no auditing and no background jobs, and its accounts are ASP.NET Core Identity's with email confirmation.

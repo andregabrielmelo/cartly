@@ -6,7 +6,7 @@ weight: 20
 # ADR 002: .NET Aspire for local orchestration
 
 ## Status
-Accepted
+Accepted. Superseded in part by [ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}): Aspire also publishes the production deployment, a Docker Compose file. Amended by [ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}}) (the migrations worker).
 
 ## Context
 Running this project locally means starting three things together: a PostgreSQL instance, the Web API, and the Angular dev server, with the frontend pointed at the API's actual (dynamic) port and the API pointed at the database's connection string. `docker-compose` can run the containers, but it doesn't manage the .NET or npm processes, doesn't wire up service discovery/connection strings automatically, and doesn't give a unified view of logs/traces across all three.
