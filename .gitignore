@@ -27,3 +27,6 @@ Thumbs.db
 
 # Aspire publish output: docker-compose.yaml and .env files holding the deployment's secrets.
 backend/src/Cartly.AppHost/aspire-output/
+
+# Ignore claude worktrees
+.claude/worktrees
