@@ -8,6 +8,8 @@ weight: 190
 ## Status
 Accepted. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus`, `Dimension` and `PriceBasis` are gone, and `ShoppingListRole` (Owner, Member) is no longer stored. The rules below still apply to `Currency`, `MeasurementUnit` and any closed set that comes back from the backlog.
 
+**Update (Money and Quantity completed):** `MeasurementUnit` converts again, with each unit's `BaseUnit` (kilograms to grams, liters to milliliters, pieces and packs only to themselves) and `ToBaseFactor`, for `Quantity.ConvertTo`, `Add` and comparison. Two units convert when they share a base unit, so `Dimension` stays gone: the base unit already says which kind a unit is.
+
 ## Context
 Shopping lists need closed sets of values. A few carry data of their own: a currency has its minor units and symbol and rounds amounts, a unit has its dimension, a factor to its base unit, and whether it allows fractions. Most are just names: a list's status, an item's state or category, how a price applies, a member's role. The template uses Vogen for ids and single values (ADR 005), and [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) only in UseCases, for `Role` and `Permission` (ADR 011), whose values each carry data (a role's permissions, a permission's claim).
 

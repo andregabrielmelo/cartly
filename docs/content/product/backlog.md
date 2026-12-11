@@ -41,7 +41,7 @@ The first version of the shopping list had these, and the simple list left them 
 
 ## Other ideas
 
-- Transferring a list's ownership, and modeling who paid (splitting costs). Splitting a total uses `Money.Allocate(ratios)` (Fowler's `allocate`), which hands out the leftover minor units so the parts always add up to the total, instead of multiplying and losing a cent. Add it with this feature, not before.
+- Transferring a list's ownership, and modeling who paid (splitting costs). Splitting a total uses `Money.Allocate(ratios)` (Fowler's `allocate`, already in Core), which hands out the leftover minor units so the parts always add up to the total, instead of multiplying and losing a cent.
 - Recurring and template lists, and sorting by a store's route.
 - Item photos, notifications, and a PWA with offline sync.
 - Pantry tracking, barcodes, recipe import.

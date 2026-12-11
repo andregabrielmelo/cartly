@@ -41,9 +41,10 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 ### Money, quantity and price
 
 - `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is chosen when it's created (the form offers BRL first) and fixed from then on; every price on it is in that currency.
-- `Money(Amount, Currency)`: ≥ 0, with no more decimals than the currency allows (too many is rejected, not rounded). Arithmetic across currencies throws.
-- `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`).
-- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals.
+- `Money(Amount, Currency)`: never more decimals than the currency allows (too many is rejected, not rounded). An amount from outside (`Money.Create`) is ≥ 0; a difference (`Subtract`, `Negate`) may be negative. `Add`, `Subtract` and comparison (`CompareTo`, `<`, `>`) across currencies throw. `Allocate(ratios)` splits an amount without losing a minor unit (Fowler's allocate).
+- `ExchangeRate(From, To, Rate)`: a rate more precise than either currency, so a type of its own; `Convert(money)` rounds to the target currency. A list's currency still never changes.
+- `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`). Kilograms convert to grams and liters to milliliters through each unit's `BaseUnit` and `ToBaseFactor`; pieces and packs convert to nothing else.
+- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals. `ConvertTo`, `Add` (in the finer unit) and comparison work within a unit's kind and throw across kinds; `ConvertTo` and `Times` go through `Create`, so a result too precise or a fraction of pieces is rejected, not rounded.
 - **Prices follow a fiscal receipt** (NFC-e: QTD, UN, VL UNIT, VL TOTAL).
   - An item's optional `UnitPrice` is a plain `Money`: the price of one unit of its measurement unit ("Milk 2 pc × R$ 5.99 = R$ 11.98", "Potato 2.083 kg × R$ 5.99/kg = R$ 12.48").
   - The line total is always calculated, never entered on its own: unit price × quantity, rounded to the currency's minor units, halves away from zero (`Money.Times`).
