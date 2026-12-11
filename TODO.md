@@ -101,25 +101,8 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 
     - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
 
-- [ ] **Review `EntityTags`: ETags and `If-Match`.**
-    - **Today:**
-        - `Web/Extensions/EntityTags` writes a list's version as a strong ETag (`SetETag`, `"7"`; GET, create and every write that returns the list).
-        - `ExpectedVersion(ifMatch)` reads `If-Match` back into an `int?`:
-            - `null` when it's absent or `*` (no precondition);
-            - `Unmatchable` (0, since versions start at 1) when it's weak or malformed, so it's a 412 instead of being ignored;
-            - otherwise the version.
-        - Only list PATCH and DELETE read it. The use case compares it with the loaded version (`ConcurrencyResults.Matches`) and answers 412, separate from the 409 for a lost race at save time (ADRs 020 and 024).
-        - `SetETag` was inlined into its callers (`CreateShoppingListEndpoint`, `ShoppingListRecord.ToResponse`), so the `"<version>"` format is written in two places and parsed in a third.
-    - **Questions:**
-        - **Hand-rolled or ASP.NET Core's typed headers?** `Microsoft.Net.Http.Headers.EntityTagHeaderValue`, `Request.GetTypedHeaders().IfMatch` and `Response.GetTypedHeaders().ETag` parse quoting, weak tags, `*` and lists. Today a list (`If-Match: "6", "7"`) counts as unmatchable, although RFC 9110 allows one and asks for a match against any of them.
-        - **One home for the format:** should the format (write) and the parsing (read) stay together, or is it fine for each endpoint to write it inline? If inline, what keeps them in step: a test that a GET's ETag is accepted by PATCH's `If-Match`?
-        - **`Unmatchable`:** is a sentinel `0` the right way to say "malformed, never matches", or should parsing return a result (`None`, `Any`, `Tags`) the use case can't misread?
-        - **Scope:** should item writes and member changes honor `If-Match` too, or keep relying on the 409 at save time? Should GET support `If-None-Match` with 304 for cheap reloads?
-        - **Placement:** is the 412 check better in the use case (today) or in a reusable endpoint pre-processor, given it needs the loaded aggregate's version?
-    - Keep strong comparison for `If-Match`, 412 and 409 distinct, and the functional tests green (`ShoppingListPatch`, `ShoppingListDelete`, the ETag assertions). Record the choice in ADR 020's update and `CLAUDE.md`.
-
 - [ ] **Decide on `fields` and `expand` query parameters (and `view` as an alternative).**
-    - **Today:** each endpoint returns its own response contract, and query parameters only change how it's retrieved (`page`, `per_page`, `sort`, `q`; ADR 030). `GET /shopping-lists` returns summaries without items, and `GET /shopping-lists/{id}` returns the whole list with its items, members and users' names.
+    - **Today:** each endpoint returns its own response contract, and query parameters only change how it's retrieved (`page`, `per_page`, `sort`, `q`; ADR 030). `GET /shopping-lists` returns summaries without items, and `GET /shopping-lists/{id}` returns the whole list with its items, members and users' names. https://jsonapi.org/format/#fetching-sparse-fieldsets
     - **The candidates:**
         - **`fields`** (sparse fieldsets, JSON:API): the client picks the properties (`?fields=id,name,updatedAtUtc`).
         - **`expand`** (relationship expansion; `include` in JSON:API, `$expand` in OData and Microsoft Graph): the client asks for documented related resources in the same response (`GET /shopping-lists/{id}?expand=members`).
@@ -202,8 +185,6 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Already decided, for reference:** an amount more precise than the currency gets its own type, never a looser `Money` (backlog: unit prices more precise than the currency); splitting a cost uses `Money.Allocate(ratios)`, added with cost splitting (backlog).
 
 - [ ] **Add a autocomplete for shopping list items when user is writing the name based on a catalog.**
-- [ ] **Add frontend tests with playwright.**
-- [ ] **Add load tests.**
 - [ ] **Add turborepo or nx**
 - [ ] **Replace Result Class with new Union types if it is worth it**
 - [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
@@ -218,49 +199,5 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - keep it idempotent (`InitializeAsync` skips a database that has profiles), since the worker runs on every start;
     - decide what the API keeps: it still migrates in Development for running it alone and for the functional tests. Check whether those tests rely on its seeding;
     - remove the `TODO` in `MigrationWorker.cs` and update `CLAUDE.md` ("Seed data … is only ever added in Development, by the API").
-- [ ] **Fix the build warnings, then keep them out.** `dotnet build Cartly.slnx -c Release` passes with 15 warnings (seen in CI's former Cross-platform job). `CodeAnalysisTreatWarningsAsErrors` only covers the analyzers, so compiler, NuGet and xUnit warnings slip through.
-    - **NU1510** (`Cartly.SharedKernel.csproj`): the `Microsoft.Extensions.Logging.Abstractions` reference is redundant on .NET 11, which provides it. Remove it (and its `Directory.Packages.props` entry if nothing else uses it), then regenerate the lock files. Core and UseCases still get the logging abstractions through SharedKernel (`LayerDependencyTests`).
-    - **CS1734** (`ListInvitationByTokenHashSpecification.cs:3`): the XML comment's `<paramref name="tokenHash"/>` names no parameter; match it to the constructor's.
-    - **CS1574** (`Core/Enumerations/Currency.cs:8`, `cref="Name"`; `RegisterEndpoint.cs:9`, `cref="LoginEndpoint"`): the crefs don't resolve. Qualify them (`SmartEnum{TEnum,TValue}.Name`; `LoginEndpoint`'s namespace, `Endpoints.Authentication.Login.LoginEndpoint`).
-    - **CS8629** (`CreateInvitationHandler.cs:86`): a nullable value type is read without a check. Find why it can't be null there and say so in the code (a guard or a non-nullable type), not with `!`.
-    - **xUnit1051** (`UnitTests/UseCases/Authentication/CreateTokenHandlerHandle.cs` lines 36, 45, 57; `FunctionalTests/Auth/AuthResendConfirmationPost.cs:29`, `AuthRegisterPost.cs:38`): pass `TestContext.Current.CancellationToken`, as the testing rules require.
-    - **SYSLIB0066** (`FunctionalTests/OptionsRegistration.cs`, 5 uses): `IStartupValidator` is obsolete on .NET 11. Move the tests to `IAsyncStartupValidator` (`await ...ValidateAsync(...)`), keeping what they check: options registered with `ValidateOnStart` fail with the setting's name.
-    - **Then keep it at zero:** turn on `TreatWarningsAsErrors` in `Directory.Build.props` (or `WarningsAsErrors` for these codes), so a new warning fails CI instead of piling up.
-- [x] **Harden SSH config on web server. Maybe create a repo for the hardened SSH config so I do not need to keep repeating this step** Done: [ssh-hardening](https://github.com/andregabrielmelo/ssh-hardening), used by the deploy guide's step 3.
-- [ ] **Study the project's dependencies.**
-    - **For each one, learn:**
-        - what problem it solves, and why Cartly uses it rather than the framework's default or an alternative (the ADRs often say why);
-        - where it's set up (`Program.cs`, `Web/Configurations/`, `InfrastructureServiceExtensions`, `AppHost.cs`) and one place in the code that uses it;
-        - its limits and the settings Cartly changes from the defaults.
-    - **The list, by concern:**
-        - **API:** FastEndpoints (REPR, validators with FluentValidation, `Permissions()`), Scalar for the API docs.
-        - **Application:** Mediator (martinothamar, source-generated) and CQRS (commands, queries, pipeline behaviors).
-        - **Domain:**
-            - Ardalis.Result, Ardalis.SmartEnum, Ardalis.GuardClauses, Ardalis.Specification;
-            - Vogen (value objects, EF Core converters).
-        - **Data:**
-            - EF Core: change tracking, interceptors, migrations, concurrency tokens, complex types;
-            - PostgreSQL with Npgsql and EFCore.NamingConventions.
-        - **Security:**
-            - ASP.NET Core Identity (accounts, tokens, lockout, security stamp);
-            - authentication (cookies, JwtBearer, policy schemes) and authorization;
-            - Data Protection (key ring, keys in Postgres), antiforgery, rate limiting.
-        - **Caching:** HybridCache (L1 in-process and L2 distributed, tags, stampede protection), distributed caching, Redis (StackExchange.Redis).
-        - **Email:** MailKit and MimeKit (SMTP, TLS modes), Mailpit.
-        - **Observability:**
-            - logging: Microsoft.Extensions.Logging (`ILogger`, scopes, source-generated `[LoggerMessage]`) and Serilog;
-            - telemetry: OpenTelemetry (logs, traces, metrics, OTLP).
-        - **Hosting and deployment:**
-            - .NET Aspire (AppHost, ServiceDefaults, service discovery, resilience, the dashboard, Compose publishing);
-            - Docker and Docker Compose, YARP.
-        - **Tests:**
-            - xUnit v3, Shouldly, NSubstitute;
-            - Testcontainers, `WebApplicationFactory`, `FakeTimeProvider`, `FakeLogger`;
-            - NetArchTest, Aspire.Hosting.Testing, Playwright.
-        - **Frontend:**
-            - Angular (signals, Signal Forms, standalone components, the router);
-            - Spartan, Tailwind CSS 4, TanStack Table, Vitest, openapi-typescript.
-    - **Order:** study them in the order a request uses them: FastEndpoints → Mediator → the domain libraries → EF Core and Postgres → Identity and authentication → caching → email → logging and telemetry → Aspire and Docker → the tests.
-    - **Start from the docs' [stack pages](docs/content/stack/_index.md):** one per major tool (FastEndpoints, Mediator, EF Core and Postgres, Aspire, Identity and authentication, HybridCache and Redis, the domain toolkit, testing). Add what you learn there, and give a tool a page of its own when its paragraph on the section's index outgrows it.
-    - **Sources:** each library's official docs, the ADRs in `docs/content/architecture-decisions/`, and `docs/content/further-reading.md`. Note what you learn in the docs site where it explains a decision.
-- **Improve the project tests**
+- **Improve the project tests, like frontend tests with playwright, and load tests**
+- **Verify if there is a better way to handle behaviors in C#**
