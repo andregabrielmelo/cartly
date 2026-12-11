@@ -49,5 +49,6 @@ Records of the significant architectural decisions made in Cartly: the context, 
 | [036]({{< relref "architecture-decisions/adr-036-public-api-reference-and-committed-contract" >}}) | A public API reference and a committed contract | Accepted | — |
 | [037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}) | The simple shopping list and its money model | Accepted | — |
 | [038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}}) | One save per write, and versions raised on save | Accepted | — |
+| [039]({{< relref "architecture-decisions/adr-039-fields-and-expand" >}}) | Clients choose fields and expand documented relations | Accepted | — |
 
 The decisions behind features Cartly leaves out (Keycloak and the backend for frontend, background jobs, the transactional outbox, auditing, output caching, file storage, API versioning, third-party sign-in) are recorded in the full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template/tree/main/docs/content/architecture-decisions). Its numbers differ: its ADRs 010 and 014 are 008 and 009 here, and the HybridCache half of its ADR 011 is ADR 017 here.

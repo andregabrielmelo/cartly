@@ -271,7 +271,7 @@ describe('ShoppingListsPage', () => {
 
       await openMenu('Groceries');
       menuItem('Share')!.click();
-      httpMock.expectOne('api/shopping-lists/list-1').flush(aList());
+      httpMock.expectOne('api/shopping-lists/list-1?expand=owner,members').flush(aList());
       fixture.detectChanges();
       httpMock.expectOne('api/shopping-lists/list-1/invitations').flush([]);
       await fixture.whenStable();

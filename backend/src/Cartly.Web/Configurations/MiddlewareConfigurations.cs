@@ -43,7 +43,7 @@ public static class MiddlewareConfigurations
         // A business rule an aggregate refused is 409, or 404 for something not in it (ADR 032).
         app.UseMiddleware<DomainExceptionMiddleware>();
 
-        app.UseFastEndpoints();
+        app.UseFastEndpoints(config => config.UseResponseShaping(app.Services));
 
         // The API reference is public in every environment: the API serves a public web app,
         // which already shows every route it calls, and the reference documents them. The

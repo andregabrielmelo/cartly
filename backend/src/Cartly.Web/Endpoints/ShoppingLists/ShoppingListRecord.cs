@@ -6,8 +6,9 @@ namespace Cartly.Web.Endpoints.ShoppingLists;
 
 /// <summary>
 /// A list: its properties, items, totals and members. <c>version</c> is also sent as the
-/// <c>ETag</c> header. <c>owner</c> and each member's <c>user</c> carry their names when the list is
-/// read (GET), and are null in a write's response. An item's <c>addedBy</c> or <c>checkedBy</c>
+/// <c>ETag</c> header. <c>owner</c> and each member's <c>user</c> carry their names when a read
+/// expands them (<c>GET ?expand=owner,members</c>), and are null otherwise, in a write's response
+/// too. An item's <c>addedBy</c> or <c>checkedBy</c>
 /// who is neither the owner nor a member is a former member.
 /// </summary>
 public sealed record ShoppingListRecord(

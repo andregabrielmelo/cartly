@@ -81,6 +81,17 @@ A collection the API pages also sorts and searches it, so a client never sorts o
 - **An unknown sort field is a 400 on `sort`,** naming the fields it accepts, and a `q` that's too long is a 400 on `q`. Several sort fields (`sort=-updated,name`) aren't accepted until a client needs them.
 - **The use case gets them typed:** an enum of the sortable fields (`UserSortField`), a `SortOrder<TField>` (`UseCases/Sorting`) parsed by `SortParameter` (`Web/Extensions`), and the search text. A cached query puts both in its cache key.
 
+### Choosing fields and expanding relations
+
+A GET's response is the resource its endpoint documents. Two parameters let a client shape it without changing what it means ([ADR 039]({{< relref "architecture-decisions/adr-039-fields-and-expand" >}})):
+
+- **`fields=<name>,<name>` returns only those top-level properties,** by their JSON names in any case (`GET /shopping-lists/{id}?fields=name,totals`). The `id` always comes back. On a page it applies to each item, and the page's own fields stay. It's accepted on `GET /shopping-lists`, `/shopping-lists/{id}`, `/users` and `/users/{id}`.
+- **`expand=<relation>,<relation>` fills in documented relations** the default response leaves out. `GET /shopping-lists/{id}` documents `owner` (the owner's user) and `members` (each member's user); without them both are null, as in a write's response. An expanded relation comes back whole, even when `fields` leaves it out.
+- **No nesting:** `items.name` and `owner.name` aren't accepted. A relation with its own lifecycle, permissions, paging or size gets its own endpoint (`/shopping-lists/{id}/invitations`), never an expansion, and a paged endpoint never expands a large collection.
+- **An unknown or nested name is a 400** on `fields` or `expand`, naming what's accepted.
+- **The schema documents the whole resource.** A response with `fields` is a subset of it, and the generated types still describe every property.
+- **`fields` shapes only the response:** the endpoint calls `HttpContext.SelectFields<TRecord>`, and the serializer leaves the rest out (`Web/ResponseShaping`). The use case, its query and its cache key don't change. **`expand` reaches the use case typed,** as a `[Flags]` enum next to its query (`ShoppingListExpansions`) parsed by `ExpandParameter`, and the handler loads only what's expanded, authorized like the resource itself.
+
 ## Exceptions
 
 Where Cartly departs from the guidelines on purpose. Add a row whenever you do.
@@ -91,4 +102,5 @@ Where Cartly departs from the guidelines on purpose. Add a row whenever you do.
 | `/auth/*` (`login`, `logout`, `register`, `token`, `confirm-email`, …) | Inherited from the template, and shaped like ASP.NET Core Identity's own endpoints. The Angular app, the rate-limit policies and the emailed links all use them, and renaming them to resources (sessions, accounts, password resets) would change all of those for no gain to a client. | Decided: kept |
 | `me` instead of Zalando's `self` [143] | Matches the template's existing `/users/me`. | — |
 | Enum values in PascalCase (`Kilogram`, `Piece`), not UPPER_SNAKE_CASE [240] | They are the C# names, stored by name in the database too (ADR 019); changing them would add a mapping everywhere and gain clients nothing. | — |
+| `GET /shopping-lists/{id}`'s ETag is the list's version whatever `fields` and `expand` select | A strong ETag should name one representation, but clients send it back as `If-Match`, which compares the list's version, not a response's shape. | — |
 | PATCH bodies sent as `application/json`, not `application/merge-patch+json` | They work like merge-patch: a field not sent is left unchanged. The difference is that a value is removed with a `clear…` flag (`clearNote`) instead of `null`, which clients find easier to send and read. | — |

@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Cartly.FunctionalTests.ShoppingLists;
 using Cartly.Web.Endpoints.Users;
 
 namespace Cartly.FunctionalTests.User;
@@ -44,5 +46,35 @@ public class UserGetById(CustomWebApplicationFactory<Program> factory)
         var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
 
         await admin.Client.GetAndEnsureBadRequestAsync("/users/0");
+    }
+
+    [Fact]
+    public async Task ReturnsOnlyTheRequestedFields()
+    {
+        var target = await factory.CreateUserAsync();
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var body = await admin.Client.GetAndDeserializeAsync<JsonElement>(
+            $"/users/{target.Id.Value}?fields=phoneNumber"
+        );
+
+        body.EnumerateObject()
+            .Select(property => property.Name)
+            .ShouldBe(["id", "phoneNumber"], ignoreOrder: true);
+        body.GetProperty("id").GetInt32().ShouldBe(target.Id.Value);
+    }
+
+    [Fact]
+    public async Task ReturnsBadRequestGivenAnUnknownField()
+    {
+        var target = await factory.CreateUserAsync();
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var response = await admin.Client.GetAsync(
+            $"/users/{target.Id.Value}?fields=email",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["fields"]);
     }
 }

@@ -41,7 +41,7 @@ describe('ShoppingListDetailPage', () => {
     const httpMock = TestBed.inject(HttpTestingController);
     fixture.componentRef.setInput('id', list.id);
     TestBed.tick();
-    httpMock.expectOne(`api/shopping-lists/${list.id}`).flush(list);
+    httpMock.expectOne(`api/shopping-lists/${list.id}?expand=owner,members`).flush(list);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
     const render = () => fixture.whenStable();
@@ -208,7 +208,7 @@ describe('ShoppingListDetailPage', () => {
         { status: 409, statusText: 'Conflict' },
       );
     TestBed.tick();
-    httpMock.expectOne('api/shopping-lists/list-1').flush(shopping);
+    httpMock.expectOne('api/shopping-lists/list-1?expand=owner,members').flush(shopping);
     await render();
 
     expect(element.querySelector('[role="alert"]')?.textContent).toContain(
@@ -413,7 +413,7 @@ describe('ShoppingListDetailPage', () => {
         .flush({}, { status: 400, statusText: 'Bad Request' });
       await settle();
       TestBed.tick();
-      httpMock.expectOne('api/shopping-lists/list-1').flush(aList());
+      httpMock.expectOne('api/shopping-lists/list-1?expand=owner,members').flush(aList());
       await render();
 
       expect(dialog('Add item')?.querySelector('[role="alert"]')?.textContent).toContain(

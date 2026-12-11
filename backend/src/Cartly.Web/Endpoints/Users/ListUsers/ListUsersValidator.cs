@@ -1,5 +1,6 @@
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Users.ListUsers;
+using Cartly.Web.ResponseShaping;
 
 namespace Cartly.Web.Endpoints.Users.ListUsers;
 
@@ -20,5 +21,9 @@ public sealed class ListUsersValidator : Validator<ListUsersRequest>
         RuleFor(x => x.Q)
             .MaximumLength(PaginationConstants.MaxSearchLength)
             .WithMessage($"q must be at most {PaginationConstants.MaxSearchLength} characters");
+
+        RuleFor(x => x.Fields)
+            .Must(FieldsParameter.IsValid<UserRecord>)
+            .WithMessage($"fields must name only {FieldsParameter.Describe<UserRecord>()}");
     }
 }

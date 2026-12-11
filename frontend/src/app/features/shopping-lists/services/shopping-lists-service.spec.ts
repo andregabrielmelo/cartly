@@ -26,6 +26,17 @@ describe('ShoppingListsService', () => {
     httpMock.verify();
   });
 
+  it('reads a list with its owner and members expanded', () => {
+    const { service, httpMock } = setup();
+
+    service.get('list-1').subscribe();
+    const request = httpMock.expectOne('api/shopping-lists/list-1?expand=owner,members');
+    request.flush(aList());
+
+    expect(request.request.method).toBe('GET');
+    httpMock.verify();
+  });
+
   it('sends the version it saw as If-Match on list changes', () => {
     const { service, httpMock } = setup();
 

@@ -35,8 +35,14 @@ export class ShoppingListsService {
     return this.http.get<ShoppingListPage>(BASE, { params: toQueryParams(query) });
   }
 
+  /**
+   * The list, with its owner's and members' names: the API leaves them out unless asked
+   * (`expand`), and the detail page and the share dialog show them.
+   */
   get(id: string): Observable<ShoppingList> {
-    return this.http.get<ShoppingList>(`${BASE}/${id}`);
+    return this.http.get<ShoppingList>(`${BASE}/${id}`, {
+      params: { expand: 'owner,members' },
+    });
   }
 
   create(request: CreateShoppingListRequest): Observable<ShoppingList> {

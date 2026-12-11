@@ -90,4 +90,31 @@ public class UserCaching(CustomWebApplicationFactory<Program> factory)
             "Renamed By Admin"
         );
     }
+
+    [Fact]
+    public async Task GetByIdServesEveryFieldsSelectionFromOneEntry()
+    {
+        var target = await factory.CreateUserAsync();
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+        await admin.Client.GetAndDeserializeAsync<UserRecord>($"/users/{target.Id.Value}");
+
+        // Behind the cache's back: no use case runs, so nothing is invalidated.
+        using (var scope = factory.Services.CreateScope())
+        {
+            await scope
+                .ServiceProvider.GetRequiredService<ApplicationDatabaseContext>()
+                .UserProfiles.Where(user => user.Id == target.Id)
+                .ExecuteUpdateAsync(
+                    set => set.SetProperty(user => user.Name, UserName.From("Changed Directly")),
+                    TestContext.Current.CancellationToken
+                );
+        }
+
+        // fields shapes the response, not the query, so it shares the cached result.
+        (
+            await admin.Client.GetAndDeserializeAsync<UserRecord>(
+                $"/users/{target.Id.Value}?fields=name"
+            )
+        ).Name.ShouldBe(target.Name.Value);
+    }
 }
