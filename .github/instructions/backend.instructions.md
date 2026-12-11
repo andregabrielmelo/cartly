@@ -8,7 +8,7 @@ These extend [`AGENTS.md`](../../AGENTS.md); read it first. This file covers onl
 
 ## Endpoint shape
 
-Model every endpoint on `backend/src/Cartly.Web/Endpoints/Users/GetUser/GetUserEndpoint.cs` (namespace `Cartly.Web.Endpoints.Users.GetUser`):
+Model every endpoint on `backend/src/Cartly.Web/Endpoints/Users/Get/GetUserEndpoint.cs` (namespace `Cartly.Web.Endpoints.Users.Get`):
 
 ```csharp
 public sealed class GetUserByIdRequest            // dedicated request DTO, no Data Annotations
@@ -50,17 +50,17 @@ public sealed class GetUserByIdMapper : Mapper<GetUserByIdRequest, UserRecord, U
 ## Use case shape
 
 ```
-UseCases/<Feature>/<UseCase>/   // one folder per use case, command or query alike;
-                                // <Feature>: an aggregate root (ShoppingLists); <UseCase>: flat verb+noun
-                                // (AddShoppingListItem), the same name as the endpoint's folder
-  <UseCase>Command.cs   // or <UseCase>Query.cs: record : ICommand<Result<T>> / IQuery<Result<T>>
-  <UseCase>Handler.cs   // ICommandHandler / IQueryHandler, one Handle method
+UseCases/<Feature>/<Verb>/      // one folder per use case, command or query alike;
+                                // <Feature>: the plural noun (ShoppingLists, or a child collection such as
+                                // ShoppingListItems); <Verb>: only the verb (Add), the same as the endpoint's folder
+  <Verb><Noun>Command.cs   // or <Verb><Noun>Query.cs: record : ICommand<Result<T>> / IQuery<Result<T>>
+  <Verb><Noun>Handler.cs   // ICommandHandler / IQueryHandler, one Handle method
 Core/Aggregates/<Aggregate>/Handlers/   // domain event handlers, Core only (ConventionTests)
 ```
 
 - **Dependencies:** handlers take `IRepository<T>`, query-service interfaces, ports from `Core/Interfaces` and `UseCases/Interfaces` (such as `IEmailNotificationService`), and `ICurrentUser`. They never take infrastructure types, and use their primary-constructor parameters directly. Services and adapters (Infrastructure implementations, behaviors, middleware, domain event handlers) copy each dependency into a `private readonly` field (`private readonly ApplicationDatabaseContext _db = db;`) and use the field (`ConventionTests`).
 - **List query services** (`Infrastructure/Data/Queries/`) read with `FromSqlRaw`: every mapped column in snake_case, `WHERE` with `{n}` parameters only, and `OrderBy`/`Skip`/`Take`/`Select`/`CountAsync` in LINQ on top. See `ListUsersQueryService` and step 3 of [Adding a feature](../../docs/content/guides/adding-a-feature.md#3-infrastructure-the-database).
-- **Unit tests:** put them in `tests/Cartly.UnitTests/UseCases/<Feature>/<UseCase>HandlerHandle.cs` (class `<UseCase>HandlerHandle`, one method per behavior).
+- **Unit tests:** put them in `tests/Cartly.UnitTests/UseCases/<Feature>/<Verb><Noun>HandlerHandle.cs` (class `<Verb><Noun>HandlerHandle`, one method per behavior).
 
 ## Adding a persistent type
 

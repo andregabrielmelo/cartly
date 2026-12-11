@@ -27,7 +27,7 @@ The decision is [ADR 003]({{< relref "architecture-decisions/adr-003-fastendpoin
 
 **An endpoint** declares its route and authorization in `Configure()`, then turns the request into a command or query for [Mediator]({{< relref "stack/mediator" >}}). Endpoints are authenticated unless marked otherwise, and coarse permission checks happen here, before Mediator runs.
 
-`backend/src/Cartly.Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`:
+`backend/src/Cartly.Web/Endpoints/Users/List/ListUsersEndpoint.cs`:
 
 ```csharp
 public override void Configure()
@@ -52,7 +52,7 @@ Options(builder =>
 
 **The validator** checks the request's shape before the endpoint runs. FastEndpoints discovers it by its `Validator<TRequest>` base class, and an invalid request gets a 400 with an `errors` map keyed by field.
 
-`backend/src/Cartly.Web/Endpoints/ShoppingLists/AddShoppingListItem/AddShoppingListItemValidator.cs`:
+`backend/src/Cartly.Web/Endpoints/ShoppingListItems/Add/AddShoppingListItemValidator.cs`:
 
 ```csharp
 public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItemRequest>
@@ -77,7 +77,7 @@ ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(resul
 
 ## Project conventions
 
-- **One folder per endpoint,** `Web/Endpoints/<Aggregate>/<UseCase>/`, named like the use case it calls (`ShoppingLists/AddShoppingListItem/`). The class is `<Folder>Endpoint`.
+- **One folder per endpoint,** `Web/Endpoints/<Feature>/<Verb>/`, the same folder as the use case it calls (`ShoppingListItems/Add/`). The class is `<Verb><Noun>Endpoint` (`AddShoppingListItemEndpoint`).
 - **The request and validator live next to their endpoint** and are never shared with another endpoint, and endpoints never inherit from each other. A response or mapper only one endpoint uses lives there too. Records that several endpoints return (`ShoppingListRecord`, `UserRecord`) stay at the feature level.
 - **Permissions are declared in `Configure()`** (`Permissions(Permission.X)`). Rules that depend on the resource, such as "only the list's owner", belong in the use case.
 - **A public endpoint says `AllowAnonymous()`** and gets a rate-limit policy, and `EndpointAuthorization` (a functional test) pins the list of anonymous routes, so update it when you add one.

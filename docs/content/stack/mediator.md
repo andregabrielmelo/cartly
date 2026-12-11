@@ -30,7 +30,7 @@ options.PipelineBehaviors = [typeof(LoggingBehavior<,>), typeof(CachingBehavior<
 ## Usage in Cartly
 **Commands and queries** are records in UseCases, one folder per use case, each next to its handler. A command changes state; a query only reads (CQS). Both return an `Ardalis.Result`, so expected failures (not found, forbidden, invalid) are values, not exceptions.
 
-`backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemCommand.cs`:
+`backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemCommand.cs`:
 ```csharp
 public record AddShoppingListItemCommand(
     ShoppingListId ListId,
@@ -41,7 +41,7 @@ public record AddShoppingListItemCommand(
 
 **A handler** has one `Handle` method. It loads the aggregate through `IRepository<T>`, decides whether the caller may act, calls the aggregate's methods and saves.
 
-`backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
+`backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
 public class AddShoppingListItemHandler(
     IRepository<ShoppingList> shoppingLists,
@@ -70,7 +70,7 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 ```
 
 ## Project conventions
-- **One folder per use case:** `UseCases/<Aggregate>/<UseCase>/`, holding `<UseCase>Command.cs` or `<UseCase>Query.cs` and `<UseCase>Handler.cs`. The architecture tests check the `Command`/`Query` suffixes and that handlers live only in UseCases.
+- **One folder per use case:** `UseCases/<Feature>/<Verb>/`, holding `<Verb><Noun>Command.cs` or `<Verb><Noun>Query.cs` and `<Verb><Noun>Handler.cs`. The architecture tests check the `Command`/`Query` suffixes, that the type starts with its folder's name and that handlers live only in UseCases.
 - **Handlers depend on ports,** never on infrastructure: `IRepository<T>`, query-service interfaces, `ICurrentUser`, `IIdentityService`, `TimeProvider`. They use their primary-constructor parameters directly.
 - **Return `Result`s for expected outcomes** (`Result.NotFound()`, `Result.Forbidden()`, `Result.Invalid(...)`), and throw only for the unexpected. The messages reach the caller.
 - **Domain event handlers live in Core** (`Core/Aggregates/<Aggregate>/Handlers/`) and use only Core (`ConventionTests.DomainEventHandlers_LiveInCore`). Work that needs a UseCases port, such as sending an account email, belongs in the use case itself.

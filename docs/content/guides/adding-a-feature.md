@@ -311,7 +311,7 @@ public class ListProjectsQueryService(ApplicationDatabaseContext db) : IListProj
 
 ## 4. UseCases: commands, queries and handlers
 
-Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one flat verb+noun folder per use case, named after its command or query (`CreateProject/`, `GetProject/`, `ListProjects/`, `UpdateProject/`, `DeleteProject/`), commands and queries alike. It mirrors `UseCases/ShoppingLists/`, and the endpoints' folders in Web use the same names.
+Everything here lives in `backend/src/Cartly.UseCases/Projects/`: one folder per use case, named after its verb only (`Create/`, `Get/`, `List/`, `Update/`, `Delete/`), commands and queries alike; the types inside keep the full name (`CreateProjectCommand`). It mirrors `UseCases/ShoppingLists/`, and the endpoints' folders in Web use the same names.
 
 **Repository or query service?**
 - **Changing something** (load it, call a domain method, save it): use `IRepository<T>` with a specification.
@@ -364,7 +364,7 @@ public static class ProjectErrors
 ### Create: a command
 
 ```csharp
-// CreateProject/CreateProjectCommand.cs
+// Create/CreateProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
 namespace Cartly.UseCases.Projects.CreateProject;
@@ -373,7 +373,7 @@ public record CreateProjectCommand(ProjectName Name) : ICommand<Result<ProjectDt
 ```
 
 ```csharp
-// CreateProject/CreateProjectHandler.cs
+// Create/CreateProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
 namespace Cartly.UseCases.Projects.CreateProject;
@@ -404,7 +404,7 @@ public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser 
 ### Get: a query with a resource rule
 
 ```csharp
-// GetProject/GetProjectQuery.cs
+// Get/GetProjectQuery.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
 namespace Cartly.UseCases.Projects.GetProject;
@@ -413,7 +413,7 @@ public record GetProjectQuery(ProjectId Id) : IQuery<Result<ProjectDto>>;
 ```
 
 ```csharp
-// GetProject/GetProjectHandler.cs
+// Get/GetProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.Core.Aggregates.ProjectAggregate.Specifications;
 using Cartly.UseCases.Authorization;
@@ -457,7 +457,7 @@ Never mark a query like this `ICacheable`: on a cache hit the handler doesn't ru
 ### List: a sorted, searched page through a query service
 
 ```csharp
-// ListProjects/ProjectSortField.cs
+// List/ProjectSortField.cs
 namespace Cartly.UseCases.Projects.ListProjects;
 
 /// <summary>What the projects page may be sorted by.</summary>
@@ -469,7 +469,7 @@ public enum ProjectSortField
 ```
 
 ```csharp
-// ListProjects/IListProjectsQueryService.cs
+// List/IListProjectsQueryService.cs
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Sorting;
 
@@ -493,7 +493,7 @@ public interface IListProjectsQueryService
 ```
 
 ```csharp
-// ListProjects/ListProjectsQuery.cs
+// List/ListProjectsQuery.cs
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Sorting;
 
@@ -519,7 +519,7 @@ public record ListProjectsQuery(
 ```
 
 ```csharp
-// ListProjects/ListProjectsHandler.cs
+// List/ListProjectsHandler.cs
 namespace Cartly.UseCases.Projects.ListProjects;
 
 public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser currentUser)
@@ -552,7 +552,7 @@ The query-service interface lives in UseCases, not Core, because it returns a us
 ### Update and Delete: commands that change an aggregate
 
 ```csharp
-// UpdateProject/UpdateProjectCommand.cs
+// Update/UpdateProjectCommand.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 
 namespace Cartly.UseCases.Projects.UpdateProject;
@@ -564,7 +564,7 @@ public record UpdateProjectCommand(ProjectId Id, int? ExpectedVersion, ProjectNa
 ```
 
 ```csharp
-// UpdateProject/UpdateProjectHandler.cs
+// Update/UpdateProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
 using Cartly.Core.Aggregates.ProjectAggregate.Specifications;
 using Cartly.UseCases.Concurrency;
@@ -667,7 +667,7 @@ public record ProjectRecord(
 }
 ```
 
-**A complete endpoint**, in `Projects/CreateProject/`. The request, `CreateProjectRequest.cs`:
+**A complete endpoint**, in `Projects/Create/`. The request, `CreateProjectRequest.cs`:
 
 ```csharp
 namespace Cartly.Web.Endpoints.Projects.CreateProject;
@@ -764,7 +764,7 @@ public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 **The other endpoints** follow the same shape, each in its own folder with its own request and validator. These are the parts that differ:
 
 ```csharp
-// GetProject/GetProjectRequest.cs and GetProjectEndpoint.cs: the id comes from the route
+// Get/GetProjectRequest.cs and GetProjectEndpoint.cs: the id comes from the route
 public sealed class GetProjectRequest
 {
     public Guid Id { get; set; }
@@ -776,7 +776,7 @@ return ProjectRecord.ToResponse(result, HttpContext.Response);
 ```
 
 ```csharp
-// UpdateProject/UpdateProjectRequest.cs: the route, an optional header and the body together
+// Update/UpdateProjectRequest.cs: the route, an optional header and the body together
 public sealed class UpdateProjectRequest
 {
     public Guid Id { get; set; }
@@ -804,14 +804,14 @@ return ProjectRecord.ToResponse(result, HttpContext.Response);
 Changing fields is `PATCH`, whose body names only what changes; a field the client may clear takes a `clear…` flag or, inside the use case, an `Optional<T>` (`ShoppingListItemChanges`). Its validator accepts a missing `Name` but not a blank one (`.Must(text => text is null || !string.IsNullOrWhiteSpace(text))`, as `UpdateShoppingListValidator` does).
 
 ```csharp
-// DeleteProject/DeleteProjectEndpoint.cs: no response body
+// Delete/DeleteProjectEndpoint.cs: no response body
 public class DeleteProjectEndpoint(IMediator mediator)
     : Endpoint<DeleteProjectRequest, Results<NoContent, ProblemHttpResult>>
 // Configure(): Delete("/projects/{id}");
 // ExecuteAsync(): return result.ToNoContentResult();
 ```
 
-**The list endpoint**, in `Projects/ListProjects/`, binds the paging, sort and search parameters, adds the `Link` header and maps a page of DTOs to a page of records. Its types go in four files, `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListProjectsEndpoint.cs` and `ListProjectsValidator.cs`, in the namespace `Cartly.Web.Endpoints.Projects.ListProjects` (mirrors `ListShoppingLists/`):
+**The list endpoint**, in `Projects/List/`, binds the paging, sort and search parameters, adds the `Link` header and maps a page of DTOs to a page of records. Its types go in four files, `ListProjectsRequest.cs`, `ProjectListResponse.cs`, `ListProjectsEndpoint.cs` and `ListProjectsValidator.cs`, in the namespace `Cartly.Web.Endpoints.Projects.ListProjects` (mirrors `ListShoppingLists/`):
 
 ```csharp
 public sealed class ListProjectsRequest

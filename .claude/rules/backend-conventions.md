@@ -16,9 +16,9 @@ Walk this list from the top and stop at the first match:
 1. **A rule about one aggregate's own state** → a method on the aggregate root (`ShoppingList.AddItem`), or on a child entity that the root calls (`internal` on `ShoppingListItem`).
 2. **A rule about one value's own data** → the value object (`Money.Add`, `Quantity.Create`, `ShoppingListName.Validate`).
 3. **A domain rule or calculation that spans several domain objects and belongs to none of them** → a domain service in Core ([domain model](domain-model.md#domain-services), ADR 029). Rare: Cartly has none yet.
-4. **Orchestration of one request:** who is calling, loading, authorization, saving, cache invalidation, emails → a use case handler in `UseCases/<Aggregate>/<VerbNoun>/` ([use cases](use-cases.md)).
+4. **Orchestration of one request:** who is calling, loading, authorization, saving, cache invalidation, emails → a use case handler in `UseCases/<Feature>/<Verb>/` ([use cases](use-cases.md)).
 5. **Talking to the outside world** (Postgres beyond `IRepository<T>`, SMTP, Identity, Redis) → an Infrastructure class behind a port: `Core/Interfaces` for external resources (`IEmailSender`), `UseCases/Interfaces` for ports that return use-case DTOs or the caller (`IIdentityService`, `ICurrentUser`, list query services).
-6. **HTTP:** a route, a request DTO, validation, the status code → an endpoint in `Web/Endpoints/<Aggregate>/<VerbNoun>/` ([endpoints](endpoints.md)).
+6. **HTTP:** a route, a request DTO, validation, the status code → an endpoint in `Web/Endpoints/<Feature>/<Verb>/` ([endpoints](endpoints.md)).
 7. **Cross-cutting request behavior** (logging, caching) → a Mediator pipeline behavior in `Web/Behaviors/`, or middleware in `Web/Middleware/`.
 
 Never move a class to another layer to dodge writing the right abstraction (AGENTS.md §2). `Cartly.ArchitectureTests` fails the build of a wrong reference.
@@ -35,7 +35,7 @@ Never move a class to another layer to dodge writing the right abstraction (AGEN
 | Async methods | `Async` suffix, last parameter `CancellationToken cancellationToken` | `ListAsync(int page, int perPage, CancellationToken cancellationToken)` |
 | Vogen ids and primitives | the noun, no `Vo`/`Value` suffix | `ShoppingListId`, `ShoppingListName`, `StoreName` |
 | Commands, queries, handlers | `<VerbNoun>Command`/`Query`, `<VerbNoun>Handler` | `AddShoppingListItemCommand`, `AddShoppingListItemHandler` |
-| Endpoints | `<VerbNoun>Endpoint`, folder `<VerbNoun>` | `AddShoppingListItemEndpoint` |
+| Endpoints | `<VerbNoun>Endpoint`, in the folder `<Verb>` of its feature | `AddShoppingListItemEndpoint` in `ShoppingListItems/Add/` |
 | DTOs | `<Name>Dto` in UseCases, `<Name>Record` for Web responses | `ShoppingListDto`, `ShoppingListRecord` |
 | Domain exceptions | `<Rule>Exception`, in `Aggregates/<Aggregate>/Exceptions/` | `TooManyItemsException` |
 | Errors (handler results) | `<Aggregate>Errors`, in `UseCases/<Aggregate>/` | `ShoppingListErrors.NotFound` |
@@ -46,7 +46,7 @@ Never move a class to another layer to dodge writing the right abstraction (AGEN
 | Tables | snake_case plural, explicit `ToTable` | `shopping_lists`, `shopping_list_items` |
 | Test classes | `<Type><Member>` | `ShoppingListAddItem`, `GetUserHandlerHandle` |
 
-One type per file, named after the type (AGENTS.md §3). Namespaces follow the folders (`Cartly.UseCases.ShoppingLists.AddShoppingListItem`); `VogenEfCoreConverters` is the one exception (folder `Data/Converters/`, namespace `...Data.Configurations`), kept because every configuration names it.
+One type per file, named after the type (AGENTS.md §3). Namespaces follow the folders (`Cartly.UseCases.ShoppingListItems.Add`); `VogenEfCoreConverters` is the one exception (folder `Data/Converters/`, namespace `...Data.Configurations`), kept because every configuration names it.
 
 ## Dependency injection
 
