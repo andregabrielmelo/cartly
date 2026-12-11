@@ -6,12 +6,12 @@ weight: 180
 # ADR 018: Bearer tokens for non-browser clients, next to the session cookie
 
 ## Status
-Accepted. Adds to [ADR 015]({{< relref "adr-015-cookie-sessions-aspnetcore-identity" >}}), which stays the browser's way in.
+Accepted. Adds to [ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}}), which stays the browser's way in.
 
 ## Context
 The Angular app signs in with Identity's session cookie (ADR 015): HttpOnly, `SameSite=Strict`, with an antiforgery token for unsafe requests. A browser holds it without the app ever seeing a credential. Clients that aren't a browser on the app's origin can't use it well: a script, a mobile or desktop app, another service. They need a credential they send themselves.
 
-[NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb) does this with an `ITokenClaimsService` that issues a JWT after a password check (`IdentityTokenClaimService`), for its separate public API, and a `JwtSettingsValidator` that refuses weak or development-only keys. This template had JWTs before ([ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})) and replaced them for the browser, because a token the SPA holds can be stolen by any script on the page and needs refresh and revocation machinery. Those reasons apply to the SPA, not to a client that has no page to inject into.
+[NimblePros/eShopOnWeb](https://github.com/NimblePros/eShopOnWeb) does this with an `ITokenClaimsService` that issues a JWT after a password check (`IdentityTokenClaimService`), for its separate public API, and a `JwtSettingsValidator` that refuses weak or development-only keys. This template had JWTs before ([ADR 012]({{< relref "architecture-decisions/adr-012-jwt-authentication-fastendpoints" >}})) and replaced them for the browser, because a token the SPA holds can be stolen by any script on the page and needs refresh and revocation machinery. Those reasons apply to the SPA, not to a client that has no page to inject into.
 
 ## Decision
 - **`POST /auth/token`** (anonymous, with the `authentication` rate limit) checks the credentials exactly as `POST /auth/login` does: lockout, the same 401 for any refusal, 403 for an unconfirmed email (`CreateTokenHandler`). It returns `{ accessToken, tokenType: "Bearer", expiresAt }` instead of setting a cookie.

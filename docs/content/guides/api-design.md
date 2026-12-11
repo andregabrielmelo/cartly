@@ -37,7 +37,7 @@ Don't invent a noun just to avoid a verb. A `POST /invitation-previews` that cre
 
 - **Paths use nouns, never verbs** [141][138]. The method says what happens; the path says to what.
 - **Use plural, kebab-case names from the domain** [134][129][142]: `/shopping-lists`, `/invitations`. Avoid generic names such as `/lists` or `/items` at the top level.
-- **A sub-resource is a path segment under its owner** [143], at most 3 levels deep [147]. For example, `/shopping-lists/{id}/items/{itemId}/position`.
+- **A sub-resource is a path segment under its owner** [143], at most 3 levels deep [147]. For example, `/shopping-lists/{id}/items/{itemId}` and `/shopping-lists/{id}/members/me`.
 - **`me` names the caller's own resource:** `/users/me` and `/shopping-lists/{id}/members/me`.
 - **Query parameters are snake_case** [130]: `per_page`.
 - **Secrets never go in a URL,** whether in the path or the query. URLs reach server and proxy logs, browser history and `Referer` headers. A request that needs a secret sends it in a POST body ([ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}})), even for a read, as Zalando allows when a GET would need a body.
@@ -57,19 +57,19 @@ Don't invent a noun just to avoid a verb. A `POST /invitation-previews` that cre
 
 | Status | When |
 |---|---|
-| 400 | Request validation failed: problem details with `errors` by field ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})) |
+| 400 | The request is invalid: FastEndpoints' `ErrorResponse` when its validator refuses it, or problem details when the use case does (a value object's rule, named with `ForField`); both carry `errors` by field ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})) |
 | 401 | Not signed in |
 | 403 | Signed in, and the caller can see the resource, but their role doesn't allow the change |
 | 404 | Doesn't exist, or the caller may not know it exists (a list you aren't on is 404, never 403) |
-| 409 | The resource's state doesn't allow the change, or a race was lost |
-| 412 | The `If-Match` version is stale ([ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}})) [182] |
+| 409 | The resource's state doesn't allow the change (a domain exception, [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})), or a race was lost ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})) |
+| 412 | The `If-Match` version is stale ([ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}}), [ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}})) [182] |
 | 429 | Rate limited, with `Retry-After` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})) |
 
 ### Bodies
 
 - **JSON field names are camelCase,** as ASP.NET Core writes them by default.
 - **Money is a decimal amount with the list's currency,** never a float or a number of cents. Dates are `YYYY-MM-DD`, and instants are ISO 8601 in UTC.
-- **Errors are always problem details** (RFC 9457), never a body built by hand.
+- **Errors are problem details** (RFC 9457), never a body built by hand. The one exception is a request its validator refuses, which gets FastEndpoints' `ErrorResponse`, with the same `errors` field map.
 
 ### Sorting and searching collections
 

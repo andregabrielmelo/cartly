@@ -5,7 +5,7 @@ paths:
 
 # Backend conventions: where code goes, naming, dependencies
 
-Extends [AGENTS.md](../../AGENTS.md) §2, §7 and §11; when they disagree, AGENTS.md wins. The reasons are in the [ADRs](../../docs/content/architecture-decisions/) and [Principles](../../docs/content/principles.md). The other rules in this folder hold the recipes: [endpoints](endpoints.md), [use cases](use-cases.md), [results and exceptions](results-and-exceptions.md), [domain model](domain-model.md), [persistence](persistence.md), [testing](testing.md).
+Extends [AGENTS.md](../../AGENTS.md) §2, §7 and §11; when they disagree, AGENTS.md wins. The reasons are in the [ADRs](../../docs/content/architecture-decisions/) and [Principles](../../docs/content/architecture/principles.md). The other rules in this folder hold the recipes: [endpoints](endpoints.md), [use cases](use-cases.md), [results and exceptions](results-and-exceptions.md), [domain model](domain-model.md), [persistence](persistence.md), [testing](testing.md).
 
 ## When this applies
 Any change under `backend/`. Read it before creating a class, to decide where it goes and what it's called.
@@ -61,7 +61,7 @@ public class ListUsersQueryService(ApplicationDatabaseContext db) : IListUsersQu
     private readonly ApplicationDatabaseContext _db = db;
 ```
 
-- **An interface only at a boundary** (database beyond the repository, email, clock, identity, the caller) **or for a real second implementation.** A class with one implementation and no boundary is injected as itself, or not injected at all. Check [When To Abstract](../../docs/content/design-decisions.md#when-to-abstract) first.
+- **An interface only at a boundary** (database beyond the repository, email, clock, identity, the caller) **or for a real second implementation.** A class with one implementation and no boundary is injected as itself, or not injected at all. Check [When To Abstract](../../docs/content/architecture/design-decisions.md#when-to-abstract) first.
 - **Register** Infrastructure's services in `InfrastructureServiceExtensions.AddInfrastructureServices`, and Web's in `Web/Configurations/`. Mediator handlers and FastEndpoints endpoints and validators are discovered; don't register them.
 - **Lifetimes:** scoped for anything that touches the `DbContext` or the request; singleton only for stateless, thread-safe services. Never inject a scoped service into a singleton.
 - **Time is `TimeProvider`,** injected, never `DateTime.Now`/`DateTimeOffset.UtcNow`: tests freeze it (`factory.Time`). The domain takes `DateTimeOffset now` as an argument.

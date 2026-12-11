@@ -14,9 +14,9 @@ cd cartly
 
 ## 2. Prerequisites
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download), 10.0.114 or a later 10.0 feature band (`global.json` pins it)
-- [Node.js](https://nodejs.org/) 22.22.3 or a later 22.x, or 24.15.0 or a later 24.x, and npm: Angular 22's minimum (its `engines`). CI and the dev container use Node 24, whose npm 11 reads `frontend/package-lock.json` (npm 12's, the `packageManager` in `package.json`); Node 22's npm 10 rejects it, so use Node 24 or npm 11 or later
-- [Docker](https://www.docker.com/) or Podman (Aspire runs Postgres and Mailpit in containers)
+- [.NET 11 SDK](https://dotnet.microsoft.com/download), 11.0.100 or a later 11.0 feature band (`global.json` pins it; every project targets `net11.0`)
+- [Node.js](https://nodejs.org/) 24 and npm 11 or later. `frontend/package-lock.json` is npm 12's (the `packageManager` in `package.json`): Node 24's npm 11 reads it, Node 22's npm 10 rejects it. CI and the dev container use Node 24
+- [Docker](https://www.docker.com/) or Podman: Aspire runs Postgres, Redis, Redis Insight and Mailpit in containers, and the integration and functional tests start their own
 - A trusted ASP.NET Core development certificate: every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})). Run once, then restart the browser:
 
     ```bash
@@ -27,7 +27,7 @@ cd cartly
     - **For `curl` in WSL or Linux,** add `export SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs` to your profile.
     - **`aspire certs trust`** does the same with the Aspire CLI.
 
-- The [Aspire CLI/workload](https://learn.microsoft.com/dotnet/aspire/fundamentals/setup-tooling), or just run the AppHost project from your IDE
+- Nothing else: the Aspire CLI is a local .NET tool (`backend/.config/dotnet-tools.json`, with csharpier and dotnet-ef), installed by `dotnet tool restore` in `backend/`. `dotnet run` on the AppHost, or your IDE, doesn't need it
 
 ### Or: the dev container
 
@@ -55,7 +55,15 @@ cd backend
 dotnet run --project src/Cartly.AppHost
 ```
 
-The Aspire dashboard opens and starts Postgres (in a container, with a persistent data volume), Mailpit (catching development emails, such as the confirmation and reset links), the Web API, and the Angular frontend (via `npm ci` + `npm start`; its dev server proxies `/api` to the API - see the [CORS/proxy notes]({{< relref "notes/cors-and-proxy" >}})). Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On first run in Development, EF Core migrations are applied and the database is seeded automatically (see [`DatabaseConfigurations`](https://github.com/andregabrielmelo/cartly/blob/main/backend/src/Cartly.Web/Configurations/DatabaseConfigurations.cs)).
+The Aspire dashboard (`https://localhost:17243`) opens and starts, in order:
+
+- **Postgres** and **Redis** in containers with persistent data volumes, and **Redis Insight** to browse the cache;
+- **`migrations`** (`Cartly.MigrationService`), which applies the EF Core migrations and exits;
+- **Mailpit**, which catches every email the API sends (confirmation and reset links, invitations);
+- **`web`**, the API, once the migrations have succeeded;
+- **`angular`**, the frontend (`npm ci`, then `npm start`), whose dev server proxies `/api` to the API ([Reaching the API]({{< relref "guides/frontend#reaching-the-api" >}})).
+
+Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On the first run in Development the API seeds the database (`Infrastructure/Data/SeedData`): the admin, 25 members, and a few shopping lists each, two of them the admin's and some shared with the admin. Signed in, `/lists` shows your lists; open one to add items and prices, check them off, or share it (the invitation email lands in Mailpit, and its link opens `/invite`).
 
 Before pushing, run what CI runs in one go, from the repository root:
 
@@ -87,7 +95,7 @@ The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migr
 ## Further reading
 
 - [Guides]({{< relref "guides" >}}) - how the project fits together, adding a feature, common tasks
-- [Goals & Design Decisions]({{< relref "design-decisions" >}}) - why the stack looks the way it does
+- [Goals & Design Decisions]({{< relref "architecture/design-decisions" >}}) - why the stack looks the way it does
 - [Architecture Decisions]({{< relref "architecture-decisions" >}}) - specific decisions and their trade-offs
-- [Best Practices]({{< relref "best-practices" >}}) - explicit conventions to follow as the project grows
-- [API Reference]({{< relref "api-reference" >}}) - how the OpenAPI docs work
+- [Best Practices]({{< relref "architecture/best-practices" >}}) - explicit conventions to follow as the project grows
+- [The stack]({{< relref "stack" >}}) - a page per tool, from FastEndpoints to the gateway

@@ -6,7 +6,7 @@ weight: 300
 # ADR 030: Paged collections are sorted and searched by the API
 
 ## Status
-Accepted. It refines the data-table rules of [ADR 025]({{< relref "adr-025-spartan-ui-and-theming" >}}).
+Accepted. It refines the data-table rules of [ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}}).
 
 ## Context
 Cartly's two data tables each had their own problem:

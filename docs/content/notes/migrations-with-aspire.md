@@ -1,6 +1,6 @@
 ---
 title: "Migrations with Aspire & EF Core"
-weight: 60
+weight: 10
 ---
 
 # Migrations with Aspire & EF Core

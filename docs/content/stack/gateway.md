@@ -1,6 +1,6 @@
 ---
 title: "The gateway (YARP)"
-weight: 45
+weight: 60
 aliases: ["/stack/nginx/"]
 ---
 
@@ -22,7 +22,7 @@ The deployment used to run nginx on the server for all of this, with every conta
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `WithHttpsCertificateFiles` (Kestrel's HTTPS endpoint and the certificate's files).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `WithHttpsCertificateFiles` (Kestrel's HTTPS endpoint and the certificate's files).
 - **The certificate:** Let's Encrypt's, from certbot in standalone mode on the server, copied into `~/cartly/certs` (next to `docker-compose.yaml`) by `deploy/certbot/cartly-deploy-hook.sh` after every renewal. Its header comment has the install commands, and [Deploying]({{< relref "guides/deploying#10-the-certificate" >}}) the steps.
 - **In `.env`:** `GATEWAY_BINDMOUNT_0`, the host folder mounted at `/certs` (`./certs`), and `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
@@ -60,7 +60,7 @@ On the `/api` route the gateway tells the API who the client is, how they connec
 .WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false)
 ```
 
-YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "api-reference" >}})).
+YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
 
 > [!WARNING]
 > **The API doesn't honor these headers yet.** It takes `X-Forwarded-For`, `-Proto` and `-Prefix` only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks`, and forwards nothing when both are empty ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The published Compose file sets neither. Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, which the AppHost leaves on `web`, doesn't change that: it configures the same `ForwardedHeadersOptions`, and the API's own configuration runs after it. Until the API trusts the gateway, every anonymous client shares the gateway's rate-limit partition, requests reach the API as plain HTTP (and antiforgery, whose cookie is `Secure` always, refuses to issue or check tokens over it), and the API reference's links miss the `/api` prefix.
@@ -68,7 +68,7 @@ YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empt
 ### Security headers
 `WithSecurityHeaders` sets the same five headers on every route, the app and the API alike, on every response (`ResponseCondition.Always`, errors included), replacing any the destination sent, such as the API's own HSTS:
 
-`backend/src/Cartly.AppHost/GatewayExtensions.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
     route
@@ -85,7 +85,7 @@ The CSP is the one the Angular dev server sends (`frontend/angular.json`), witho
 ### TLS
 The gateway serves HTTPS only. Kestrel listens on container port 8443, published as the server's 443, with the certificate's PEM files from the `./certs` bind mount. An endpoint in `Kestrel:Endpoints` replaces `ASPNETCORE_URLS`, so nothing listens on HTTP:
 
-`backend/src/Cartly.AppHost/GatewayExtensions.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 gateway
     .WithBindMount("./certs", CertificatesPath, isReadOnly: true)
