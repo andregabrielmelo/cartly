@@ -171,13 +171,14 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
         - **Privacy and cost:** what happens to the audio after it's transcribed, which data leaves Cartly for outside services, and rate limits per Discord user.
     - Shares the parsing and confirmation questions with the task above (items from messages, emails and audio): settle them once for both.
 
-- [ ] **Money and Quantity: what Fowler's patterns have that Cartly deliberately doesn't.**
-    - Not work to do now (YAGNI): a decision to revisit when a feature needs one of these. `Money` and `Quantity` follow Fowler's [Money](https://martinfowler.com/eaaCatalog/money.html), [Quantity](https://martinfowler.com/eaaDev/quantity.html) and [Value Object](https://martinfowler.com/bliki/ValueObject.html) where Cartly needs them: immutable, the amount with its currency or unit, `Add` refusing another currency, rounding to the currency's minor units.
+- [ ] **Money and Quantity: what Fowler's patterns have that Cartly still deliberately doesn't.**
+    - Not work to do now (YAGNI): a decision to revisit when a feature needs one of these. `Money`, `Quantity` and `ExchangeRate` follow Fowler's [Money](https://martinfowler.com/eaaCatalog/money.html), [Quantity](https://martinfowler.com/eaaDev/quantity.html) and [Value Object](https://martinfowler.com/bliki/ValueObject.html): immutable, the amount with its currency or unit, add, subtract and compare refusing another currency, `Money.Allocate(ratios)`, conversion between units of one kind and, through an `ExchangeRate`, between currencies.
     - **Left out, each with its reason:**
-        - **Subtraction, comparison and conversions.** No `Subtract`, no `<`/`>` (budgets went away with the simple list), no conversion between currencies (a list has one, fixed when it's created) or between units, and no arithmetic on quantities (adding 500 g to 1 kg). Nothing needs them, and `ConvertTo` and `Dimension` were removed on purpose. Add one with the feature that needs it, with its own tests, for example comparison for a budget, or unit conversion for a price per kilogram.
         - **Printing and parsing inside `Money`.** Formatting is the reader's locale, so it belongs to the frontend (`Intl.NumberFormat`), and the API sends a decimal amount with the currency code. `Money.ToString` is for logs and tests only.
         - **Half-even (banker's) rounding.** Receipts round halves away from zero, and so does `Currency.Round` (documented on `Money`). Revisit only if Cartly ever has to match a system that rounds half to even.
-    - **Already decided, for reference:** an amount more precise than the currency gets its own type, never a looser `Money` (backlog: unit prices more precise than the currency); splitting a cost uses `Money.Allocate(ratios)`, added with cost splitting (backlog).
+        - **Subtracting quantities.** A difference can be zero, which a `Quantity` can't be. Add it with the feature that needs it (a pantry), deciding what an empty amount is.
+        - **An inverse `ExchangeRate`.** 1 / rate is rarely exact, so a reverse rate is created from its own quote.
+    - **Already decided, for reference:** an amount more precise than the currency gets its own type, never a looser `Money` (backlog: unit prices more precise than the currency).
 
 - [ ] **Add a autocomplete for shopping list items when user is writing the name based on a catalog.**
 - [ ] **Add turborepo or nx**
