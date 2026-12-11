@@ -2,6 +2,7 @@ using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Sorting;
 using Cartly.UseCases.Users.ListUsers;
+using Cartly.Web.ResponseShaping;
 
 namespace Cartly.Web.Endpoints.Users.ListUsers;
 
@@ -38,10 +39,12 @@ public class ListUsersEndpoint(IMediator mediator)
                 $"Order: {SortParameter.Describe<UserSortField>()} (default id); ties by id";
             s.Params[PaginationConstants.SearchParameter] =
                 $"Text the name contains, ignoring case and accents (at most {PaginationConstants.MaxSearchLength} characters)";
+            s.Params[ResponseShapingParameters.Fields] =
+                $"Properties to return, comma-separated: {FieldsParameter.Describe<UserRecord>()}; id always comes back (default every property)";
 
             s.Responses[200] = "Paginated list of users returned successfully";
             s.Responses[403] = $"Requires the {Permission.UsersRead.Value} permission";
-            s.Responses[400] = "Invalid pagination, sort or search parameters";
+            s.Responses[400] = "Invalid pagination, sort, search or fields parameters";
         });
 
         Tags("Users");
@@ -70,6 +73,7 @@ public class ListUsersEndpoint(IMediator mediator)
         }
 
         var pagedResult = result.Value;
+        HttpContext.SelectFields<UserRecord>(request.Fields);
 
         HttpContext.AddPaginationLinks(
             pagedResult.Page,

@@ -105,7 +105,7 @@ export interface paths {
     };
     /**
      * Get a shopping list
-     * @description A list with its items and totals. Its version is also the ETag header, to send back as If-Match on changes.
+     * @description A list with its items, members and totals. Its version is also the ETag header, to send back as If-Match on changes. The owner's and members' users come back only when expanded.
      */
     get: operations['CartlyWebEndpointsShoppingListsGetShoppingListGetShoppingListEndpoint'];
     put?: never;
@@ -567,8 +567,9 @@ export interface components {
     DeleteUserRequest: Record<string, never>;
     /**
      * @description A list: its properties, items, totals and members. version is also sent as the
-     *     ETag header. owner and each member's user carry their names when the list is
-     *     read (GET), and are null in a write's response. An item's addedBy or checkedBy
+     *     ETag header. owner and each member's user carry their names when a read
+     *     expands them (GET ?expand=owner,members), and are null otherwise, in a write's response
+     *     too. An item's addedBy or checkedBy
      *     who is neither the owner nor a member is a former member.
      */
     ShoppingListRecord: {
@@ -1063,7 +1064,13 @@ export type $defs = Record<string, never>;
 export interface operations {
   CartlyWebEndpointsUsersGetUserGetUserEndpoint: {
     parameters: {
-      query?: never;
+      query?: {
+        /**
+         * @description Properties to return, comma-separated: id, name, phoneNumber; id always comes back (default every property)
+         * @example null
+         */
+        fields?: string | null;
+      };
       header?: never;
       path: {
         /** @example 1 */
@@ -1271,6 +1278,11 @@ export interface operations {
          * @example null
          */
         q?: string | null;
+        /**
+         * @description Properties to return, comma-separated: id, name, phoneNumber; id always comes back (default every property)
+         * @example null
+         */
+        fields?: string | null;
       };
       header?: never;
       path?: never;
@@ -1307,7 +1319,7 @@ export interface operations {
           'application/json': components['schemas']['UserListResponse'];
         };
       };
-      /** @description Invalid pagination, sort or search parameters */
+      /** @description Invalid pagination, sort, search or fields parameters */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1502,7 +1514,12 @@ export interface operations {
   };
   CartlyWebEndpointsShoppingListsGetShoppingListGetShoppingListEndpoint: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description Properties to return, comma-separated: id, ownerId, name, store, currency, createdAtUtc, updatedAtUtc, version, totals, owner, items, members; id and expanded relations always come back (default every property) */
+        fields?: string | null;
+        /** @description Related users to fill in, comma-separated: owner, members (default none) */
+        expand?: string | null;
+      };
       header?: never;
       path: {
         id: string;
@@ -1520,13 +1537,13 @@ export interface operations {
           'application/json': components['schemas']['ShoppingListRecord'];
         };
       };
-      /** @description Bad Request */
+      /** @description Invalid fields or expand parameters */
       400: {
         headers: {
           [name: string]: unknown;
         };
         content: {
-          'application/problem+json': components['schemas']['ErrorResponse'];
+          'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
       /** @description Unauthorized */
@@ -1778,6 +1795,8 @@ export interface operations {
         sort?: string | null;
         /** @description Text the name or store contains, ignoring case and accents (at most 100 characters) */
         q?: string | null;
+        /** @description Properties to return, comma-separated: id, name, store, currency, updatedAtUtc, itemCount, checkedItemCount, pricedItemCount, total, cartTotal, yourRole, ownerName; id always comes back (default every property) */
+        fields?: string | null;
       };
       header?: never;
       path?: never;
@@ -1794,7 +1813,7 @@ export interface operations {
           'application/json': components['schemas']['ShoppingListListResponse'];
         };
       };
-      /** @description Invalid pagination, sort or search parameters */
+      /** @description Invalid pagination, sort, search or fields parameters */
       400: {
         headers: {
           [name: string]: unknown;

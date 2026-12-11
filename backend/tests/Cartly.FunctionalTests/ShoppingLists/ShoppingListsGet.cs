@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Cartly.Web.Endpoints.ShoppingLists.ListShoppingLists;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
@@ -126,5 +127,47 @@ public class ShoppingListsGet(CustomWebApplicationFactory<Program> factory)
         );
 
         (await ErrorFields.OfAsync(response)).ShouldBe(["q"]);
+    }
+
+    [Fact]
+    public async Task ReturnsOnlyTheRequestedFieldsOfEachListAndTheWholePage()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        await CreateAsync(session, "First");
+        await CreateAsync(session, "Second");
+
+        var response = await session.Client.GetAsync(
+            "/shopping-lists?fields=name,total&per_page=1",
+            TestContext.Current.CancellationToken
+        );
+
+        response.EnsureSuccessStatusCode();
+        var body = await response.Content.ReadFromJsonAsync<JsonElement>(
+            TestContext.Current.CancellationToken
+        );
+        body.GetProperty("totalCount").GetInt32().ShouldBe(2);
+        body.GetProperty("items")
+            .EnumerateArray()
+            .ShouldHaveSingleItem()
+            .EnumerateObject()
+            .Select(property => property.Name)
+            .ShouldBe(["id", "name", "total"], ignoreOrder: true);
+        // The paging links keep the fields.
+        response.Headers.GetValues("Link").ShouldHaveSingleItem().ShouldContain("fields=name");
+    }
+
+    [Theory]
+    [InlineData("fields=items")]
+    [InlineData("fields=owner.name")]
+    public async Task ReturnsBadRequestGivenAnUnknownField(string query)
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+
+        var response = await session.Client.GetAsync(
+            $"/shopping-lists?{query}",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["fields"]);
     }
 }

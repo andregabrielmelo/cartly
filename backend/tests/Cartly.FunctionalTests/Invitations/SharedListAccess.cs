@@ -15,9 +15,9 @@ public class SharedListAccess(CustomWebApplicationFactory<Program> factory)
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();
         var (listId, memberUser, member) = await SharedAsync(factory, owner);
-        var list = await GetAsync(member, listId);
+        var list = await GetAsync(member, listId, "owner,members");
 
-        // Reading the list names the owner and the members.
+        // Reading the list with its users expanded names the owner and the members.
         list.OwnerId.ShouldNotBe(memberUser.Id.Value);
         list.Owner.ShouldNotBeNull().Id.ShouldBe(list.OwnerId);
         var shared = list.Members.ShouldHaveSingleItem();

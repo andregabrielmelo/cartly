@@ -1,5 +1,6 @@
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.Web.ResponseShaping;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.ListShoppingLists;
 
@@ -17,5 +18,10 @@ public sealed class ListShoppingListsValidator : Validator<ListShoppingListsRequ
         RuleFor(x => x.Q)
             .MaximumLength(PaginationConstants.MaxSearchLength)
             .WithMessage($"q must be at most {PaginationConstants.MaxSearchLength} characters");
+        RuleFor(x => x.Fields)
+            .Must(FieldsParameter.IsValid<ShoppingListSummaryRecord>)
+            .WithMessage(
+                $"fields must name only {FieldsParameter.Describe<ShoppingListSummaryRecord>()}"
+            );
     }
 }

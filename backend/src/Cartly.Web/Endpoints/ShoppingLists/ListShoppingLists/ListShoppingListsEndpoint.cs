@@ -1,6 +1,7 @@
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.ShoppingLists.ListShoppingLists;
 using Cartly.UseCases.Sorting;
+using Cartly.Web.ResponseShaping;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.ListShoppingLists;
 
@@ -25,8 +26,10 @@ public class ListShoppingListsEndpoint(IMediator mediator)
                 $"Order: {SortParameter.Describe<ShoppingListSortField>()} (default -updated); lists without a store come last; ties by id";
             s.Params[PaginationConstants.SearchParameter] =
                 $"Text the name or store contains, ignoring case and accents (at most {PaginationConstants.MaxSearchLength} characters)";
+            s.Params[ResponseShapingParameters.Fields] =
+                $"Properties to return, comma-separated: {FieldsParameter.Describe<ShoppingListSummaryRecord>()}; id always comes back (default every property)";
             s.Responses[200] = "The page of lists";
-            s.Responses[400] = "Invalid pagination, sort or search parameters";
+            s.Responses[400] = "Invalid pagination, sort, search or fields parameters";
         });
 
         Tags("ShoppingLists");
@@ -60,6 +63,7 @@ public class ListShoppingListsEndpoint(IMediator mediator)
         }
 
         var page = result.Value;
+        HttpContext.SelectFields<ShoppingListSummaryRecord>(request.Fields);
         HttpContext.AddPaginationLinks(page.Page, page.PerPage, page.TotalPages);
         await Send.OkAsync(
             new ShoppingListListResponse(

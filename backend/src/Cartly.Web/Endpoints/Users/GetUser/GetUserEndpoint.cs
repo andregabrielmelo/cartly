@@ -1,6 +1,7 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Users.GetUser;
+using Cartly.Web.ResponseShaping;
 
 namespace Cartly.Web.Endpoints.Users.GetUser;
 
@@ -18,6 +19,9 @@ public class GetUserEndpoint(IMediator mediator)
             s.Description = "Get a user with the specified Id.";
             s.ExampleRequest = new GetUserByIdRequest { Id = 1 };
             s.ResponseExamples[200] = new UserRecord(1, "Sample User", null);
+
+            s.Params[ResponseShapingParameters.Fields] =
+                $"Properties to return, comma-separated: {FieldsParameter.Describe<UserRecord>()}; id always comes back (default every property)";
 
             s.Responses[200] = "User obtained successfully";
             s.Responses[403] = $"Requires the {Permission.UsersRead.Value} permission";
@@ -45,6 +49,7 @@ public class GetUserEndpoint(IMediator mediator)
             new GetUserQuery(UserId.From(request.Id)),
             cancellationToken
         );
+        HttpContext.SelectFields<UserRecord>(request.Fields);
         return result.ToOkResult(Map.FromEntity);
     }
 }

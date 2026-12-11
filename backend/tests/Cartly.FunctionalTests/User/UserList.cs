@@ -1,3 +1,5 @@
+using System.Text.Json;
+using Cartly.FunctionalTests.ShoppingLists;
 using Cartly.Web.Endpoints.Users;
 
 namespace Cartly.FunctionalTests.User;
@@ -74,5 +76,34 @@ public class UserList(CustomWebApplicationFactory<Program> factory)
     public async Task ReturnsUnauthorizedWhenNotSignedIn()
     {
         await new TestSession(factory).Client.GetAndEnsureUnauthorizedAsync("/users");
+    }
+
+    [Fact]
+    public async Task ReturnsOnlyTheRequestedFieldsOfEachUser()
+    {
+        await factory.CreateUserAsync();
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var body = await admin.Client.GetAndDeserializeAsync<JsonElement>("/users?fields=NAME");
+
+        foreach (var user in body.GetProperty("items").EnumerateArray())
+        {
+            user.EnumerateObject()
+                .Select(property => property.Name)
+                .ShouldBe(["id", "name"], ignoreOrder: true);
+        }
+    }
+
+    [Fact]
+    public async Task ReturnsBadRequestGivenAnUnknownField()
+    {
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var response = await admin.Client.GetAsync(
+            "/users?fields=email",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["fields"]);
     }
 }

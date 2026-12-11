@@ -31,19 +31,34 @@ public class GetShoppingListHandler(
             return ShoppingListErrors.NotFound;
         }
 
-        // Reading the list names its owner and members (writes leave the names out).
+        // Only the users the client expanded are loaded (writes leave them out too).
+        var userIds = new List<UserId>();
+        if (request.Expand.HasFlag(ShoppingListExpansions.Owner))
+        {
+            userIds.Add(list.OwnerId);
+        }
+        if (request.Expand.HasFlag(ShoppingListExpansions.Members))
+        {
+            userIds.AddRange(list.Members.Select(member => member.UserId));
+        }
+        if (userIds.Count == 0)
+        {
+            return ShoppingListDto.From(list);
+        }
+
         var profiles = await users.ListAsync(
-            new UsersByIdsSpecification([
-                list.OwnerId,
-                .. list.Members.Select(member => member.UserId),
-            ]),
+            new UsersByIdsSpecification(userIds),
             cancellationToken
         );
 
         return ShoppingListDto.From(
             list,
-            profiles.Where(profile => profile.Id == list.OwnerId).FirstOrDefault(),
-            profiles.Where(profile => list.Members.Any(m => m.UserId == profile.Id))
+            profiles.FirstOrDefault(profile =>
+                request.Expand.HasFlag(ShoppingListExpansions.Owner) && profile.Id == list.OwnerId
+            ),
+            request.Expand.HasFlag(ShoppingListExpansions.Members)
+                ? profiles.Where(profile => list.Members.Any(m => m.UserId == profile.Id))
+                : null
         );
     }
 }

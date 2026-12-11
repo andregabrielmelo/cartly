@@ -20,6 +20,7 @@ builder.Services.AddServiceConfigurations(startupLogger, builder);
 builder.Services.AddAuthenticationConfigurations(startupLogger);
 builder.Services.AddRateLimitingConfigurations(startupLogger);
 builder.Services.AddAntiforgeryConfigurations(startupLogger);
+builder.Services.AddResponseShapingConfigurations(startupLogger);
 
 builder
     .Services.AddFastEndpoints()

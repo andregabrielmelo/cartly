@@ -38,8 +38,17 @@ public static class ShoppingListApi
             Body(new { @checked = isChecked })
         );
 
-    public static Task<ShoppingListRecord> GetAsync(TestSession session, Guid listId) =>
-        session.Client.GetAndDeserializeAsync<ShoppingListRecord>($"/shopping-lists/{listId}");
+    /// <summary>The list, with the users <paramref name="expand"/> names (<c>owner,members</c>).</summary>
+    public static Task<ShoppingListRecord> GetAsync(
+        TestSession session,
+        Guid listId,
+        string? expand = null
+    ) =>
+        session.Client.GetAndDeserializeAsync<ShoppingListRecord>(
+            expand is null
+                ? $"/shopping-lists/{listId}"
+                : $"/shopping-lists/{listId}?expand={expand}"
+        );
 
     /// <summary>A list with a bought item (milk, 4.50) and an item still to buy (eggs, 12.00).</summary>
     public static async Task<ShoppingListRecord> WithCheckedItemAsync(TestSession session)
