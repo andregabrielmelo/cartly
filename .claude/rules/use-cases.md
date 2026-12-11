@@ -67,6 +67,7 @@ Adding or changing what the application does for one request. Model on `backend/
 - `<Name>Dto` records with a `static From(entity)` factory, in `UseCases/<Aggregate>/` when shared by several use cases (`ShoppingListDto`, `UserDto`), or in the use case's folder when only it returns one (`CurrentUserDto`).
 - Value objects inside DTOs are fine (`UserId`, `UserName`); Web maps them to primitives.
 - Fill in what the caller needs and nothing more. Write handlers may leave related names out (`withKnownUsers` on the frontend keeps them).
+- Relations a client asks for arrive on the query as a `[Flags]` expansions enum (`GetShoppingListQuery.Expand`, ADR 039): load only what's set, with a specification the handler chooses, and authorize it like the resource. `fields` never reaches a use case.
 
 ## Caching
 - A query opts in by implementing `ICacheable`: `CacheKey` is `nameof` the query plus every value the result depends on (defaults filled in), `CacheTags` from `CacheTags`, and a `CacheProfile` when the default lifetimes don't fit. The handler has no cache code.
