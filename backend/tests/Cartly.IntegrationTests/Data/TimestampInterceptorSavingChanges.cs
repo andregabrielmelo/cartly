@@ -1,8 +1,8 @@
+using System.Security.Cryptography;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
-using Cartly.UseCases.Invitations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cartly.IntegrationTests.Data;
@@ -103,7 +103,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         var list = await SavedListAsync();
         var invitation = ListInvitation
             .Create(
-                InvitationTokens.New().Hash,
+                RandomNumberGenerator.GetBytes(32),
                 list.Id,
                 list.OwnerId,
                 null,

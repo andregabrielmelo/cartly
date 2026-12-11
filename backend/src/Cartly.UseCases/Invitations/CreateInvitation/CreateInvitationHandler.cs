@@ -1,3 +1,5 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
@@ -18,10 +20,14 @@ public class CreateInvitationHandler(
     IRepository<User> users,
     ICurrentUser currentUser,
     IEmailNotificationService emailNotifications,
+    ITokenHasher tokenHasher,
     ILogger<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
 {
+    /// <summary>256 random bits, written as base64url so the token fits a link's fragment.</summary>
+    public const int TokenBytes = 32;
+
     public async ValueTask<Result<CreatedInvitationDto>> Handle(
         CreateInvitationCommand command,
         CancellationToken cancellationToken
@@ -58,7 +64,9 @@ public class CreateInvitationHandler(
             return ListInvitationErrors.TooManyOpen;
         }
 
-        var (token, tokenHash) = InvitationTokens.New();
+        // Only the hash is stored; the token exists once, in this response (and the email).
+        var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
+        var tokenHash = tokenHasher.Hash(token);
         var created = ListInvitation.Create(
             tokenHash,
             list.Id,

@@ -6,6 +6,7 @@ using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.ShoppingLists.ListShoppingLists;
@@ -219,7 +220,8 @@ public static class InfrastructureServiceExtensions
             .Services.AddScoped<IEmailSender<ApplicationUser>, AccountEmailSender>()
             .AddScoped<IEmailNotificationService, EmailNotificationService>()
             .AddTransient<IIdentityService, IdentityService>()
-            .AddTransient<ITokenClaimsService, IdentityTokenClaimService>();
+            .AddTransient<ITokenClaimsService, IdentityTokenClaimService>()
+            .AddSingleton<ITokenHasher, HmacTokenHasher>();
 
         logger.LogInformation("{Project} services registered", "Infrastructure");
 

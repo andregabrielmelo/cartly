@@ -3,6 +3,7 @@ using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
 using Cartly.Web.Settings;
 using MailKit.Security;
@@ -119,6 +120,17 @@ public static class OptionConfigurations
             .Bind(configuration.GetSection(JwtSettings.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
+
+        // Invitation tokens are stored as their HMAC under this key (ADR 021), always required,
+        // passed like the JWT key.
+        services
+            .AddOptions<TokenHashingSettings>()
+            .Bind(configuration.GetSection(TokenHashingSettings.SectionName))
+            .Validate(
+                hashing => hashing.IsValid,
+                $"{TokenHashingSettings.SectionName}:Key must be set, with at least {TokenHashingSettings.MinimumKeyBytes} bytes (a random value: openssl rand -base64 32)."
+            )
+            .ValidateOnStart();
 
         logger.LogInformation("{Project} were configured", "Options");
 

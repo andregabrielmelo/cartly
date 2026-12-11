@@ -96,7 +96,7 @@ Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrent
 
 ### Invitations (`ListInvitation` aggregate)
 
-- **Token:** 32 random bytes, base64url, made and hashed by UseCases' `InvitationTokens`. Only its SHA-256 hash is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
+- **Token:** 32 random bytes, base64url, made by the create use case. Only its keyed hash (HMAC-SHA256 under `TokenHashing:Key`, through `ITokenHasher`) is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
 - **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
 - **Accept:** `POST /shopping-lists/{id}/members { invitationToken }`, signed in, never a `GET`: accepting creates the caller's membership (ADR 022). One save increments `Uses` under the invitation's version, so two people can't both use a single-use token. Idempotent for someone already on the list. A token for another list is the same 404.

@@ -2,6 +2,7 @@ using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.Web.Configurations;
 using Cartly.Web.Settings;
 using MailKit.Security;
@@ -29,6 +30,7 @@ public class OptionsRegistration(CustomWebApplicationFactory<Program> factory)
             typeof(ForwardedHeadersSettings),
             typeof(CachingSettings),
             typeof(JwtSettings),
+            typeof(TokenHashingSettings),
         ];
 
     [Theory]
@@ -70,6 +72,8 @@ public class OptionsValidationAtStartup
     [InlineData("Authentication:Jwt:SigningKey", "", "Authentication:Jwt:SigningKey")]
     [InlineData("Authentication:Jwt:SigningKey", "too-short", "Authentication:Jwt:SigningKey")]
     [InlineData("Authentication:Jwt:TokenLifetimeMinutes", "0", "TokenLifetimeMinutes")]
+    [InlineData("TokenHashing:Key", "", "TokenHashing:Key")]
+    [InlineData("TokenHashing:Key", "too-short", "TokenHashing:Key")]
     public void FailsGivenAnInvalidSetting(string key, string value, string named)
     {
         var configuration = new ConfigurationBuilder()
@@ -81,6 +85,7 @@ public class OptionsValidationAtStartup
                     ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
+                    ["TokenHashing:Key"] = CustomWebApplicationFactory<Program>.TokenHashingKey,
                     [key] = value,
                 }
             )
@@ -136,6 +141,7 @@ public class OptionsValidationAtStartup
                     ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
+                    ["TokenHashing:Key"] = CustomWebApplicationFactory<Program>.TokenHashingKey,
                 }
             )
             .Build();
@@ -155,6 +161,7 @@ public class OptionsValidationAtStartup
                     ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
+                    ["TokenHashing:Key"] = CustomWebApplicationFactory<Program>.TokenHashingKey,
                 }
             )
             .Build();
@@ -173,6 +180,7 @@ public class OptionsValidationAtStartup
                 {
                     ["Mailserver:FromAddress"] = "noreply@app.test",
                     ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
+                    ["TokenHashing:Key"] = CustomWebApplicationFactory<Program>.TokenHashingKey,
                 }
             )
             .Build();
@@ -198,6 +206,7 @@ public class OptionsValidationAtStartup
                     ["WebApp:Url"] = CustomWebApplicationFactory<Program>.ClientUrl,
                     ["Authentication:Jwt:SigningKey"] =
                         CustomWebApplicationFactory<Program>.JwtSigningKey,
+                    ["TokenHashing:Key"] = CustomWebApplicationFactory<Program>.TokenHashingKey,
                 }
             )
             .Build();

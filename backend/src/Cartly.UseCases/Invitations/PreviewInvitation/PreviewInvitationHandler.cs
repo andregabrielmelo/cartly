@@ -8,6 +8,7 @@ public class PreviewInvitationHandler(
     IRepository<ListInvitation> listInvitations,
     IRepository<ShoppingList> shoppingLists,
     IRepository<User> users,
+    ITokenHasher tokenHasher,
     TimeProvider time
 ) : IQueryHandler<PreviewInvitationQuery, Result<InvitationPreviewDto>>
 {
@@ -17,7 +18,7 @@ public class PreviewInvitationHandler(
     )
     {
         var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByTokenHashSpecification(InvitationTokens.Hash(query.Token)),
+            new ListInvitationByTokenHashSpecification(tokenHasher.Hash(query.Token)),
             cancellationToken
         );
         if (invitation is null || !invitation.IsOpen(time.GetUtcNow()))

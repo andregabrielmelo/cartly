@@ -52,19 +52,14 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
         - What changes for the tests (`ClientUrl` in the functional factory and the integration fixture), and for `OptionsRegistration`?
     - Keep `WebApp:Url` validated at startup, keep it out of the request, and record the choice in `CLAUDE.md`'s Email section.
 
-- [ ] **Review how invitation tokens are made and stored (`InvitationTokens`).**
-    - **Today:**
-        - `UseCases/Invitations/InvitationTokens` is a static class (plain BCL, so not a port): `New()` makes 32 random bytes (`RandomNumberGenerator`), written as base64url (`System.Buffers.Text.Base64Url`), and `Hash(token)` is the SHA-256 of its UTF-8 bytes.
-        - `CreateInvitationHandler` calls `New()` and stores only the hash (`ListInvitation.Create(byte[] tokenHash, ...)`, `token_hash`, unique index), and the token is returned once.
-        - Preview and accept look the invitation up by `Hash(token)` (`ListInvitationByTokenHashSpecification`).
-        - The link carries the token in the fragment (`/invite#t=`), so it never reaches a server log. The `invitations` rate limit and one 404 for every unusable token cover guessing.
-        - Tests: `InvitationTokensNew` and `InvitationTokensHash` (unit), and the invitation endpoints (functional).
-    - **Questions:**
+- [ ] **Review the shape of invitation tokens.**
+    - **Today** (ADR 021, keyed token hashing update):
+        - `CreateInvitationHandler` makes 32 random bytes (`RandomNumberGenerator`), written as base64url, and returns the token once.
+        - Every use case hashes it through `ITokenHasher` (HMAC-SHA256 under `TokenHashing:Key`, `HmacTokenHasher`), and only the hash is stored and looked up (`ListInvitationByTokenHashSpecification`).
+        - Settled there: keyed hashing and what rotating the key means, generation staying in the handler (no generator port), and the indexed lookup with one 404 for every unusable token.
+    - **Questions still open:**
         - **Primitives:** should the token and its hash be value objects (Vogen `InvitationToken`, `InvitationTokenHash`) instead of `string` and `byte[]`, so a raw token can't be stored by mistake or a hash passed where a token is expected?
-        - **Where it lives:** should making the token belong to the aggregate (`ListInvitation.Create` makes it and hands it back once), stay a use-case helper, or become a port (`IInvitationTokenGenerator`) so tests can pick the token?
-        - **Hashing:** is plain SHA-256 enough for a 256-bit random token (no salt needed, since a guess can't be precomputed)? Or should it be an HMAC with a server-side key, so a database leak alone can't be checked against links found elsewhere? What would rotating that key mean for open invitations?
         - **Format:** should tokens carry a recognizable prefix (as GitHub's `ghp_` does), so secret scanners and people spot a leaked link, and is 32 bytes the right length?
-        - **Lookup:** a lookup by an indexed hash doesn't compare secrets in a way whose timing depends on them. Confirm that, and that every failure (unknown, expired, revoked, used up, another list) stays one indistinguishable 404.
         - **The same pattern elsewhere:** Identity's confirmation and reset codes are its own data-protected tokens. Should invitations share anything with them, or stay separate on purpose?
     - Record the answer in ADR 021 and `CLAUDE.md`'s Sharing paragraph. Keep the token out of URLs' paths and queries, out of logs, and returned only once.
 

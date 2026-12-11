@@ -18,6 +18,7 @@ public class AddMemberHandler(
     IRepository<ShoppingList> shoppingLists,
     IIdentityService identityService,
     ICurrentUser currentUser,
+    ITokenHasher tokenHasher,
     TimeProvider time
 ) : ICommandHandler<AddMemberCommand, Result<AcceptedInvitationDto>>
 {
@@ -33,7 +34,7 @@ public class AddMemberHandler(
         var userId = currentUser.Id.Value;
         var now = time.GetUtcNow();
         var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByTokenHashSpecification(InvitationTokens.Hash(command.Token)),
+            new ListInvitationByTokenHashSpecification(tokenHasher.Hash(command.Token)),
             cancellationToken
         );
         if (invitation is null || invitation.ShoppingListId != command.ListId)
