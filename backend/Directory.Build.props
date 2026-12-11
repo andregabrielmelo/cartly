@@ -20,7 +20,7 @@
   <!-- The API's container image (aspire publish, .NET container publishing) restores Cartly.Web
        and every project it references for linux-x64, which adds that runtime to their lock files.
        Declaring it here makes every restore write the same lock files, so CI's locked-mode restore
-       passes whether or not a publish ran. The AppHost has no lock file. -->
+       passes whether or not a publish ran. The AppHost is never published as a container. -->
   <PropertyGroup Condition="$([System.String]::Copy('$(MSBuildProjectDirectory)').Replace('\', '/').Contains('/src/')) and '$(MSBuildProjectName)' != 'Cartly.AppHost'">
     <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
   </PropertyGroup>
