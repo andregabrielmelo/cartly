@@ -1,23 +1,21 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.1">
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    An AppHost is a plain project with Aspire.Hosting.AppHost (the obsolete Aspire.AppHost.Sdk is
+    gone, ASPIRE012). Its build takes the dashboard and DCP from the Aspire CLI bundle: an `aspire`
+    on PATH, or else `dnx aspire.cli@<this package's version>`, which needs nothing installed
+    beyond the .NET SDK. The services are added by path with AddDotnetProject, so the AppHost
+    references no project.
+  -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UserSecretsId>d2dcc3a3-5da1-4dfc-a6bf-2950502663fb</UserSecretsId>
-    <!-- The Aspire SDK pulls OS-specific packages (Aspire.Dashboard.Sdk.<rid>, Aspire.Hosting.Orchestration.<rid>), so a lock file generated on one OS fails locked-mode restore on the others. -->
-    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
-    <!--
-      Aspire 17 deprecates this SDK (ASPIRE012) in favor of Microsoft.NET.Sdk with
-      Aspire.Hosting.AppHost, Aspire.Hosting.Dotnet and AddDotnetProject, which take the dashboard
-      and DCP from the installed Aspire CLI bundle. The SDK is still supported "for staged
-      migration"; moving needs the Aspire CLI on every machine and CI agent that builds the AppHost
-      (the Aspire tests too), so it is a separate step (TODO.md).
-    -->
-    <SuppressAspireAppHostSdkObsoleteWarning>true</SuppressAspireAppHostSdkObsoleteWarning>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Docker" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
@@ -25,9 +23,5 @@
     <PackageReference Include="Aspire.Hosting.Redis" />
     <PackageReference Include="Aspire.Hosting.Yarp" />
     <PackageReference Include="CommunityToolkit.Aspire.Hosting.MailPit" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Cartly.Web\Cartly.Web.csproj" />
   </ItemGroup>
 </Project>

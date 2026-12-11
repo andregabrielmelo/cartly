@@ -27,7 +27,7 @@ cd cartly
     - **For `curl` in WSL or Linux,** add `export SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs` to your profile.
     - **`aspire certs trust`** does the same with the Aspire CLI.
 
-- Nothing else: the Aspire CLI is a local .NET tool (`backend/.config/dotnet-tools.json`, with csharpier and dotnet-ef), installed by `dotnet tool restore` in `backend/`. `dotnet run` on the AppHost, or your IDE, doesn't need it
+- Optionally, the [Aspire CLI](https://aspire.dev/get-started/install-cli/), for `aspire run`. You can also run the AppHost project with `dotnet run` or from your IDE. Without the CLI, the first build of the AppHost fetches the matching one through `dnx` (part of the .NET SDK) for the dashboard and orchestrator it needs. The repository's tool manifest also pins it: `dotnet tool restore`, then `dotnet aspire ...`.
 
 ### Or: the dev container
 

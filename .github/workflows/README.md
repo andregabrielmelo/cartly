@@ -105,7 +105,7 @@ Their commits are `build(deps): ...` / `build(deps-dev): ...`, so the Convention
 
 ## NuGet lock files
 
-`backend/Directory.Build.props` turns on `RestorePackagesWithLockFile`, so each project has a committed `packages.lock.json`. After changing a package version in `Directory.Packages.props`, run `dotnet restore` and commit the updated lock files. Otherwise CI's `--locked-mode` restore fails. `Cartly.AppHost` opts out because the Aspire SDK pulls OS-specific packages (`*.linux-x64`, `*.win-x64`, ...), so its lock file would only ever match the OS that generated it.
+`backend/Directory.Build.props` turns on `RestorePackagesWithLockFile`, so each project has a committed `packages.lock.json`. After changing a package version in `Directory.Packages.props`, run `dotnet restore` and commit the updated lock files. Otherwise CI's `--locked-mode` restore fails. That includes `Cartly.AppHost` and `Cartly.AspireTests`. The obsolete Aspire AppHost SDK used to pull OS-specific packages (`*.linux-x64`, `*.win-x64`, ...) into them, but the AppHost now gets the dashboard and DCP from the Aspire CLI bundle instead, so their lock files are the same on every OS.
 
 ## Status badges
 
