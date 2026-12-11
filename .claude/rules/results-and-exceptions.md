@@ -15,7 +15,7 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | Situation | Tool | Where | HTTP |
 |---|---|---|---|
 | The request's shape is wrong: missing, too long, not a number, unknown unit | FastEndpoints `Validator<TRequest>` | Web, the endpoint's folder | 400, `errors` by field |
-| A value from the outside breaks a value object's rule (negative price, too many decimals) | `Result<T>.Invalid` from `Create`, named with `ResultFields.ForField` in the use case | Core value object, then UseCases | 400, `errors` by field |
+| A value from the outside breaks a value object's rule (negative price, too many decimals) | `Result<T>.Invalid` from `Create`, with an error code and no field | Core value object, then UseCases | 400, `codes` by error code (the client ties a code to its field) |
 | An aggregate's business rule refuses the action (list full, owner can't leave) | a sealed `DomainException` from the aggregate's `Exceptions/` folder | Core, thrown by the aggregate → `DomainExceptionMiddleware` | 409 (404 for the not-found exceptions the middleware lists (`ShoppingListItemNotFoundException`, `InvitationNotUsableException`)) |
 | A rule the handler checks itself (too many open invitations, wrong email) | a ready-made `Result` on `<Aggregate>Errors` | UseCases handler | 409, 403, … |
 | The resource doesn't exist, or the caller mustn't know it does | `<Aggregate>Errors.NotFound` (UseCases) | UseCases handler | 404 |
@@ -54,22 +54,24 @@ public static readonly Result NotFound = Result.NotFound(
 
 Return it directly: `return ShoppingListErrors.NotFound;`, never `Result.NotFound(ShoppingListErrors.NotFound)` or a new string.
 
-**Value objects** return `Invalid` with no field, because they don't know which input the value came from:
+**Value objects** return `Invalid` with an error code and no field, because they don't know which input the value came from:
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
 return Result<Money>.Invalid(
-    new ValidationError { ErrorMessage = "An amount can't be negative." }
+    new ValidationError
+    {
+        ErrorCode = MoneyErrors.Negative,
+        ErrorMessage = "An amount can't be negative.",
+    }
 );
 ```
 
-**The use case names the field,** so the frontend shows the message under the right control:
+**Value objects return a code, never a field,** and the frontend shows the message under the right control by tying the code to it:
 
 `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
 ```csharp
-var created = Money
-    .Create(command.UnitPrice.Value, list.Currency)
-    .ForField("unitPrice");
+var created = Money.Create(command.UnitPrice.Value, list.Currency);
 if (!created.IsSuccess)
 {
     return created.Map();
@@ -101,6 +103,6 @@ catch (DbUpdateConcurrencyException exception)
 
 ## Checklist
 - [ ] Every failure a user can cause is a `Result` or, for an aggregate's rule, a `DomainException`, with a user-facing message.
-- [ ] Field-level failures are named with `ForField` and reach the client as `errors.<field>`.
+- [ ] Failures from value objects and Infrastructure carry an error code and no field, and reach the client in `codes`; add the code to the frontend's `ErrorCode` and tie it to the form field.
 - [ ] Guards only where no input could reach them.
 - [ ] Functional tests assert the status and, for 400s, the field ([testing](testing.md)).

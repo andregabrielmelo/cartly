@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../../../core/enums/error-code';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -196,13 +197,24 @@ export class ShoppingListItemDialog {
       if (!(error instanceof HttpErrorResponse)) {
         throw error;
       }
-      const fieldErrors = fieldErrorsFrom(error, {
-        name: this.form.name,
-        note: this.form.note,
-        quantity: this.form.quantity,
-        unit: this.form.unit,
-        unitPrice: this.form.unitPrice,
-      });
+      const fieldErrors = fieldErrorsFrom(
+        error,
+        {
+          name: this.form.name,
+          note: this.form.note,
+          quantity: this.form.quantity,
+          unit: this.form.unit,
+          unitPrice: this.form.unitPrice,
+        },
+        {
+          [ErrorCode.MoneyNegative]: this.form.unitPrice,
+          [ErrorCode.MoneyTooManyDecimals]: this.form.unitPrice,
+          [ErrorCode.QuantityNotPositive]: this.form.quantity,
+          [ErrorCode.QuantityTooManyDecimals]: this.form.quantity,
+          [ErrorCode.QuantityNotWhole]: this.form.quantity,
+          [ErrorCode.QuantityUnitNeedsValue]: this.form.quantity,
+        },
+      );
       if (fieldErrors.length === 0) {
         this.error.set(problemMessage(error, 'Could not save the item. Try again.'));
         this.failed.emit();

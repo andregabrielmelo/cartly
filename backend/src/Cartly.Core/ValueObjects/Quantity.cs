@@ -28,8 +28,8 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     public MeasurementUnit Unit { get; }
 
     /// <summary>
-    /// A quantity from the outside world. The failure names no field; the caller knows which
-    /// input the quantity came from.
+    /// A quantity from the outside world. The failure has an error code
+    /// (<see cref="QuantityErrors"/>) and names no field: the client ties the code to the input.
     /// </summary>
     public static Result<Quantity> Create(decimal value, MeasurementUnit unit)
     {
@@ -37,7 +37,11 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
         if (value <= 0)
         {
             return Result<Quantity>.Invalid(
-                new ValidationError { ErrorMessage = "A quantity must be more than zero." }
+                new ValidationError
+                {
+                    ErrorCode = QuantityErrors.NotPositive,
+                    ErrorMessage = "A quantity must be more than zero.",
+                }
             );
         }
         if (Math.Round(value, MaxDecimals) != value)
@@ -45,6 +49,7 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
             return Result<Quantity>.Invalid(
                 new ValidationError
                 {
+                    ErrorCode = QuantityErrors.TooManyDecimals,
                     ErrorMessage = $"A quantity can't have more than {MaxDecimals} decimal places.",
                 }
             );
@@ -54,6 +59,7 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
             return Result<Quantity>.Invalid(
                 new ValidationError
                 {
+                    ErrorCode = QuantityErrors.NotWhole,
                     ErrorMessage = $"A quantity in {unit.Name} must be a whole number.",
                 }
             );

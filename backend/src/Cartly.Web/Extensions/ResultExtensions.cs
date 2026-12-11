@@ -40,22 +40,7 @@ public static class ResultExtensions
     public static ProblemHttpResult ToProblem(this Ardalis.Result.IResult result) =>
         result.Status switch
         {
-            // Keyed by the camelCase JSON field name, like FastEndpoints' validation failures.
-            ResultStatus.Invalid => TypedResults.Problem(
-                new HttpValidationProblemDetails(
-                    result
-                        .ValidationErrors.GroupBy(error =>
-                            JsonNamingPolicy.CamelCase.ConvertName(error.Identifier ?? string.Empty)
-                        )
-                        .ToDictionary(
-                            group => group.Key,
-                            group => group.Select(error => error.ErrorMessage).ToArray()
-                        )
-                )
-                {
-                    Status = StatusCodes.Status400BadRequest,
-                }
-            ),
+            ResultStatus.Invalid => InvalidProblem(result),
             // A stale If-Match (ADR 020): the caller saw an older version of the resource.
             ResultStatus.Error when result.Errors.Contains(ConcurrencyErrors.PreconditionFailed) =>
                 Problem(
@@ -82,6 +67,40 @@ public static class ResultExtensions
                 ),
             _ => Problem(StatusCodes.Status500InternalServerError, "An unexpected error occurred."),
         };
+
+    /// <summary>
+    /// A 400 like FastEndpoints' validation failures: <c>errors</c> by the camelCase JSON field name
+    /// (the key is empty for an error that names no field), and <c>codes</c>, the messages of the
+    /// errors that carry an error code, by code. A client ties a code to its form field.
+    /// </summary>
+    private static ProblemHttpResult InvalidProblem(Ardalis.Result.IResult result)
+    {
+        var problem = new HttpValidationProblemDetails(
+            result
+                .ValidationErrors.GroupBy(error =>
+                    JsonNamingPolicy.CamelCase.ConvertName(error.Identifier ?? string.Empty)
+                )
+                .ToDictionary(
+                    group => group.Key,
+                    group => group.Select(error => error.ErrorMessage).ToArray()
+                )
+        )
+        {
+            Status = StatusCodes.Status400BadRequest,
+        };
+        var codes = result
+            .ValidationErrors.Where(error => !string.IsNullOrEmpty(error.ErrorCode))
+            .GroupBy(error => error.ErrorCode)
+            .ToDictionary(
+                group => group.Key,
+                group => group.Select(error => error.ErrorMessage).ToArray()
+            );
+        if (codes.Count > 0)
+        {
+            problem.Extensions["codes"] = codes;
+        }
+        return TypedResults.Problem(problem);
+    }
 
     private static string? MessagesOf(Ardalis.Result.IResult result) =>
         result.Errors.Any() ? string.Join("; ", result.Errors) : null;

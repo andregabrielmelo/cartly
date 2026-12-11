@@ -108,12 +108,17 @@ public class UpdateShoppingListItemHandler(
         if (value is null)
         {
             return Result<Optional<Quantity?>>.Invalid(
-                new ValidationError("quantity", "A unit needs a quantity.")
+                new ValidationError
+                {
+                    ErrorCode = QuantityErrors.UnitNeedsValue,
+                    ErrorMessage = "A unit needs a quantity.",
+                }
             );
         }
-        var merged = Quantity
-            .Create(value.Value, command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece)
-            .ForField("quantity");
+        var merged = Quantity.Create(
+            value.Value,
+            command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece
+        );
         return merged.IsSuccess ? new Optional<Quantity?>(merged.Value) : merged.Map();
     }
 
@@ -131,7 +136,7 @@ public class UpdateShoppingListItemHandler(
             return default(Optional<Money?>);
         }
         // Always in the list's currency.
-        var unitPrice = Money.Create(command.UnitPrice.Value, currency).ForField("unitPrice");
+        var unitPrice = Money.Create(command.UnitPrice.Value, currency);
         return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.Value) : unitPrice.Map();
     }
 }

@@ -17,7 +17,7 @@ The rules are in [`AGENTS.md`](https://github.com/andregabrielmelo/cartly/blob/m
 | **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailNotificationService`, `IIdentityService`) only for external resources, defined by the layer that needs them and implemented by Infrastructure (DIP); no endpoint base classes. |
 | **CQS** | Commands change state, queries answer. | Aggregate actions return `void`, never `this` (`User.UpdateName`). |
 | **Fail fast** | Programming errors throw at once; what a user can cause is a result, or a domain exception when an aggregate refuses it. | `Money.Add` throws on mixed currencies, which only a bug can cause; a 501st item is a `TooManyItemsException` the API answers with 409 (ADR 032); a missing list is `ShoppingListErrors.NotFound`. |
-| **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money.Create` refuses 3 decimals although the request validator already does; the use case names the field (`ForField`). |
+| **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money.Create` refuses 3 decimals although the request validator already does; its error carries a code, and the client ties it to the field. |
 
 ## When principles collide
 

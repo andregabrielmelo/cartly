@@ -73,6 +73,51 @@ public class ResultExtensionsToProblem
         Assert.Equal("Required", errors.GetProperty("name")[0].GetString());
     }
 
+    [Fact]
+    public async Task ListsTheMessagesOfCodedInvalidErrorsByCode()
+    {
+        var result = Result.Invalid(
+            new ValidationError
+            {
+                ErrorCode = "Account.PasswordRejected",
+                ErrorMessage = "Too short.",
+            },
+            new ValidationError
+            {
+                ErrorCode = "Account.PasswordRejected",
+                ErrorMessage = "Needs a digit.",
+            },
+            new ValidationError { ErrorCode = "Account.InvalidCode", ErrorMessage = "Bad code." },
+            new ValidationError("Name", "Required")
+        );
+
+        var (status, body) = await ExecuteAsync(result.ToProblem());
+
+        Assert.Equal(400, status);
+        var codes = body.GetProperty("codes");
+        Assert.Equal(
+            ["Too short.", "Needs a digit."],
+            codes
+                .GetProperty("Account.PasswordRejected")
+                .EnumerateArray()
+                .Select(e => e.GetString())
+        );
+        Assert.Equal("Bad code.", codes.GetProperty("Account.InvalidCode")[0].GetString());
+        Assert.Equal(2, codes.EnumerateObject().Count());
+        // An error with no field is listed under the empty key.
+        Assert.Equal(3, body.GetProperty("errors").GetProperty("").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task LeavesOutCodesWhenNoErrorHasOne()
+    {
+        var (_, body) = await ExecuteAsync(
+            Result.Invalid(new ValidationError("Name", "Required")).ToProblem()
+        );
+
+        Assert.False(body.TryGetProperty("codes", out _));
+    }
+
     [Theory]
     [InlineData(ResultStatus.Error)]
     [InlineData(ResultStatus.CriticalError)]

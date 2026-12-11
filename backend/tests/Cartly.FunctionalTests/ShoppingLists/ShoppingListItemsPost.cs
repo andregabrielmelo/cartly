@@ -1,3 +1,4 @@
+using Cartly.Core.ValueObjects;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
 namespace Cartly.FunctionalTests.ShoppingLists;
@@ -110,7 +111,6 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
     [InlineData("""{ "name": "Milk", "quantity": 1.5 }""", "quantity")]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Pack" }""", "quantity")]
     [InlineData("""{ "name": "Ham", "quantity": 0.1234, "unit": "Kilogram" }""", "quantity")]
-    [InlineData("""{ "name": "Ham", "unit": "Kilogram" }""", "quantity")]
     public async Task NamesTheFieldOfAnInvalidAmountOrQuantity(string json, string field)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
@@ -123,5 +123,24 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         );
 
         (await ErrorFields.OfAsync(response)).ShouldBe([field]);
+    }
+
+    [Fact]
+    public async Task ReturnsTheUnitNeedsValueCodeForAUnitWithoutAQuantity()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(session);
+
+        var response = await session.Client.PostAsync(
+            $"/shopping-lists/{list.Id}/items",
+            new StringContent(
+                """{ "name": "Ham", "unit": "Kilogram" }""",
+                System.Text.Encoding.UTF8,
+                "application/json"
+            ),
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.CodesOfAsync(response)).ShouldBe([QuantityErrors.UnitNeedsValue]);
     }
 }

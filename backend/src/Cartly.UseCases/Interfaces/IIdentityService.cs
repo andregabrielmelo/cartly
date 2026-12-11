@@ -9,7 +9,7 @@ namespace Cartly.UseCases.Interfaces;
 /// Infrastructure over ASP.NET Core Identity (ADR 013); nothing here exposes an Identity type.
 /// An account belongs to one <see cref="User"/> profile and is addressed by its <see cref="UserId"/>.
 /// Refusals a client can act on come back as <see cref="AccountErrors"/>, which name no request
-/// field (the use case does, with <c>ResultFields.ForField</c>); anything else Identity refuses is
+/// field (the client ties their codes to its form fields); anything else Identity refuses is
 /// a generic <c>Error</c>.
 /// </summary>
 public interface IIdentityService

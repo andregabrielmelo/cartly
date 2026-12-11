@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.UserAggregate.Events;
-using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -39,7 +38,7 @@ public class RegisterUserHandler(
         );
         if (!created.IsSuccess)
         {
-            return created.ForField("password", AccountErrors.PasswordRejected);
+            return created;
         }
 
         var inRole = await identity.AddToRolesAsync(

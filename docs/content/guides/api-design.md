@@ -57,7 +57,7 @@ Don't invent a noun just to avoid a verb. A `POST /invitation-previews` that cre
 
 | Status | When |
 |---|---|
-| 400 | The request is invalid: FastEndpoints' `ErrorResponse` when its validator refuses it, or problem details when the use case does (a value object's rule, named with `ForField`); both carry `errors` by field ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})) |
+| 400 | The request is invalid: FastEndpoints' `ErrorResponse` when its validator refuses it, or problem details when the use case does (a value object's rule, which carries an error code); both carry `errors` by field, and the use case's also `codes` by error code ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})) |
 | 401 | Not signed in |
 | 403 | Signed in, and the caller can see the resource, but their role doesn't allow the change |
 | 404 | Doesn't exist, or the caller may not know it exists (a list you aren't on is 404, never 403) |

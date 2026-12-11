@@ -19,13 +19,19 @@ public class MoneyCreate
     [Fact]
     public void RejectsMoreDecimalsThanTheCurrencyHasInsteadOfRounding()
     {
-        Money.Create(12.999m, Currency.BRL).Status.ShouldBe(ResultStatus.Invalid);
+        var result = Money.Create(12.999m, Currency.BRL);
+
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ValidationErrors.Single().ErrorCode.ShouldBe(MoneyErrors.TooManyDecimals);
     }
 
     [Fact]
     public void RejectsANegativeAmount()
     {
-        Money.Create(-1m, Currency.BRL).Status.ShouldBe(ResultStatus.Invalid);
+        var result = Money.Create(-1m, Currency.BRL);
+
+        result.Status.ShouldBe(ResultStatus.Invalid);
+        result.ValidationErrors.Single().ErrorCode.ShouldBe(MoneyErrors.Negative);
     }
 
     [Fact]

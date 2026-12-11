@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../../../core/enums/error-code';
 import type { OnInit } from '@angular/core';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
@@ -95,11 +96,11 @@ export class RegisterPage implements OnInit {
         if (!(error instanceof HttpErrorResponse)) {
           throw error;
         }
-        const fieldErrors = fieldErrorsFrom(error, {
-          name: this.form.name,
-          email: this.form.email,
-          password: this.form.password,
-        });
+        const fieldErrors = fieldErrorsFrom(
+          error,
+          { name: this.form.name, email: this.form.email, password: this.form.password },
+          { [ErrorCode.AccountPasswordRejected]: this.form.password },
+        );
         if (fieldErrors.length === 0) {
           this.errorMessage.set(problemMessage(error, 'Could not create the account. Try again.'));
         }

@@ -1,3 +1,4 @@
+import { ErrorCode } from '../../../../core/enums/error-code';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormField, form, maxLength, minLength, required, submit } from '@angular/forms/signals';
 import { firstValueFrom } from 'rxjs';
@@ -64,12 +65,16 @@ export class ResetPasswordPage {
           throw error;
         }
         // A wrong or expired link is about the link, not the new password.
-        const { errors } = readProblem(error);
-        if ('code' in errors || 'email' in errors) {
+        const { errors, codes } = readProblem(error);
+        if (ErrorCode.AccountInvalidCode in codes || 'code' in errors || 'email' in errors) {
           this.status.set('invalid-link');
           return undefined;
         }
-        const fieldErrors = fieldErrorsFrom(error, { newPassword: this.form.newPassword });
+        const fieldErrors = fieldErrorsFrom(
+          error,
+          { newPassword: this.form.newPassword },
+          { [ErrorCode.AccountPasswordRejected]: this.form.newPassword },
+        );
         if (fieldErrors.length === 0) {
           this.errorMessage.set(
             problemMessage(error, 'Your password could not be changed. Please try again later.'),

@@ -39,12 +39,17 @@ public class AddShoppingListItemHandler(
             if (command.Quantity is null)
             {
                 return Result<ShoppingListDto>.Invalid(
-                    new ValidationError("quantity", "A unit needs a quantity.")
+                    new ValidationError
+                    {
+                        ErrorCode = QuantityErrors.UnitNeedsValue,
+                        ErrorMessage = "A unit needs a quantity.",
+                    }
                 );
             }
-            var created = Quantity
-                .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-                .ForField("quantity");
+            var created = Quantity.Create(
+                command.Quantity.Value,
+                command.Unit ?? MeasurementUnit.Piece
+            );
             if (!created.IsSuccess)
             {
                 return created.Map();
@@ -56,9 +61,7 @@ public class AddShoppingListItemHandler(
         Money? unitPrice = null;
         if (command.UnitPrice is not null)
         {
-            var created = Money
-                .Create(command.UnitPrice.Value, list.Currency)
-                .ForField("unitPrice");
+            var created = Money.Create(command.UnitPrice.Value, list.Currency);
             if (!created.IsSuccess)
             {
                 return created.Map();

@@ -1,3 +1,5 @@
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.FunctionalTests.Auth;
 
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -51,7 +53,7 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task ReturnsBadRequestForCodeGivenAMangledOne()
+    public async Task ReturnsBadRequestWithTheInvalidCodeGivenAMangledOne()
     {
         var user = await factory.CreateUserAsync();
 
@@ -60,11 +62,11 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        ).ShouldContain("\"code\"");
+        ).ShouldContain($"\"{AccountErrors.InvalidCode}\"");
     }
 
     [Fact]
-    public async Task ReturnsBadRequestForCodeGivenAWrongOne()
+    public async Task ReturnsBadRequestWithTheInvalidCodeGivenAWrongOne()
     {
         var user = await factory.CreateUserAsync();
 
@@ -74,7 +76,7 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        ).ShouldContain("\"code\"");
+        ).ShouldContain($"\"{AccountErrors.InvalidCode}\"");
         (
             await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

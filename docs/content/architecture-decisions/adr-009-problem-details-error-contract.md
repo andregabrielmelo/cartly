@@ -44,7 +44,7 @@ Both shapes a form cares about carry the same `errors` object, so a client shows
 
 | Result | Status | `detail` |
 |---|---|---|
-| `Invalid` | 400 | `errors` by field |
+| `Invalid` | 400 | `errors` by field, and `codes` (messages by error code) for errors that carry one; the client ties a code to its field |
 | `Unauthorized` | 401 | the use case's message, if any |
 | `Forbidden` | 403 | the use case's message, or a generic one |
 | `NotFound` | 404 | the use case's message, if any |
