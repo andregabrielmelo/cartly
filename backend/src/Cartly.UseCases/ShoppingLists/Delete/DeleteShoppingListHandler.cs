@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Concurrency;
 
 namespace Cartly.UseCases.ShoppingLists.Delete;
@@ -21,7 +22,7 @@ public class DeleteShoppingListHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
 
         var list = await shoppingLists.FirstOrDefaultAsync(
@@ -37,15 +38,15 @@ public class DeleteShoppingListHandler(
 
         if (!list.IsOwnedBy(userId))
         {
-            return Result.Forbidden("Only the list's owner can delete it.");
+            return ShoppingListErrors.OwnerOnlyDelete;
         }
 
         if (!ConcurrencyErrors.Matches(command.ExpectedVersion, list))
         {
-            return ConcurrencyErrors.StaleVersion();
+            return ConcurrencyErrors.StaleVersion;
         }
 
         await shoppingLists.DeleteAsync(list, cancellationToken);
-        return Result.Success();
+        return Success.Instance;
     }
 }

@@ -62,22 +62,21 @@ public class CreateInvitationHandlerHandle
     {
         var created = await Create(null);
 
-        Base64Url
-            .DecodeFromChars(created.Value.Token)
-            .Length.ShouldBe(CreateInvitationHandler.TokenBytes);
-        (await Create(null)).Value.Token.ShouldNotBe(created.Value.Token);
+        var token = created.ShouldSucceed().Token;
+        Base64Url.DecodeFromChars(token).Length.ShouldBe(CreateInvitationHandler.TokenBytes);
+        (await Create(null)).ShouldSucceed().Token.ShouldNotBe(token);
     }
 
     [Fact]
     public async Task StoresOnlyTheTokensHash()
     {
-        var created = await Create(null);
+        var token = (await Create(null)).ShouldSucceed().Token;
 
         await _invitations
             .Received(1)
             .AddAsync(
                 Arg.Is<ListInvitation>(invitation =>
-                    invitation.TokenHash.SequenceEqual(HashOf(created.Value.Token))
+                    invitation.TokenHash.SequenceEqual(HashOf(token))
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -88,8 +87,7 @@ public class CreateInvitationHandlerHandle
     {
         var created = await Create(new EmailAddress("bea@example.com"));
 
-        created.IsSuccess.ShouldBeTrue();
-        created.Value.EmailSent.ShouldBeTrue();
+        created.ShouldSucceed().EmailSent.ShouldBeTrue();
         await _emails
             .Received(1)
             .SendInvitationAsync(
@@ -97,8 +95,8 @@ public class CreateInvitationHandlerHandle
                     model.To == "bea@example.com"
                     && model.InviterName == TestUsers.Name.Value
                     && model.ListName == _list.Name.Value
-                    && model.Token == created.Value.Token
-                    && model.ExpiresAtUtc == created.Value.Invitation.ExpiresAtUtc
+                    && model.Token == created.ShouldSucceed().Token
+                    && model.ExpiresAtUtc == created.ShouldSucceed().Invitation.ExpiresAtUtc
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -109,8 +107,7 @@ public class CreateInvitationHandlerHandle
     {
         var created = await Create(null);
 
-        created.IsSuccess.ShouldBeTrue();
-        created.Value.EmailSent.ShouldBeFalse();
+        created.ShouldSucceed().EmailSent.ShouldBeFalse();
         await _emails
             .DidNotReceiveWithAnyArgs()
             .SendInvitationAsync(default!, TestContext.Current.CancellationToken);
@@ -125,7 +122,6 @@ public class CreateInvitationHandlerHandle
 
         var created = await Create(new EmailAddress("bea@example.com"));
 
-        created.IsSuccess.ShouldBeTrue();
-        created.Value.EmailSent.ShouldBeFalse();
+        created.ShouldSucceed().EmailSent.ShouldBeFalse();
     }
 }

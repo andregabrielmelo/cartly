@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.UserAggregate.Events;
-using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -37,41 +36,37 @@ public class RegisterUserHandler(
             command.Password,
             cancellationToken
         );
-        if (!created.IsSuccess)
+        if (!created.TryGetValue(out var userId, out var error))
         {
-            return created.ForField("password", AccountErrors.PasswordRejected);
+            return error;
         }
 
-        var inRole = await identity.AddToRolesAsync(
-            created.Value,
-            [Role.Member],
-            cancellationToken
-        );
-        if (!inRole.IsSuccess)
+        var inRole = await identity.AddToRolesAsync(userId, [Role.Member], cancellationToken);
+        if (inRole is Error roleError)
         {
-            return inRole;
+            return roleError;
         }
 
         try
         {
-            await identity.SendEmailConfirmationAsync(created.Value, cancellationToken);
+            await identity.SendEmailConfirmationAsync(userId, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogWarning(
                 "Could not email the confirmation link to user {UserId}: {Error}",
-                created.Value.Value,
+                userId.Value,
                 exception.Message
             );
         }
 
         await mediator.Publish(
-            new UserRegisteredDomainEvent(created.Value, command.Name, command.Email),
+            new UserRegisteredDomainEvent(userId, command.Name, command.Email),
             cancellationToken
         );
 
         await cache.RemoveByTagAsync(CacheTags.UserList, cancellationToken);
 
-        return created;
+        return userId;
     }
 }

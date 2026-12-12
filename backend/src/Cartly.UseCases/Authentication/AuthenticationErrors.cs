@@ -1,6 +1,3 @@
-using Cartly.Core.Errors;
-using Cartly.SharedKernel.Results;
-
 namespace Cartly.UseCases.Authentication;
 
 /// <summary>Failures about who the caller is.</summary>

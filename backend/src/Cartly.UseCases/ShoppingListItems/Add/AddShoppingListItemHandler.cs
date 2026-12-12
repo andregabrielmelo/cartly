@@ -3,13 +3,9 @@ using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
-using Cartly.UseCases.Results;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListItems.Add;
-
-// Spike: inside the namespace, so it wins over the global Ardalis.Result using.
-using Cartly.SharedKernel.Results;
 
 public class AddShoppingListItemHandler(
     IRepository<ShoppingList> shoppingLists,
@@ -34,7 +30,7 @@ public class AddShoppingListItemHandler(
         // Anyone on the list may change its items; someone not on it never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return ShoppingListErrors.NotFoundError;
+            return ShoppingListErrors.NotFound;
         }
 
         var itemId = command.ItemId ?? ShoppingListItemId.New();
@@ -49,7 +45,6 @@ public class AddShoppingListItemHandler(
             if (
                 !Quantity
                     .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-                    .ToUnion()
                     .TryGetValue(out quantity, out var error)
             )
             {
@@ -64,7 +59,6 @@ public class AddShoppingListItemHandler(
             if (
                 !Money
                     .Create(command.UnitPrice.Value, list.Currency)
-                    .ToUnion()
                     .TryGetValue(out unitPrice, out var error)
             )
             {

@@ -49,7 +49,7 @@ public class ShoppingListUpdateItem
             item.Id,
             new ShoppingListItemChanges
             {
-                Quantity = Quantity.Create(3m, MeasurementUnit.Piece).Value,
+                Quantity = Quantity.Create(3m, MeasurementUnit.Piece).ShouldSucceed(),
             }
         );
 
@@ -104,7 +104,10 @@ public class ShoppingListUpdateItem
         Should.Throw<InvalidOperationException>(() =>
             list.UpdateItem(
                 item.Id,
-                new ShoppingListItemChanges { UnitPrice = Money.Create(1m, Currency.USD).Value }
+                new ShoppingListItemChanges
+                {
+                    UnitPrice = Money.Create(1m, Currency.USD).ShouldSucceed(),
+                }
             )
         );
     }

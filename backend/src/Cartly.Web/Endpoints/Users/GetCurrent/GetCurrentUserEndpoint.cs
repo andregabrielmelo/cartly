@@ -1,3 +1,4 @@
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users.GetCurrent;
@@ -45,7 +46,7 @@ public class GetCurrentUserEndpoint(IMediator mediator, ICurrentUser currentUser
     {
         if (currentUser.Id is null)
         {
-            return Result.Unauthorized().ToProblem();
+            return AuthenticationErrors.NotSignedIn.ToProblem();
         }
         var userId = currentUser.Id.Value;
 

@@ -2,12 +2,6 @@
   "version": 2,
   "dependencies": {
     "net11.0": {
-      "Ardalis.Result": {
-        "type": "Direct",
-        "requested": "[10.1.0, )",
-        "resolved": "10.1.0",
-        "contentHash": "+WgsXh+JRm0d8BZPlBUc5w0+FTda4vbWRa/IF2q4zDoRsU5BXr8w4rTbYEklZIMNgQQZTcNouR/QfBV5I/4XYQ=="
-      },
       "Ardalis.SmartEnum": {
         "type": "Direct",
         "requested": "[9.0.0, )",
@@ -32,7 +26,6 @@
         "type": "Project",
         "dependencies": {
           "Ardalis.GuardClauses": "[6.0.0, )",
-          "Ardalis.Result": "[10.1.0, )",
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.SharedKernel": "[1.0.0, )",
           "Vogen": "[8.0.7, )"

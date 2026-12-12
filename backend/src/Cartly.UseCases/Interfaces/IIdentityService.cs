@@ -8,9 +8,8 @@ namespace Cartly.UseCases.Interfaces;
 /// Accounts: credentials, email confirmation, password reset, roles and lockout. Implemented in
 /// Infrastructure over ASP.NET Core Identity (ADR 013); nothing here exposes an Identity type.
 /// An account belongs to one <see cref="User"/> profile and is addressed by its <see cref="UserId"/>.
-/// Refusals a client can act on come back as <see cref="AccountErrors"/>, which name no request
-/// field (the use case does, with <c>ResultFields.ForField</c>); anything else Identity refuses is
-/// a generic <c>Error</c>.
+/// Refusals a client can act on come back as <see cref="AccountErrors"/>; anything else Identity
+/// refuses is <see cref="AccountErrors.IdentityFailed"/>, a generic 500.
 /// </summary>
 public interface IIdentityService
 {
@@ -33,7 +32,7 @@ public interface IIdentityService
     /// <summary>
     /// Adds the account to <paramref name="roles"/>, skipping those it already has. A role listed
     /// twice is a caller's mistake, refused with <c>Error</c> before anything changes;
-    /// <c>NotFound</c> for an unknown user. The other sessions get the new permissions at their
+    /// <see cref="Users.UserErrors.NotFound"/> for an unknown user. The other sessions get the new permissions at their
     /// next security stamp check.
     /// </summary>
     Task<Result> AddToRolesAsync(
@@ -44,8 +43,8 @@ public interface IIdentityService
 
     /// <summary>
     /// Checks a sign-in attempt, counting failures toward lockout. A wrong password, an unknown
-    /// email and a locked-out account all get the same <c>Unauthorized</c>; a correct password
-    /// on an unconfirmed email gets <c>Forbidden</c>.
+    /// email and a locked-out account all get the same <see cref="AccountErrors.WrongCredentials"/>;
+    /// a correct password on an unconfirmed email gets <see cref="AccountErrors.EmailNotConfirmed"/>.
     /// </summary>
     Task<Result<AccountDto>> CheckPasswordAsync(
         EmailAddress email,

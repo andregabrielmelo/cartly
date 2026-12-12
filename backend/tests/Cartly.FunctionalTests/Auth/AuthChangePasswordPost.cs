@@ -1,3 +1,5 @@
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.FunctionalTests.Auth;
 
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -32,17 +34,18 @@ public class AuthChangePasswordPost(CustomWebApplicationFactory<Program> factory
     }
 
     [Fact]
-    public async Task ReturnsBadRequestForCurrentPasswordGivenAWrongOne()
+    public async Task ReturnsBadRequestWithItsMessageGivenAWrongCurrentPassword()
     {
         var (user, session) = await factory.CreateSignedInSessionAsync();
 
         var response = await session.ChangePasswordAsync("not my password", NewPassword);
 
-        // Identity's PasswordMismatch maps to a 400 on currentPassword (IdentityResultExtensions).
+        // Identity's PasswordMismatch maps to AccountErrors.CurrentPasswordIncorrect
+        // (IdentityResultExtensions).
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-        (
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        ).ShouldContain("\"currentPassword\"");
+        (await ProblemDetail.OfAsync(response)).ShouldBe(
+            AccountErrors.CurrentPasswordIncorrect.Description
+        );
         (
             await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);

@@ -2,6 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListItems.Update;
@@ -26,7 +27,7 @@ public class UpdateShoppingListItemHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -44,15 +45,13 @@ public class UpdateShoppingListItemHandler(
             return ShoppingListErrors.ItemNotFound;
         }
 
-        var quantity = QuantityChange(command, current);
-        if (!quantity.IsSuccess)
+        if (!QuantityChange(command, current).TryGetValue(out var quantity, out var error))
         {
-            return quantity.Map();
+            return error;
         }
-        var price = UnitPriceChange(command, list.Currency);
-        if (!price.IsSuccess)
+        if (!UnitPriceChange(command, list.Currency).TryGetValue(out var price, out error))
         {
-            return price.Map();
+            return error;
         }
 
         var changes = new ShoppingListItemChanges
@@ -61,8 +60,8 @@ public class UpdateShoppingListItemHandler(
                 ? command.Name.Value
                 : default(Optional<ShoppingListItemName>),
             Note = NoteChange(command),
-            Quantity = quantity.Value,
-            UnitPrice = price.Value,
+            Quantity = quantity,
+            UnitPrice = price,
         };
         list.UpdateItem(command.ItemId, changes);
         if (command.Checked is not null)
@@ -108,14 +107,13 @@ public class UpdateShoppingListItemHandler(
         var value = command.Quantity ?? current.Quantity?.Value;
         if (value is null)
         {
-            return Result<Optional<Quantity?>>.Invalid(
-                new ValidationError("quantity", "A unit needs a quantity.")
-            );
+            return ShoppingListErrors.ItemNeedsQuantity;
         }
-        var merged = Quantity
+        return Quantity
             .Create(value.Value, command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece)
-            .ForField("quantity");
-        return merged.IsSuccess ? new Optional<Quantity?>(merged.Value) : merged.Map();
+            .TryGetValue(out var merged, out var error)
+            ? new Optional<Quantity?>(merged)
+            : error;
     }
 
     private static Result<Optional<Money?>> UnitPriceChange(
@@ -132,7 +130,10 @@ public class UpdateShoppingListItemHandler(
             return default(Optional<Money?>);
         }
         // Always in the list's currency.
-        var unitPrice = Money.Create(command.UnitPrice.Value, currency).ForField("unitPrice");
-        return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.Value) : unitPrice.Map();
+        return Money
+            .Create(command.UnitPrice.Value, currency)
+            .TryGetValue(out var unitPrice, out var error)
+            ? new Optional<Money?>(unitPrice)
+            : error;
     }
 }

@@ -59,6 +59,6 @@ public class LoginEndpoint(IMediator mediator)
             new LoginCommand(new EmailAddress(request.Email), request.Password),
             cancellationToken
         );
-        return result.IsSuccess ? TypedResults.NoContent() : result.ToProblem();
+        return result.ToNoContentResult();
     }
 }

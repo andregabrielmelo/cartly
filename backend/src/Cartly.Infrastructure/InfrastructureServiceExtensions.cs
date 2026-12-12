@@ -7,7 +7,6 @@ using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
-using Cartly.UseCases.Caching;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.ShoppingLists.List;
@@ -106,7 +105,7 @@ public static class InfrastructureServiceExtensions
             options => options.BacklogPolicy = BacklogPolicy.FailFast
         );
 
-        builder.Services.AddHybridCache().AddSerializerFactory<ResultCacheSerializerFactory>();
+        builder.Services.AddHybridCache();
         builder
             .Services.AddOptions<HybridCacheOptions>()
             .Configure<IOptions<CachingSettings>>(

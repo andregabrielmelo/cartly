@@ -18,14 +18,12 @@ public class ChangePasswordHandler(IIdentityService identity)
             command.NewPassword,
             cancellationToken
         );
-        if (!changed.IsSuccess)
+        if (changed is Error error)
         {
-            return changed
-                .ForField("currentPassword", AccountErrors.CurrentPasswordIncorrect)
-                .ForField("newPassword", AccountErrors.PasswordRejected);
+            return error;
         }
 
         await identity.RefreshSignInAsync(command.UserId, cancellationToken);
-        return Result.Success();
+        return Success.Instance;
     }
 }

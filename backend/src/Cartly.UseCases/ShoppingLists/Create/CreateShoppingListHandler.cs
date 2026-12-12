@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.UseCases.Authentication;
 
 namespace Cartly.UseCases.ShoppingLists.Create;
 
@@ -14,7 +15,7 @@ public class CreateShoppingListHandler(
     {
         if (currentUser.Id is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var ownerId = currentUser.Id.Value;
         var list = ShoppingList.Create(ownerId, command.Name, command.Currency, command.Store);

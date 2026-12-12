@@ -12,7 +12,7 @@ public class ListInvitationUse
     private static ListInvitation Link(int maxUses = 1) =>
         ListInvitation
             .Create(TokenHash, ShoppingListId.New(), Owner, null, null, maxUses, Now)
-            .Value;
+            .ShouldSucceed();
 
     [Fact]
     public void CanBeUsedUpToItsMaximum()
@@ -54,7 +54,7 @@ public class ListInvitationUse
                 null,
                 Now
             )
-            .Value;
+            .ShouldSucceed();
 
         invitation.AllowsEmail(new EmailAddress("BEA@example.com")).ShouldBeTrue();
         invitation.AllowsEmail(new EmailAddress("eve@example.com")).ShouldBeFalse();

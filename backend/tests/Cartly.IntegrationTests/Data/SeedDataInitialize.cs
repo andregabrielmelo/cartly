@@ -34,7 +34,7 @@ public class SeedDataInitialize(PostgresDatabaseFixture database) : BaseEfRepoTe
                     SeedData.AdminPassword,
                     cancellationToken
                 )
-        ).IsSuccess.ShouldBeTrue();
+        ).ShouldSucceed();
 
         (await userManager.GetUsersInRoleAsync(Role.Member.Name)).Count.ShouldBe(
             SeedData.NumberOfSeedUsers

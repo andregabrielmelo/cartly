@@ -27,4 +27,7 @@
     <ProjectReference Include="..\..\src\Cartly.Core\Cartly.Core.csproj" />
     <ProjectReference Include="..\..\src\Cartly.UseCases\Cartly.UseCases.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Shared\ResultAssertions.cs" Link="ResultAssertions.cs" />
+  </ItemGroup>
 </Project>

@@ -5,13 +5,13 @@ public class QuantityCreate
     [Fact]
     public void AcceptsAFractionOfAUnitThatAllowsIt()
     {
-        Quantity.Create(0.5m, MeasurementUnit.Kilogram).IsSuccess.ShouldBeTrue();
+        Quantity.Create(0.5m, MeasurementUnit.Kilogram).ShouldSucceed();
     }
 
     [Fact]
     public void RejectsAFractionOfPieces()
     {
-        Quantity.Create(1.5m, MeasurementUnit.Piece).Status.ShouldBe(ResultStatus.Invalid);
+        Quantity.Create(1.5m, MeasurementUnit.Piece).ShouldFailWith(ErrorType.Validation);
     }
 
     [Theory]
@@ -25,6 +25,6 @@ public class QuantityCreate
                 decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
                 MeasurementUnit.Kilogram
             )
-            .Status.ShouldBe(ResultStatus.Invalid);
+            .ShouldFailWith(ErrorType.Validation);
     }
 }

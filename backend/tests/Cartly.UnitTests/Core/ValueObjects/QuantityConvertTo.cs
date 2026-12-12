@@ -4,14 +4,15 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 public class QuantityConvertTo
 {
     private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).Value;
+        Quantity.Create(value, unit).ShouldSucceed();
 
     [Fact]
     public void ConvertsToAFinerUnit()
     {
         Of(1.5m, MeasurementUnit.Kilogram)
             .ConvertTo(MeasurementUnit.Gram)
-            .Value.ShouldBe(Of(1500m, MeasurementUnit.Gram));
+            .ShouldSucceed()
+            .ShouldBe(Of(1500m, MeasurementUnit.Gram));
     }
 
     [Fact]
@@ -19,7 +20,8 @@ public class QuantityConvertTo
     {
         Of(250m, MeasurementUnit.Milliliter)
             .ConvertTo(MeasurementUnit.Liter)
-            .Value.ShouldBe(Of(0.25m, MeasurementUnit.Liter));
+            .ShouldSucceed()
+            .ShouldBe(Of(0.25m, MeasurementUnit.Liter));
     }
 
     [Fact]
@@ -28,7 +30,7 @@ public class QuantityConvertTo
         // 0.5 g is 0.0005 kg, more than 3 decimals.
         Of(0.5m, MeasurementUnit.Gram)
             .ConvertTo(MeasurementUnit.Kilogram)
-            .Status.ShouldBe(ResultStatus.Invalid);
+            .ShouldFailWith(ErrorType.Validation);
     }
 
     [Fact]
@@ -36,7 +38,8 @@ public class QuantityConvertTo
     {
         Of(2m, MeasurementUnit.Pack)
             .ConvertTo(MeasurementUnit.Pack)
-            .Value.ShouldBe(Of(2m, MeasurementUnit.Pack));
+            .ShouldSucceed()
+            .ShouldBe(Of(2m, MeasurementUnit.Pack));
     }
 
     [Fact]

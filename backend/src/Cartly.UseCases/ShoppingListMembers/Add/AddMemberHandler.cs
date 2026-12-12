@@ -2,6 +2,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Invitations;
 
 namespace Cartly.UseCases.ShoppingListMembers.Add;
@@ -29,7 +30,7 @@ public class AddMemberHandler(
     {
         if (currentUser.Id is null)
         {
-            return Result<AcceptedInvitationDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var userId = currentUser.Id.Value;
         var now = time.GetUtcNow();

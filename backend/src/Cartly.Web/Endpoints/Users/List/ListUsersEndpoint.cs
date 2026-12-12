@@ -63,13 +63,11 @@ public class ListUsersEndpoint(IMediator mediator)
             new ListUsersQuery(request.Page, request.PerPage, Sort(request.Sort), request.Q),
             cancellationToken
         );
-        if (!result.IsSuccess)
+        if (!result.TryGetValue(out var pagedResult, out var error))
         {
-            await Send.ResultAsync(result.ToProblem());
+            await Send.ResultAsync(error.ToProblem());
             return;
         }
-
-        var pagedResult = result.Value;
 
         HttpContext.AddPaginationLinks(
             pagedResult.Page,

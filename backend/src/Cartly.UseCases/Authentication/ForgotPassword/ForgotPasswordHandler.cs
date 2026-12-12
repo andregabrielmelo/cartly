@@ -24,6 +24,6 @@ public class ForgotPasswordHandler(IIdentityService identity, ILogger<ForgotPass
             // Never the address: it's personal data.
             logger.LogWarning("Could not email a password reset link: {Error}", exception.Message);
         }
-        return Result.Success();
+        return Success.Instance;
     }
 }

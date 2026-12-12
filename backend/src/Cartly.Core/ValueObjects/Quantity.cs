@@ -28,35 +28,22 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     public MeasurementUnit Unit { get; }
 
     /// <summary>
-    /// A quantity from the outside world. The failure names no field; the caller knows which
-    /// input the quantity came from.
+    /// A quantity from the outside world, or a validation error (<see cref="ValueObjectErrors"/>).
     /// </summary>
     public static Result<Quantity> Create(decimal value, MeasurementUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
         if (value <= 0)
         {
-            return Result<Quantity>.Invalid(
-                new ValidationError { ErrorMessage = "A quantity must be more than zero." }
-            );
+            return ValueObjectErrors.QuantityNotPositive;
         }
         if (Math.Round(value, MaxDecimals) != value)
         {
-            return Result<Quantity>.Invalid(
-                new ValidationError
-                {
-                    ErrorMessage = $"A quantity can't have more than {MaxDecimals} decimal places.",
-                }
-            );
+            return ValueObjectErrors.QuantityTooPrecise(MaxDecimals);
         }
         if (!unit.AllowsFraction && decimal.Truncate(value) != value)
         {
-            return Result<Quantity>.Invalid(
-                new ValidationError
-                {
-                    ErrorMessage = $"A quantity in {unit.Name} must be a whole number.",
-                }
-            );
+            return ValueObjectErrors.QuantityNotWhole(unit);
         }
         return new Quantity(value, unit);
     }

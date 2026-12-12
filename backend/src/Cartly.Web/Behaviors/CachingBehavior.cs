@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Cartly.Infrastructure.Caching;
 using Cartly.UseCases.Caching;
 using Cartly.Web.Logging;
@@ -46,14 +47,7 @@ public class CachingBehavior<TMessage, TResponse>(
                     // The factory only runs on a miss.
                     LogMessages.CacheMiss(state.logger, state.CacheKey);
                     var response = await state.next(state.message, token);
-                    return
-                        response
-                            is Ardalis.Result.IResult { Status: not ResultStatus.Ok }
-                                // Spike: a union result holding an error.
-                                or System.Runtime.CompilerServices.IUnion
-                                {
-                                    Value: Cartly.SharedKernel.Results.Error,
-                                }
+                    return response is IUnion { Value: Error }
                         ? throw new NotCachedException(response)
                         : response;
                 },

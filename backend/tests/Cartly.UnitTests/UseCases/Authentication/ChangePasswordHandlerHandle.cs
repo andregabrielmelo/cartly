@@ -29,39 +29,38 @@ public class ChangePasswordHandlerHandle
     [Fact]
     public async Task KeepsThisSessionSignedIn()
     {
-        ChangeReturns(Result.Success());
+        ChangeReturns(Success.Instance);
 
         var result = await Change();
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await _identity
             .Received(1)
             .RefreshSignInAsync(UserId.From(1), Arg.Any<CancellationToken>());
     }
 
     [Fact]
-    public async Task NamesAWrongCurrentPasswordWithoutRefreshingTheSession()
+    public async Task PassesOnAWrongCurrentPasswordWithoutRefreshingTheSession()
     {
-        ChangeReturns(AccountErrors.CurrentPasswordIncorrectResult);
+        ChangeReturns(AccountErrors.CurrentPasswordIncorrect);
 
         var result = await Change();
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe("currentPassword");
+        result.ShouldFailWith(AccountErrors.CurrentPasswordIncorrect);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .RefreshSignInAsync(UserId.From(1), CancellationToken.None);
     }
 
     [Fact]
-    public async Task NamesARefusedNewPassword()
+    public async Task PassesOnARefusedNewPasswordWithEveryReason()
     {
-        ChangeReturns(AccountErrors.PasswordRejectedResult(["Too short.", "Needs a digit."]));
+        ChangeReturns(AccountErrors.PasswordRejected(["Too short.", "Needs a digit."]));
 
         var result = await Change();
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.ShouldAllBe(error => error.Identifier == "newPassword");
-        result.ValidationErrors.Count().ShouldBe(2);
+        var error = result.ShouldFailWith(ErrorType.Validation);
+        error.Code.ShouldBe(ErrorCodes.AccountPasswordRejected);
+        error.Description.ShouldBe("Too short. Needs a digit.");
     }
 }

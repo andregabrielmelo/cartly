@@ -4,6 +4,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 using Microsoft.Extensions.Logging;
 
@@ -36,7 +37,7 @@ public class CreateInvitationHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<CreatedInvitationDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -49,9 +50,7 @@ public class CreateInvitationHandler(
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result<CreatedInvitationDto>.Forbidden(
-                "Only the list's owner can invite people."
-            );
+            return ShoppingListErrors.OwnerOnlyInvite;
         }
 
         var now = time.GetUtcNow();
@@ -78,12 +77,11 @@ public class CreateInvitationHandler(
             command.MaxUses,
             now
         );
-        if (!created.IsSuccess)
+        if (!created.TryGetValue(out var invitation, out var error))
         {
-            return created.Map();
+            return error;
         }
 
-        var invitation = created.Value;
         await listInvitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
@@ -93,7 +91,7 @@ public class CreateInvitationHandler(
             var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
             if (inviter is null)
             {
-                return Result<CreatedInvitationDto>.NotFound("Inviter not found.");
+                return ListInvitationErrors.InviterNotFound;
             }
 
             try

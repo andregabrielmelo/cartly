@@ -2,8 +2,8 @@ namespace Cartly.SharedKernel.Results;
 
 /// <summary>
 /// What kind of failure an <see cref="Error"/> is, which decides its HTTP status in Web's
-/// <c>ResultExtensions.ToProblem</c>. That switch has no discard arm and CS8509 is an error, so a
-/// new member doesn't build until it has a status.
+/// <c>ResultExtensions.ToProblem</c>. A new member needs a status there: until it has one,
+/// <c>ToProblem</c> throws.
 /// </summary>
 public enum ErrorType
 {

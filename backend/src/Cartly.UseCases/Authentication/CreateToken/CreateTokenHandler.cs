@@ -18,16 +18,13 @@ public class CreateTokenHandler(IIdentityService identity, ITokenClaimsService t
             command.Password,
             cancellationToken
         );
-        if (account.Status == ResultStatus.Forbidden)
+        // A wrong password, an unknown email or a locked-out account is AccountErrors.WrongCredentials,
+        // and an unconfirmed email AccountErrors.EmailNotConfirmed.
+        if (!account.TryGetValue(out var checkedAccount, out var error))
         {
-            return Result.Forbidden([.. account.Errors]);
+            return error;
         }
 
-        if (!account.IsSuccess)
-        {
-            return AccountErrors.WrongCredentials;
-        }
-
-        return await tokens.GetTokenAsync(account.Value.Id, cancellationToken);
+        return await tokens.GetTokenAsync(checkedAccount.Id, cancellationToken);
     }
 }

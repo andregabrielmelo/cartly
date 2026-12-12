@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
+using Cartly.Core.Errors;
 using Cartly.SharedKernel;
 
 namespace Cartly.Web.Middleware;
@@ -25,12 +26,12 @@ public sealed class DomainExceptionMiddleware(RequestDelegate next)
         }
         catch (DomainException exception) when (!context.Response.HasStarted)
         {
-            var result = exception
+            var error = exception
                 is ShoppingListItemNotFoundException
                     or InvitationNotUsableException
-                ? Result.NotFound(exception.Message)
-                : Result.Conflict(exception.Message);
-            await result.ToProblem().ExecuteAsync(context);
+                ? Error.NotFound(ErrorCodes.DomainNotFound, exception.Message)
+                : Error.Conflict(ErrorCodes.DomainRuleRefused, exception.Message);
+            await error.ToProblem().ExecuteAsync(context);
         }
     }
 }

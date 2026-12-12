@@ -26,6 +26,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\PostgresTestDatabase.cs" Link="Data\PostgresTestDatabase.cs" />
     <Compile Include="..\Shared\TestCategories.cs" Link="TestCategories.cs" />
+    <Compile Include="..\Shared\ResultAssertions.cs" Link="ResultAssertions.cs" />
   </ItemGroup>
 
   <ItemGroup>

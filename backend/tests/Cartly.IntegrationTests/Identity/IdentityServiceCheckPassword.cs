@@ -1,4 +1,3 @@
-using Ardalis.Result;
 using Cartly.IntegrationTests.Data;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
@@ -21,17 +20,16 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
             Password,
             TestContext.Current.CancellationToken
         );
-        created.IsSuccess.ShouldBeTrue();
         (
             await Identity.AddToRolesAsync(
-                created.Value,
+                created.ShouldSucceed(),
                 [Role.Admin],
                 TestContext.Current.CancellationToken
             )
-        ).IsSuccess.ShouldBeTrue();
+        ).ShouldSucceed();
         if (emailConfirmed)
         {
-            await ConfirmEmailAsync(created.Value);
+            await ConfirmEmailAsync(created.ShouldSucceed());
         }
 
         return email;
@@ -49,8 +47,7 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
 
         var result = await Check(email, Password);
 
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.Roles.ShouldBe([Role.Admin.Name]);
+        result.ShouldSucceed().Roles.ShouldBe([Role.Admin.Name]);
     }
 
     [Fact]
@@ -58,8 +55,8 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
     {
         var email = await AccountAsync(emailConfirmed: true);
 
-        (await Check(email, "a wrong password")).Status.ShouldBe(ResultStatus.Unauthorized);
-        (await Check(NewEmail(), Password)).Status.ShouldBe(ResultStatus.Unauthorized);
+        (await Check(email, "a wrong password")).ShouldFailWith(ErrorType.Unauthorized);
+        (await Check(NewEmail(), Password)).ShouldFailWith(ErrorType.Unauthorized);
     }
 
     [Fact]
@@ -67,8 +64,8 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
     {
         var email = await AccountAsync(emailConfirmed: false);
 
-        (await Check(email, "a wrong password")).Status.ShouldBe(ResultStatus.Unauthorized);
-        (await Check(email, Password)).Status.ShouldBe(ResultStatus.Forbidden);
+        (await Check(email, "a wrong password")).ShouldFailWith(ErrorType.Unauthorized);
+        (await Check(email, Password)).ShouldFailWith(ErrorType.Forbidden);
     }
 
     [Fact]
@@ -80,7 +77,7 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
             await Check(email, "a wrong password");
         }
 
-        (await Check(email, Password)).Status.ShouldBe(ResultStatus.Unauthorized);
+        (await Check(email, Password)).ShouldFailWith(ErrorType.Unauthorized);
     }
 
     [Fact]
@@ -92,6 +89,6 @@ public class IdentityServiceCheckPassword(PostgresDatabaseFixture database)
             await Check(email, "a wrong password");
         }
 
-        (await Check(email, Password)).Status.ShouldBe(ResultStatus.Unauthorized);
+        (await Check(email, Password)).ShouldFailWith(ErrorType.Unauthorized);
     }
 }

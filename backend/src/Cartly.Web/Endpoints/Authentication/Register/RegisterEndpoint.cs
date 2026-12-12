@@ -63,6 +63,10 @@ public class RegisterEndpoint(IMediator mediator)
             ),
             cancellationToken
         );
-        return result.IsSuccess ? TypedResults.Created("/users/me") : result.ToProblem();
+        return result switch
+        {
+            UserId => TypedResults.Created("/users/me"),
+            Error error => error.ToProblem(),
+        };
     }
 }

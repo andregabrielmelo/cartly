@@ -24,7 +24,7 @@ public class RegisterUserHandlerHandle
         "secret-password"
     );
 
-    public RegisterUserHandlerHandle() => RoleAdditionReturns(Result.Success());
+    public RegisterUserHandlerHandle() => RoleAdditionReturns(Success.Instance);
 
     private void RoleAdditionReturns(Result result) =>
         _identity
@@ -58,8 +58,7 @@ public class RegisterUserHandlerHandle
 
         var result = await Register();
 
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(UserId.From(5));
+        result.ShouldSucceed().ShouldBe(UserId.From(5));
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public class RegisterUserHandlerHandle
 
         var result = await Register();
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await _mediator
             .Received(1)
             .Publish(Arg.Any<UserRegisteredDomainEvent>(), Arg.Any<CancellationToken>());
@@ -133,11 +132,11 @@ public class RegisterUserHandlerHandle
     public async Task PassesOnAFailedRoleAdditionAndSendsAndPublishesNothing()
     {
         CreationReturns(UserId.From(5));
-        RoleAdditionReturns(Result.Error());
+        RoleAdditionReturns(AccountErrors.IdentityFailed(["Role refused."]));
 
         var result = await Register();
 
-        result.Status.ShouldBe(ResultStatus.Error);
+        result.ShouldFailWith(ErrorType.Unexpected);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .SendEmailConfirmationAsync(UserId.From(1), CancellationToken.None);
@@ -147,21 +146,14 @@ public class RegisterUserHandlerHandle
     }
 
     [Fact]
-    public async Task NamesTheFieldOfARefusedPassword()
+    public async Task PassesOnARefusedPassword()
     {
-        CreationReturns(
-            Result<UserId>.Invalid(
-                new ValidationError
-                {
-                    ErrorCode = AccountErrors.PasswordRejected,
-                    ErrorMessage = "Too short.",
-                }
-            )
-        );
+        var rejected = AccountErrors.PasswordRejected(["Too short."]);
+        CreationReturns(rejected);
 
         var result = await Register();
 
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("password");
+        result.ShouldFailWith(rejected);
     }
 
     [Fact]
@@ -171,7 +163,7 @@ public class RegisterUserHandlerHandle
 
         var result = await Register();
 
-        result.Status.ShouldBe(ResultStatus.Conflict);
+        result.ShouldFailWith(ErrorType.Conflict);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .AddToRolesAsync(UserId.From(1), [], CancellationToken.None);

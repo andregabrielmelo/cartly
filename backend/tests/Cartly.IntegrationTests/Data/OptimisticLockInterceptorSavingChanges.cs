@@ -182,7 +182,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
                 2,
                 DateTimeOffset.UtcNow
             )
-            .Value;
+            .ShouldSucceed();
         await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
 
         using (var scope = NewScope())

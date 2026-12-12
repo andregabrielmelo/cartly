@@ -11,7 +11,7 @@ public class ListInvitationCreate
     private static readonly byte[] TokenHash = [1, 2, 3];
 
     private static ListInvitation Link(int? maxUses = null) =>
-        ListInvitation.Create(TokenHash, ListId, Owner, null, null, maxUses, Now).Value;
+        ListInvitation.Create(TokenHash, ListId, Owner, null, null, maxUses, Now).ShouldSucceed();
 
     [Fact]
     public void KeepsTheTokenHashItIsGiven()
@@ -30,7 +30,7 @@ public class ListInvitationCreate
     {
         var invitation = ListInvitation
             .Create(TokenHash, ListId, Owner, new EmailAddress("Bea@Example.com"), null, 5, Now)
-            .Value;
+            .ShouldSucceed();
 
         invitation.MaxUses.ShouldBe(1);
         invitation.InviteeEmail.ShouldBe("bea@example.com");
@@ -43,7 +43,7 @@ public class ListInvitationCreate
     {
         ListInvitation
             .Create(TokenHash, ListId, Owner, null, TimeSpan.FromDays(days), null, Now)
-            .Status.ShouldBe(ResultStatus.Invalid);
+            .ShouldFailWith(ErrorType.Validation);
     }
 
     [Fact]
@@ -51,6 +51,6 @@ public class ListInvitationCreate
     {
         ListInvitation
             .Create(TokenHash, ListId, Owner, null, null, 21, Now)
-            .Status.ShouldBe(ResultStatus.Invalid);
+            .ShouldFailWith(ErrorType.Validation);
     }
 }

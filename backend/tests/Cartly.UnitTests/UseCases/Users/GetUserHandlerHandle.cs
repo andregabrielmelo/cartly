@@ -1,17 +1,14 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
+using Cartly.UseCases.Users;
 using Cartly.UseCases.Users.Get;
 
 namespace Cartly.UnitTests.UseCases.Users;
-
-// Spike: inside the namespace, so it wins over the global Ardalis.Result using.
-using Cartly.Core.Errors;
-using Cartly.SharedKernel.Results;
 
 public class GetUserHandlerHandle
 {
     private readonly IRepository<User> _repository = Substitute.For<IRepository<User>>();
 
-    private Task<Result<Cartly.UseCases.Users.UserDto>> Get() =>
+    private Task<Result<UserDto>> Get() =>
         new GetUserHandler(_repository)
             .Handle(new GetUserQuery(UserId.From(1)), TestContext.Current.CancellationToken)
             .AsTask();
@@ -30,7 +27,7 @@ public class GetUserHandlerHandle
 
         var result = await Get();
 
-        var found = result.Value.ShouldBeOfType<Cartly.UseCases.Users.UserDto>();
+        var found = result.ShouldSucceed();
         found.Name.ShouldBe(TestUsers.Name);
         found.PhoneNumber!.ToString().ShouldBe("+44 5551234 x7");
     }
@@ -42,7 +39,7 @@ public class GetUserHandlerHandle
 
         var result = await Get();
 
-        result.Value.ShouldBeOfType<Cartly.UseCases.Users.UserDto>().PhoneNumber.ShouldBeNull();
+        result.ShouldSucceed().PhoneNumber.ShouldBeNull();
     }
 
     [Fact]
@@ -50,6 +47,6 @@ public class GetUserHandlerHandle
     {
         RepositoryReturns(null);
 
-        (await Get()).Value.ShouldBeOfType<Error>().Code.ShouldBe(ErrorCodes.UserNotFound);
+        (await Get()).ShouldFailWith(UserErrors.NotFound);
     }
 }

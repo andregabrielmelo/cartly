@@ -2,9 +2,6 @@ using Cartly.Core.Aggregates.UserAggregate.Specifications;
 
 namespace Cartly.UseCases.Users.Get;
 
-// Spike: inside the namespace, so it wins over the global Ardalis.Result using.
-using Cartly.SharedKernel.Results;
-
 public class GetUserHandler(IRepository<User> repository)
     : IQueryHandler<GetUserQuery, Result<UserDto>>
 {
@@ -19,7 +16,7 @@ public class GetUserHandler(IRepository<User> repository)
         );
 
         return user is null
-            ? UserErrors.NotFoundError
+            ? UserErrors.NotFound
             : new UserDto(user.Id, user.Name, user.PhoneNumber);
     }
 }

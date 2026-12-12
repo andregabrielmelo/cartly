@@ -119,25 +119,21 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
             Password,
             CancellationToken.None
         );
-        created.IsSuccess.ShouldBeTrue(string.Join("; ", created.Errors));
+        var userId = created.ShouldSucceed();
         (
-            await identity.AddToRolesAsync(
-                created.Value,
-                [role ?? Role.Member],
-                CancellationToken.None
-            )
-        ).IsSuccess.ShouldBeTrue();
+            await identity.AddToRolesAsync(userId, [role ?? Role.Member], CancellationToken.None)
+        ).ShouldSucceed();
         // Confirmed directly, as the development seed does: no code, no email.
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var account = await userManager.Users.SingleAsync(candidate =>
-            candidate.ProfileId == created.Value
+            candidate.ProfileId == userId
         );
         account.EmailConfirmed = true;
         (await userManager.UpdateAsync(account)).Succeeded.ShouldBeTrue();
         await scope
             .ServiceProvider.GetRequiredService<HybridCache>()
             .RemoveByTagAsync(CacheTags.UserList, CancellationToken.None);
-        return new TestUser(created.Value, name, address);
+        return new TestUser(userId, name, address);
     }
 
     /// <summary>Gives the user's account another role, as an administrator would.</summary>
@@ -148,7 +144,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
             await scope
                 .ServiceProvider.GetRequiredService<IIdentityService>()
                 .AddToRolesAsync(user.Id, [role], CancellationToken.None)
-        ).IsSuccess.ShouldBeTrue();
+        ).ShouldSucceed();
     }
 }
 

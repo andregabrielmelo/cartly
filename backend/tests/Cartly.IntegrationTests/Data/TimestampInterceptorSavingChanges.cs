@@ -111,7 +111,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
                 null,
                 DateTimeOffset.UtcNow
             )
-            .Value;
+            .ShouldSucceed();
         await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
         var original = await ReloadAsync(list.Id);
 
