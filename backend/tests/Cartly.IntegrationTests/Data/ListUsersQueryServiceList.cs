@@ -1,7 +1,7 @@
 using Cartly.UseCases;
 using Cartly.UseCases.Sorting;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.ListUsers;
+using Cartly.UseCases.Users.List;
 
 namespace Cartly.IntegrationTests.Data;
 

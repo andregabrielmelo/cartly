@@ -103,14 +103,18 @@ public partial class ConventionTests
                     || type.Name.EndsWith("Query", StringComparison.Ordinal)
                 )
                 || type.Namespace?.Split('.').Length < 4
+                // The folder is the verb only (ShoppingListItems/Add), the type keeps the full
+                // name and starts with that verb (AddShoppingListItemCommand).
+                || !type.Name.StartsWith(type.Namespace!.Split('.')[^1], StringComparison.Ordinal)
             )
             .Select(type => type.FullName)
             .ToList();
 
         Assert.True(
             badlyNamed.Count == 0,
-            "Commands and queries are named <UseCase>Command/<UseCase>Query and live in "
-                + $"UseCases/<Feature>/<UseCase>/: {string.Join(", ", badlyNamed)}"
+            "Commands and queries are named <Verb><Noun>Command/Query and live in "
+                + "UseCases/<Feature>/<Verb>/, a folder named after the verb the type starts with: "
+                + string.Join(", ", badlyNamed)
         );
     }
 

@@ -4,7 +4,7 @@ using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.RegisterUser;
+using Cartly.UseCases.Users.Register;
 using Mediator;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging.Abstractions;

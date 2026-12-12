@@ -65,7 +65,7 @@ return Result<Money>.Invalid(
 
 **The use case names the field,** so the frontend shows the message under the right control:
 
-`backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
+`backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
 var created = Money
     .Create(command.UnitPrice.Value, list.Currency)

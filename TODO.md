@@ -18,7 +18,8 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
         - When does a parameter object (`ShoppingListItemChanges`) beat many arguments?
     - Compare ardalis/CleanArchitecture, jasontaylordev/CleanArchitecture, NimblePros/eShopOnWeb and Vaughn Vernon's aggregate design rules. Record the answer in `AGENTS.md` §5 and an ADR, then bring the aggregates in line.
 
-- [ ] **Review how aggregates and their relations are structured in the use cases and endpoints.**
+- [x] **Review how aggregates and their relations are structured in the use cases and endpoints.**
+    - **Decided (verb-only folders, 2026-12-11; ADR 023's second update, `AGENTS.md`):** `<Feature>/<Verb>/` in UseCases and `Web/Endpoints`: a top folder per aggregate root and per child collection with use cases (`ShoppingListItems`, `ShoppingListMembers`), the folder only the verb (`Add`, `Create`, `GetCurrent`), types keeping their full names. DTOs refer to other aggregates by id plus a summary filled in by the query handler. The frontend features follow screens and didn't change.
     - **Decided (folders, 2026-12-05; ADR 023's update, `AGENTS.md`):**
         - a top-level folder per aggregate root (`Users`, `ShoppingLists`, `Invitations`), with one flat verb+noun folder per use case inside it, named after its command or query (`ShoppingLists/AddShoppingListItem`, `ShoppingLists/RemoveMember`), and no sub-folders for the aggregate's children;
         - the same folder names in UseCases and `Web/Endpoints`; routes follow the resources and don't change with the folders;

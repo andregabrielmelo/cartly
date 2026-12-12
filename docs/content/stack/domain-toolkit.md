@@ -48,7 +48,7 @@ public static readonly Result NotFound = Result.NotFound(
 
 Value objects validate input from the outside world with `Create` methods that return a `Result<T>`. The failure names no request field, because the value object doesn't know which field the value came from. The use case does, so it names the field with `ResultFields.ForField`, and the 400 lands under the right field in the frontend's form.
 
-`backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
+`backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
 var created = Quantity
     .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)

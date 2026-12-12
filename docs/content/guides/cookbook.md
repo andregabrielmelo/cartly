@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/Update/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -28,7 +28,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 A paged collection is sorted and searched by the API, never by the browser ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}), [Designing the API]({{< relref "guides/api-design#sorting-and-searching-collections" >}})). `ListShoppingLists` is the example to copy:
 
-1. **The fields:** an enum of what may be sorted, next to the query (`UseCases/ShoppingLists/ListShoppingLists/ShoppingListSortField.cs`), and a `SortOrder<TField>` (`UseCases/Sorting`) on the query record, with the search text.
+1. **The fields:** an enum of what may be sorted, next to the query (`UseCases/ShoppingLists/List/ShoppingListSortField.cs`), and a `SortOrder<TField>` (`UseCases/Sorting`) on the query record, with the search text.
 2. **The request:** `sort` and `q`, bound from `PaginationConstants.SortParameter` and `SearchParameter` (`ListShoppingListsRequest`). The validator accepts only the enum's names, with an optional leading minus (`SortParameter.IsValid<TField>`, its message from `SortParameter.Describe<TField>()`), and caps `q` at `PaginationConstants.MaxSearchLength`. The endpoint turns `sort` into a `SortOrder<TField>` with `SortParameter.TryParse`.
 3. **Search in SQL:** the query service's `FromSqlRaw` keeps every value a `{n}` parameter, and matches ignoring case and accents:
    ```sql

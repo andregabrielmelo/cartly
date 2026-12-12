@@ -32,7 +32,7 @@ The decision, including how outages are handled, is [ADR 017]({{< relref "archit
 ## Usage in Cartly
 **A query opts in** by implementing `ICacheable`, which declares a key, tags and, optionally, a profile. Its handler contains no cache code.
 
-`backend/src/Cartly.UseCases/Users/GetCurrentUser/GetCurrentUserQuery.cs`:
+`backend/src/Cartly.UseCases/Users/GetCurrent/GetCurrentUserQuery.cs`:
 ```csharp
 public record GetCurrentUserQuery(UserId UserId) : IQuery<Result<CurrentUserDto>>, ICacheable
 {
@@ -54,7 +54,7 @@ if (message is not ICacheable cacheable)
 
 **Writes invalidate by tag,** after saving. Tags are used rather than keys because one write can change many cached results: updating a user changes their own reads and every page of the users list, whose keys include the page number and size.
 
-`backend/src/Cartly.UseCases/Users/UpdateUser/UpdateUserHandler.cs`:
+`backend/src/Cartly.UseCases/Users/Update/UpdateUserHandler.cs`:
 ```csharp
 await cache.RemoveByTagAsync(
     [CacheTags.User(user.Id), CacheTags.UserList],
