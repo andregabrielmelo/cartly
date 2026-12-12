@@ -3,7 +3,7 @@ using Cartly.Core.Interfaces;
 namespace Cartly.Infrastructure.Email.Templates;
 
 /// <summary>
-/// What <see cref="EmailSender"/> needs to render a <typeparamref name="TEmail"/>: the folder of
+/// What <see cref="LiquidEmailRenderer"/> needs to render a <typeparamref name="TEmail"/>: the folder of
 /// its Liquid files and the values they read besides the email's own properties, such as its link.
 /// One per email, registered in <c>InfrastructureServiceExtensions</c>.
 /// </summary>

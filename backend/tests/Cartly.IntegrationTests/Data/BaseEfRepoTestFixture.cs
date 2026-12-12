@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
@@ -6,7 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
-using MimeKit;
+using Microsoft.Extensions.Options;
 
 namespace Cartly.IntegrationTests.Data;
 
@@ -27,13 +28,12 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
 
     public ServiceProvider Services { get; private set; } = null!;
 
-    public RecordingEmailTransport Emails { get; } = new();
+    public RecordingEmailSender Emails => Services.GetRequiredService<RecordingEmailSender>();
 
     public async ValueTask InitializeAsync()
     {
         Services = await ServicesForAsync(
-            await PostgresTestDatabase.NewDatabaseConnectionStringAsync(),
-            Emails
+            await PostgresTestDatabase.NewDatabaseConnectionStringAsync()
         );
 
         using var scope = Services.CreateScope();
@@ -46,7 +46,6 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
     /// <param name="configure">Last changes to the services, such as replacing the clock.</param>
     public static Task<ServiceProvider> ServicesForAsync(
         string connectionString,
-        RecordingEmailTransport emails,
         Action<IServiceCollection>? configure = null
     )
     {
@@ -59,7 +58,12 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
         services.Replace(ServiceDescriptor.Scoped(_ => Substitute.For<IDomainEventDispatcher>()));
         // What Web provides: the web app's address, the token settings, and the
         // authentication services SignInManager is built with (it issues nothing here).
-        services.Replace(ServiceDescriptor.Singleton<IEmailTransport>(emails));
+        services.AddSingleton<RecordingEmailSender>();
+        services.Replace(
+            ServiceDescriptor.Scoped<IEmailSender>(provider =>
+                provider.GetRequiredService<RecordingEmailSender>()
+            )
+        );
         services.Configure<WebAppSettings>(webApp => webApp.Url = ClientUrl);
         services.Configure<MailserverConfiguration>(mail => mail.FromAddress = "noreply@app.test");
         services.Configure<JwtSettings>(jwt => jwt.SigningKey = JwtSigningKey);
@@ -94,7 +98,7 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
     /// <summary>A second, independent scope: another request, with its own DbContext.</summary>
     protected IServiceScope NewScope() => database.Services.CreateScope();
 
-    protected RecordingEmailTransport Emails => database.Emails;
+    protected RecordingEmailSender Emails => database.Emails;
 
     protected static User NewUser() => User.Create(UserName.From("Ada Lovelace"));
 
@@ -123,25 +127,46 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
 }
 
 /// <summary>
-/// Stands in for SMTP: records each message the application composed, so tests can read it and
-/// follow its links. <c>Body</c> is the plain-text part.
+/// Stands in for SMTP: records each email instead of sending it, a templated one rendered by the
+/// real <see cref="LiquidEmailRenderer"/>, so tests can read it and follow its links. <c>Body</c>
+/// is the plain-text part.
 /// </summary>
-public sealed class RecordingEmailTransport : IEmailTransport
+public sealed class RecordingEmailSender(
+    LiquidEmailRenderer renderer,
+    IOptions<MailserverConfiguration> mailserverOptions
+) : IEmailSender
 {
+    private readonly LiquidEmailRenderer _renderer = renderer;
+    private readonly MailserverConfiguration _mailserver = mailserverOptions.Value;
+
     public ConcurrentQueue<(string To, string Subject, string Body, string? Html)> Sent { get; } =
         new();
 
-    public Task SendAsync(MimeMessage message, CancellationToken cancellationToken)
+    public async Task SendAsync<TEmail>(TEmail email, CancellationToken cancellationToken)
+        where TEmail : IEmail
     {
-        ArgumentNullException.ThrowIfNull(message);
-        Sent.Enqueue(
-            (
-                message.To.Mailboxes.Single().Address,
-                message.Subject ?? string.Empty,
-                message.TextBody ?? string.Empty,
-                message.HtmlBody
-            )
+        ArgumentNullException.ThrowIfNull(email);
+        var rendered = await _renderer.RenderAsync(email);
+        await SendAsync(
+            email.To,
+            _mailserver.FromAddress,
+            rendered.Subject,
+            rendered.Text,
+            rendered.Html,
+            cancellationToken
         );
+    }
+
+    public Task SendAsync(
+        string to,
+        string from,
+        string subject,
+        string textBody,
+        string? htmlBody,
+        CancellationToken cancellationToken = default
+    )
+    {
+        Sent.Enqueue((to, subject, textBody, htmlBody));
         return Task.CompletedTask;
     }
 

@@ -1,14 +1,18 @@
 using System.Collections.Concurrent;
 using System.Text.Encodings.Web;
 using System.Text.Unicode;
+using Cartly.Core.Interfaces;
+using Cartly.Infrastructure.Email.Templates;
 using Fluid;
 using Fluid.Values;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 
 namespace Cartly.Infrastructure.Email;
 
 /// <summary>
-/// Renders an email from its Liquid files with Fluid (ADR 040): <c>Templates/{name}/</c> holds its
+/// Renders an email from its Liquid files with Fluid (ADR 040). Its <see cref="IEmailTemplate{TEmail}"/>
+/// names the folder, <c>Templates/{name}/</c>, which holds its
 /// <c>Subject.liquid</c>, <c>Text.liquid</c> and <c>Html.liquid</c>, and the HTML goes inside
 /// <c>Templates/Shared/Layout.liquid</c>. The templates are embedded in this assembly. Encoding is
 /// decided here, never in a template: the HTML encodes every value, the subject and text encode
@@ -24,6 +28,7 @@ public sealed class LiquidEmailRenderer
     // would write as numeric entities.
     private static readonly HtmlEncoder HtmlEncoder = HtmlEncoder.Create(UnicodeRanges.All);
 
+    private readonly IServiceProvider _services;
     private readonly EmbeddedFileProvider _files = new(
         typeof(LiquidEmailRenderer).Assembly,
         TemplatesNamespace
@@ -31,28 +36,36 @@ public sealed class LiquidEmailRenderer
     private readonly TemplateOptions _options;
     private readonly ConcurrentDictionary<string, IFluidTemplate> _templates = new();
 
-    public LiquidEmailRenderer() =>
+    public LiquidEmailRenderer(IServiceProvider services)
+    {
+        _services = services;
         _options = new TemplateOptionsBuilder()
             .WithFileProvider(new FileProviderTemplateFileProvider(_files))
             // A misspelled variable or filter fails the send instead of leaving a blank.
             .WithStrictVariables()
             .WithStrictFilters()
             .Build();
+    }
 
     /// <summary>
-    /// Renders the email in <c>Templates/{name}/</c>. Its files read the properties of
-    /// <paramref name="email"/> (<c>{{ inviterName }}</c>) and the <paramref name="values"/>
-    /// (<c>{{ link }}</c>).
+    /// Renders <paramref name="email"/> with its registered template. Its files read the email's
+    /// properties (<c>{{ inviterName }}</c>) and the template's values (<c>{{ link }}</c>).
     /// </summary>
-    public async Task<RenderedEmail> RenderAsync(
+    public Task<RenderedEmail> RenderAsync<TEmail>(TEmail email)
+        where TEmail : IEmail
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        // A generic method can't take its template through the constructor.
+        var template = _services.GetRequiredService<IEmailTemplate<TEmail>>();
+        return RenderAsync(template.Name, email, template.Values(email));
+    }
+
+    private async Task<RenderedEmail> RenderAsync(
         string name,
         object email,
         IReadOnlyDictionary<string, string> values
     )
     {
-        ArgumentNullException.ThrowIfNull(email);
-        ArgumentNullException.ThrowIfNull(values);
-
         var subject = (
             await RenderAsync($"{name}/Subject.liquid", email, values, encoder: null)
         ).Trim();

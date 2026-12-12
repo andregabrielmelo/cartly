@@ -118,7 +118,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Settings and their validation | `Web/Configurations/OptionConfigurations.cs`, and the options class next to what uses it |
 | The database schema | `Infrastructure/Data/Configurations/`, then a migration in `Infrastructure/Data/Migrations/` |
 | Seed data (Development only) | `Infrastructure/Data/SeedData.cs` |
-| Email: delivery and the wording | `Infrastructure/Email/` (`EmailSender`, `LiquidEmailRenderer`, `SmtpEmailTransport`, `Templates/<Name>/` with each email's Liquid files and `Shared/Layout.liquid`), the `Mailserver` settings ([Email]({{< relref "stack/email" >}})) |
+| Email: delivery and the wording | `Infrastructure/Email/` (`MimeKitEmailSender`, `LiquidEmailRenderer`, `Templates/<Name>/` with each email's Liquid files and `Shared/Layout.liquid`), the `Mailserver` settings ([Email]({{< relref "stack/email" >}})) |
 | Health checks | `ServiceDefaults/Extensions.cs`, `Infrastructure/InfrastructureServiceExtensions.cs` |
 | Which services run, locally and in production | `AppHost/AppHost.cs`, `AppHost/Extensions/` |
 | The production deployment: the gateway, its routes and headers, the images | `AppHost/AppHost.cs` (publish mode), `AppHost/Extensions/GatewayExtensions.cs`, `.github/workflows/publish.yml`, [Deploying]({{< relref "guides/deploying" >}}) |

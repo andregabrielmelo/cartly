@@ -14,15 +14,14 @@ Cartly sends three kinds of email: the email confirmation (which doubles as the 
 Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catches every email and shows it in a web UI, so nothing reaches a real inbox. In production the API talks to an SMTP provider; the live site uses [Resend](https://resend.com/docs/send-with-smtp).
 
 ## Why Cartly uses it
-- **One sender for every email.** A use case and `IdentityService` alike pass a typed email record to Core's `IEmailSender`, so a new email never needs a new sender or port ([ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})).
+- **One sender for every email.** A use case and `IdentityService` alike pass a typed email record to Core's `IEmailSender`, so a new email never needs a new sender or port. The same sender also takes a message given whole, for one that has no template ([ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})).
 - **Templates are files that read as the email.** Each email's subject, text and HTML are Liquid files in the repository, reviewed and tested like code. The HTML encodes every value by default.
 - **SMTP keeps the provider swappable.** Any provider, or Mailpit, is a host name, a port and a login, with no SDK and no provider-hosted templates.
 - **Links never come from the request.** They're built from the `WebApp:Url` setting, never from `Host` or `Origin`, which a client sets, so an attacker can't make Cartly email a link to their own site.
 
 ## Configuration
-- **The sender:** `backend/src/Cartly.Infrastructure/Email/EmailSender.cs`, behind Core's `IEmailSender`. It renders the email and builds the message.
-- **Delivery:** `backend/src/Cartly.Infrastructure/Email/SmtpEmailTransport.cs`, the only class that talks SMTP, behind `IEmailTransport`.
-- **Rendering:** `backend/src/Cartly.Infrastructure/Email/LiquidEmailRenderer.cs`, the one place Fluid is configured: strict variables and filters, and the encoders.
+- **The sender:** `backend/src/Cartly.Infrastructure/Email/MimeKitEmailSender.cs`, behind Core's `IEmailSender`, the only class that talks SMTP. It sends a templated email, rendered, or a message given whole.
+- **Rendering:** `backend/src/Cartly.Infrastructure/Email/LiquidEmailRenderer.cs`, the one place Fluid is configured: it finds the email's template, and sets strict variables and filters, and the encoders.
 - **The templates:** `backend/src/Cartly.Infrastructure/Email/Templates/`. Each email has a folder with its `IEmailTemplate<TEmail>` class and its `Subject.liquid`, `Text.liquid` and `Html.liquid`; `Shared/` holds the layout and the button and footer partials. The `.liquid` files are embedded resources (`Cartly.Infrastructure.csproj`).
 - **Settings:** `backend/src/Cartly.Infrastructure/Email/MailserverConfiguration.cs`, the `Mailserver` section: `Hostname`, `Port`, `Security` (MailKit's `SecureSocketOptions`, `Auto` by default), `FromAddress`, and an optional `Username` and `Password`. They're validated at startup in `backend/src/Cartly.Web/Configurations/OptionConfigurations.cs`.
 - **The links' base:** `WebApp:Url`, read through `backend/src/Cartly.Infrastructure/WebAppSettings.cs`.
@@ -45,16 +44,26 @@ Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catch
 - `IdentityService` sends `EmailConfirmationEmail` and `PasswordResetEmail`, which live next to their templates since only Infrastructure sends them.
 - Whoever sends one calls the same port: `await emailSender.SendAsync(new InvitationEmail(...), cancellationToken)`.
 
-**`EmailSender` finds the email's template,** renders it, and hands the message to the transport:
+**`MimeKitEmailSender` renders a templated email** and sends it from the application's address, as it sends a message given whole:
 
-`backend/src/Cartly.Infrastructure/Email/EmailSender.cs`:
+`backend/src/Cartly.Infrastructure/Email/MimeKitEmailSender.cs`:
+```csharp
+var rendered = await _renderer.RenderAsync(email);
+await DeliverAsync(
+    email.To,
+    _mailserver.FromAddress,
+```
+
+**`LiquidEmailRenderer` finds the email's template** among the registered `IEmailTemplate<TEmail>`s:
+
+`backend/src/Cartly.Infrastructure/Email/LiquidEmailRenderer.cs`:
 ```csharp
 // A generic method can't take its template through the constructor.
 var template = _services.GetRequiredService<IEmailTemplate<TEmail>>();
-var rendered = await _renderer.RenderAsync(template.Name, email, template.Values(email));
-// ...
-await _transport.SendAsync(message, cancellationToken);
+return RenderAsync(template.Name, email, template.Values(email));
 ```
+
+**A message given whole,** `SendAsync(to, from, subject, textBody, htmlBody)`, goes as it is, for an email that has no template. It encodes nothing, so never put user input in its `htmlBody` unencoded; prefer a template.
 
 **The template class** names the email's folder and adds the values its files read besides the record's properties: its link, built in C# so a secret always goes in the fragment.
 
@@ -85,21 +94,21 @@ public string Name => "Invitation";
 
 ## Project conventions
 - **A new email** is a record (`IEmail`), a template class (`IEmailTemplate<TEmail>`), the three Liquid files in a folder of their own, and a registration line in `InfrastructureServiceExtensions`. The [cookbook]({{< relref "guides/cookbook#send-an-email" >}}) has the steps.
-- **Never use `raw`** in a template, and never pass markup in a value. `EmailSenderSend` fails on a template that uses `raw`.
-- **Never log addresses, subjects, links, tokens or codes.** `EmailSender` logs the kind of email (`Invitation`) only, and `SmtpEmailTransport` the host.
+- **Never use `raw`** in a template, and never pass markup in a value. `LiquidEmailRendererRender` fails on a template that uses `raw`.
+- **Never log addresses, subjects, links, tokens or codes.** `MimeKitEmailSender` logs the kind of email (`InvitationEmail`) and the host only.
 - **Build every link in the template class from `WebAppSettings`,** and put any secret in the fragment.
 - **Test with the doubles:**
-  - Functional tests replace `IEmailTransport` with `FakeEmailTransport` (`factory.EmailSender`, whose `LastLinkParamsTo(email)` follows an emailed link). Integration tests use `RecordingEmailTransport`. Both record the message exactly as composed.
-  - `EmailSenderSend` (integration) renders every email, and checks that each `IEmail` has a template and that every template parses.
-  - `SmtpEmailTransportSend` runs a Mailpit container to test delivery itself.
+  - Functional tests replace `IEmailSender` with `FakeEmailSender` (`factory.EmailSender`, whose `LastLinkParamsTo(email)` follows an emailed link). Integration tests use `RecordingEmailSender`. Both render a templated email with the real `LiquidEmailRenderer` and record it instead of sending it.
+  - `LiquidEmailRendererRender` (integration) renders every email, and checks that each `IEmail` has a template and that every template parses.
+  - `MimeKitEmailSenderSend` runs a Mailpit container to test delivery itself, both methods included.
 
 ## Gotchas and limitations
 - **Email is best-effort.** It's sent in the request, after the save, and nothing retries it: a send that fails is lost, and a slow server slows the request down. Work that must reliably happen needs a transactional outbox, which Cartly leaves out ([Transactions and side effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}})).
-- **Templates aren't compiled.** A misspelled variable or filter throws when the email is rendered (strict mode), not at build time; `EmailSenderSend` renders every email so the tests catch it.
+- **Templates aren't compiled.** A misspelled variable or filter throws when the email is rendered (strict mode), not at build time; `LiquidEmailRendererRender` renders every email so the tests catch it.
 - **A partial's values are only its parameters.** `{% render %}` runs in an isolated context: pass what it needs (`label: ..., url: link`).
 - **Template folders are PascalCase.** Embedded resource names turn folders into dotted names and mangle hyphens.
 - **Mailpit runs in run mode only.** A published deployment must be given an SMTP server through the `mailserver-*` parameters.
-- **One connection per email.** `SmtpEmailTransport` connects, sends and disconnects each time, which is fine at Cartly's volume but not for bulk mail.
+- **One connection per email.** `MimeKitEmailSender` connects, sends and disconnects each time, which is fine at Cartly's volume but not for bulk mail.
 - **HTML email is its own world.** Test a template change in Mailpit, and in a real client when the layout changes; many clients ignore `<style>` blocks and modern CSS.
 - **Sending reputation is the provider's.** SPF, DKIM and DMARC records for the sending domain are set up at the provider and the DNS host, not in Cartly.
 

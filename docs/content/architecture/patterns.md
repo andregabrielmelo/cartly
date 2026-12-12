@@ -79,7 +79,7 @@ Behavior goes in the aggregate first, then in a value object. A domain service (
 Core and UseCases declare what they need from the outside world as interfaces (**ports**), and Infrastructure implements them (**adapters**):
 
 - `Core/Interfaces/IEmailSender` → `Infrastructure/Email/EmailSender`, which finds the email's template, renders its Liquid files and builds the message
-- `Infrastructure/Email/IEmailTransport` → `SmtpEmailTransport`: Infrastructure's own seam, the only class that talks to the SMTP server, which tests replace
+- `Core/Interfaces/IEmailSender` → `MimeKitEmailSender`: the only class that talks to the SMTP server, which tests replace with a fake that still renders the templates
 - `UseCases/Interfaces/IIdentityService` → `Infrastructure/Identity/IdentityService`, over ASP.NET Core Identity ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}}))
 - `UseCases/Interfaces/ITokenClaimsService` → `Infrastructure/Identity/IdentityTokenClaimService`, eShopOnWeb's token service ([ADR 018]({{< relref "architecture-decisions/adr-018-bearer-tokens-for-non-browser-clients" >}}))
 

@@ -53,8 +53,7 @@ public class AccountCodeProtection(PostgresDatabaseFixture database)
             .ToString();
 
         await using var otherInstance = await PostgresDatabaseFixture.ServicesForAsync(
-            DbContext.Database.GetConnectionString()!,
-            Emails
+            DbContext.Database.GetConnectionString()!
         );
         using var scope = otherInstance.CreateScope();
         var confirmed = await scope

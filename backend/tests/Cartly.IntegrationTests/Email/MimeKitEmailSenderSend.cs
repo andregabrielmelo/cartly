@@ -1,22 +1,24 @@
 using System.Text.Json;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Templates;
+using Cartly.UseCases.Invitations.CreateInvitation;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using MailKit.Security;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
-using MimeKit;
 
 namespace Cartly.IntegrationTests.Email;
 
 /// <summary>
-/// The SMTP transport against a real Mailpit (Testcontainers): mail goes through without a login,
+/// The SMTP sender against a real Mailpit (Testcontainers): mail goes through without a login,
 /// and with one, secured as startup validation requires (<c>Mailserver:Security</c> SslOnConnect
 /// or StartTls, <c>OptionsValidationAtStartup</c>), it refuses to send the password where the
-/// server offers no TLS. An HTML body goes with its plain-text alternative.
+/// server offers no TLS. An HTML body goes with its plain-text alternative, and a templated email
+/// goes rendered, from <c>Mailserver:FromAddress</c>.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
-public class SmtpEmailTransportSend
+public class MimeKitEmailSenderSend
 {
     private const string MailpitImage = "docker.io/axllent/mailpit:v1.31.2";
     private const int SmtpPort = 1025;
@@ -28,7 +30,14 @@ public class SmtpEmailTransportSend
         await using var mailpit = await StartMailpitAsync();
         var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
 
-        await sender.SendAsync(Message("Body", null), TestContext.Current.CancellationToken);
+        await sender.SendAsync(
+            "bea@example.com",
+            "noreply@app.test",
+            "Hello",
+            "Body",
+            null,
+            TestContext.Current.CancellationToken
+        );
 
         (await SubjectsInAsync(mailpit)).ShouldBe(["Hello"]);
     }
@@ -40,7 +49,11 @@ public class SmtpEmailTransportSend
         var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
 
         await sender.SendAsync(
-            Message("Plain body", "<p>HTML body</p>"),
+            "bea@example.com",
+            "noreply@app.test",
+            "Hello",
+            "Plain body",
+            "<p>HTML body</p>",
             TestContext.Current.CancellationToken
         );
 
@@ -51,6 +64,31 @@ public class SmtpEmailTransportSend
         );
         message.GetProperty("Text").GetString()!.Trim().ShouldBe("Plain body");
         message.GetProperty("HTML").GetString()!.ShouldContain("<p>HTML body</p>");
+    }
+
+    [Fact]
+    public async Task SendsATemplatedEmailRenderedFromTheFromAddress()
+    {
+        await using var mailpit = await StartMailpitAsync();
+        var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
+
+        await sender.SendAsync(
+            new InvitationEmail("bea@example.com", "Ada", "Party", "token", DateTimeOffset.UtcNow),
+            TestContext.Current.CancellationToken
+        );
+
+        using var http = MailpitApi(mailpit);
+        var message = await http.GetFromJsonAsync<JsonElement>(
+            "/api/v1/message/latest",
+            TestContext.Current.CancellationToken
+        );
+        message
+            .GetProperty("Subject")
+            .GetString()
+            .ShouldBe("Ada shared the list \"Party\" with you");
+        message.GetProperty("From").GetProperty("Address").GetString().ShouldBe("noreply@app.test");
+        message.GetProperty("Text").GetString()!.ShouldContain("https://app.test/invite#t=token");
+        message.GetProperty("HTML").GetString()!.ShouldContain("Open the invitation</a>");
     }
 
     [Fact]
@@ -69,7 +107,14 @@ public class SmtpEmailTransportSend
         );
 
         await Should.ThrowAsync<NotSupportedException>(() =>
-            sender.SendAsync(Message("Body", null), TestContext.Current.CancellationToken)
+            sender.SendAsync(
+                "bea@example.com",
+                "noreply@app.test",
+                "Hello",
+                "Body",
+                null,
+                TestContext.Current.CancellationToken
+            )
         );
 
         (await SubjectsInAsync(mailpit)).ShouldBeEmpty();
@@ -97,24 +142,14 @@ public class SmtpEmailTransportSend
         return container;
     }
 
-    private static MimeMessage Message(string textBody, string? htmlBody)
-    {
-        var message = new MimeMessage();
-        message.From.Add(MailboxAddress.Parse("noreply@app.test"));
-        message.To.Add(MailboxAddress.Parse("bea@example.com"));
-        message.Subject = "Hello";
-        message.Body = new BodyBuilder { TextBody = textBody, HtmlBody = htmlBody }.ToMessageBody();
-        return message;
-    }
-
-    private static SmtpEmailTransport SenderFor(
+    private static MimeKitEmailSender SenderFor(
         IContainer mailpit,
         string? username,
         string? password,
         SecureSocketOptions security
     ) =>
         new(
-            NullLogger<SmtpEmailTransport>.Instance,
+            NullLogger<MimeKitEmailSender>.Instance,
             Options.Create(
                 new MailserverConfiguration
                 {
@@ -125,8 +160,25 @@ public class SmtpEmailTransportSend
                     Password = password,
                     Security = security,
                 }
-            )
+            ),
+            InvitationRenderer()
         );
+
+    /// <summary>The real Liquid files, with the invitation's link built by a stand-in template.</summary>
+    private static LiquidEmailRenderer InvitationRenderer()
+    {
+        var template = Substitute.For<IEmailTemplate<InvitationEmail>>();
+        template.Name.Returns("Invitation");
+        template
+            .Values(Arg.Any<InvitationEmail>())
+            .Returns(call => new Dictionary<string, string>
+            {
+                ["link"] = $"https://app.test/invite#t={call.Arg<InvitationEmail>().Token}",
+            });
+        return new LiquidEmailRenderer(
+            new ServiceCollection().AddSingleton(template).BuildServiceProvider()
+        );
+    }
 
     private static HttpClient MailpitApi(IContainer mailpit) =>
         new()

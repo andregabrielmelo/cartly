@@ -224,8 +224,7 @@ public static class InfrastructureServiceExtensions
 
         builder
             .Services.AddSingleton<LiquidEmailRenderer>()
-            .AddSingleton<IEmailTransport, SmtpEmailTransport>()
-            .AddScoped<IEmailSender, EmailSender>()
+            .AddScoped<IEmailSender, MimeKitEmailSender>()
             // One template per email (ADR 040).
             .AddSingleton<IEmailTemplate<EmailConfirmationEmail>, EmailConfirmationEmailTemplate>()
             .AddSingleton<IEmailTemplate<PasswordResetEmail>, PasswordResetEmailTemplate>()

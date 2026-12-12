@@ -1,39 +1,59 @@
 using System.Collections.Concurrent;
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email;
-using MimeKit;
+using Microsoft.Extensions.Options;
 
 namespace Cartly.FunctionalTests;
 
-/// <summary>An email the fake delivered: <see cref="Body"/> is the plain-text part.</summary>
+/// <summary>An email the fake sent: <see cref="Body"/> is the plain-text part.</summary>
 public sealed record SentEmail(string To, string From, string Subject, string Body, string? Html);
 
 /// <summary>
-/// Stands in for SMTP: records each message the application composed, exactly as it would have
-/// been delivered.
+/// Stands in for SMTP: records each email instead of sending it. A templated email is rendered by
+/// the real <see cref="LiquidEmailRenderer"/> first, so tests read its real subject, bodies and link.
 /// </summary>
-public sealed class FakeEmailTransport : IEmailTransport
+public sealed class FakeEmailSender(
+    LiquidEmailRenderer renderer,
+    IOptions<MailserverConfiguration> mailserverOptions
+) : IEmailSender
 {
+    private readonly LiquidEmailRenderer _renderer = renderer;
+    private readonly MailserverConfiguration _mailserver = mailserverOptions.Value;
+
     public ConcurrentQueue<SentEmail> Sent { get; } = new();
 
     /// <summary>When set, every send throws this, like an SMTP outage.</summary>
     public Exception? FailWith { get; set; }
 
-    public Task SendAsync(MimeMessage message, CancellationToken cancellationToken)
+    public async Task SendAsync<TEmail>(TEmail email, CancellationToken cancellationToken)
+        where TEmail : IEmail
     {
-        ArgumentNullException.ThrowIfNull(message);
+        ArgumentNullException.ThrowIfNull(email);
+        var rendered = await _renderer.RenderAsync(email);
+        await SendAsync(
+            email.To,
+            _mailserver.FromAddress,
+            rendered.Subject,
+            rendered.Text,
+            rendered.Html,
+            cancellationToken
+        );
+    }
+
+    public Task SendAsync(
+        string to,
+        string from,
+        string subject,
+        string textBody,
+        string? htmlBody,
+        CancellationToken cancellationToken = default
+    )
+    {
         if (FailWith is not null)
         {
             throw FailWith;
         }
-        Sent.Enqueue(
-            new SentEmail(
-                message.To.Mailboxes.Single().Address,
-                message.From.Mailboxes.Single().Address,
-                message.Subject ?? string.Empty,
-                message.TextBody ?? string.Empty,
-                message.HtmlBody
-            )
-        );
+        Sent.Enqueue(new SentEmail(to, from, subject, textBody, htmlBody));
         return Task.CompletedTask;
     }
 

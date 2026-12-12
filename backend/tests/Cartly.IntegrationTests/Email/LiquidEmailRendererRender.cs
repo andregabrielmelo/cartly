@@ -11,39 +11,44 @@ using Fluid;
 namespace Cartly.IntegrationTests.Email;
 
 /// <summary>
-/// The emails as <see cref="IEmailSender"/> renders them from their Liquid templates: each one's
+/// The emails as <see cref="LiquidEmailRenderer"/> renders them from their Liquid templates: each one's
 /// subject, bodies and link to the web app, with codes and tokens in the fragment only (ADR 021),
 /// every value HTML-encoded in the HTML part, and a template for every email (ADR 040).
 /// </summary>
-public partial class EmailSenderSend(PostgresDatabaseFixture database)
+public partial class LiquidEmailRendererRender(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)
 {
     private static readonly DateTimeOffset ExpiresAt = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
 
-    private static string NewAddress() => $"bea-{Guid.NewGuid():N}@example.com";
+    private const string To = "bea@example.com";
 
-    private Task SendAsync<TEmail>(TEmail email)
+    private Task<RenderedEmail> RenderAsync<TEmail>(TEmail email)
         where TEmail : IEmail =>
-        Services
-            .GetRequiredService<IEmailSender>()
-            .SendAsync(email, TestContext.Current.CancellationToken);
+        Services.GetRequiredService<LiquidEmailRenderer>().RenderAsync(email);
+
+    /// <summary>The one link to the web app in the plain-text part.</summary>
+    private static Uri LinkIn(RenderedEmail email) =>
+        new(
+            email
+                .Text.Split(['\n', '\r', ' '])
+                .Single(word =>
+                    word.StartsWith(PostgresDatabaseFixture.ClientUrl, StringComparison.Ordinal)
+                )
+        );
 
     [Fact]
     public async Task LinksToTheWebAppWithTheTokenInTheFragment()
     {
-        var to = NewAddress();
+        var rendered = await RenderAsync(
+            new InvitationEmail(To, "Ada", "Party", "tok_en-1", ExpiresAt)
+        );
 
-        await SendAsync(new InvitationEmail(to, "Ada", "Party", "tok_en-1", ExpiresAt));
-
-        var sent = Emails.Sent.Last(email => email.To == to);
-        sent.Subject.ShouldBe("Ada shared the list \"Party\" with you");
-        sent.Body.ShouldContain("2026-12-06 12:00 UTC");
-        Emails
-            .LastLinkTo(to)
+        rendered.Subject.ShouldBe("Ada shared the list \"Party\" with you");
+        rendered.Text.ShouldContain("2026-12-06 12:00 UTC");
+        LinkIn(rendered)
             .ToString()
             .ShouldBe($"{PostgresDatabaseFixture.ClientUrl}/invite#t=tok_en-1");
-        sent.Html.ShouldNotBeNull();
-        sent.Html.ShouldContain(
+        rendered.Html.ShouldContain(
             $"href=\"{PostgresDatabaseFixture.ClientUrl}/invite#t=tok_en-1\"",
             Case.Sensitive
         );
@@ -52,12 +57,11 @@ public partial class EmailSenderSend(PostgresDatabaseFixture database)
     [Fact]
     public async Task WrapsTheHtmlInTheLayoutTitledWithTheSubject()
     {
-        var to = NewAddress();
+        var rendered = await RenderAsync(
+            new InvitationEmail(To, "Ada", "Party", "token", ExpiresAt)
+        );
 
-        await SendAsync(new InvitationEmail(to, "Ada", "Party", "token", ExpiresAt));
-
-        var html = Emails.Sent.Last(email => email.To == to).Html;
-        html.ShouldNotBeNull();
+        var html = rendered.Html;
         html.ShouldStartWith("<!doctype html>");
         html.ShouldContain(
             "<title>Ada shared the list &quot;Party&quot; with you</title>",
@@ -71,14 +75,11 @@ public partial class EmailSenderSend(PostgresDatabaseFixture database)
     [Fact]
     public async Task EncodesTheNamesInTheHtmlBody()
     {
-        var to = NewAddress();
-
-        await SendAsync(
-            new InvitationEmail(to, "<b>Ada</b>", "<script>alert(1)</script>", "token", ExpiresAt)
+        var rendered = await RenderAsync(
+            new InvitationEmail(To, "<b>Ada</b>", "<script>alert(1)</script>", "token", ExpiresAt)
         );
 
-        var html = Emails.Sent.Last(email => email.To == to).Html;
-        html.ShouldNotBeNull();
+        var html = rendered.Html;
         html.ShouldNotContain("<script>", Case.Insensitive);
         html.ShouldNotContain("<b>", Case.Insensitive);
         html.ShouldContain("&lt;script&gt;alert(1)&lt;/script&gt;", Case.Sensitive);
@@ -88,53 +89,42 @@ public partial class EmailSenderSend(PostgresDatabaseFixture database)
     [Fact]
     public async Task KeepsAccentedLettersReadableAndTheTextPartUnencoded()
     {
-        var to = NewAddress();
+        var rendered = await RenderAsync(
+            new InvitationEmail(To, "João", "Pão & Café", "token", ExpiresAt)
+        );
 
-        await SendAsync(new InvitationEmail(to, "João", "Pão & Café", "token", ExpiresAt));
-
-        var sent = Emails.Sent.Last(email => email.To == to);
-        sent.Subject.ShouldBe("João shared the list \"Pão & Café\" with you");
-        sent.Body.ShouldContain("João invited you to the shopping list \"Pão & Café\"");
-        sent.Html.ShouldNotBeNull();
-        sent.Html.ShouldContain("João invited you to the shopping list", Case.Sensitive);
-        sent.Html.ShouldContain("Pão &amp; Café", Case.Sensitive);
+        rendered.Subject.ShouldBe("João shared the list \"Pão & Café\" with you");
+        rendered.Text.ShouldContain("João invited you to the shopping list \"Pão & Café\"");
+        rendered.Html.ShouldContain("João invited you to the shopping list", Case.Sensitive);
+        rendered.Html.ShouldContain("Pão &amp; Café", Case.Sensitive);
     }
 
     [Fact]
     public async Task LinksTheConfirmationToConfirmEmailWithTheUserAndCodeInTheFragment()
     {
-        var to = NewAddress();
+        var rendered = await RenderAsync(new EmailConfirmationEmail(To, UserId.From(42), "c0de_-"));
 
-        await SendAsync(new EmailConfirmationEmail(to, UserId.From(42), "c0de_-"));
-
-        var sent = Emails.Sent.Last(email => email.To == to);
-        sent.Subject.ShouldBe("Confirm your email");
-        sent.Body.ShouldStartWith("Welcome! Confirm your email address");
-        Emails
-            .LastLinkTo(to)
+        rendered.Subject.ShouldBe("Confirm your email");
+        rendered.Text.ShouldStartWith("Welcome! Confirm your email address");
+        LinkIn(rendered)
             .ToString()
             .ShouldBe(
                 $"{PostgresDatabaseFixture.ClientUrl}/auth/confirm-email#userId=42&code=c0de_-"
             );
-        sent.Html.ShouldNotBeNull();
-        sent.Html.ShouldContain("Confirm email</a>", Case.Sensitive);
+        rendered.Html.ShouldContain("Confirm email</a>", Case.Sensitive);
     }
 
     [Fact]
     public async Task LinksThePasswordResetToResetPasswordWithTheEmailAndCodeInTheFragment()
     {
-        var to = NewAddress();
+        var rendered = await RenderAsync(new PasswordResetEmail(To, "c0de"));
 
-        await SendAsync(new PasswordResetEmail(to, "c0de"));
-
-        var sent = Emails.Sent.Last(email => email.To == to);
-        sent.Subject.ShouldBe("Reset your password");
-        var link = Emails.LastLinkTo(to);
+        rendered.Subject.ShouldBe("Reset your password");
+        var link = LinkIn(rendered);
         link.GetLeftPart(UriPartial.Path)
             .ShouldBe($"{PostgresDatabaseFixture.ClientUrl}/auth/reset-password");
-        Uri.UnescapeDataString(link.Fragment).ShouldBe($"#email={to}&code=c0de");
-        sent.Html.ShouldNotBeNull();
-        sent.Html.ShouldContain("Choose a new password</a>", Case.Sensitive);
+        Uri.UnescapeDataString(link.Fragment).ShouldBe($"#email={To}&code=c0de");
+        rendered.Html.ShouldContain("Choose a new password</a>", Case.Sensitive);
     }
 
     [Fact]
@@ -144,7 +134,7 @@ public partial class EmailSenderSend(PostgresDatabaseFixture database)
         {
             typeof(IEmail).Assembly,
             typeof(InvitationEmail).Assembly,
-            typeof(EmailSender).Assembly,
+            typeof(LiquidEmailRenderer).Assembly,
         }
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => type is { IsClass: true, IsAbstract: false })
@@ -163,7 +153,7 @@ public partial class EmailSenderSend(PostgresDatabaseFixture database)
     [Fact]
     public void EveryTemplateParsesAndNoneWritesRawValues()
     {
-        var assembly = typeof(EmailSender).Assembly;
+        var assembly = typeof(LiquidEmailRenderer).Assembly;
         var templates = assembly
             .GetManifestResourceNames()
             .Where(name => name.EndsWith(".liquid", StringComparison.Ordinal))

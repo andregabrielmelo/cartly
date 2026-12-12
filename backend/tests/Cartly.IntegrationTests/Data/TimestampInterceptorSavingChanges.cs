@@ -136,7 +136,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         );
         await using var services = await PostgresDatabaseFixture.ServicesForAsync(
             DbContext.Database.GetConnectionString()!,
-            new RecordingEmailTransport(),
             services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(frozen))
         );
         var list = await SavedListAsync();

@@ -63,8 +63,8 @@ Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what
 4. **Register the template** in `InfrastructureServiceExtensions`: `.AddSingleton<IEmailTemplate<YourEmail>, YourEmailTemplate>()`.
 5. **The sender** injects `IEmailSender` and calls `SendAsync(new YourEmail(...), cancellationToken)` after saving. Decide what a failed send means: `CreateInvitationHandler` logs it with the ids and answers `emailSent: false`, since the owner can still share the link. Its unit test substitutes `IEmailSender` (`CreateInvitationHandlerHandle`).
 6. **Tests:**
-   - Add the email's subject, text, HTML and link to `EmailSenderSend` (integration). That class also fails when an `IEmail` has no registered template or a template doesn't parse.
-   - In functional tests the factory replaces the transport with `FakeEmailTransport`; assert on `factory.EmailSender.Sent`.
+   - Add the email's subject, text, HTML and link to `LiquidEmailRendererRender` (integration). That class also fails when an `IEmail` has no registered template or a template doesn't parse.
+   - In functional tests the factory replaces `IEmailSender` with `FakeEmailSender`, which renders the email for real; assert on `factory.EmailSender.Sent`.
 7. Don't log the email address, the subject, the link or the body. They're personal data, and nothing redacts logs.
 
 Sending inside the request adds the SMTP round trip to its time, and a failure isn't retried. For mail that must arrive, use a transactional outbox (see the full template).
@@ -80,7 +80,7 @@ Emails that carry an Identity code (confirmation, password reset, and anything l
    - `IdentityService` sends it with `_emails.SendAsync(...)`. A failed send is logged with the user's id, and the request still succeeds.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`AccountErrors.InvalidCodeResult`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading the code from the fragment with `takeFragmentParams` (`core/router/fragment-params.ts`, which also clears it from the address bar), and a call in `services/account-service.ts`.
-6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording transport) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
+6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's `RecordingEmailSender`) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
 
@@ -165,7 +165,7 @@ Anything outside the process, such as an HTTP API, a payment provider or a messa
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**
    - Handlers depend on the interface, so unit tests substitute it.
-   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailTransport` replaces Infrastructure's `IEmailTransport`.
+   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces `IEmailSender`.
    - Test the real client against a stub HTTP handler, not the live service.
 5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "architecture/best-practices#health-checks" >}})).
 
