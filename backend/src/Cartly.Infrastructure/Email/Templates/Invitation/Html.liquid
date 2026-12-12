@@ -1,0 +1,4 @@
+<h1 style="margin:0 0 16px;font-size:20px;font-weight:600;">{{ inviterName }} shared a list with you</h1>
+<p style="margin:0;">{{ inviterName }} invited you to the shopping list "{{ listName }}" on Cartly, where you can add, change and check items together. The invitation works once, for this email address, until {{ expiresAtUtc | date: "%Y-%m-%d %H:%M" }} UTC.</p>
+{% render 'Shared/Button.liquid', label: 'Open the invitation', url: link %}
+{% render 'Shared/Footer.liquid', text: "If you don't know who sent it, you can ignore this email." %}

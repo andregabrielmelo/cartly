@@ -26,6 +26,7 @@
     <PackageVersion Include="CommunityToolkit.Aspire.Hosting.MailPit" Version="17.0.0" />
     <PackageVersion Include="EFCore.NamingConventions" Version="11.0.0" />
     <PackageVersion Include="FastEndpoints" Version="9.0.0" />
+    <PackageVersion Include="Fluid.Core" Version="3.0.1" />
     <PackageVersion Include="FastEndpoints.Swagger" Version="9.0.0" />
     <PackageVersion Include="MailKit" Version="5.0.0" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />

@@ -29,8 +29,8 @@ public sealed class FakeEmailTransport : IEmailTransport
             new SentEmail(
                 message.To.Mailboxes.Single().Address,
                 message.From.Mailboxes.Single().Address,
-                message.Subject,
-                message.TextBody,
+                message.Subject ?? string.Empty,
+                message.TextBody ?? string.Empty,
                 message.HtmlBody
             )
         );

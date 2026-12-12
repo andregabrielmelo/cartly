@@ -62,6 +62,15 @@
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.0, 12.0.0)"
         }
       },
+      "Fluid.Core": {
+        "type": "Direct",
+        "requested": "[3.0.1, )",
+        "resolved": "3.0.1",
+        "contentHash": "x5knMz0M5stAbae8GEeXnxgBvj48Eza4J1VPo3jCKI5hohcYokuNY4vUXCAu7cK/W8RA5GPIe5aLew8b+6CmrQ==",
+        "dependencies": {
+          "Parlot": "2.5.1"
+        }
+      },
       "MailKit": {
         "type": "Direct",
         "requested": "[5.0.0, )",
@@ -387,6 +396,11 @@
         "dependencies": {
           "OpenTelemetry.Api": "1.21.0"
         }
+      },
+      "Parlot": {
+        "type": "Transitive",
+        "resolved": "2.5.1",
+        "contentHash": "85yu455mmWgH6p/5LZhKDFqCC41+1fACeS3r2ruTO1AmsjrxEnZ9A9ly6NBlX8eRONQSGyjCB3XlWSD1mbYgRw=="
       },
       "Pipelines.Sockets.Unofficial": {
         "type": "Transitive",

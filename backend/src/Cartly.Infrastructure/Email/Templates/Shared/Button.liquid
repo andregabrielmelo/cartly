@@ -1,0 +1,6 @@
+{%- comment -%}
+  A button to url, with the link also written out for clients that block buttons.
+  Parameters: label, url.
+{%- endcomment -%}
+<p style="margin:24px 0;"><a href="{{ url }}" style="display:inline-block;padding:12px 20px;border-radius:8px;background:#171717;color:#fafafa;font-weight:600;text-decoration:none;">{{ label }}</a></p>
+<p style="margin:0 0 16px;font-size:13px;color:#737373;">Or paste this link into your browser:<br><a href="{{ url }}" style="color:#737373;word-break:break-all;">{{ url }}</a></p>

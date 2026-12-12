@@ -137,8 +137,8 @@ public sealed class RecordingEmailTransport : IEmailTransport
         Sent.Enqueue(
             (
                 message.To.Mailboxes.Single().Address,
-                message.Subject,
-                message.TextBody,
+                message.Subject ?? string.Empty,
+                message.TextBody ?? string.Empty,
                 message.HtmlBody
             )
         );
