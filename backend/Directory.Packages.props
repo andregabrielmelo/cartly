@@ -9,7 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Ardalis.GuardClauses" Version="6.0.0" />
-    <PackageVersion Include="Ardalis.Result" Version="10.1.0" />
     <PackageVersion Include="Ardalis.SmartEnum" Version="9.0.0" />
     <PackageVersion Include="Ardalis.Specification" Version="10.0.0" />
     <PackageVersion Include="Ardalis.Specification.EntityFrameworkCore" Version="10.0.0" />

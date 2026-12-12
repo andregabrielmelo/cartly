@@ -23,7 +23,7 @@ Security points are called out wherever they come up.
 | [FastEndpoints]({{< relref "stack/fastendpoints" >}}) | The HTTP API: one class per endpoint, request validation, results as problem details |
 | [OpenAPI and the API contract]({{< relref "stack/openapi" >}}) | The OpenAPI document, Scalar, the committed `v1.json` and the frontend's generated types |
 | [Mediator]({{< relref "stack/mediator" >}}) | Commands, queries, their handlers, pipeline behaviors and domain events |
-| [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Ardalis.Result, SmartEnum, GuardClauses, Specification and Vogen, and when to use a result or an exception |
+| [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) | Results as C# unions, SmartEnum, GuardClauses, Specification and Vogen, and when to use a result or an exception |
 | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) | Persistence: the model, interceptors, concurrency, migrations, raw SQL reads |
 | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) | Accounts, the session cookie, bearer tokens, CSRF and permissions, as one design |
 | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) | Caching query results, invalidating them, and what's safe to cache |
@@ -42,7 +42,7 @@ The versions live in `backend/Directory.Packages.props` (central package managem
 |---|---|---|
 | API | FastEndpoints, FastEndpoints.Swagger, Scalar.AspNetCore | [FastEndpoints]({{< relref "stack/fastendpoints" >}}), [OpenAPI]({{< relref "stack/openapi" >}}) |
 | Application | Mediator.Abstractions, Mediator.SourceGenerator | [Mediator]({{< relref "stack/mediator" >}}) |
-| Domain | Ardalis.Result, Ardalis.SmartEnum, Ardalis.GuardClauses, Ardalis.Specification, Vogen | [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) |
+| Domain | C# 15 unions (results), Ardalis.SmartEnum, Ardalis.GuardClauses, Ardalis.Specification, Vogen | [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) |
 | Data | Microsoft.EntityFrameworkCore (and .Relational, .Design), Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Ardalis.Specification.EntityFrameworkCore, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) |
 | Security | Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.AspNetCore.Authentication.JwtBearer, plus ASP.NET Core's Data Protection, antiforgery and rate limiting | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) |
 | Caching | Microsoft.Extensions.Caching.Hybrid, Aspire.StackExchange.Redis.DistributedCaching | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) |

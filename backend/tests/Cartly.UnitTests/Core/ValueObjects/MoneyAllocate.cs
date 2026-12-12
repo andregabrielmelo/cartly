@@ -3,7 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Splitting money by ratios (Fowler's allocate): the parts always add up to the whole.</summary>
 public class MoneyAllocate
 {
-    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).Value;
+    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).ShouldSucceed();
 
     private static decimal[] Amounts(IReadOnlyList<Money> parts) =>
         [.. parts.Select(part => part.Amount)];
@@ -28,7 +28,8 @@ public class MoneyAllocate
     {
         Money
             .Create(1m, Currency.USD)
-            .Value.Allocate(1, 1)
+            .ShouldSucceed()
+            .Allocate(1, 1)
             .ShouldAllBe(part => part.Currency == Currency.USD);
     }
 

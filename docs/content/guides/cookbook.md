@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/ListUsers/ListUsersEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return `Result.Forbidden()`. See `UseCases/Users/UpdateUser/UpdateUserHandler.cs`.
+   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListUsersEndpoint.cs`.
+   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return a `Forbidden` error from `<Aggregate>Errors` that names the action (`UserErrors.CannotUpdateOthers`). See `UseCases/Users/Update/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -28,7 +28,7 @@ Short recipes for things that come up after the first feature. Each one lists th
 
 A paged collection is sorted and searched by the API, never by the browser ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}), [Designing the API]({{< relref "guides/api-design#sorting-and-searching-collections" >}})). `ListShoppingLists` is the example to copy:
 
-1. **The fields:** an enum of what may be sorted, next to the query (`UseCases/ShoppingLists/ListShoppingLists/ShoppingListSortField.cs`), and a `SortOrder<TField>` (`UseCases/Sorting`) on the query record, with the search text.
+1. **The fields:** an enum of what may be sorted, next to the query (`UseCases/ShoppingLists/List/ShoppingListSortField.cs`), and a `SortOrder<TField>` (`UseCases/Sorting`) on the query record, with the search text.
 2. **The request:** `sort` and `q`, bound from `PaginationConstants.SortParameter` and `SearchParameter` (`ListShoppingListsRequest`). The validator accepts only the enum's names, with an optional leading minus (`SortParameter.IsValid<TField>`, its message from `SortParameter.Describe<TField>()`), and caps `q` at `PaginationConstants.MaxSearchLength`. The endpoint turns `sort` into a `SortOrder<TField>` with `SortParameter.TryParse`.
 3. **Search in SQL:** the query service's `FromSqlRaw` keeps every value a `{n}` parameter, and matches ignoring case and accents:
    ```sql
@@ -59,7 +59,7 @@ Emails that carry an Identity code (confirmation, password reset, and anything l
 1. **Port:** add a method to `UseCases/Interfaces/IIdentityService.cs`, taking and returning only the application's types (`UserId`, `EmailAddress`, `Result`).
 2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link with `WebAppSettings.LinkWithFragment("/auth/your-page", ...)`, so the code travels in the fragment (`#userId=…&code=…`), which browsers never send to a server or log.
 3. **The email:** add a template in `Infrastructure/Email/Templates/` (`Subject`, `Body`, `Html`) and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links. A failed send is logged with the user's id, and the request still succeeds.
-4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`AccountErrors.InvalidCodeResult`).
+4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 whose `detail` says so (`AccountErrors.InvalidCode`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading the code from the fragment with `takeFragmentParams` (`core/router/fragment-params.ts`, which also clears it from the address bar), and a call in `services/account-service.ts`.
 6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 

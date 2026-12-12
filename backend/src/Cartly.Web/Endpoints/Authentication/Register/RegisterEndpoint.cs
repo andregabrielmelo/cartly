@@ -1,6 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.ValueObjects;
-using Cartly.UseCases.Users.RegisterUser;
+using Cartly.UseCases.Users.Register;
 using Cartly.Web.Configurations;
 
 namespace Cartly.Web.Endpoints.Authentication.Register;
@@ -63,6 +63,10 @@ public class RegisterEndpoint(IMediator mediator)
             ),
             cancellationToken
         );
-        return result.IsSuccess ? TypedResults.Created("/users/me") : result.ToProblem();
+        return result switch
+        {
+            UserId => TypedResults.Created("/users/me"),
+            Error error => error.ToProblem(),
+        };
     }
 }

@@ -1,6 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Users.GetCurrentUser;
+using Cartly.UseCases.Users.GetCurrent;
 
 namespace Cartly.UnitTests.UseCases.Users;
 
@@ -37,6 +37,6 @@ public class GetCurrentUserHandlerHandle
     {
         ProfileIs(null);
 
-        (await Get()).Status.ShouldBe(ResultStatus.NotFound);
+        (await Get()).ShouldFailWith(ErrorType.NotFound);
     }
 }

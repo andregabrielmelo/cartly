@@ -1,5 +1,4 @@
 using System.Globalization;
-using Ardalis.Result;
 using Cartly.Infrastructure.Identity;
 using Cartly.IntegrationTests.Data;
 using Cartly.UseCases.Authentication;
@@ -38,13 +37,12 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
             Password,
             Cancellation
         );
-        created.IsSuccess.ShouldBeTrue();
         if (emailConfirmed)
         {
-            await ConfirmEmailAsync(created.Value);
+            await ConfirmEmailAsync(created.ShouldSucceed());
         }
 
-        return (created.Value, email);
+        return (created.ShouldSucceed(), email);
     }
 
     private Dictionary<string, string> LastLinkParams(EmailAddress email) =>
@@ -63,9 +61,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
 
         link.AbsolutePath.ShouldBe("/auth/confirm-email");
         query["userId"].ShouldBe(id.Value.ToString(CultureInfo.InvariantCulture));
-        (
-            await Identity.ConfirmEmailAsync(id, query["code"], Cancellation)
-        ).IsSuccess.ShouldBeTrue();
+        (await Identity.ConfirmEmailAsync(id, query["code"], Cancellation)).ShouldSucceed();
         (await Identity.GetUserAsync(id, Cancellation))!.EmailConfirmed.ShouldBeTrue();
     }
 
@@ -76,8 +72,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
 
         var result = await Identity.ConfirmEmailAsync(id, "bm90LWEtY29kZQ", Cancellation);
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().ErrorCode.ShouldBe(AccountErrors.InvalidCode);
+        result.ShouldFailWith(AccountErrors.InvalidCode);
     }
 
     [Fact]
@@ -105,12 +100,10 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
             Cancellation
         );
 
-        reset.IsSuccess.ShouldBeTrue();
+        reset.ShouldSucceed();
         query["email"].ShouldBe(email.Value);
         (await StampAsync(id)).ShouldNotBe(stampBefore);
-        (
-            await Identity.CheckPasswordAsync(email, NewPassword, Cancellation)
-        ).IsSuccess.ShouldBeTrue();
+        (await Identity.CheckPasswordAsync(email, NewPassword, Cancellation)).ShouldSucceed();
     }
 
     [Fact]
@@ -141,11 +134,9 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
         );
         var changed = await Identity.ChangePasswordAsync(id, Password, NewPassword, Cancellation);
 
-        wrong.Status.ShouldBe(ResultStatus.Invalid);
-        changed.IsSuccess.ShouldBeTrue();
+        wrong.ShouldFailWith(ErrorType.Invalid);
+        changed.ShouldSucceed();
         (await StampAsync(id)).ShouldNotBe(stampBefore);
-        (
-            await Identity.CheckPasswordAsync(email, NewPassword, Cancellation)
-        ).IsSuccess.ShouldBeTrue();
+        (await Identity.CheckPasswordAsync(email, NewPassword, Cancellation)).ShouldSucceed();
     }
 }

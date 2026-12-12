@@ -60,15 +60,11 @@ public class CreateTokenEndpoint(IMediator mediator)
             new CreateTokenCommand(new EmailAddress(request.Email), request.Password),
             cancellationToken
         );
-        return result.IsSuccess
-            ? TypedResults.Ok(
-                new TokenResponse
-                {
-                    AccessToken = result.Value.Token,
-                    TokenType = "Bearer",
-                    ExpiresAt = result.Value.ExpiresAt,
-                }
-            )
-            : result.ToProblem();
+        return result.ToOkResult(token => new TokenResponse
+        {
+            AccessToken = token.Token,
+            TokenType = "Bearer",
+            ExpiresAt = token.ExpiresAt,
+        });
     }
 }

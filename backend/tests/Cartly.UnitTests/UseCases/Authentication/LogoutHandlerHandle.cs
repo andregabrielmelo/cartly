@@ -15,7 +15,7 @@ public class LogoutHandlerHandle
             TestContext.Current.CancellationToken
         );
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await identity.Received(1).SignOutAsync();
     }
 }

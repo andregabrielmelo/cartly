@@ -8,13 +8,13 @@ paths:
 Extends [AGENTS.md](../../AGENTS.md) §4; when they disagree, AGENTS.md wins. Decisions: ADR 003 (Mediator), ADR 017 (caching), ADR 020 and 024 (concurrency), ADR 021 (sharing). Results and errors are in [results and exceptions](results-and-exceptions.md).
 
 ## When this applies
-Adding or changing what the application does for one request. Model on `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/` (a command on an aggregate with children), `ShoppingLists/DeleteShoppingList/` (owner-only, `If-Match`) and `Users/GetCurrentUser/` (a cached query).
+Adding or changing what the application does for one request. Model on `backend/src/Cartly.UseCases/ShoppingListItems/Add/` (a command on an aggregate with children), `ShoppingLists/Delete/` (owner-only, `If-Match`) and `Users/GetCurrent/` (a cached query).
 
 ## Steps
-1. **Folder** `UseCases/<Aggregate>/<VerbNoun>/`: `<Aggregate>` is the root's plural (`ShoppingLists`, `Users`, `Invitations`) or a feature without one (`Authentication`); `<VerbNoun>` is flat, even for children (`AddShoppingListItem`, never `ShoppingLists/Items/Add`). The endpoint folder uses the same name.
-2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail with a field-level error (`decimal? Quantity`, checked in the handler with `ResultFields.ForField`). An XML comment says what's not obvious (idempotency, who may call it).
+1. **Folder** `UseCases/<Feature>/<Verb>/`: `<Feature>` is the plural noun: the root's (`ShoppingLists`, `Users`, `Invitations`), a child collection with use cases of its own (`ShoppingListItems`, `ShoppingListMembers`; no repository of its own) or a feature without an aggregate (`Authentication`); `<Verb>` is only the verb (`Add`, `Create`, `GetCurrent`), the type inside keeps the full name (`AddShoppingListItemCommand`). The endpoint folder is the same.
+2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail (`decimal? Quantity`, built in the handler, which returns the value object's `Error`). An XML comment says what's not obvious (idempotency, who may call it).
 
-   `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemCommand.cs`:
+   `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemCommand.cs`:
    ```csharp
    public record AddShoppingListItemCommand(
        ShoppingListId ListId,
@@ -25,22 +25,22 @@ Adding or changing what the application does for one request. Model on `backend/
    ```
 3. **The handler,** `<VerbNoun>Handler.cs`: `public class <VerbNoun>Handler(deps...) : ICommandHandler<TCommand, Result<T>>` (or `IQueryHandler`), using the primary-constructor parameters directly. Dependencies: `IRepository<TRoot>`, a query service, `ICurrentUser`, `TimeProvider`, `HybridCache`, the ports in `UseCases/Interfaces` and `Core/Interfaces`. Never `DbContext`, EF Core or anything from Infrastructure or Web (`LayerDependencyTests`).
 4. **The handler's body, in this order:**
-   1. **Who is calling:** `var userId = currentUser.Id; if (userId is null) return Result<T>.Unauthorized();`
+   1. **Who is calling:** `var userId = currentUser.Id; if (userId is null) return AuthenticationErrors.NotSignedIn;`
    2. **Load** the aggregate through its specification (`FirstOrDefaultAsync(new ShoppingListByIdSpecification(id), cancellationToken)`), whole, children included.
-   3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` that names the action ("Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
+   3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` error on `<Aggregate>Errors` that names the action (`ShoppingListErrors.OwnerOnlyDelete`: "Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
    4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
-   5. **Build** values that can fail: `Money.Create(...).ForField("unitPrice")`; return the failure with `created.Map()`.
+   5. **Build** values that can fail: `var price = Money.Create(...); if (!price.IsSuccess) return price.Error;`, then `price.GetValue()`.
    6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
    7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws `ConcurrencyConflictException` (409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.
    9. **Return** a DTO (`ShoppingListDto.From(list)`), never the aggregate.
 
-   `backend/src/Cartly.UseCases/ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs`:
+   `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
    ```csharp
    var userId = currentUser.Id;
    if (userId is null)
    {
-       return Result<ShoppingListDto>.Unauthorized();
+       return AuthenticationErrors.NotSignedIn;
    }
    var list = await shoppingLists.FirstOrDefaultAsync(
        new ShoppingListByIdSpecification(command.ListId),
@@ -60,7 +60,7 @@ Adding or changing what the application does for one request. Model on `backend/
 
 ## Repository or query service?
 - **`IRepository<TRoot>` + a specification** to load an aggregate, change it and save it, or to read one aggregate by id. Read-only specifications call `.AsNoTracking()`.
-- **A query service** for read models: lists, pages, joins, projections, sums in SQL. The interface goes in the use case's folder (`ShoppingLists/ListShoppingLists/IListShoppingListsQueryService.cs`), returns DTOs, and is implemented in `Infrastructure/Data/Queries/` ([persistence](persistence.md#query-services)).
+- **A query service** for read models: lists, pages, joins, projections, sums in SQL. The interface goes in the use case's folder (`ShoppingLists/List/IListShoppingListsQueryService.cs`), returns DTOs, and is implemented in `Infrastructure/Data/Queries/` ([persistence](persistence.md#query-services)).
 - Don't add a repository method per query, and don't load whole aggregates to show a list.
 
 ## DTOs
@@ -71,7 +71,7 @@ Adding or changing what the application does for one request. Model on `backend/
 ## Caching
 - A query opts in by implementing `ICacheable`: `CacheKey` is `nameof` the query plus every value the result depends on (defaults filled in), `CacheTags` from `CacheTags`, and a `CacheProfile` when the default lifetimes don't fit. The handler has no cache code.
 
-  `backend/src/Cartly.UseCases/Users/GetCurrentUser/GetCurrentUserQuery.cs`:
+  `backend/src/Cartly.UseCases/Users/GetCurrent/GetCurrentUserQuery.cs`:
   ```csharp
   public record GetCurrentUserQuery(UserId UserId) : IQuery<Result<CurrentUserDto>>, ICacheable
   {
@@ -80,7 +80,7 @@ Adding or changing what the application does for one request. Model on `backend/
 - **Never cache a query whose handler authorizes per caller** (any shopping-list or invitation query): a hit skips the handler. Never cache a caller-dependent result under a key without the caller's id.
 - **Every write that changes a cached result removes its tags** after saving, with `HybridCache.RemoveByTagAsync`:
 
-  `backend/src/Cartly.UseCases/Users/UpdateUser/UpdateUserHandler.cs`:
+  `backend/src/Cartly.UseCases/Users/Update/UpdateUserHandler.cs`:
   ```csharp
   await cache.RemoveByTagAsync(
       [CacheTags.User(user.Id), CacheTags.UserList],
@@ -94,12 +94,12 @@ Adding or changing what the application does for one request. Model on `backend/
 - **Resource-based authorization lives here,** through `ICurrentUser`, checked against freshly loaded data every time.
 - **No business rule** that belongs to an aggregate or value object; the handler orchestrates.
 - **Async with the `CancellationToken`** passed to every call.
-- **Log through `ILogger<T>`** only what an `Error`/`Unavailable` result hides from the caller; never the command.
+- **Log through `ILogger<T>`** only what an `Unexpected`/`Unavailable` error hides from the caller; never the command.
 - **Constants** that aren't one aggregate's live in `UseCases/Constants/` (`PasswordConstants`, `PaginationConstants`).
 
 ## Checklist
 - [ ] Folder and names match: `<VerbNoun>Command`/`Query`, `<VerbNoun>Handler`, same folder as the endpoint.
-- [ ] Unauthorized, NotFound (hidden) and Forbidden (named action) handled before any change.
+- [ ] `NotSignedIn`, `NotFound` (hidden) and `Forbidden` (named action) handled before any change.
 - [ ] One save; `SaveChangesAsync` on a tracked aggregate, never `UpdateAsync`.
 - [ ] Cache tags removed by every write that affects a cached query; no per-caller query cached.
-- [ ] Unit tests for every `Result`; `dotnet test tests/Cartly.UnitTests` and `tests/Cartly.ArchitectureTests`.
+- [ ] Unit tests for every result; `dotnet test tests/Cartly.UnitTests` and `tests/Cartly.ArchitectureTests`.

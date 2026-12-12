@@ -2,7 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
-using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Sorting;
 
 namespace Cartly.IntegrationTests.Data;
@@ -269,7 +269,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
             ShoppingListItemName.From("Item"),
             null,
             null,
-            price is null ? null : Money.Create(price.Value, list.Currency).Value,
+            price is null ? null : Money.Create(price.Value, list.Currency).ShouldSucceed(),
             owner.Id,
             DateTimeOffset.UtcNow
         );

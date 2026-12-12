@@ -12,15 +12,15 @@ Extends [AGENTS.md](../../AGENTS.md) §3; when they disagree, AGENTS.md wins. De
 Cartly has no MVC controllers: each HTTP operation is one FastEndpoints class (REPR: Request, Endpoint, Response).
 
 ## When this applies
-Adding or changing an HTTP operation, its request, validation, response or OpenAPI description. Model on `backend/src/Cartly.Web/Endpoints/ShoppingLists/AddShoppingListItem/` (a command with a body) and `backend/src/Cartly.Web/Endpoints/Users/GetUser/` (a query with a mapper and a permission).
+Adding or changing an HTTP operation, its request, validation, response or OpenAPI description. Model on `backend/src/Cartly.Web/Endpoints/ShoppingListItems/Add/` (a command with a body) and `backend/src/Cartly.Web/Endpoints/Users/Get/` (a query with a mapper and a permission).
 
 ## Steps
 1. **Design the route** by [Designing the API](../../docs/content/guides/api-design.md): a resource and a standard method first; for a non-CRUD operation try a PATCHed field, then a sub-resource with PUT/DELETE, then a new resource in a related collection. An action route only when none fits, recorded in the guide's Exceptions table. Never a secret in a URL (an invitation token goes in the body).
-2. **Write the use case first** ([use cases](use-cases.md)). The endpoint folder has the same name: `UseCases/ShoppingLists/AddShoppingListItem/` ↔ `Web/Endpoints/ShoppingLists/AddShoppingListItem/`, namespace `Cartly.Web.Endpoints.ShoppingLists.AddShoppingListItem`.
+2. **Write the use case first** ([use cases](use-cases.md)). The endpoint folder has the same name: `UseCases/ShoppingListItems/Add/` ↔ `Web/Endpoints/ShoppingListItems/Add/`, namespace `Cartly.Web.Endpoints.ShoppingListItems.Add`.
 3. **The request,** `<Folder>Request.cs`: a `sealed class` with `{ get; set; }` properties named as the JSON fields, route values included (`Id`), primitives only (`Guid`, `string`, `decimal?`), `required` for required body fields, an XML `<summary>` on anything not obvious (it feeds the OpenAPI document). No Data Annotations.
 4. **The validator,** `<Folder>Validator.cs`: `sealed class ... : Validator<<Folder>Request>`. Check shape and limits, using the domain's constants (`ShoppingListItemName.MaxLength`) and lookups (`MeasurementUnit.TryFromName`), so a bad value is a 400 and never a thrown exception in the endpoint.
 
-   `backend/src/Cartly.Web/Endpoints/ShoppingLists/AddShoppingListItem/AddShoppingListItemValidator.cs`:
+   `backend/src/Cartly.Web/Endpoints/ShoppingListItems/Add/AddShoppingListItemValidator.cs`:
    ```csharp
    public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItemRequest>
    // ...
@@ -47,7 +47,7 @@ Adding or changing an HTTP operation, its request, validation, response or OpenA
    ```
 8. **`ExecuteAsync`**: turn the request into a command or query (value objects built with `From`, which the validator has made safe; an optional field that's blank becomes `null`), send it once, and map the `Result` through `ResultExtensions`.
 
-   `backend/src/Cartly.Web/Endpoints/Users/GetUser/GetUserEndpoint.cs`:
+   `backend/src/Cartly.Web/Endpoints/Users/Get/GetUserEndpoint.cs`:
    ```csharp
    var result = await mediator.Send(
        new GetUserQuery(UserId.From(request.Id)),
@@ -56,16 +56,16 @@ Adding or changing an HTTP operation, its request, validation, response or OpenA
    return result.ToOkResult(Map.FromEntity);
    ```
 9. **Regenerate the contract:** `scripts/export-openapi.sh` from the repository root, then `npm run api:generate` in `frontend/`. Commit `backend/openapi/v1.json` and `frontend/src/app/core/types/api-types.ts` with the change; CI fails when either is stale.
-10. **Functional tests,** one class per route and verb (`ShoppingListItemsPost`): success, validation (400 with the field), each `Result` failure's status, and authorization ([testing](testing.md)). A new anonymous route goes into `EndpointAuthorization`'s list.
+10. **Functional tests,** one class per route and verb (`ShoppingListItemsPost`): success, validation (400 with the field), each error's status and `detail`, and authorization ([testing](testing.md)). A new anonymous route goes into `EndpointAuthorization`'s list.
 
 ## Rules
 - **Thin:** no business rules, no `DbContext`, repository or external SDK. One `mediator.Send` per request (only `GetAntiforgeryToken`, which talks to ASP.NET Core's antiforgery service, sends none).
-- **Status codes come only from `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, or a shared record's `ToResponse` that wraps them). Never build a `ProblemDetails` by hand or `switch` on `ResultStatus`.
+- **Status codes come only from `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, or a shared record's `ToResponse` that wraps them). An endpoint that answers one error its own way switches on the result (`UserId => …`, `Error error when error == UserErrors.X => …`) and ends with `Error error => error.ToProblem()`. Never build a `ProblemDetails` by hand or switch on `ErrorType`.
 - **Never share a request or validator** between endpoints, and never inherit between endpoints. Duplication between two validators is expected.
 - **Authorization:** every endpoint is authenticated by default. `Permissions(Permission.UsersRead)` takes the smart enum, never a string. Rules about one resource ("only people on this list") are the handler's, not the endpoint's.
 - **Anonymous, email-sending or expensive endpoints** get `RateLimitingConfigurations.AuthenticationPolicy` or a named policy of their own (`InvitationsPolicy`). Never FastEndpoints' `Throttle`.
-- **Concurrency headers:** a PATCH or DELETE of a versioned aggregate takes `If-Match` as a request property (`[FromHeader("If-Match", isRequired: false)] public string? IfMatch`, a FastEndpoints binding attribute, not a Data Annotation), passes `EntityTags.ExpectedVersion(request.IfMatch)` to the command, and returns the version as an `ETag` through the shared record (`ShoppingListRecord.ToResponse`). A stale version is 412, a lost race 409 (ADR 024). Model on `ShoppingLists/DeleteShoppingList/`.
-- **Naming:** the folder and class follow the use case (`<VerbNoun>`, `<VerbNoun>Endpoint`). A few older types keep their names so the OpenAPI schema names don't change (`GetUserByIdRequest`, `GetByIdUserValidator`, `TokenRequest`); new ones use `<Folder>Request` and `<Folder>Validator`.
+- **Concurrency headers:** a PATCH or DELETE of a versioned aggregate takes `If-Match` as a request property (`[FromHeader("If-Match", isRequired: false)] public string? IfMatch`, a FastEndpoints binding attribute, not a Data Annotation), passes `EntityTags.ExpectedVersion(request.IfMatch)` to the command, and returns the version as an `ETag` through the shared record (`ShoppingListRecord.ToResponse`). A stale version is 412, a lost race 409 (ADR 024). Model on `ShoppingLists/Delete/`.
+- **Naming:** the folder is the use case's verb and the class its full name (`ShoppingListItems/Add/`, `AddShoppingListItemEndpoint`). A few older types keep their names so the OpenAPI schema names don't change (`GetUserByIdRequest`, `GetByIdUserValidator`, `TokenRequest`); new ones use `<Folder>Request` and `<Folder>Validator`.
 - **One type per file.**
 
 ## Checklist

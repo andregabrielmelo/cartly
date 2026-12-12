@@ -6,7 +6,7 @@ weight: 90
 # ADR 009: Problem details for use case results
 
 ## Status
-Accepted. Revised: problem details are for use case results only; request validation and the framework's own errors (401, 403, 404, 500) use ASP.NET Core's and FastEndpoints' defaults, and there is no `traceId` extension. Revised again: every message a client shows is written by the API for people (the `<Aggregate>Errors`' messages, and an `Unauthorized` result's message as `detail`), and the Angular app shows `detail` with an inline fallback and decides by the status alone. Amended by [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}): aggregates throw domain exceptions, which Web turns into the same problem details.
+Accepted. Revised: problem details are for use case results only; request validation and the framework's own errors (401, 403, 404, 500) use ASP.NET Core's and FastEndpoints' defaults, and there is no `traceId` extension. Revised again: every message a client shows is written by the API for people (the `<Aggregate>Errors`' messages, and an `Unauthorized` result's message as `detail`), and the Angular app shows `detail` with an inline fallback and decides by the status alone. Amended by [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}): aggregates throw domain exceptions, which Web turns into the same problem details. Amended by [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}): results are C# unions, a use case's error is a `detail`, and only request validation answers with `errors` by field.
 
 ## Context
 Error responses came from five places, and each made its own choice:

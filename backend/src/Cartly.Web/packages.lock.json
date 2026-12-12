@@ -8,12 +8,6 @@
         "resolved": "6.0.0",
         "contentHash": "VPCr46YYHjcnunQpixMP/LDH56s85oTvu+wJ4zXu4JNYOm76VD0veDX3gneMV8w1XPnwJWUHrWJXrhaPAJM6QA=="
       },
-      "Ardalis.Result": {
-        "type": "Direct",
-        "requested": "[10.1.0, )",
-        "resolved": "10.1.0",
-        "contentHash": "+WgsXh+JRm0d8BZPlBUc5w0+FTda4vbWRa/IF2q4zDoRsU5BXr8w4rTbYEklZIMNgQQZTcNouR/QfBV5I/4XYQ=="
-      },
       "FastEndpoints": {
         "type": "Direct",
         "requested": "[9.0.0, )",
@@ -679,7 +673,6 @@
         "type": "Project",
         "dependencies": {
           "Ardalis.GuardClauses": "[6.0.0, )",
-          "Ardalis.Result": "[10.1.0, )",
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.SharedKernel": "[1.0.0, )",
           "Vogen": "[8.0.7, )"
@@ -729,7 +722,6 @@
       "cartly.usecases": {
         "type": "Project",
         "dependencies": {
-          "Ardalis.Result": "[10.1.0, )",
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.Core": "[1.0.0, )",
           "Microsoft.Extensions.Caching.Hybrid": "[11.0.1, )"

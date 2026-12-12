@@ -51,7 +51,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await DetailOf(response)).ShouldBe(AccountErrors.WrongCredentials.Errors.Single());
+        (await DetailOf(response)).ShouldBe(AccountErrors.WrongCredentials.Description);
     }
 
     [Fact]

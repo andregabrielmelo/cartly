@@ -25,12 +25,12 @@ public sealed class DomainExceptionMiddleware(RequestDelegate next)
         }
         catch (DomainException exception) when (!context.Response.HasStarted)
         {
-            var result = exception
+            var error = exception
                 is ShoppingListItemNotFoundException
                     or InvitationNotUsableException
                 ? Result.NotFound(exception.Message)
                 : Result.Conflict(exception.Message);
-            await result.ToProblem().ExecuteAsync(context);
+            await error.ToProblem().ExecuteAsync(context);
         }
     }
 }

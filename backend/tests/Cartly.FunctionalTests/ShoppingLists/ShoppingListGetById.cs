@@ -96,6 +96,6 @@ public class ShoppingListGetById(CustomWebApplicationFactory<Program> factory)
         problem
             .GetProperty("detail")
             .GetString()
-            .ShouldBe(Cartly.UseCases.ShoppingLists.ShoppingListErrors.NotFound.Errors.Single());
+            .ShouldBe(Cartly.UseCases.ShoppingLists.ShoppingListErrors.NotFound.Description);
     }
 }

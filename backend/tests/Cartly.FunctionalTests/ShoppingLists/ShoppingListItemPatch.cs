@@ -120,10 +120,9 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task NamesTheQuantityWhenItDoesntFitTheItemsUnit()
+    public async Task RefusesAQuantityThatDoesntFitTheItemsUnit()
     {
-        // Only the use case knows the item's unit, so the domain refuses this and the use case
-        // names the field.
+        // Only the use case knows the item's unit, so the domain refuses this, not the validator.
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
         list = await AddItemAsync(session, list.Id, new { name = "Eggs", quantity = 12m });
@@ -134,6 +133,9 @@ public class ShoppingListItemPatch(CustomWebApplicationFactory<Program> factory)
             TestContext.Current.CancellationToken
         );
 
-        (await ErrorFields.OfAsync(response)).ShouldBe(["quantity"]);
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ProblemDetail.OfAsync(response)).ShouldBe(
+            "A quantity in Piece must be a whole number."
+        );
     }
 }
