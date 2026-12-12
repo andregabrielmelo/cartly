@@ -1,17 +1,18 @@
-using System.Globalization;
 using System.Text;
 using Ardalis.GuardClauses;
 using Ardalis.Result;
 using Cartly.Core.Aggregates.UserAggregate;
+using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
+using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
+using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Cartly.Infrastructure.Identity;
@@ -20,23 +21,21 @@ namespace Cartly.Infrastructure.Identity;
 /// <see cref="IIdentityService"/> over ASP.NET Core Identity: <see cref="UserManager{TUser}"/> for
 /// accounts, codes, passwords and roles, and <see cref="SignInManager{TUser}"/> for password checks
 /// with lockout and for the session cookie (ADR 015). Codes travel Base64Url-encoded in the
-/// fragment of the links in the account emails it sends through Identity's
-/// <see cref="IEmailSender{TUser}"/> (<c>/auth/confirm-email#userId=…&amp;code=…</c>), so they never
+/// fragment of the links in the account emails it sends through <see cref="IEmailSender"/>
+/// (<c>/auth/confirm-email#userId=…&amp;code=…</c>, built by the email's template), so they never
 /// reach a server's access log.
 /// </summary>
 public sealed class IdentityService(
     ApplicationDatabaseContext db,
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    IEmailSender<ApplicationUser> accountEmails,
-    IOptions<WebAppSettings> webApp
+    IEmailSender emails
 ) : IIdentityService
 {
     private readonly ApplicationDatabaseContext _db = db;
     private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
-    private readonly IEmailSender<ApplicationUser> _accountEmails = accountEmails;
-    private readonly IOptions<WebAppSettings> _webApp = webApp;
+    private readonly IEmailSender _emails = emails;
 
     public async Task<Result<UserId>> CreateUserAsync(
         UserName name,
@@ -208,14 +207,18 @@ public sealed class IdentityService(
             candidate => candidate.ProfileId == userId,
             cancellationToken
         );
-        await SendEmailConfirmationAsync(account);
+        await SendEmailConfirmationAsync(account, cancellationToken);
     }
 
     // TODO: I think it should only work by passing userId instead of e-mail
     public async Task SendEmailConfirmationAsync(
         EmailAddress email,
         CancellationToken cancellationToken
-    ) => await SendEmailConfirmationAsync(await _userManager.FindByEmailAsync(email.Value));
+    ) =>
+        await SendEmailConfirmationAsync(
+            await _userManager.FindByEmailAsync(email.Value),
+            cancellationToken
+        );
 
     public async Task<Result> ConfirmEmailAsync(
         UserId userId,
@@ -266,12 +269,7 @@ public sealed class IdentityService(
         var passwordResetToken = await _userManager.GeneratePasswordResetTokenAsync(account);
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(passwordResetToken));
 
-        var link = _webApp.Value.LinkWithFragment(
-            "/auth/reset-password",
-            new Dictionary<string, string?> { ["email"] = account.Email, ["code"] = code }
-        );
-
-        await _accountEmails.SendPasswordResetLinkAsync(account, account.Email!, link);
+        await _emails.SendAsync(new PasswordResetEmail(account.Email!, code), cancellationToken);
     }
 
     public async Task<Result> ResetPasswordAsync(
@@ -335,7 +333,10 @@ public sealed class IdentityService(
         return changed.ToApplicationResult();
     }
 
-    private async Task SendEmailConfirmationAsync(ApplicationUser? account)
+    private async Task SendEmailConfirmationAsync(
+        ApplicationUser? account,
+        CancellationToken cancellationToken
+    )
     {
         if (account is null || account.EmailConfirmed)
         {
@@ -347,15 +348,9 @@ public sealed class IdentityService(
         );
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(emailConfirmationToken));
 
-        var link = _webApp.Value.LinkWithFragment(
-            "/auth/confirm-email",
-            new Dictionary<string, string?>
-            {
-                ["userId"] = account.ProfileId.Value.ToString(CultureInfo.InvariantCulture),
-                ["code"] = code,
-            }
+        await _emails.SendAsync(
+            new EmailConfirmationEmail(account.Email!, account.ProfileId, code),
+            cancellationToken
         );
-
-        await _accountEmails.SendConfirmationLinkAsync(account, account.Email!, link);
     }
 }

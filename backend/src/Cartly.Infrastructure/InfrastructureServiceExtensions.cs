@@ -1,14 +1,20 @@
 using System.Security.Claims;
 using Ardalis.GuardClauses;
+using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Templates;
+using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
+using Cartly.Infrastructure.Email.Templates.Invitation;
+using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Invitations.CreateInvitation;
 using Cartly.UseCases.ShoppingLists.ListShoppingLists;
 using Cartly.UseCases.Users.ListUsers;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -219,9 +225,11 @@ public static class InfrastructureServiceExtensions
         builder
             .Services.AddSingleton<LiquidEmailRenderer>()
             .AddSingleton<IEmailTransport, SmtpEmailTransport>()
-            .AddScoped<Core.Interfaces.IEmailSender, MimeKitEmailSender>()
-            .AddScoped<IEmailSender<ApplicationUser>, AccountEmailSender>()
-            .AddScoped<IEmailNotificationService, EmailNotificationService>()
+            .AddScoped<IEmailSender, EmailSender>()
+            // One template per email (ADR 039).
+            .AddSingleton<IEmailTemplate<EmailConfirmationEmail>, EmailConfirmationEmailTemplate>()
+            .AddSingleton<IEmailTemplate<PasswordResetEmail>, PasswordResetEmailTemplate>()
+            .AddSingleton<IEmailTemplate<InvitationEmail>, InvitationEmailTemplate>()
             .AddTransient<IIdentityService, IdentityService>()
             .AddTransient<ITokenClaimsService, IdentityTokenClaimService>()
             .AddSingleton<ITokenHasher, HmacTokenHasher>();

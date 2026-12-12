@@ -1,14 +1,14 @@
+using Cartly.Core.Interfaces;
 using Cartly.IntegrationTests.Data;
-using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Invitations.CreateInvitation;
 
 namespace Cartly.IntegrationTests.Email;
 
 /// <summary>
-/// The invitation email Infrastructure builds for a use case: its template, and a link to the
-/// web app with the token in the fragment only (ADR 021).
+/// The emails as <see cref="IEmailSender"/> renders them from their Liquid templates: each one's
+/// subject, bodies and link to the web app, with codes and tokens in the fragment only (ADR 021).
 /// </summary>
-public class EmailNotificationServiceSendInvitation(PostgresDatabaseFixture database)
-    : BaseEfRepoTestFixture(database)
+public class EmailSenderSend(PostgresDatabaseFixture database) : BaseEfRepoTestFixture(database)
 {
     [Fact]
     public async Task LinksToTheWebAppWithTheTokenInTheFragment()
@@ -16,9 +16,9 @@ public class EmailNotificationServiceSendInvitation(PostgresDatabaseFixture data
         var to = $"bea-{Guid.NewGuid():N}@example.com";
 
         await Services
-            .GetRequiredService<IEmailNotificationService>()
-            .SendInvitationAsync(
-                new InvitationEmailModel(
+            .GetRequiredService<IEmailSender>()
+            .SendAsync(
+                new InvitationEmail(
                     to,
                     "Ada",
                     "Party",
@@ -48,9 +48,9 @@ public class EmailNotificationServiceSendInvitation(PostgresDatabaseFixture data
         var to = $"bea-{Guid.NewGuid():N}@example.com";
 
         await Services
-            .GetRequiredService<IEmailNotificationService>()
-            .SendInvitationAsync(
-                new InvitationEmailModel(
+            .GetRequiredService<IEmailSender>()
+            .SendAsync(
+                new InvitationEmail(
                     to,
                     "<b>Ada</b>",
                     "<script>alert(1)</script>",
