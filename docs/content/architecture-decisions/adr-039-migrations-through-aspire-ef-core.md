@@ -13,7 +13,7 @@ ADR 034 put the migrations in a worker of our own, `Cartly.MigrationService`, an
 - The published Compose file keeps the guarantee: `web` waits for `migrations` with `depends_on: condition: service_completed_successfully`, and `migrations` gets `restart: "no"`.
 - The bundle creates a missing database, applies the migrations, and does nothing on a second run.
 - EF's tools found the context by running the API's `Program.cs`, which needs settings that publishing doesn't have (the connection string), so the bundle couldn't be built.
-- The generated Dockerfile's base image follows .NET 10, and Cartly targets .NET 11.
+- The generated Dockerfile's base image fell back to .NET 10's runtime (Aspire 17.0.1 writes it without the framework the bundle was built for), and Cartly targets .NET 11.
 - In run mode, the API started without its `WithReference` environment and crashed: Aspire issue [#18860](https://github.com/microsoft/aspire/issues/18860), fixed after 17.0.1.
 
 Alternatives: keep the worker (ADR 034), or publish a SQL script (`PublishAsMigrationScript()`) and run it by hand, which adds a manual step to every release.

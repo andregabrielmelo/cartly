@@ -96,7 +96,7 @@ Azure Container Apps uses `PublishAsAzureContainerAppJob()` instead, and Kuberne
 - The guide doesn't show the API waiting on the bundle container in publish mode. Cartly's published Compose file does have it: `web` waits for `migrations` with `service_completed_successfully`, and `migrations` gets `restart: "no"`.
 - It's a newer integration than the worker pattern, and still a preview package. Cartly's spike found three problems on Aspire 17.0.1:
   - EF's tools run the startup project's `Program.cs` to find the context, and Cartly's needs a connection string that publishing doesn't have. A design-time factory (`ApplicationDatabaseContextFactory`) fixes it, at the cost of describing the model twice.
-  - The bundle's Dockerfile follows .NET 10's runtime image; a .NET 11 app sets `baseImage`.
+  - The bundle's Dockerfile falls back to .NET 10's runtime image, without the framework the bundle was built for; a .NET 11 app sets `baseImage`.
   - In run mode, a project with `WaitForCompletion` on the migrations resource starts without its `WithReference` environment ([aspire#18860](https://github.com/microsoft/aspire/issues/18860)), fixed upstream after 17.0.1.
 
 ## Which one

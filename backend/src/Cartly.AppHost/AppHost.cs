@@ -9,15 +9,25 @@ var builder = DistributedApplication.CreateBuilder(args);
 // the server runs on its own, with the gateway (YARP) as its only public service.
 var compose = builder.AddDockerComposeEnvironment("compose");
 
-// Postgres, with a persistent data volume, and the application's database. Locally, AddDatabase
-// creates it; on a server the AppHost doesn't run, and the migration bundle creates it instead
-// (EF's migrator creates a missing database before applying the migrations).
+// Postgres, with a persistent data volume, and the application's database. On a server, the
+// migration bundle creates the database.
 var postgres = builder
     .AddPostgres("postgres")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent);
 
 var applicationDatabase = postgres.AddDatabase("cartly");
+
+// Applies the EF Core migrations, then exits: `dotnet ef database update` locally, a migration
+// bundle in a container when published.
+var migrations = api.AddEFMigrations("migrations")
+    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase)
+    .RunDatabaseUpdateOnStart()
+    // The default image falls back to .NET 10's runtime; the projects target .NET 11.
+    .PublishAsMigrationBundle(publishContainer: true)
+    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
 
 // Redis: HybridCache's distributed (L2) cache, shared by every API instance
 var cache = builder
@@ -42,34 +52,13 @@ var tokenHashingKey = builder.AddParameter(
     secret: true
 );
 
-// The API, HTTPS only. Its environment comes from its launch profile locally (Development) and
-// defaults to Production in a container. The database is ready once the migrations are.
-var api = builder
-    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
+var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
     .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache);
-
-// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
-// deployment never runs against an old schema (docs/content/guides/deploying.md). The API is the
-// startup project (it registers the context); the migrations live in Infrastructure. Locally it
-// runs `dotnet ef database update`; published, it's a container running an EF migration bundle.
-var migrations = api.AddEFMigrations("migrations")
-    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase)
-    .RunDatabaseUpdateOnStart()
-    // Its default base image follows .NET 10; the API targets net11.0.
-    .PublishAsMigrationBundle(
-        publishContainer: true,
-        baseImage: "mcr.microsoft.com/dotnet/runtime:11.0"
-    )
-    // A one-shot job: Compose mustn't restart it once it has exited.
-    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
-
-api.WaitForCompletion(migrations);
+    .WaitFor(cache)
+    .WaitForCompletion(migrations);
 
 // The Angular app
 var frontend = builder
