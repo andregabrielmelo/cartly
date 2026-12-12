@@ -35,15 +35,15 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
         ArgumentNullException.ThrowIfNull(unit);
         if (value <= 0)
         {
-            return QuantityErrors.NotPositive;
+            return Result.Invalid("A quantity must be more than zero.");
         }
         if (Math.Round(value, MaxDecimals) != value)
         {
-            return QuantityErrors.TooPrecise(MaxDecimals);
+            return Result.Invalid($"A quantity can't have more than {MaxDecimals} decimal places.");
         }
         if (!unit.AllowsFraction && decimal.Truncate(value) != value)
         {
-            return QuantityErrors.NotWhole(unit);
+            return Result.Invalid($"A quantity in {unit.Name} must be a whole number.");
         }
         return new Quantity(value, unit);
     }

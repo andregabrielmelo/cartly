@@ -37,11 +37,11 @@ public sealed class ExchangeRate : ValueObject
         Guard.Against.Null(to);
         if (from == to)
         {
-            return ExchangeRateErrors.SameCurrency;
+            return Result.Invalid("An exchange rate must be between two different currencies.");
         }
         if (rate <= 0)
         {
-            return ExchangeRateErrors.NotPositive;
+            Result.Invalid("An exchange rate must be more than zero.");
         }
         return new ExchangeRate(from, to, rate);
     }

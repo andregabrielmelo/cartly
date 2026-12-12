@@ -47,11 +47,13 @@ public sealed class Money : ValueObject, IComparable<Money>
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return MoneyErrors.Negative;
+            Result.Invalid("An amount can't be negative.");
         }
         if (!currency.Fits(amount))
         {
-            return MoneyErrors.TooPrecise(currency);
+            return Result.Invalid(
+                $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places."
+            );
         }
         return new Money(amount, currency);
     }
