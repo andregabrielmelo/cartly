@@ -35,7 +35,7 @@ public class ResultExtensionsToProblem
     public static TheoryData<ErrorType, int> StatusCodes() =>
         new()
         {
-            { ErrorType.Validation, 400 },
+            { ErrorType.Invalid, 400 },
             { ErrorType.Unauthorized, 401 },
             { ErrorType.Forbidden, 403 },
             { ErrorType.NotFound, 404 },
@@ -48,14 +48,14 @@ public class ResultExtensionsToProblem
     private static Error ErrorOf(ErrorType type, string description) =>
         type switch
         {
-            ErrorType.Validation => Error.Validation("Test.Code", description),
-            ErrorType.Unauthorized => Error.Unauthorized("Test.Code", description),
-            ErrorType.Forbidden => Error.Forbidden("Test.Code", description),
-            ErrorType.NotFound => Error.NotFound("Test.Code", description),
-            ErrorType.Conflict => Error.Conflict("Test.Code", description),
-            ErrorType.PreconditionFailed => Error.PreconditionFailed("Test.Code", description),
-            ErrorType.Unavailable => Error.Unavailable("Test.Code", description),
-            ErrorType.Unexpected => Error.Unexpected("Test.Code", description),
+            ErrorType.Invalid => Result.Invalid("Test.Code", description),
+            ErrorType.Unauthorized => Result.Unauthorized("Test.Code", description),
+            ErrorType.Forbidden => Result.Forbidden("Test.Code", description),
+            ErrorType.NotFound => Result.NotFound("Test.Code", description),
+            ErrorType.Conflict => Result.Conflict("Test.Code", description),
+            ErrorType.PreconditionFailed => Result.PreconditionFailed("Test.Code", description),
+            ErrorType.Unavailable => Result.Unavailable("Test.Code", description),
+            ErrorType.Unexpected => Result.Unexpected("Test.Code", description),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
 
@@ -78,7 +78,7 @@ public class ResultExtensionsToProblem
     }
 
     [Theory]
-    [InlineData(ErrorType.Validation)]
+    [InlineData(ErrorType.Invalid)]
     [InlineData(ErrorType.Unauthorized)]
     [InlineData(ErrorType.Forbidden)]
     [InlineData(ErrorType.NotFound)]
@@ -107,8 +107,8 @@ public class ResultExtensionsToProblem
     public async Task MapsTheResultsOfAnEndpoint()
     {
         Result<int> found = 7;
-        Result<int> missing = Error.NotFound("Test.Code", Description);
-        Result done = Success.Instance;
+        Result<int> missing = Result.NotFound("Test.Code", Description);
+        Result done = Result.Success;
 
         found.ToOkResult(value => value * 2).Result.ShouldBeOfType<Ok<int>>().Value.ShouldBe(14);
         var (status, _) = await ExecuteAsync(

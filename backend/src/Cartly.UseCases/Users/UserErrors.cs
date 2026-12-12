@@ -8,24 +8,24 @@ namespace Cartly.UseCases.Users;
 /// </summary>
 public static class UserErrors
 {
-    public static readonly Error EmailNotUnique = Error.Conflict(
+    public static readonly Error EmailNotUnique = Result.Conflict(
         ErrorCodes.UserEmailNotUnique,
         "An account with this email already exists. Sign in instead."
     );
 
-    public static readonly Error NotFound = Error.NotFound(
+    public static readonly Error NotFound = Result.NotFound(
         ErrorCodes.UserNotFound,
         "This user doesn't exist."
     );
 
     /// <summary>Changing someone else's profile without <c>users:write</c>.</summary>
-    public static readonly Error CannotUpdateOthers = Error.Forbidden(
+    public static readonly Error CannotUpdateOthers = Result.Forbidden(
         ErrorCodes.UserCannotUpdateOthers,
         "You don't have permission to perform this operation."
     );
 
     /// <summary>A phone number with a country code but no number, or the other way round.</summary>
-    public static readonly Error PhoneNumberIncomplete = Error.Validation(
+    public static readonly Error PhoneNumberIncomplete = Result.Invalid(
         ErrorCodes.UserPhoneNumberIncomplete,
         "A phone number needs both its country code and its number."
     );

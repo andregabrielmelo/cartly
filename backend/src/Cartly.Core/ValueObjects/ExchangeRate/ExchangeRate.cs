@@ -28,7 +28,7 @@ public sealed class ExchangeRate : ValueObject
     public decimal Rate { get; }
 
     /// <summary>
-    /// A rate from the outside world: a validation error (<see cref="ValueObjectErrors"/>) unless
+    /// A rate from the outside world: a validation error (<see cref="ExchangeRateErrors"/>) unless
     /// it's more than zero and between two different currencies.
     /// </summary>
     public static Result<ExchangeRate> Create(Currency from, Currency to, decimal rate)
@@ -37,11 +37,11 @@ public sealed class ExchangeRate : ValueObject
         Guard.Against.Null(to);
         if (from == to)
         {
-            return ValueObjectErrors.ExchangeRateSameCurrency;
+            return ExchangeRateErrors.SameCurrency;
         }
         if (rate <= 0)
         {
-            return ValueObjectErrors.ExchangeRateNotPositive;
+            return ExchangeRateErrors.NotPositive;
         }
         return new ExchangeRate(from, to, rate);
     }

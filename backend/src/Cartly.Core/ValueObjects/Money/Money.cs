@@ -39,7 +39,7 @@ public sealed class Money : ValueObject, IComparable<Money>
     public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 
     /// <summary>
-    /// An amount from the outside world: a validation error (<see cref="ValueObjectErrors"/>) when
+    /// An amount from the outside world: a validation error (<see cref="MoneyErrors"/>) when
     /// negative or too precise.
     /// </summary>
     public static Result<Money> Create(decimal amount, Currency currency)
@@ -47,11 +47,11 @@ public sealed class Money : ValueObject, IComparable<Money>
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return ValueObjectErrors.NegativeAmount;
+            return MoneyErrors.Negative;
         }
         if (!currency.Fits(amount))
         {
-            return ValueObjectErrors.AmountTooPrecise(currency);
+            return MoneyErrors.TooPrecise(currency);
         }
         return new Money(amount, currency);
     }

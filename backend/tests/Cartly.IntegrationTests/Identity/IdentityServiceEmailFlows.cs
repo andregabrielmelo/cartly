@@ -134,7 +134,7 @@ public class IdentityServiceEmailFlows(PostgresDatabaseFixture database)
         );
         var changed = await Identity.ChangePasswordAsync(id, Password, NewPassword, Cancellation);
 
-        wrong.ShouldFailWith(ErrorType.Validation);
+        wrong.ShouldFailWith(ErrorType.Invalid);
         changed.ShouldSucceed();
         (await StampAsync(id)).ShouldNotBe(stampBefore);
         (await Identity.CheckPasswordAsync(email, NewPassword, Cancellation)).ShouldSucceed();

@@ -101,7 +101,7 @@ public sealed class IdentityService(
         var missingRoles = roleList.Select(role => role.Name).Except(current).ToList();
         if (missingRoles.Count == 0)
         {
-            return Success.Instance;
+            return Result.Success;
         }
 
         var added = await _userManager.AddToRolesAsync(account, missingRoles);
@@ -248,7 +248,7 @@ public sealed class IdentityService(
         }
 
         var confirmed = await _userManager.ConfirmEmailAsync(account, token);
-        return confirmed.Succeeded ? Success.Instance : AccountErrors.InvalidCode;
+        return confirmed.Succeeded ? Result.Success : AccountErrors.InvalidCode;
     }
 
     public async Task SendPasswordResetAsync(
@@ -311,7 +311,7 @@ public sealed class IdentityService(
         // Whoever can read the account's email may sign in again at once.
         await _userManager.ResetAccessFailedCountAsync(account);
         await _userManager.SetLockoutEndDateAsync(account, null);
-        return Success.Instance;
+        return Result.Success;
     }
 
     public async Task<Result> ChangePasswordAsync(

@@ -6,32 +6,35 @@ namespace Cartly.Tests;
 /// </summary>
 public static class ResultAssertions
 {
-    public static T ShouldSucceed<T>(this Result<T> result) =>
-        result.TryGetValue(out var value, out var error)
-            ? value
-            : throw new ShouldAssertException(
-                $"Expected a success, but got {error.Type} {error.Code}: {error.Description}"
+    public static T ShouldSucceed<T>(this Result<T> result)
+    {
+        if (!result.IsSuccess)
+        {
+            throw new ShouldAssertException(
+                $"Expected a success, but got {result.Error.Type} {result.Error.Code}: {result.Error.Description}"
             );
+        }
+        return result.GetValue();
+    }
 
     public static void ShouldSucceed(this Result result)
     {
-        if (result.Value is Error error)
+        if (!result.IsSuccess)
         {
             throw new ShouldAssertException(
-                $"Expected a success, but got {error.Type} {error.Code}: {error.Description}"
+                $"Expected a success, but got {result.Error.Type} {result.Error.Code}: {result.Error.Description}"
             );
         }
-        result.Value.ShouldBe(Success.Instance);
     }
 
     public static Error ShouldFail<T>(this Result<T> result) =>
-        result.Value as Error
+        result.Error
         ?? throw new ShouldAssertException(
             $"Expected an error, but got {result.Value ?? "nothing"}"
         );
 
     public static Error ShouldFail(this Result result) =>
-        result.Value as Error
+        result.Error
         ?? throw new ShouldAssertException(
             $"Expected an error, but got {result.Value ?? "nothing"}"
         );

@@ -42,28 +42,27 @@ public class AddShoppingListItemHandler(
             {
                 return ShoppingListErrors.ItemNeedsQuantity;
             }
-            if (
-                !Quantity
-                    .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-                    .TryGetValue(out quantity, out var error)
-            )
+            var created = Quantity.Create(
+                command.Quantity.Value,
+                command.Unit ?? MeasurementUnit.Piece
+            );
+            if (!created.IsSuccess)
             {
-                return error;
+                return created.Error;
             }
+            quantity = created.GetValue();
         }
 
         // The unit price is always in the list's currency.
         Money? unitPrice = null;
         if (command.UnitPrice is not null)
         {
-            if (
-                !Money
-                    .Create(command.UnitPrice.Value, list.Currency)
-                    .TryGetValue(out unitPrice, out var error)
-            )
+            var created = Money.Create(command.UnitPrice.Value, list.Currency);
+            if (!created.IsSuccess)
             {
-                return error;
+                return created.Error;
             }
+            unitPrice = created.GetValue();
         }
 
         // A full list throws TooManyItemsException (409).

@@ -11,7 +11,7 @@ public class QuantityCreate
     [Fact]
     public void RejectsAFractionOfPieces()
     {
-        Quantity.Create(1.5m, MeasurementUnit.Piece).ShouldFailWith(ErrorType.Validation);
+        Quantity.Create(1.5m, MeasurementUnit.Piece).ShouldFailWith(ErrorType.Invalid);
     }
 
     [Theory]
@@ -25,6 +25,6 @@ public class QuantityCreate
                 decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture),
                 MeasurementUnit.Kilogram
             )
-            .ShouldFailWith(ErrorType.Validation);
+            .ShouldFailWith(ErrorType.Invalid);
     }
 }

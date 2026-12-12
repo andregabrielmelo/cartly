@@ -47,6 +47,6 @@ public class DeleteShoppingListHandler(
         }
 
         await shoppingLists.DeleteAsync(list, cancellationToken);
-        return Success.Instance;
+        return Result.Success;
     }
 }

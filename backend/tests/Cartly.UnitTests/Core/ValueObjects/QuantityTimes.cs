@@ -17,7 +17,7 @@ public class QuantityTimes
     [Fact]
     public void RejectsAFractionOfPieces()
     {
-        Of(3m, MeasurementUnit.Piece).Times(1.5m).ShouldFailWith(ErrorType.Validation);
+        Of(3m, MeasurementUnit.Piece).Times(1.5m).ShouldFailWith(ErrorType.Invalid);
     }
 
     [Theory]
@@ -27,12 +27,12 @@ public class QuantityTimes
     {
         Of(1m, MeasurementUnit.Liter)
             .Times(decimal.Parse(factor, System.Globalization.CultureInfo.InvariantCulture))
-            .ShouldFailWith(ErrorType.Validation);
+            .ShouldFailWith(ErrorType.Invalid);
     }
 
     [Fact]
     public void RejectsAResultTooPrecise()
     {
-        Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m).ShouldFailWith(ErrorType.Validation);
+        Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m).ShouldFailWith(ErrorType.Invalid);
     }
 }

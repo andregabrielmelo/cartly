@@ -14,35 +14,35 @@ public static class ListInvitationErrors
     /// The one answer for every token that can't be used (unknown, expired, revoked, used up, or
     /// for a list that's gone), so the answer can't be used to probe tokens.
     /// </summary>
-    public static readonly Error NotUsable = Error.NotFound(
+    public static readonly Error NotUsable = Result.NotFound(
         ErrorCodes.InvitationNotUsable,
         InvitationNotUsableException.DefaultMessage
     );
 
     /// <summary>An invitation the owner is managing that's gone (revoked or expired away).</summary>
-    public static readonly Error NotFound = Error.NotFound(
+    public static readonly Error NotFound = Result.NotFound(
         ErrorCodes.InvitationNotFound,
         "This invitation no longer exists."
     );
 
-    public static readonly Error WrongEmail = Error.Forbidden(
+    public static readonly Error WrongEmail = Result.Forbidden(
         ErrorCodes.InvitationWrongEmail,
         "This invitation was sent to another email address. Sign in with that address, and confirm it, to accept."
     );
 
-    public static readonly Error TooManyOpen = Error.Conflict(
+    public static readonly Error TooManyOpen = Result.Conflict(
         ErrorCodes.InvitationTooManyOpen,
         "A list can't have more than 20 open invitations. Revoke some first."
     );
 
     /// <summary>A revoke that lost a race to someone using the invitation.</summary>
-    public static readonly Error UsedMeanwhile = Error.Conflict(
+    public static readonly Error UsedMeanwhile = Result.Conflict(
         ErrorCodes.InvitationUsedMeanwhile,
         "The invitation was used at the same time. Check the members."
     );
 
     /// <summary>The person who made the invitation no longer has a profile.</summary>
-    public static readonly Error InviterNotFound = Error.NotFound(
+    public static readonly Error InviterNotFound = Result.NotFound(
         ErrorCodes.InvitationInviterNotFound,
         "Inviter not found."
     );

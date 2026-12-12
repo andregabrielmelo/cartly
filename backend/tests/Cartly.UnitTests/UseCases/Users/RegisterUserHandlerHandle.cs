@@ -24,7 +24,7 @@ public class RegisterUserHandlerHandle
         "secret-password"
     );
 
-    public RegisterUserHandlerHandle() => RoleAdditionReturns(Success.Instance);
+    public RegisterUserHandlerHandle() => RoleAdditionReturns(Result.Success);
 
     private void RoleAdditionReturns(Result result) =>
         _identity

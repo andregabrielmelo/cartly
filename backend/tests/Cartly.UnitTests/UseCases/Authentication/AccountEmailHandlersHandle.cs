@@ -98,7 +98,7 @@ public class AccountEmailHandlersHandle
                 "new-password",
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Success.Instance);
+            .Returns(Result.Success);
 
         var result = await new ResetPasswordHandler(_identity).Handle(
             new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),

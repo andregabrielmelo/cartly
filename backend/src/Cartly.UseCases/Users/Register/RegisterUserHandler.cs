@@ -36,15 +36,16 @@ public class RegisterUserHandler(
             command.Password,
             cancellationToken
         );
-        if (!created.TryGetValue(out var userId, out var error))
+        if (!created.IsSuccess)
         {
-            return error;
+            return created.Error;
         }
 
+        var userId = created.GetValue();
         var inRole = await identity.AddToRolesAsync(userId, [Role.Member], cancellationToken);
-        if (inRole is Error roleError)
+        if (!inRole.IsSuccess)
         {
-            return roleError;
+            return inRole.Error;
         }
 
         try

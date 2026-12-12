@@ -28,22 +28,22 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     public MeasurementUnit Unit { get; }
 
     /// <summary>
-    /// A quantity from the outside world, or a validation error (<see cref="ValueObjectErrors"/>).
+    /// A quantity from the outside world, or a validation error (<see cref="QuantityErrors"/>).
     /// </summary>
     public static Result<Quantity> Create(decimal value, MeasurementUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
         if (value <= 0)
         {
-            return ValueObjectErrors.QuantityNotPositive;
+            return QuantityErrors.NotPositive;
         }
         if (Math.Round(value, MaxDecimals) != value)
         {
-            return ValueObjectErrors.QuantityTooPrecise(MaxDecimals);
+            return QuantityErrors.TooPrecise(MaxDecimals);
         }
         if (!unit.AllowsFraction && decimal.Truncate(value) != value)
         {
-            return ValueObjectErrors.QuantityNotWhole(unit);
+            return QuantityErrors.NotWhole(unit);
         }
         return new Quantity(value, unit);
     }

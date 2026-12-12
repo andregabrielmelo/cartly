@@ -64,9 +64,10 @@ public sealed record ShoppingListRecord(
     )
     {
         ArgumentNullException.ThrowIfNull(response);
-        if (result.Value is ShoppingListDto list)
+        if (result.IsSuccess)
         {
-            response.Headers.ETag = $"\"{list.Version.ToString(CultureInfo.InvariantCulture)}\"";
+            response.Headers.ETag =
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToOkResult(From);
     }

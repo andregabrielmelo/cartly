@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
@@ -11,7 +12,7 @@ public class ListInvitationCreate
     private static readonly byte[] TokenHash = [1, 2, 3];
 
     private static ListInvitation Link(int? maxUses = null) =>
-        ListInvitation.Create(TokenHash, ListId, Owner, null, null, maxUses, Now).ShouldSucceed();
+        ListInvitation.Create(TokenHash, ListId, Owner, null, null, maxUses, Now);
 
     [Fact]
     public void KeepsTheTokenHashItIsGiven()
@@ -28,9 +29,15 @@ public class ListInvitationCreate
     [Fact]
     public void MakesAnEmailInvitationSingleUse()
     {
-        var invitation = ListInvitation
-            .Create(TokenHash, ListId, Owner, new EmailAddress("Bea@Example.com"), null, 5, Now)
-            .ShouldSucceed();
+        var invitation = ListInvitation.Create(
+            TokenHash,
+            ListId,
+            Owner,
+            new EmailAddress("Bea@Example.com"),
+            null,
+            5,
+            Now
+        );
 
         invitation.MaxUses.ShouldBe(1);
         invitation.InviteeEmail.ShouldBe("bea@example.com");
@@ -41,16 +48,24 @@ public class ListInvitationCreate
     [InlineData(31)]
     public void RefusesALifetimeOutsideOneToThirtyDays(int days)
     {
-        ListInvitation
-            .Create(TokenHash, ListId, Owner, null, TimeSpan.FromDays(days), null, Now)
-            .ShouldFailWith(ErrorType.Validation);
+        Should.Throw<InvitationLifetimeOutOfRangeException>(() =>
+            ListInvitation.Create(
+                TokenHash,
+                ListId,
+                Owner,
+                null,
+                TimeSpan.FromDays(days),
+                null,
+                Now
+            )
+        );
     }
 
     [Fact]
     public void RefusesMoreThanTwentyUses()
     {
-        ListInvitation
-            .Create(TokenHash, ListId, Owner, null, null, 21, Now)
-            .ShouldFailWith(ErrorType.Validation);
+        Should.Throw<InvitationUsesOutOfRangeException>(() =>
+            ListInvitation.Create(TokenHash, ListId, Owner, null, null, 21, Now)
+        );
     }
 }

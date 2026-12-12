@@ -39,7 +39,7 @@ public static class IdentityResultExtensions
     public static Result ToApplicationResult(this IdentityResult result)
     {
         ArgumentNullException.ThrowIfNull(result);
-        return result.Succeeded ? Success.Instance : result.ToError();
+        return result.Succeeded ? Result.Success : result.ToError();
     }
 
     /// <summary>A failed Identity result as the application's error (see <see cref="ToApplicationResult"/>).</summary>

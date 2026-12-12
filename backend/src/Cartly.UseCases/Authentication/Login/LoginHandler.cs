@@ -17,12 +17,12 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
         );
         // A wrong password, an unknown email or a locked-out account is AccountErrors.WrongCredentials,
         // and an unconfirmed email AccountErrors.EmailNotConfirmed.
-        if (!account.TryGetValue(out var checkedAccount, out var error))
+        if (!account.IsSuccess)
         {
-            return error;
+            return account.Error;
         }
 
-        await identity.SignInAsync(checkedAccount.Id, cancellationToken);
-        return Success.Instance;
+        await identity.SignInAsync(account.GetValue().Id, cancellationToken);
+        return Result.Success;
     }
 }

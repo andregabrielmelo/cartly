@@ -53,12 +53,13 @@ public class ListShoppingListsEndpoint(IMediator mediator)
             ),
             cancellationToken
         );
-        if (!result.TryGetValue(out var page, out var error))
+        if (!result.IsSuccess)
         {
-            await Send.ResultAsync(error.ToProblem());
+            await Send.ResultAsync(result.Error.ToProblem());
             return;
         }
 
+        var page = result.GetValue();
         HttpContext.AddPaginationLinks(page.Page, page.PerPage, page.TotalPages);
         await Send.OkAsync(
             new ShoppingListListResponse(

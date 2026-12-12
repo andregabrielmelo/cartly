@@ -54,7 +54,9 @@ public class ListInvitation
     /// A new invitation, found later by <paramref name="tokenHash"/>. An email invitation is
     /// single use.
     /// </summary>
-    public static Result<ListInvitation> Create(
+    /// <exception cref="InvitationLifetimeOutOfRangeException">The lifetime is out of range.</exception>
+    /// <exception cref="InvitationUsesOutOfRangeException">The number of uses is out of range.</exception>
+    public static ListInvitation Create(
         byte[] tokenHash,
         ShoppingListId listId,
         UserId invitedBy,
@@ -69,19 +71,13 @@ public class ListInvitation
         var validFor = lifetime ?? DefaultLifetime;
         if (validFor <= TimeSpan.Zero || validFor > MaxLifetime)
         {
-            return Error.Validation(
-                ErrorCodes.InvitationLifetimeOutOfRange,
-                "An invitation lasts from 1 to 30 days."
-            );
+            throw new InvitationLifetimeOutOfRangeException();
         }
 
         var uses = inviteeEmail is null ? maxUses ?? 1 : 1;
         if (uses is < 1 or > MaxUsesLimit)
         {
-            return Error.Validation(
-                ErrorCodes.InvitationUsesOutOfRange,
-                $"An invitation can be used from 1 to {MaxUsesLimit} times."
-            );
+            throw new InvitationUsesOutOfRangeException();
         }
 
         return new ListInvitation

@@ -1,7 +1,6 @@
 using System.Globalization;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
-using Cartly.UseCases.ShoppingLists;
 using Cartly.UseCases.ShoppingLists.Create;
 
 namespace Cartly.Web.Endpoints.ShoppingLists.Create;
@@ -49,10 +48,10 @@ public class CreateShoppingListEndpoint(IMediator mediator)
             ),
             cancellationToken
         );
-        if (result.Value is ShoppingListDto list)
+        if (result.IsSuccess)
         {
             HttpContext.Response.Headers.ETag =
-                $"\"{list.Version.ToString(CultureInfo.InvariantCulture)}\"";
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToCreatedResult(
             list => $"/shopping-lists/{list.Id.Value}",

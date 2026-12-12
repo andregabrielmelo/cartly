@@ -30,7 +30,7 @@ public class QuantityConvertTo
         // 0.5 g is 0.0005 kg, more than 3 decimals.
         Of(0.5m, MeasurementUnit.Gram)
             .ConvertTo(MeasurementUnit.Kilogram)
-            .ShouldFailWith(ErrorType.Validation);
+            .ShouldFailWith(ErrorType.Invalid);
     }
 
     [Fact]

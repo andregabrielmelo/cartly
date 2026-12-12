@@ -21,12 +21,12 @@ public class ExchangeRateCreate
                 Currency.BRL,
                 decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture)
             )
-            .ShouldFailWith(ErrorType.Validation);
+            .ShouldFailWith(ErrorType.Invalid);
     }
 
     [Fact]
     public void RejectsARateFromACurrencyToItself()
     {
-        ExchangeRate.Create(Currency.BRL, Currency.BRL, 1m).ShouldFailWith(ErrorType.Validation);
+        ExchangeRate.Create(Currency.BRL, Currency.BRL, 1m).ShouldFailWith(ErrorType.Invalid);
     }
 }

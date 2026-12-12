@@ -66,7 +66,8 @@ public class CreateInvitationHandler(
         // Only the hash is stored; the token exists once, in this response (and the email).
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
         var tokenHash = tokenHasher.Hash(token);
-        var created = ListInvitation.Create(
+        // A lifetime or a number of uses out of range throws (the request validator refuses it first).
+        var invitation = ListInvitation.Create(
             tokenHash,
             list.Id,
             userId.Value,
@@ -77,10 +78,6 @@ public class CreateInvitationHandler(
             command.MaxUses,
             now
         );
-        if (!created.TryGetValue(out var invitation, out var error))
-        {
-            return error;
-        }
 
         await listInvitations.AddAsync(invitation, cancellationToken);
 

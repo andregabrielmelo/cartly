@@ -21,6 +21,6 @@ public class DeleteUserHandler(IRepository<User> repository, HybridCache cache)
             [CacheTags.User(user.Id), CacheTags.UserList],
             cancellationToken
         );
-        return Success.Instance;
+        return Result.Success;
     }
 }

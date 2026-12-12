@@ -3,12 +3,13 @@ namespace Cartly.SharedKernel.Results;
 /// <summary>
 /// A failure a user can cause: a stable <see cref="Code"/> (from <c>ErrorCodes</c>), a
 /// <see cref="Description"/> written for the user, and its <see cref="Type"/>. Built only with
-/// the factories, whose names are the type, so no error gets a status by default. Converts to any
-/// <see cref="Result{T}"/> and to <see cref="Result"/>.
+/// <see cref="Result"/>'s factories, named for the type (<c>Result.NotFound(code, description)</c>),
+/// so no error gets a status by default. Converts to any <see cref="Result{T}"/> and to
+/// <see cref="Result"/>.
 /// </summary>
 public sealed record Error
 {
-    private Error(string code, string description, ErrorType type)
+    internal Error(string code, string description, ErrorType type)
     {
         Code = code;
         Description = description;
@@ -22,28 +23,4 @@ public sealed record Error
     public string Description { get; }
 
     public ErrorType Type { get; }
-
-    public static Error Validation(string code, string description) =>
-        new(code, description, ErrorType.Validation);
-
-    public static Error Unauthorized(string code, string description) =>
-        new(code, description, ErrorType.Unauthorized);
-
-    public static Error Forbidden(string code, string description) =>
-        new(code, description, ErrorType.Forbidden);
-
-    public static Error NotFound(string code, string description) =>
-        new(code, description, ErrorType.NotFound);
-
-    public static Error Conflict(string code, string description) =>
-        new(code, description, ErrorType.Conflict);
-
-    public static Error PreconditionFailed(string code, string description) =>
-        new(code, description, ErrorType.PreconditionFailed);
-
-    public static Error Unavailable(string code, string description) =>
-        new(code, description, ErrorType.Unavailable);
-
-    public static Error Unexpected(string code, string description) =>
-        new(code, description, ErrorType.Unexpected);
 }

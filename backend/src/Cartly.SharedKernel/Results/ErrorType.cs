@@ -8,7 +8,7 @@ namespace Cartly.SharedKernel.Results;
 public enum ErrorType
 {
     /// <summary>400: input the domain refuses, past the request validator.</summary>
-    Validation,
+    Invalid,
 
     /// <summary>401: no signed-in caller where one is needed.</summary>
     Unauthorized,

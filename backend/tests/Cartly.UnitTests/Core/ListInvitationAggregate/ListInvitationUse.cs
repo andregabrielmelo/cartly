@@ -10,9 +10,7 @@ public class ListInvitationUse
     private static readonly byte[] TokenHash = [1, 2, 3];
 
     private static ListInvitation Link(int maxUses = 1) =>
-        ListInvitation
-            .Create(TokenHash, ShoppingListId.New(), Owner, null, null, maxUses, Now)
-            .ShouldSucceed();
+        ListInvitation.Create(TokenHash, ShoppingListId.New(), Owner, null, null, maxUses, Now);
 
     [Fact]
     public void CanBeUsedUpToItsMaximum()
@@ -44,17 +42,15 @@ public class ListInvitationUse
     [Fact]
     public void AllowsOnlyTheInviteesEmail()
     {
-        var invitation = ListInvitation
-            .Create(
-                TokenHash,
-                ShoppingListId.New(),
-                Owner,
-                new EmailAddress("bea@example.com"),
-                null,
-                null,
-                Now
-            )
-            .ShouldSucceed();
+        var invitation = ListInvitation.Create(
+            TokenHash,
+            ShoppingListId.New(),
+            Owner,
+            new EmailAddress("bea@example.com"),
+            null,
+            null,
+            Now
+        );
 
         invitation.AllowsEmail(new EmailAddress("BEA@example.com")).ShouldBeTrue();
         invitation.AllowsEmail(new EmailAddress("eve@example.com")).ShouldBeFalse();

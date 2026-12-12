@@ -63,7 +63,7 @@ public static class ResultExtensions
         ArgumentNullException.ThrowIfNull(error);
         return error.Type switch
         {
-            ErrorType.Validation => Problem(
+            ErrorType.Invalid => Problem(
                 StatusCodes.Status400BadRequest,
                 error.Description,
                 error.Code

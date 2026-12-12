@@ -29,8 +29,8 @@ public sealed class DomainExceptionMiddleware(RequestDelegate next)
             var error = exception
                 is ShoppingListItemNotFoundException
                     or InvitationNotUsableException
-                ? Error.NotFound(ErrorCodes.DomainNotFound, exception.Message)
-                : Error.Conflict(ErrorCodes.DomainRuleRefused, exception.Message);
+                ? Result.NotFound(ErrorCodes.DomainNotFound, exception.Message)
+                : Result.Conflict(ErrorCodes.DomainRuleRefused, exception.Message);
             await error.ToProblem().ExecuteAsync(context);
         }
     }

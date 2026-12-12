@@ -45,13 +45,15 @@ public class UpdateShoppingListItemHandler(
             return ShoppingListErrors.ItemNotFound;
         }
 
-        if (!QuantityChange(command, current).TryGetValue(out var quantity, out var error))
+        var quantity = QuantityChange(command, current);
+        if (!quantity.IsSuccess)
         {
-            return error;
+            return quantity.Error;
         }
-        if (!UnitPriceChange(command, list.Currency).TryGetValue(out var price, out error))
+        var price = UnitPriceChange(command, list.Currency);
+        if (!price.IsSuccess)
         {
-            return error;
+            return price.Error;
         }
 
         var changes = new ShoppingListItemChanges
@@ -60,8 +62,8 @@ public class UpdateShoppingListItemHandler(
                 ? command.Name.Value
                 : default(Optional<ShoppingListItemName>),
             Note = NoteChange(command),
-            Quantity = quantity,
-            UnitPrice = price,
+            Quantity = quantity.GetValue(),
+            UnitPrice = price.GetValue(),
         };
         list.UpdateItem(command.ItemId, changes);
         if (command.Checked is not null)
@@ -109,11 +111,11 @@ public class UpdateShoppingListItemHandler(
         {
             return ShoppingListErrors.ItemNeedsQuantity;
         }
-        return Quantity
-            .Create(value.Value, command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece)
-            .TryGetValue(out var merged, out var error)
-            ? new Optional<Quantity?>(merged)
-            : error;
+        var merged = Quantity.Create(
+            value.Value,
+            command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece
+        );
+        return merged.IsSuccess ? new Optional<Quantity?>(merged.GetValue()) : merged.Error;
     }
 
     private static Result<Optional<Money?>> UnitPriceChange(
@@ -130,10 +132,7 @@ public class UpdateShoppingListItemHandler(
             return default(Optional<Money?>);
         }
         // Always in the list's currency.
-        return Money
-            .Create(command.UnitPrice.Value, currency)
-            .TryGetValue(out var unitPrice, out var error)
-            ? new Optional<Money?>(unitPrice)
-            : error;
+        var unitPrice = Money.Create(command.UnitPrice.Value, currency);
+        return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.GetValue()) : unitPrice.Error;
     }
 }

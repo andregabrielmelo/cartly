@@ -33,6 +33,6 @@ public class LeaveShoppingListHandler(
         list.RemoveMember(userId.Value);
         // A save that loses a race to another write throws ConcurrencyConflictException (409).
         await shoppingLists.SaveChangesAsync(cancellationToken);
-        return Success.Instance;
+        return Result.Success;
     }
 }

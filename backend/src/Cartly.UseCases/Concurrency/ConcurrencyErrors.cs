@@ -7,12 +7,12 @@ namespace Cartly.UseCases.Concurrency;
 /// </summary>
 public static class ConcurrencyErrors
 {
-    public static readonly Error StaleVersion = Error.PreconditionFailed(
+    public static readonly Error StaleVersion = Result.PreconditionFailed(
         ErrorCodes.ConcurrencyPreconditionFailed,
         "The list has changed since you loaded it. Load it again and retry."
     );
 
-    public static readonly Error Changed = Error.Conflict(
+    public static readonly Error Changed = Result.Conflict(
         ErrorCodes.ConcurrencyConflict,
         "The list was changed by someone else at the same time. Load it again and retry."
     );

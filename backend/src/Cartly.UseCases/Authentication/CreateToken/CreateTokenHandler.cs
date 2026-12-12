@@ -20,11 +20,11 @@ public class CreateTokenHandler(IIdentityService identity, ITokenClaimsService t
         );
         // A wrong password, an unknown email or a locked-out account is AccountErrors.WrongCredentials,
         // and an unconfirmed email AccountErrors.EmailNotConfirmed.
-        if (!account.TryGetValue(out var checkedAccount, out var error))
+        if (!account.IsSuccess)
         {
-            return error;
+            return account.Error;
         }
 
-        return await tokens.GetTokenAsync(checkedAccount.Id, cancellationToken);
+        return await tokens.GetTokenAsync(account.GetValue().Id, cancellationToken);
     }
 }

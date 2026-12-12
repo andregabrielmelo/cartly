@@ -59,6 +59,6 @@ public class RevokeInvitationHandler(
             return ListInvitationErrors.UsedMeanwhile;
         }
 
-        return Success.Instance;
+        return Result.Success;
     }
 }

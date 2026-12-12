@@ -38,8 +38,6 @@ public static class ErrorCodes
     public const string InvitationWrongEmail = "Invitation.WrongEmail";
     public const string InvitationTooManyOpen = "Invitation.TooManyOpen";
     public const string InvitationUsedMeanwhile = "Invitation.UsedMeanwhile";
-    public const string InvitationLifetimeOutOfRange = "Invitation.LifetimeOutOfRange";
-    public const string InvitationUsesOutOfRange = "Invitation.UsesOutOfRange";
     public const string InvitationInviterNotFound = "Invitation.InviterNotFound";
 
     public const string ConcurrencyPreconditionFailed = "Concurrency.PreconditionFailed";

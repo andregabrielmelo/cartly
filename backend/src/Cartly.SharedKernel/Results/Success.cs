@@ -1,9 +1,12 @@
 namespace Cartly.SharedKernel.Results;
 
-/// <summary>The success case of <see cref="Result"/>, for an operation that returns nothing.</summary>
+/// <summary>
+/// The success case of <see cref="Result"/>, for an operation that returns nothing. Return
+/// <see cref="Result.Success"/>.
+/// </summary>
 public sealed record Success
 {
-    public static readonly Success Instance = new();
+    internal static readonly Success Instance = new();
 
     private Success() { }
 }
