@@ -20,7 +20,7 @@ Cartly's services report what they do as three kinds of telemetry:
 
 ## Configuration
 - **Serilog:** `backend/src/Cartly.Web/Configurations/LoggerConfigs.cs`, reading the `Serilog` section of `appsettings.json` for its levels.
-- **OpenTelemetry:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`, `ConfigureOpenTelemetry`, called by `AddServiceDefaults()` in the API and the migrations worker. Its logs read the `Logging` section's levels. The exporter is on only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, which Aspire does for every service it starts.
+- **OpenTelemetry:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`, `ConfigureOpenTelemetry`, called by `AddServiceDefaults()` in the API. Its logs read the `Logging` section's levels. The exporter is on only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set, which Aspire does for every service it starts.
 - **Hot-path messages:** `backend/src/Cartly.Web/Logging/LogMessages.cs`.
 - **The user's id on each request:** `backend/src/Cartly.Web/Middleware/UserContextEnrichmentMiddleware.cs`, right after `UseAuthentication`.
 

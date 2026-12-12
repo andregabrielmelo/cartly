@@ -35,7 +35,7 @@ flowchart LR
         cache[("cache: Redis<br/>persistent container, data volume")]
     end
 
-    migrations["migrations: Cartly.MigrationService<br/>applies the migrations, then exits"]
+    migrations["migrations: AddEFMigrations on web<br/>dotnet ef database update, or a bundle when published"]
     web["web: Cartly.Web<br/>its https launch profile"]
     angular["angular: the Angular dev server<br/>npm ci, then npm start"]
 
@@ -87,11 +87,28 @@ var api = builder
     .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache)
-    .WaitForCompletion(migrations);
+    .WaitFor(cache);
+// ...
+api.WaitForCompletion(migrations);
 ```
 
 The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the invitation tokens' hashing key, the two connection strings, and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty. `token-hashing-key` (`TOKEN_HASHING_KEY`) works the same way.
+
+### The migrations resource
+`backend/src/Cartly.AppHost/AppHost.cs`:
+```csharp
+var migrations = api.AddEFMigrations("migrations")
+    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase)
+    .RunDatabaseUpdateOnStart()
+// ...
+    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+```
+
+`AddEFMigrations()` (`Aspire.Hosting.EntityFrameworkCore`, a preview package) hangs the migrations off the API, the startup project that registers the context; the migrations themselves are in Infrastructure. In run mode, `RunDatabaseUpdateOnStart()` runs `dotnet ef database update` (the repository's `dotnet-ef` tool) once the database is healthy. When publishing, `PublishAsMigrationBundle` builds an EF migration bundle into the `migrations` image, on the .NET 11 runtime image (the default follows .NET 10), pushed and tagged like `web`. EF's tools build the context with `ApplicationDatabaseContextFactory` (`backend/src/Cartly.Infrastructure/Data/ApplicationDatabaseContextFactory.cs`), not the API's `Program.cs`, which needs settings publishing doesn't have. See [ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}}).
+
+**Gotcha:** up to Aspire 17.0.1, a project with `WaitForCompletion` on an `AddEFMigrations()` resource can start without the environment its `WithReference`s give it ([aspire#18860](https://github.com/microsoft/aspire/issues/18860)): the API crashes on a missing `ConnectionStrings:cartly`. Fixed upstream after 17.0.1; update the Aspire packages to a release with the fix.
 
 ### HTTPS in development
 Every request is HTTPS, development included. The API uses its `https` launch profile. `WithDevelopmentCertificate` starts `ng serve` with the ASP.NET Core development certificate, and makes Node trust that certificate, so the dev server's `/api` proxy can verify the API's.

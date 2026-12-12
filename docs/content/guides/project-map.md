@@ -30,9 +30,8 @@ Dependencies point inward: each project may use the ones listed above it, never 
 | `Cartly.UseCases` | What the application does: one folder per command or query, with its handler, and each aggregate's ready-made errors (`ShoppingListErrors`). Also list query-service interfaces, the `Role` and `Permission` smart enums and the ports `IIdentityService` and `IEmailNotificationService` | `ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs` |
 | `Cartly.Infrastructure` | How it's done: EF Core and Postgres, repository and query-service implementations, ASP.NET Core Identity for accounts, email over SMTP | `Data/Queries/ListUsersQueryService.cs` |
 | `Cartly.Web` | The HTTP API: endpoints, validation, authentication, middleware, error responses, and the composition root (`Program.cs`, `Configurations/`) | `Endpoints/ShoppingLists/AddShoppingListItem/AddShoppingListItemEndpoint.cs` |
-| `Cartly.MigrationService` | A worker that applies the EF Core migrations and exits; the API waits for it to succeed ([ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})) | `MigrationWorker.cs` |
 | `Cartly.ServiceDefaults` | Shared by every host: OpenTelemetry (logs, traces, metrics), health checks, service discovery | `Extensions.cs` |
-| `Cartly.AppHost` | The topology: locally it starts Postgres, Redis, the migrations worker, Mailpit, the API and Angular together; `aspire publish` turns the same topology, plus the YARP gateway, into the production Docker Compose file | `AppHost.cs`, `Extensions/` |
+| `Cartly.AppHost` | The topology: locally it starts Postgres, Redis, the migrations (`AddEFMigrations()`), Mailpit, the API and Angular together; `aspire publish` turns the same topology, plus the YARP gateway, into the production Docker Compose file | `AppHost.cs`, `Extensions/` |
 
 ### Tests (`backend/tests/`)
 
@@ -122,7 +121,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Health checks | `ServiceDefaults/Extensions.cs`, `Infrastructure/InfrastructureServiceExtensions.cs` |
 | Which services run, locally and in production | `AppHost/AppHost.cs`, `AppHost/Extensions/` |
 | The production deployment: the gateway, its routes and headers, the images | `AppHost/AppHost.cs` (publish mode), `AppHost/Extensions/GatewayExtensions.cs`, `.github/workflows/publish.yml`, [Deploying]({{< relref "guides/deploying" >}}) |
-| How migrations are applied | `src/Cartly.MigrationService/`, `Web/Configurations/DatabaseConfigurations.cs` (Development only) |
+| How migrations are applied | `AddEFMigrations()` in `AppHost.cs`, `Infrastructure/Data/ApplicationDatabaseContextFactory.cs` (EF's tools), `Web/Configurations/DatabaseConfigurations.cs` (Development only) |
 | Shopping lists and their items | `Core/Aggregates/ShoppingListAggregate/`, `UseCases/ShoppingLists/`, `Web/Endpoints/ShoppingLists/`, `Infrastructure/Data/Configurations/ShoppingList*Configuration.cs`, `Infrastructure/Data/Queries/ListShoppingListsQueryService.cs`, `frontend/src/app/features/shopping-lists/` |
 | Sharing: members and invitations | `ShoppingList.AddMember` and friends, `Core/Aggregates/ListInvitationAggregate/`, `UseCases/Invitations/` (`ITokenHasher` in `UseCases/Interfaces`, `Infrastructure/Security/HmacTokenHasher`), `Web/Endpoints/Invitations/`, `frontend/src/app/features/invitations/` and `shopping-list-share-dialog` |
 | Money, currencies and units | `Core/ValueObjects/` (`Money`, `Quantity`), `Core/Enumerations/` (`Currency`, `MeasurementUnit`), `Infrastructure/Data/Converters/EnumEfCoreConverters.cs`, `frontend/src/app/core/constants/measurement-units.ts` |

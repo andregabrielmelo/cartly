@@ -55,7 +55,7 @@ The ASP.NET Core entry point and composition root: one [FastEndpoints](https://f
 
 ## The hosts
 
-`Cartly.AppHost` composes the services (Aspire), `Cartly.ServiceDefaults` gives each .NET service its telemetry, health checks and resilience, and `Cartly.MigrationService` applies the migrations before the API starts ([ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})). [The project map]({{< relref "guides/project-map" >}}) has the whole tree.
+`Cartly.AppHost` composes the services (Aspire), `Cartly.ServiceDefaults` gives each .NET service its telemetry, health checks and resilience, and the AppHost's `migrations` resource (`AddEFMigrations()`) applies the migrations before the API starts ([ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}}), replacing the worker of [ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})). [The project map]({{< relref "guides/project-map" >}}) has the whole tree.
 
 # When To Abstract
 
@@ -133,7 +133,7 @@ Roles and permissions are smart enums; the account's Identity roles grant the pe
 
 [.NET Aspire](https://aspire.dev) describes the whole system once, in `backend/src/Cartly.AppHost/AppHost.cs` ([ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}})):
 
-- **Locally,** `dotnet run --project src/Cartly.AppHost` starts Postgres and Redis (persistent containers with data volumes, and Redis Insight), the `migrations` worker, Mailpit to catch emails, the API, and the Angular dev server, with service discovery and the Aspire dashboard for logs, traces and metrics. Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).
+- **Locally,** `dotnet run --project src/Cartly.AppHost` starts Postgres and Redis (persistent containers with data volumes, and Redis Insight), the `migrations` resource (`dotnet ef database update`), Mailpit to catch emails, the API, and the Angular dev server, with service discovery and the Aspire dashboard for logs, traces and metrics. Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).
 - **In production,** `aspire do push` builds and pushes the images, tagged with the commit, and `aspire publish` writes a Docker Compose file: the same services without Mailpit or the dev server, the Angular build in a static-site container, and a YARP gateway in front that terminates TLS, routes `/api` to the API and sets the security headers. The server runs only Docker Compose ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}); [Deploying]({{< relref "guides/deploying" >}}), [The gateway]({{< relref "stack/gateway" >}})).
 
 What differs between the two lives in `AppHost.cs` behind `builder.ExecutionContext.IsRunMode` and in its `Extensions/`; only secrets and the deployment's own values differ between environments.

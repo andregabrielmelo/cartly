@@ -200,7 +200,7 @@ On a hit the handler doesn't run: don't mark a query cacheable if its handler de
    - **Renames:** EF may generate drop-and-add, which loses data. Change it to `RenameColumn`.
 4. Run the tests. `MigrationDrift` (integration tests) fails if the model and the migrations disagree.
 
-Under the AppHost, locally and in production, the `migrations` worker (`Cartly.MigrationService`) applies them before the API starts, and a failed migration keeps the API from starting ([ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})). The API also migrates on startup in Development when it runs alone. Make every migration safe to apply while the previous release is still serving: add before you remove ([PostgreSQL & migrations]({{< relref "architecture/best-practices#postgresql--migrations" >}})).
+Under the AppHost, locally and in production, the `migrations` resource (`AddEFMigrations()`: `dotnet ef database update` locally, a migration bundle in production) applies them before the API starts, and a failed migration keeps the API from starting ([ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}})). The API also migrates on startup in Development when it runs alone. Make every migration safe to apply while the previous release is still serving: add before you remove ([PostgreSQL & migrations]({{< relref "architecture/best-practices#postgresql--migrations" >}})).
 
 ## Version an aggregate
 
