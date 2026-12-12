@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- Where the export-swagger-docs switch writes v1.json: backend/openapi (scripts/export-openapi.sh). -->
     <SwaggerExportPath>../../openapi</SwaggerExportPath>
+    <!-- A switch that misses a case of a closed type is a build error in Web, so an ErrorType added
+         without an HTTP status in ResultExtensions.ToProblem fails the build (ADR 040). -->
+    <WarningsAsErrors>$(WarningsAsErrors);CS8509</WarningsAsErrors>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Ardalis.GuardClauses" />

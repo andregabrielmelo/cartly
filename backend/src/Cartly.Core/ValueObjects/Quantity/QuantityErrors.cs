@@ -8,23 +8,14 @@ namespace Cartly.Core.ValueObjects;
 /// </summary>
 public static class QuantityErrors
 {
-    public static readonly Error NotPositive = Result.Invalid(
-        ErrorCodes.QuantityNotPositive,
-        "A quantity must be more than zero."
-    );
+    public static readonly Error NotPositive = Result.Invalid("A quantity must be more than zero.");
 
     public static Error TooPrecise(int maxDecimals) =>
-        Result.Invalid(
-            ErrorCodes.QuantityTooPrecise,
-            $"A quantity can't have more than {maxDecimals} decimal places."
-        );
+        Result.Invalid($"A quantity can't have more than {maxDecimals} decimal places.");
 
     public static Error NotWhole(MeasurementUnit unit)
     {
         ArgumentNullException.ThrowIfNull(unit);
-        return Result.Invalid(
-            ErrorCodes.QuantityNotWhole,
-            $"A quantity in {unit.Name} must be a whole number."
-        );
+        return Result.Invalid($"A quantity in {unit.Name} must be a whole number.");
     }
 }

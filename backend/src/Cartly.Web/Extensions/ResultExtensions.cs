@@ -44,6 +44,7 @@ public static class ResultExtensions
         {
             Success => TypedResults.NoContent(),
             Error error => error.ToProblem(),
+            null => throw EmptyResult(),
         };
 
     public static Results<Accepted, ProblemHttpResult> ToAcceptedResult(this Result result) =>
@@ -51,11 +52,12 @@ public static class ResultExtensions
         {
             Success => TypedResults.Accepted((string?)null),
             Error error => error.ToProblem(),
+            null => throw EmptyResult(),
         };
 
     /// <summary>
-    /// An error's status comes from its <see cref="ErrorType"/>, its code is the problem's
-    /// <c>code</c>, and its description is the problem's <c>detail</c>, except for <c>Unavailable</c> and <c>Unexpected</c>, whose
+    /// An error's status comes from its <see cref="ErrorType"/>, and its description is the
+    /// problem's <c>detail</c>, except for <c>Unavailable</c> and <c>Unexpected</c>, whose
     /// descriptions may describe internals: use cases log those themselves.
     /// </summary>
     public static ProblemHttpResult ToProblem(this Error error)
@@ -63,51 +65,22 @@ public static class ResultExtensions
         ArgumentNullException.ThrowIfNull(error);
         return error.Type switch
         {
-            ErrorType.Invalid => Problem(
-                StatusCodes.Status400BadRequest,
-                error.Description,
-                error.Code
-            ),
-            ErrorType.Unauthorized => Problem(
-                StatusCodes.Status401Unauthorized,
-                error.Description,
-                error.Code
-            ),
-            ErrorType.Forbidden => Problem(
-                StatusCodes.Status403Forbidden,
-                error.Description,
-                error.Code
-            ),
-            ErrorType.NotFound => Problem(
-                StatusCodes.Status404NotFound,
-                error.Description,
-                error.Code
-            ),
-            ErrorType.Conflict => Problem(
-                StatusCodes.Status409Conflict,
-                error.Description,
-                error.Code
-            ),
+            ErrorType.Invalid => Problem(StatusCodes.Status400BadRequest, error.Description),
+            ErrorType.Unauthorized => Problem(StatusCodes.Status401Unauthorized, error.Description),
+            ErrorType.Forbidden => Problem(StatusCodes.Status403Forbidden, error.Description),
+            ErrorType.NotFound => Problem(StatusCodes.Status404NotFound, error.Description),
+            ErrorType.Conflict => Problem(StatusCodes.Status409Conflict, error.Description),
             ErrorType.PreconditionFailed => Problem(
                 StatusCodes.Status412PreconditionFailed,
-                error.Description,
-                error.Code
+                error.Description
             ),
             ErrorType.Unavailable => Problem(
                 StatusCodes.Status503ServiceUnavailable,
-                "The service is temporarily unavailable. Please try again later.",
-                error.Code
+                "The service is temporarily unavailable. Please try again later."
             ),
             ErrorType.Unexpected => Problem(
                 StatusCodes.Status500InternalServerError,
-                "An unexpected error occurred.",
-                error.Code
-            ),
-            // An ErrorType added without a status. TODO.md: make this a build error instead.
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(error),
-                error.Type,
-                "This error type has no HTTP status."
+                "An unexpected error occurred."
             ),
         };
     }
@@ -116,13 +89,7 @@ public static class ResultExtensions
     private static InvalidOperationException EmptyResult() =>
         new("The result holds neither a value nor an error.");
 
-    // Title and type come from the status code (ProblemDetailsDefaults). The error's code is an
-    // extension member, so a client can tell two errors with one status apart without reading
-    // the text (the reset page tells a bad link from a refused password).
-    private static ProblemHttpResult Problem(int statusCode, string detail, string code) =>
-        TypedResults.Problem(
-            detail: detail,
-            statusCode: statusCode,
-            extensions: new Dictionary<string, object?> { ["code"] = code }
-        );
+    // Title and type come from the status code (ProblemDetailsDefaults).
+    private static ProblemHttpResult Problem(int statusCode, string detail) =>
+        TypedResults.Problem(detail: detail, statusCode: statusCode);
 }

@@ -12,12 +12,6 @@ export interface Problem {
   title: string | null;
   /** The message for people, written by the API; null when it sent none. */
   detail: string | null;
-  /**
-   * The API's error code (`ErrorCodes` in the backend, such as `Account.InvalidCode`), for a page
-   * that must tell two refusals with one status apart; null when it sent none (request
-   * validation sends none).
-   */
-  code: string | null;
   /** The messages by camelCase request field, on a 400. */
   errors: Readonly<Record<string, readonly string[]>>;
 }
@@ -53,17 +47,14 @@ function errorsOf(value: unknown): Record<string, readonly string[]> {
  */
 export function readProblem(error: unknown): Problem {
   if (!(error instanceof HttpErrorResponse)) {
-    return { status: 0, title: null, detail: null, code: null, errors: {} };
+    return { status: 0, title: null, detail: null, errors: {} };
   }
-  const body: ErrorBody & { code?: unknown } =
-    typeof error.error === 'object' && error.error !== null
-      ? (error.error as ErrorBody & { code?: unknown })
-      : {};
+  const body: ErrorBody =
+    typeof error.error === 'object' && error.error !== null ? (error.error as ErrorBody) : {};
   return {
     status: error.status,
     title: textOrNull(body.title),
     detail: textOrNull(body.detail),
-    code: textOrNull(body.code),
     errors: errorsOf(body.errors),
   };
 }

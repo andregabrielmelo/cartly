@@ -7,8 +7,8 @@ namespace Cartly.SharedKernel.Results;
 /// The outcome of an operation that returns nothing: <see cref="Results.Success"/> or an
 /// <see cref="Results.Error"/> (a C# 15 union). Return <see cref="Success"/> or an error as is,
 /// and pass a failure on with <c>if (!result.IsSuccess) return result.Error;</c>. Errors are made
-/// here too, with the factory named for their <see cref="ErrorType"/>
-/// (<c>Result.NotFound(ErrorCodes.X, "…")</c>); each converts to any result.
+/// here too, with the factory named for their <see cref="ErrorType"/> (<c>Result.NotFound("…")</c>),
+/// which takes the message for the user; each converts to any result.
 /// </summary>
 public union Result(Success, Error)
 {
@@ -16,43 +16,51 @@ public union Result(Success, Error)
     public static Result Success => Results.Success.Instance;
 
     /// <summary>Whether this is <see cref="Success"/>; when it isn't, <see cref="Error"/> is set.</summary>
+    /// <exception cref="InvalidOperationException">The result is empty (<c>default</c>).</exception>
     [MemberNotNullWhen(false, nameof(Error))]
-    public bool IsSuccess => Value is Results.Success;
+    public bool IsSuccess =>
+        Value switch
+        {
+            Results.Error => false,
+            null => throw EmptyResult.Exception(),
+            _ => true,
+        };
 
     /// <summary>The error, or <see langword="null"/> on success.</summary>
-    public Error? Error => Value as Results.Error;
+    /// <exception cref="InvalidOperationException">The result is empty (<c>default</c>).</exception>
+    public Error? Error =>
+        Value switch
+        {
+            Results.Error error => error,
+            null => throw EmptyResult.Exception(),
+            _ => null,
+        };
 
     /// <summary>400: input the domain refuses, past the request validator.</summary>
-    public static Error Invalid(string code, string description) =>
-        new(code, description, ErrorType.Invalid);
+    public static Error Invalid(string description) => new(description, ErrorType.Invalid);
 
     /// <summary>401: no signed-in caller where one is needed.</summary>
-    public static Error Unauthorized(string code, string description) =>
-        new(code, description, ErrorType.Unauthorized);
+    public static Error Unauthorized(string description) =>
+        new(description, ErrorType.Unauthorized);
 
     /// <summary>403: the caller may see the resource but not do this.</summary>
-    public static Error Forbidden(string code, string description) =>
-        new(code, description, ErrorType.Forbidden);
+    public static Error Forbidden(string description) => new(description, ErrorType.Forbidden);
 
     /// <summary>404: no such resource, or the caller mustn't know it exists.</summary>
-    public static Error NotFound(string code, string description) =>
-        new(code, description, ErrorType.NotFound);
+    public static Error NotFound(string description) => new(description, ErrorType.NotFound);
 
     /// <summary>409: a business rule refuses the action.</summary>
-    public static Error Conflict(string code, string description) =>
-        new(code, description, ErrorType.Conflict);
+    public static Error Conflict(string description) => new(description, ErrorType.Conflict);
 
     /// <summary>412: a stale <c>If-Match</c>.</summary>
-    public static Error PreconditionFailed(string code, string description) =>
-        new(code, description, ErrorType.PreconditionFailed);
+    public static Error PreconditionFailed(string description) =>
+        new(description, ErrorType.PreconditionFailed);
 
     /// <summary>503: a dependency failed in a way the caller can retry.</summary>
-    public static Error Unavailable(string code, string description) =>
-        new(code, description, ErrorType.Unavailable);
+    public static Error Unavailable(string description) => new(description, ErrorType.Unavailable);
 
     /// <summary>500: something the caller can't fix.</summary>
-    public static Error Unexpected(string code, string description) =>
-        new(code, description, ErrorType.Unexpected);
+    public static Error Unexpected(string description) => new(description, ErrorType.Unexpected);
 }
 
 /// <summary>
@@ -69,11 +77,25 @@ public union Result(Success, Error)
 public union Result<T>(T, Error)
 {
     /// <summary>Whether this holds a value; when it doesn't, <see cref="Error"/> is set.</summary>
+    /// <exception cref="InvalidOperationException">The result is empty (<c>default</c>).</exception>
     [MemberNotNullWhen(false, nameof(Error))]
-    public bool IsSuccess => Value is not (Results.Error or null);
+    public bool IsSuccess =>
+        Value switch
+        {
+            Results.Error => false,
+            null => throw EmptyResult.Exception(),
+            _ => true,
+        };
 
     /// <summary>The error, or <see langword="null"/> on success.</summary>
-    public Error? Error => Value as Results.Error;
+    /// <exception cref="InvalidOperationException">The result is empty (<c>default</c>).</exception>
+    public Error? Error =>
+        Value switch
+        {
+            Results.Error error => error,
+            null => throw EmptyResult.Exception(),
+            _ => null,
+        };
 
     /// <summary>
     /// The value. A union's own <c>Value</c> is always an <see cref="object"/>, so this is the
@@ -81,9 +103,12 @@ public union Result<T>(T, Error)
     /// </summary>
     /// <exception cref="InvalidOperationException">The result is an error, or empty.</exception>
     public T GetValue() =>
-        Value is T value
-            ? value
-            : throw new InvalidOperationException(
-                "The result has no value: check IsSuccess before calling GetValue."
-            );
+        Value switch
+        {
+            T value => value,
+            null => throw EmptyResult.Exception(),
+            _ => throw new InvalidOperationException(
+                "The result is an error: check IsSuccess before calling GetValue."
+            ),
+        };
 }

@@ -2,7 +2,7 @@ namespace Cartly.Tests;
 
 /// <summary>
 /// Shouldly-style assertions on the union results: a success returns its value, so a test goes on
-/// with it, and a failure returns its <see cref="Error"/>, so a test can check its code.
+/// with it, and a failure returns its <see cref="Error"/>, so a test can check its description.
 /// </summary>
 public static class ResultAssertions
 {
@@ -11,7 +11,7 @@ public static class ResultAssertions
         if (!result.IsSuccess)
         {
             throw new ShouldAssertException(
-                $"Expected a success, but got {result.Error.Type} {result.Error.Code}: {result.Error.Description}"
+                $"Expected a success, but got {result.Error.Type}: {result.Error.Description}"
             );
         }
         return result.GetValue();
@@ -22,22 +22,28 @@ public static class ResultAssertions
         if (!result.IsSuccess)
         {
             throw new ShouldAssertException(
-                $"Expected a success, but got {result.Error.Type} {result.Error.Code}: {result.Error.Description}"
+                $"Expected a success, but got {result.Error.Type}: {result.Error.Description}"
             );
         }
     }
 
-    public static Error ShouldFail<T>(this Result<T> result) =>
-        result.Error
-        ?? throw new ShouldAssertException(
-            $"Expected an error, but got {result.Value ?? "nothing"}"
-        );
+    public static Error ShouldFail<T>(this Result<T> result)
+    {
+        if (result.IsSuccess)
+        {
+            throw new ShouldAssertException($"Expected an error, but got {result.Value}");
+        }
+        return result.Error;
+    }
 
-    public static Error ShouldFail(this Result result) =>
-        result.Error
-        ?? throw new ShouldAssertException(
-            $"Expected an error, but got {result.Value ?? "nothing"}"
-        );
+    public static Error ShouldFail(this Result result)
+    {
+        if (result.IsSuccess)
+        {
+            throw new ShouldAssertException($"Expected an error, but got {result.Value}");
+        }
+        return result.Error;
+    }
 
     public static Error ShouldFailWith<T>(this Result<T> result, ErrorType type)
     {

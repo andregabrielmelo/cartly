@@ -1,6 +1,5 @@
 global using Cartly.Core.Aggregates.UserAggregate;
 global using Cartly.Core.Enumerations;
-global using Cartly.Core.Errors;
 global using Cartly.Core.ValueObjects;
 global using Cartly.SharedKernel;
 global using Cartly.SharedKernel.Results;

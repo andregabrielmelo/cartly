@@ -12,25 +12,21 @@ public static class AccountErrors
     /// account, so it doesn't tell which emails have accounts (401).
     /// </summary>
     public static readonly Error WrongCredentials = Result.Unauthorized(
-        ErrorCodes.AccountWrongCredentials,
         "Wrong email or password. After 5 wrong attempts, wait 5 minutes or reset your password."
     );
 
     /// <summary>The right password for an account whose email isn't confirmed yet (403).</summary>
     public static readonly Error EmailNotConfirmed = Result.Forbidden(
-        ErrorCodes.AccountEmailNotConfirmed,
         "Confirm your email address before signing in."
     );
 
     /// <summary>A confirmation or reset code that's wrong, expired or malformed.</summary>
     public static readonly Error InvalidCode = Result.Invalid(
-        ErrorCodes.AccountInvalidCode,
         "The link is invalid or has expired. Ask for a new one."
     );
 
     /// <summary>The current password given to change it is wrong.</summary>
     public static readonly Error CurrentPasswordIncorrect = Result.Invalid(
-        ErrorCodes.AccountCurrentPasswordIncorrect,
         "The current password is wrong."
     );
 
@@ -39,12 +35,12 @@ public static class AccountErrors
     /// Identity's description of each broken rule.
     /// </summary>
     public static Error PasswordRejected(IEnumerable<string> descriptions) =>
-        Result.Invalid(ErrorCodes.AccountPasswordRejected, string.Join(" ", descriptions));
+        Result.Invalid(string.Join(" ", descriptions));
 
     /// <summary>
     /// Anything else Identity refused. The description may describe internals, so the client
     /// gets a generic 500 detail.
     /// </summary>
     public static Error IdentityFailed(IEnumerable<string> descriptions) =>
-        Result.Unexpected(ErrorCodes.AccountIdentityFailed, string.Join("; ", descriptions));
+        Result.Unexpected(string.Join("; ", descriptions));
 }

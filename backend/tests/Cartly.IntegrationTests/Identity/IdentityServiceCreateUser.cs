@@ -65,7 +65,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        created.ShouldFail().Code.ShouldBe(ErrorCodes.AccountPasswordRejected);
+        created.ShouldFailWith(ErrorType.Invalid);
         (await DbContext.UserProfiles.CountAsync(cancellationToken)).ShouldBe(profiles);
     }
 

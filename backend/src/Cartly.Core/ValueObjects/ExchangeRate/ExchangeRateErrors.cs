@@ -4,12 +4,10 @@ namespace Cartly.Core.ValueObjects;
 public static class ExchangeRateErrors
 {
     public static readonly Error SameCurrency = Result.Invalid(
-        ErrorCodes.ExchangeRateSameCurrency,
         "An exchange rate must be between two different currencies."
     );
 
     public static readonly Error NotPositive = Result.Invalid(
-        ErrorCodes.ExchangeRateNotPositive,
         "An exchange rate must be more than zero."
     );
 }

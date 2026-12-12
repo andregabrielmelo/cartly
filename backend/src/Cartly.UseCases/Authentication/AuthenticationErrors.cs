@@ -4,8 +4,5 @@ namespace Cartly.UseCases.Authentication;
 public static class AuthenticationErrors
 {
     /// <summary>No signed-in caller where one is needed (401).</summary>
-    public static readonly Error NotSignedIn = Result.Unauthorized(
-        ErrorCodes.NotSignedIn,
-        "Sign in to continue."
-    );
+    public static readonly Error NotSignedIn = Result.Unauthorized("Sign in to continue.");
 }

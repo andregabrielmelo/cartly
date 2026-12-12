@@ -48,14 +48,14 @@ public class ResultExtensionsToProblem
     private static Error ErrorOf(ErrorType type, string description) =>
         type switch
         {
-            ErrorType.Invalid => Result.Invalid("Test.Code", description),
-            ErrorType.Unauthorized => Result.Unauthorized("Test.Code", description),
-            ErrorType.Forbidden => Result.Forbidden("Test.Code", description),
-            ErrorType.NotFound => Result.NotFound("Test.Code", description),
-            ErrorType.Conflict => Result.Conflict("Test.Code", description),
-            ErrorType.PreconditionFailed => Result.PreconditionFailed("Test.Code", description),
-            ErrorType.Unavailable => Result.Unavailable("Test.Code", description),
-            ErrorType.Unexpected => Result.Unexpected("Test.Code", description),
+            ErrorType.Invalid => Result.Invalid(description),
+            ErrorType.Unauthorized => Result.Unauthorized(description),
+            ErrorType.Forbidden => Result.Forbidden(description),
+            ErrorType.NotFound => Result.NotFound(description),
+            ErrorType.Conflict => Result.Conflict(description),
+            ErrorType.PreconditionFailed => Result.PreconditionFailed(description),
+            ErrorType.Unavailable => Result.Unavailable(description),
+            ErrorType.Unexpected => Result.Unexpected(description),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
 
@@ -67,13 +67,13 @@ public class ResultExtensionsToProblem
 
     [Theory]
     [MemberData(nameof(StatusCodes))]
-    public async Task MapsAnErrorToItsStatusCodeWithItsCodeAndATraceId(ErrorType type, int expected)
+    public async Task MapsAnErrorToItsStatusCodeWithATraceId(ErrorType type, int expected)
     {
         var (status, body) = await ExecuteAsync(ErrorOf(type, Description).ToProblem());
 
         status.ShouldBe(expected);
         body.GetProperty("status").GetInt32().ShouldBe(expected);
-        body.GetProperty("code").GetString().ShouldBe("Test.Code");
+        body.TryGetProperty("code", out _).ShouldBeFalse();
         body.TryGetProperty("traceId", out _).ShouldBeTrue();
     }
 
@@ -107,7 +107,7 @@ public class ResultExtensionsToProblem
     public async Task MapsTheResultsOfAnEndpoint()
     {
         Result<int> found = 7;
-        Result<int> missing = Result.NotFound("Test.Code", Description);
+        Result<int> missing = Result.NotFound(Description);
         Result done = Result.Success;
 
         found.ToOkResult(value => value * 2).Result.ShouldBeOfType<Ok<int>>().Value.ShouldBe(14);
@@ -116,5 +116,16 @@ public class ResultExtensionsToProblem
         );
         status.ShouldBe(404);
         done.ToNoContentResult().Result.ShouldBeOfType<NoContent>();
+    }
+
+    [Fact]
+    public void RefusesToMapAnEmptyResult()
+    {
+        Should.Throw<InvalidOperationException>(() => default(Result<int>).ToOkResult(x => x));
+        Should.Throw<InvalidOperationException>(() =>
+            default(Result<int>).ToCreatedResult(_ => "/x", x => x)
+        );
+        Should.Throw<InvalidOperationException>(() => default(Result).ToNoContentResult());
+        Should.Throw<InvalidOperationException>(() => default(Result).ToAcceptedResult());
     }
 }

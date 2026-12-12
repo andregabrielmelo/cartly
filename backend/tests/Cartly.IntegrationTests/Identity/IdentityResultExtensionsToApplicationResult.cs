@@ -60,10 +60,10 @@ public class IdentityResultExtensionsToApplicationResult
     {
         Map(Describer.DefaultError(), Describer.PasswordTooShort(8))
             .ShouldFailWith(ErrorType.Unexpected)
-            .Code.ShouldBe(ErrorCodes.AccountIdentityFailed);
+            .Description.ShouldContain(Describer.DefaultError().Description);
         Map(Describer.InvalidUserName("a b"))
             .ShouldFailWith(ErrorType.Unexpected)
-            .Code.ShouldBe(ErrorCodes.AccountIdentityFailed);
+            .Description.ShouldContain(Describer.InvalidUserName("a b").Description);
     }
 
     [Fact]

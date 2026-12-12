@@ -60,7 +60,6 @@ public class ChangePasswordHandlerHandle
         var result = await Change();
 
         var error = result.ShouldFailWith(ErrorType.Invalid);
-        error.Code.ShouldBe(ErrorCodes.AccountPasswordRejected);
         error.Description.ShouldBe("Too short. Needs a digit.");
     }
 }

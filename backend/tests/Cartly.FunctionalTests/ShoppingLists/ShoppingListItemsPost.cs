@@ -134,13 +134,15 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
 
+        using var body = new StringContent(
+            """{ "name": "Ham", "unit": "Kilogram" }""",
+            System.Text.Encoding.UTF8,
+            "application/json"
+        );
+
         var response = await session.Client.PostAsync(
             $"/shopping-lists/{list.Id}/items",
-            new StringContent(
-                """{ "name": "Ham", "unit": "Kilogram" }""",
-                System.Text.Encoding.UTF8,
-                "application/json"
-            ),
+            body,
             TestContext.Current.CancellationToken
         );
 

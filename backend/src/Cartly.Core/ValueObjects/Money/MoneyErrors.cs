@@ -8,16 +8,12 @@ namespace Cartly.Core.ValueObjects;
 /// </summary>
 public static class MoneyErrors
 {
-    public static readonly Error Negative = Result.Invalid(
-        ErrorCodes.MoneyNegative,
-        "An amount can't be negative."
-    );
+    public static readonly Error Negative = Result.Invalid("An amount can't be negative.");
 
     public static Error TooPrecise(Currency currency)
     {
         ArgumentNullException.ThrowIfNull(currency);
         return Result.Invalid(
-            ErrorCodes.MoneyTooPrecise,
             $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places."
         );
     }
