@@ -155,22 +155,8 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 - [ ] **Add a autocomplete for shopping list items when user is writing the name based on a catalog.**
 - [ ] **Add turborepo or nx**
 - [x] **Replace Result Class with new Union types if it is worth it**
-    - **Decided (ADR 040, 2026-12-12):** Ardalis.Result is gone. `Result<T>` and `Result` are C# 15 unions in `SharedKernel/Results` (`T` or `Error`, `Success` or `Error`), errors are `static readonly Error` fields on `<Aggregate>Errors` with codes in `Core/Errors/ErrorCodes`, and Web's `ResultExtensions` maps them. The plan and its trade-offs are in `result-union-types-plan.md`.
-- [ ] **Make `ToProblem` fail the build when an `ErrorType` has no HTTP status.**
-    - **Today:** `Web/Extensions/ResultExtensions.ToProblem` switches on `error.Type` and ends with a discard arm that throws `ArgumentOutOfRangeException`. A new `ErrorType` member builds, and every error of that type is a 500 at run time, found only by `ResultExtensionsToProblem.CoversEveryErrorType` (which compares its theory data with `Enum.GetValues<ErrorType>()`, not with the switch).
-    - **Why not the compiler:** C# checks an enum switch for two things, and they pull in opposite directions:
-        - CS8509 (warning): a named member isn't covered. Without a discard arm, adding `ErrorType.TooManyRequests` gives `warning CS8509: The switch expression does not handle all possible values of its input type (it is not exhaustive). For example, the pattern 'ErrorType.TooManyRequests' is not covered.`
-        - CS8524 (warning): even with every named member covered, an enum can hold any integer (`(ErrorType)42`), so `static int S(Kind k) => k switch { Kind.A => 1, Kind.B => 2 };` gives `warning CS8524: The switch expression does not handle some values of its input type (it is not exhaustive) involving an unnamed enum value. For example, the pattern '(Kind)2' is not covered.`
-        - A discard arm (`_ => …`) silences both, so it also hides a missing member: that's what the code does now.
-        - The spike made CS8509 an error and turned CS8524 off in `backend/.editorconfig`, with no discard arm. That works, but it changes the severity of two compiler diagnostics for the whole backend, for one switch, which the project's rule ("suppress only in `.editorconfig` with a reason") allows but shouldn't need. Compiler warnings don't fail the build here (`CodeAnalysisTreatWarningsAsErrors` covers analyzers only, not `TreatWarningsAsErrors`).
-    - **Options to compare:**
-        - keep the throwing discard arm and the test (today);
-        - the spike's `.editorconfig` pair, scoped to `src/Cartly.Web/Extensions/ResultExtensions.cs` with a `[path]` section instead of the whole backend;
-        - a `[SuppressMessage]` for CS8524 on `ToProblem` only, with CS8509 as an error;
-        - replace the enum with a closed hierarchy or a union of error kinds (`union ErrorType(Validation, NotFound, …)`), whose switch the compiler checks without the unnamed-value problem;
-        - a Roslyn analyzer of our own, or the `TreatWarningsAsErrors` switch for CS8509 only (`WarningsAsErrors`).
-    - **The same question for `default`:** a `default(Result<T>)` holds neither case, so `ToOkResult` and `ToCreatedResult` need a `null` arm (CS8655), which throws. Decide whether that stays a run-time check.
-    - Record the choice in ADR 040 and `.claude/rules/results-and-exceptions.md`.
+    - **Decided (ADR 040, 2026-12-12):** Ardalis.Result is gone. `Result<T>` and `Result` are C# 15 unions in `SharedKernel/Results` (`T` or `Error`, `Success` or `Error`), errors are `static readonly Error` fields on `<Aggregate>Errors` (a message and a type, no codes), and Web's `ResultExtensions` maps them. The plan and its trade-offs are in `result-union-types-plan.md`.
+- [x] **Make `ToProblem` fail the build when an `ErrorType` has no HTTP status.** Done (option A of `result-union-types-review-plan.md`, ADR 040): `ToProblem` has no discard arm, `Cartly.Web.csproj` makes CS8509 an error, and a `[src/Cartly.Web/Extensions/ResultExtensions.cs]` section in `backend/.editorconfig` turns CS8524 off for that file only, since only a cast can make an unnamed `ErrorType`. Adding a member without a status is `error CS8509 … 'ErrorType.TooManyRequests' is not covered`. A `default` result now throws from every member and every `To*Result`.
 - [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
 - [ ] **Add the best patterns of this project back to its template AppTemplate**
 - [ ] **Automate the Compose release.** `deploying.md` ("With Docker Compose") does it by hand: `aspire do push` and `aspire publish` where you build, then `docker compose pull && up -d` on the server.

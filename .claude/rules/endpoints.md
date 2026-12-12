@@ -60,7 +60,7 @@ Adding or changing an HTTP operation, its request, validation, response or OpenA
 
 ## Rules
 - **Thin:** no business rules, no `DbContext`, repository or external SDK. One `mediator.Send` per request (only `GetAntiforgeryToken`, which talks to ASP.NET Core's antiforgery service, sends none).
-- **Status codes come only from `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, or a shared record's `ToResponse` that wraps them). An endpoint that answers one error code its own way switches on the result (`UserId => …`, `Error { Code: ErrorCodes.X } => …`) and ends with `Error error => error.ToProblem()`. Never build a `ProblemDetails` by hand or switch on `ErrorType`.
+- **Status codes come only from `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, or a shared record's `ToResponse` that wraps them). An endpoint that answers one error its own way switches on the result (`UserId => …`, `Error error when error == UserErrors.X => …`) and ends with `Error error => error.ToProblem()`. Never build a `ProblemDetails` by hand or switch on `ErrorType`.
 - **Never share a request or validator** between endpoints, and never inherit between endpoints. Duplication between two validators is expected.
 - **Authorization:** every endpoint is authenticated by default. `Permissions(Permission.UsersRead)` takes the smart enum, never a string. Rules about one resource ("only people on this list") are the handler's, not the endpoint's.
 - **Anonymous, email-sending or expensive endpoints** get `RateLimitingConfigurations.AuthenticationPolicy` or a named policy of their own (`InvitationsPolicy`). Never FastEndpoints' `Throttle`.

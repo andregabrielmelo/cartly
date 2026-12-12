@@ -81,7 +81,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **Query** | A request to read something, as a record. Changes nothing | `GetUserQuery`, `ListUsersQuery` |
 | **Handler** | The code that carries out one command or query. Endpoints send through Mediator; they never call a handler directly | `UpdateUserHandler` |
 | **`Result`** | What a handler returns instead of throwing: a C# union of a value (or `Success`) and an `Error`. `ResultExtensions` maps each error's type to an HTTP status | `Result<UserDto>` |
-| **`Error`** | An expected failure: a code (`ErrorCodes`), a description for people and a type (`NotFound`, `Forbidden`, `Invalid`, `Conflict`...), kept on `<Aggregate>Errors` | `return UserErrors.NotFound;` |
+| **`Error`** | An expected failure: a description for people and a type (`NotFound`, `Forbidden`, `Invalid`, `Conflict`...), kept on `<Aggregate>Errors` | `return UserErrors.NotFound;` |
 | **DTO** | What a handler returns: plain data, never the entity | `UserDto` |
 | **Aggregate** | An entity that guards its own rules. Changed only through its methods, saved and loaded as a unit | `User` |
 | **Value object** | A small type with a rule built in, so an invalid value can't exist: a Vogen type for an id or one value, a `ValueObject` subclass for several | `UserName`, `ShoppingListId` (Vogen); `EmailAddress`, `Money`, `Quantity` |

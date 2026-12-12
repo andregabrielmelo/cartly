@@ -347,12 +347,7 @@ public record ProjectDto(
 }
 ```
 
-**The errors** the handlers return, written once, with their code and their message for the user (mirrors `ShoppingListErrors.cs`). The code goes in `Core/Errors/ErrorCodes.cs` first:
-
-```csharp
-// Core/Errors/ErrorCodes.cs (excerpt)
-public const string ProjectNotFound = "Project.NotFound";
-```
+**The errors** the handlers return, written once, with their message for the user (mirrors `ShoppingListErrors.cs`):
 
 ```csharp
 // ProjectErrors.cs
@@ -361,7 +356,6 @@ namespace Cartly.UseCases.Projects;
 public static class ProjectErrors
 {
     public static readonly Error NotFound = Result.NotFound(
-        ErrorCodes.ProjectNotFound,
         "This project doesn't exist or isn't yours."
     );
 }

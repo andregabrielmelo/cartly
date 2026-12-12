@@ -64,7 +64,7 @@ public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItem
             .NotEmpty()
 ```
 
-**The result** of a use case is a `Result<T>` or `Result`, a C# union of a value and an `Error` ([ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})). Endpoints turn it into HTTP only through `Web/Extensions/ResultExtensions.cs`, which switches over the union and writes RFC 9457 problem details for an error, with its description as `detail` and its code as `code` ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
+**The result** of a use case is a `Result<T>` or `Result`, a C# union of a value and an `Error` ([ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})). Endpoints turn it into HTTP only through `Web/Extensions/ResultExtensions.cs`, which switches over the union and writes RFC 9457 problem details for an error, with its description as `detail` ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
 `backend/src/Cartly.Web/Extensions/ResultExtensions.cs`:
 
@@ -74,11 +74,7 @@ return result switch
     TValue value => TypedResults.Ok(mapResponse(value)),
     Error error => error.ToProblem(),
 // ...
-ErrorType.NotFound => Problem(
-    StatusCodes.Status404NotFound,
-    error.Description,
-    error.Code
-),
+ErrorType.NotFound => Problem(StatusCodes.Status404NotFound, error.Description),
 ```
 
 **`Summary`, `Tags` and `Description`** in `Configure()` describe the operation for OpenAPI. Together with the XML comments on the request, they become `backend/openapi/v1.json`, from which the frontend's types are generated.
