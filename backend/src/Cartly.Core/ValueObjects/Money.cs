@@ -47,7 +47,7 @@ public sealed class Money : ValueObject, IComparable<Money>
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            Result.Invalid("An amount can't be negative.");
+            return Result.Invalid("An amount can't be negative.");
         }
         if (!currency.Fits(amount))
         {

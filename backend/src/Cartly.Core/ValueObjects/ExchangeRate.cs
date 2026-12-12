@@ -41,7 +41,7 @@ public sealed class ExchangeRate : ValueObject
         }
         if (rate <= 0)
         {
-            Result.Invalid("An exchange rate must be more than zero.");
+            return Result.Invalid("An exchange rate must be more than zero.");
         }
         return new ExchangeRate(from, to, rate);
     }
