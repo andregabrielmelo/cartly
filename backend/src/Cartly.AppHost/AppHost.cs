@@ -18,17 +18,6 @@ var postgres = builder
 
 var applicationDatabase = postgres.AddDatabase("cartly");
 
-// Applies the EF Core migrations, then exits: `dotnet ef database update` locally, a migration
-// bundle in a container when published.
-var migrations = api.AddEFMigrations("migrations")
-    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase)
-    .RunDatabaseUpdateOnStart()
-    // The default image falls back to .NET 10's runtime; the projects target .NET 11.
-    .PublishAsMigrationBundle(publishContainer: true)
-    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
-
 // Redis: HybridCache's distributed (L2) cache, shared by every API instance
 var cache = builder
     .AddRedis("cache")
@@ -52,8 +41,24 @@ var tokenHashingKey = builder.AddParameter(
     secret: true
 );
 
-var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
-    .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
+var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj");
+
+// Applies the EF Core migrations, then exits: `dotnet ef database update` locally, a migration
+// bundle in a container when published.
+var migrations = api.AddEFMigrations("migrations")
+    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase)
+    .RunDatabaseUpdateOnStart()
+    // The default image falls back to .NET 10's runtime; the projects target .NET 11.
+    .PublishAsMigrationBundle(
+        publishContainer: true,
+        baseImage: "mcr.microsoft.com/dotnet/runtime:11.0"
+    )
+    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+
+// The API, HTTPS only. It starts once the migrations have succeeded.
+api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
