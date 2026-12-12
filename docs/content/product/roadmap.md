@@ -13,7 +13,7 @@ Cartly is an app for creating, sharing and managing shopping lists for trips to 
 
 It started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`. An earlier version of this roadmap targeted the full template (Keycloak with a backend for frontend, `/v1` routes, an outbox, auditing, Hangfire, S3). This version is rewritten for the simple base, which has:
 
-- Clean Architecture .NET (now .NET 11) with FastEndpoints, Mediator, EF Core with Postgres (snake_case), Vogen, Ardalis.Result and Specification.
+- Clean Architecture .NET (now .NET 11) with FastEndpoints, Mediator, EF Core with Postgres (snake_case), Vogen, Ardalis.Result (C# union results since ADR 040) and Specification.
 - Cookie sign-in with ASP.NET Core Identity, accounts with email confirmation, roles and permissions as smart enums, and rate limiting.
 - HybridCache with Redis, email through MailKit (Mailpit in development), Angular with Tailwind, all orchestrated by Aspire.
 

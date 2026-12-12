@@ -2,6 +2,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.Invitations.Revoke;
@@ -21,7 +22,7 @@ public class RevokeInvitationHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -34,7 +35,7 @@ public class RevokeInvitationHandler(
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result.Forbidden("Only the list's owner can revoke its invitations.");
+            return ShoppingListErrors.OwnerOnlyRevokeInvitation;
         }
 
         var invitation = await listInvitations.FirstOrDefaultAsync(
@@ -55,9 +56,9 @@ public class RevokeInvitationHandler(
         }
         catch (ConcurrencyConflictException)
         {
-            return Result.Conflict("The invitation was used at the same time. Check the members.");
+            return ListInvitationErrors.UsedMeanwhile;
         }
 
-        return Result.Success();
+        return Result.Success;
     }
 }

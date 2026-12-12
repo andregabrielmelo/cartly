@@ -355,7 +355,7 @@ namespace Cartly.UseCases.Projects;
 
 public static class ProjectErrors
 {
-    public static readonly Result NotFound = Result.NotFound(
+    public static readonly Error NotFound = Result.NotFound(
         "This project doesn't exist or isn't yours."
     );
 }
@@ -375,6 +375,7 @@ public record CreateProjectCommand(ProjectName Name) : ICommand<Result<ProjectDt
 ```csharp
 // Create/CreateProjectHandler.cs
 using Cartly.Core.Aggregates.ProjectAggregate;
+using Cartly.UseCases.Authentication;
 
 namespace Cartly.UseCases.Projects.CreateProject;
 
@@ -389,7 +390,7 @@ public class CreateProjectHandler(IRepository<Project> repository, ICurrentUser 
     {
         if (currentUser.Id is null)
         {
-            return Result<ProjectDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
 
         var project = Project.Create(currentUser.Id.Value, command.Name);
@@ -520,6 +521,8 @@ public record ListProjectsQuery(
 
 ```csharp
 // List/ListProjectsHandler.cs
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.UseCases.Projects.ListProjects;
 
 public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser currentUser)
@@ -532,7 +535,7 @@ public class ListProjectsHandler(IListProjectsQueryService query, ICurrentUser c
     {
         if (currentUser.Id is null)
         {
-            return Result<PagedResult<ProjectDto>>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
 
         return await query.ListAsync(
@@ -609,9 +612,9 @@ public class UpdateProjectHandler(IRepository<Project> projects, ICurrentUser cu
 - **A write saves once.** If another write changed the project in between, the save throws `ConcurrencyConflictException`, and `ConcurrencyConflictMiddleware` answers 409. Nothing retries; the client reloads and decides with fresh data ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 - **`If-Match` is optional:** without it the change applies to whatever is current; with a stale one, nothing changes and the answer is 412.
 
-`DeleteProjectCommand(ProjectId Id, int? ExpectedVersion) : ICommand<Result>` and its handler follow the same shape (mirrors `DeleteShoppingListHandler`): load, `NotFound` for someone else's, `StaleVersion()` for a stale `If-Match`, then `DeleteAsync` and `Result.Success()`.
+`DeleteProjectCommand(ProjectId Id, int? ExpectedVersion) : ICommand<Result>` and its handler follow the same shape (mirrors `DeleteShoppingListHandler`): load, `NotFound` for someone else's, `ConcurrencyErrors.StaleVersion` for a stale `If-Match`, then `DeleteAsync` and `Result.Success`.
 
-Handlers never touch HTTP, EF Core or the `DbContext`. They return a `Result` for every outcome the caller can cause, and let a `DomainException` from the aggregate or an unexpected exception propagate ([results and exceptions]({{< relref "stack/domain-toolkit" >}})).
+Handlers never touch HTTP, EF Core or the `DbContext`. They return an `Error` for every failure the caller can cause, and let a `DomainException` from the aggregate or an unexpected exception propagate ([results and exceptions]({{< relref "stack/domain-toolkit" >}})).
 
 ## 5. A new permission
 
@@ -660,7 +663,7 @@ public record ProjectRecord(
         if (result.IsSuccess)
         {
             response.Headers.ETag =
-                $"\"{result.Value.Version.ToString(CultureInfo.InvariantCulture)}\"";
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToOkResult(From);
     }
@@ -724,7 +727,7 @@ public class CreateProjectEndpoint(IMediator mediator)
         );
         if (result.IsSuccess)
         {
-            HttpContext.Response.Headers.ETag = $"\"{result.Value.Version}\"";
+            HttpContext.Response.Headers.ETag = $"\"{result.GetValue().Version}\"";
         }
         return result.ToCreatedResult(
             project => $"/projects/{project.Id.Value}",
@@ -757,7 +760,7 @@ public sealed class CreateProjectValidator : Validator<CreateProjectRequest>
 **Each part of the endpoint:**
 - **No `Permissions(...)`:** any signed-in user may create. FastEndpoints already rejects anonymous callers. An endpoint for admins only adds `Permissions(Permission.X)`; a public one calls `AllowAnonymous()`, gets a rate-limit policy, and is added to `EndpointAuthorization`.
 - **The validator** checks the request's shape, so bad input gets a 400 (FastEndpoints' `ErrorResponse`) with an `errors` object keyed by field name. `ProjectName.From` would throw on the same input, but that would be a 500. Validators turn expected bad input into a proper answer; the domain still checks its own rules.
-- **`ResultExtensions`** is the only place a `Result` becomes HTTP: `ToOkResult` (200), `ToCreatedResult` (201 with `Location`), `ToNoContentResult` (204), `ToAcceptedResult` (202). `Invalid` becomes 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, a stale version 412, and anything else 500, all as problem details ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
+- **`ResultExtensions`** is the only place a `Result` becomes HTTP: `ToOkResult` (200), `ToCreatedResult` (201 with `Location`), `ToNoContentResult` (204), `ToAcceptedResult` (202). An error's type decides the status: `Invalid` 400, `Unauthorized` 401, `Forbidden` 403, `NotFound` 404, `Conflict` 409, `PreconditionFailed` (a stale version) 412, `Unavailable` 503 and `Unexpected` 500, all as problem details with the description as `detail` and the code as `code`. An endpoint that answers one code its own way switches on the result and ends with `Error error => error.ToProblem()` ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 - **`Summary`, `Tags` and `Description`** feed the OpenAPI document, which in turn generates the frontend's types. XML comments on the request's properties become their descriptions.
 - **`Location`** is the API's path (`/projects/0190…`). A browser client reaches it as `/api/projects/0190…`.
 
@@ -872,11 +875,11 @@ public class ListProjectsEndpoint(IMediator mediator)
         );
         if (!result.IsSuccess)
         {
-            await Send.ResultAsync(result.ToProblem());
+            await Send.ResultAsync(result.Error.ToProblem());
             return;
         }
 
-        var page = result.Value;
+        var page = result.GetValue();
         HttpContext.AddPaginationLinks(page.Page, page.PerPage, page.TotalPages);
         await Send.OkAsync(
             new ProjectListResponse(
@@ -896,7 +899,7 @@ public class ListProjectsEndpoint(IMediator mediator)
 }
 ```
 
-`ProjectListResponse` derives from `UseCases.PagedResult<ProjectRecord>`, as `ShoppingListListResponse` does. In Web, write `UseCases.PagedResult<T>` in full: `Ardalis.Result` has a `PagedResult<T>` too, and both namespaces are global usings there, so the short name doesn't compile.
+`ProjectListResponse` derives from `UseCases.PagedResult<ProjectRecord>`, as `ShoppingListListResponse` does.
 
 ## 7. Update the API contract
 
@@ -1060,13 +1063,13 @@ public async Task ReturnsNotFoundForSomeoneElsesProjectAndChangesNothing()
 
     var result = await Handle(new UpdateProjectCommand(_project.Id, null, ProjectName.From("New")));
 
-    result.Status.ShouldBe(ResultStatus.NotFound);
+    result.ShouldFailWith(ProjectErrors.NotFound);
     _project.Name.Value.ShouldBe("Website");
     await _repository.DidNotReceive().SaveChangesAsync(Arg.Any<CancellationToken>());
 }
 ```
 
-Cover each `Result` a handler can return: success, `NotFound` (missing and someone else's), a stale version, and the permission that widens reading. In a test namespace such as `Cartly.UnitTests.UseCases.Projects`, add `using Cartly.UseCases.Projects;` rather than writing `UseCases.Projects.ProjectDto`, which resolves against the test namespace.
+Cover each result a handler can return (`ShouldSucceed()` and `ShouldFailWith(...)` come from `backend/tests/Shared/ResultAssertions.cs`): success, `NotFound` (missing and someone else's), a stale version, and the permission that widens reading. In a test namespace such as `Cartly.UnitTests.UseCases.Projects`, add `using Cartly.UseCases.Projects;` rather than writing `UseCases.Projects.ProjectDto`, which resolves against the test namespace.
 
 **Integration tests** (`backend/tests/Cartly.IntegrationTests/Data/`) cover persistence behavior of your own: here the query service's search and each order, against a real Postgres (mirrors `ListShoppingListsQueryServiceList`). `MigrationDrift` already covers the new migration, and `OptimisticLockEntitiesUseTheirVersionAsConcurrencyToken` the new version.
 

@@ -1,3 +1,5 @@
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.UseCases.ShoppingLists.List;
 
 public class ListShoppingListsHandler(
@@ -12,7 +14,7 @@ public class ListShoppingListsHandler(
     {
         if (currentUser.Id is null)
         {
-            return Result<PagedResult<ShoppingListSummaryDto>>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var userId = currentUser.Id.Value;
         return await query.ListAsync(

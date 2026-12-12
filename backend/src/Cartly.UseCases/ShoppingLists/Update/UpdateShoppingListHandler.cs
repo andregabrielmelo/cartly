@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Concurrency;
 
 namespace Cartly.UseCases.ShoppingLists.Update;
@@ -17,7 +18,7 @@ public class UpdateShoppingListHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.Id),
@@ -30,13 +31,11 @@ public class UpdateShoppingListHandler(
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result<ShoppingListDto>.Forbidden(
-                "Only the list's owner can rename it or change its store."
-            );
+            return ShoppingListErrors.OwnerOnlyUpdate;
         }
         if (!ConcurrencyErrors.Matches(command.ExpectedVersion, list))
         {
-            return ConcurrencyErrors.StaleVersion<ShoppingListDto>();
+            return ConcurrencyErrors.StaleVersion;
         }
 
         if (command.Name is not null)

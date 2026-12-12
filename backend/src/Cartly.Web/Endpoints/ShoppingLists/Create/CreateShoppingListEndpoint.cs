@@ -51,7 +51,7 @@ public class CreateShoppingListEndpoint(IMediator mediator)
         if (result.IsSuccess)
         {
             HttpContext.Response.Headers.ETag =
-                $"\"{result.Value.Version.ToString(CultureInfo.InvariantCulture)}\"";
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToCreatedResult(
             list => $"/shopping-lists/{list.Id.Value}",

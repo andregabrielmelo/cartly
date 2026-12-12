@@ -29,15 +29,14 @@ public class IdentityTokenClaimServiceGetToken(PostgresDatabaseFixture database)
             "correct horse battery staple",
             TestContext.Current.CancellationToken
         );
-        created.IsSuccess.ShouldBeTrue();
         (
             await Identity.AddToRolesAsync(
-                created.Value,
+                created.ShouldSucceed(),
                 [Role.Admin],
                 TestContext.Current.CancellationToken
             )
-        ).IsSuccess.ShouldBeTrue();
-        return created.Value;
+        ).ShouldSucceed();
+        return created.ShouldSucceed();
     }
 
     /// <summary>Validates the token as the API does (its JwtBearer options).</summary>

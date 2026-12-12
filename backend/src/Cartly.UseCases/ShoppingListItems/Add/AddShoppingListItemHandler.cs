@@ -2,6 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListItems.Add;
@@ -20,7 +21,7 @@ public class AddShoppingListItemHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -39,32 +40,29 @@ public class AddShoppingListItemHandler(
         {
             if (command.Quantity is null)
             {
-                return Result<ShoppingListDto>.Invalid(
-                    new ValidationError("quantity", "A unit needs a quantity.")
-                );
+                return ShoppingListErrors.ItemNeedsQuantity;
             }
-            var created = Quantity
-                .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-                .ForField("quantity");
+            var created = Quantity.Create(
+                command.Quantity.Value,
+                command.Unit ?? MeasurementUnit.Piece
+            );
             if (!created.IsSuccess)
             {
-                return created.Map();
+                return created.Error;
             }
-            quantity = created.Value;
+            quantity = created.GetValue();
         }
 
         // The unit price is always in the list's currency.
         Money? unitPrice = null;
         if (command.UnitPrice is not null)
         {
-            var created = Money
-                .Create(command.UnitPrice.Value, list.Currency)
-                .ForField("unitPrice");
+            var created = Money.Create(command.UnitPrice.Value, list.Currency);
             if (!created.IsSuccess)
             {
-                return created.Map();
+                return created.Error;
             }
-            unitPrice = created.Value;
+            unitPrice = created.GetValue();
         }
 
         // A full list throws TooManyItemsException (409).

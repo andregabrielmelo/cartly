@@ -6,7 +6,7 @@ weight: 320
 # ADR 032: Aggregates throw domain exceptions
 
 ## Status
-Accepted. Amends [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}): aggregates no longer return its ready-made `Result`s for a refused rule; they throw.
+Accepted. Amends [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}): aggregates no longer return its ready-made `Result`s for a refused rule; they throw. Amended by [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}): Ardalis.Result is gone; value objects return an `Error` from their own `<ValueObject>Errors`, and no use case names a request field. Aggregates still throw, input they refuse included (`ListInvitation.Create`).
 
 ## Context
 Each aggregate had an `Errors/` folder in Core (`ShoppingListErrors`, `ListInvitationErrors`, `UserErrors`) holding `public static readonly Result` values, and its methods returned them (`return ShoppingListErrors.TooManyItems;`). That approach had three costs:

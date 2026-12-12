@@ -55,11 +55,11 @@ public class ListShoppingListsEndpoint(IMediator mediator)
         );
         if (!result.IsSuccess)
         {
-            await Send.ResultAsync(result.ToProblem());
+            await Send.ResultAsync(result.Error.ToProblem());
             return;
         }
 
-        var page = result.Value;
+        var page = result.GetValue();
         HttpContext.AddPaginationLinks(page.Page, page.PerPage, page.TotalPages);
         await Send.OkAsync(
             new ShoppingListListResponse(

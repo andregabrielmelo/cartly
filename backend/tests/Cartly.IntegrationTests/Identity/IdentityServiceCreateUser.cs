@@ -1,8 +1,7 @@
-using Ardalis.Result;
 using Cartly.IntegrationTests.Data;
-using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Users;
 
 namespace Cartly.IntegrationTests.Identity;
 
@@ -26,15 +25,14 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        created.IsSuccess.ShouldBeTrue();
-        var account = await Identity.GetUserAsync(created.Value, cancellationToken);
+        var account = await Identity.GetUserAsync(created.ShouldSucceed(), cancellationToken);
         account.ShouldNotBeNull();
         account.Email.ShouldBe(email);
         account.EmailConfirmed.ShouldBeFalse();
         account.Roles.ShouldBeEmpty();
-        (await GetRepository<User>().GetByIdAsync(created.Value, cancellationToken))!.Name.ShouldBe(
-            UserName.From("Ada")
-        );
+        (
+            await GetRepository<User>().GetByIdAsync(created.ShouldSucceed(), cancellationToken)
+        )!.Name.ShouldBe(UserName.From("Ada"));
     }
 
     [Fact]
@@ -50,7 +48,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             .ServiceProvider.GetRequiredService<IIdentityService>()
             .CreateUserAsync(UserName.From("Grace"), email, Password, cancellationToken);
 
-        second.Status.ShouldBe(ResultStatus.Conflict);
+        second.ShouldFailWith(ErrorType.Conflict);
         (await DbContext.UserProfiles.CountAsync(cancellationToken)).ShouldBe(profiles);
     }
 
@@ -67,10 +65,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        created.Status.ShouldBe(ResultStatus.Invalid);
-        created.ValidationErrors.ShouldAllBe(error =>
-            error.ErrorCode == AccountErrors.PasswordRejected
-        );
+        created.ShouldFailWith(ErrorType.Invalid);
         (await DbContext.UserProfiles.CountAsync(cancellationToken)).ShouldBe(profiles);
     }
 
@@ -91,9 +86,9 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
                 .CreateUserAsync(UserName.From("Ada"), email, Password, cancellationToken)
         );
 
-        results.Count(result => result.IsSuccess).ShouldBe(1);
+        results.Count(result => result.Value is UserId).ShouldBe(1);
         // Identity's own check, or the unique index when both passed it at once.
-        results.Single(result => !result.IsSuccess).Status.ShouldBe(ResultStatus.Conflict);
+        results.Single(result => result.Value is Error).ShouldFailWith(UserErrors.EmailNotUnique);
         // Identity stores the email upper-cased (UserManager.NormalizeEmail).
         var normalizedEmail = email.Value.ToUpperInvariant();
         (
@@ -114,7 +109,8 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             Password,
             cancellationToken
         );
-        var profile = await GetRepository<User>().GetByIdAsync(created.Value, cancellationToken);
+        var userId = created.ShouldSucceed();
+        var profile = await GetRepository<User>().GetByIdAsync(userId, cancellationToken);
 
         await GetRepository<User>().DeleteAsync(profile!, cancellationToken);
 
@@ -122,7 +118,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
         (
             await scope
                 .ServiceProvider.GetRequiredService<IIdentityService>()
-                .GetUserAsync(created.Value, cancellationToken)
+                .GetUserAsync(userId, cancellationToken)
         ).ShouldBeNull();
     }
 
@@ -138,7 +134,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        added.IsSuccess.ShouldBeTrue();
+        added.ShouldSucceed();
         (await Identity.GetUserAsync(id, cancellationToken))!.Roles.ShouldBe(
             [Role.Admin.Name, Role.Member.Name],
             ignoreOrder: true
@@ -158,7 +154,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        added.IsSuccess.ShouldBeTrue();
+        added.ShouldSucceed();
         (await Identity.GetUserAsync(id, cancellationToken))!.Roles.ShouldBe(
             [Role.Admin.Name, Role.Member.Name],
             ignoreOrder: true
@@ -177,7 +173,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             cancellationToken
         );
 
-        added.Status.ShouldBe(ResultStatus.Error);
+        added.ShouldFailWith(ErrorType.Unexpected);
         (await Identity.GetUserAsync(id, cancellationToken))!.Roles.ShouldBeEmpty();
     }
 
@@ -190,7 +186,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             TestContext.Current.CancellationToken
         );
 
-        added.Status.ShouldBe(ResultStatus.NotFound);
+        added.ShouldFailWith(ErrorType.NotFound);
     }
 
     [Fact]
@@ -214,7 +210,6 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             Password,
             cancellationToken
         );
-        created.IsSuccess.ShouldBeTrue();
-        return created.Value;
+        return created.ShouldSucceed();
     }
 }

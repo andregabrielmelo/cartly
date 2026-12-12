@@ -1,16 +1,26 @@
 namespace Cartly.UseCases.Users;
 
 /// <summary>
-/// The user failures handlers (and <c>IIdentityService</c>) report, each a complete result
-/// returned as is (<c>return UserErrors.NotFound;</c>). The messages reach the person as the
+/// The user failures handlers (and <c>IIdentityService</c>) report, each an <see cref="Error"/>
+/// returned as is (<c>return UserErrors.NotFound;</c>). The descriptions reach the person as the
 /// problem details' <c>detail</c>, so each is one readable sentence (the client shows it as it
 /// is).
 /// </summary>
 public static class UserErrors
 {
-    public static readonly Result EmailNotUnique = Result.Conflict(
+    public static readonly Error EmailNotUnique = Result.Conflict(
         "An account with this email already exists. Sign in instead."
     );
 
-    public static readonly Result NotFound = Result.NotFound("This user doesn't exist.");
+    public static readonly Error NotFound = Result.NotFound("This user doesn't exist.");
+
+    /// <summary>Changing someone else's profile without <c>users:write</c>.</summary>
+    public static readonly Error CannotUpdateOthers = Result.Forbidden(
+        "You don't have permission to perform this operation."
+    );
+
+    /// <summary>A phone number with a country code but no number, or the other way round.</summary>
+    public static readonly Error PhoneNumberIncomplete = Result.Invalid(
+        "A phone number needs both its country code and its number."
+    );
 }

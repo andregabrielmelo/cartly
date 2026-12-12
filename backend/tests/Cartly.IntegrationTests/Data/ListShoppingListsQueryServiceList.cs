@@ -269,7 +269,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
             ShoppingListItemName.From("Item"),
             null,
             null,
-            price is null ? null : Money.Create(price.Value, list.Currency).Value,
+            price is null ? null : Money.Create(price.Value, list.Currency).ShouldSucceed(),
             owner.Id,
             DateTimeOffset.UtcNow
         );

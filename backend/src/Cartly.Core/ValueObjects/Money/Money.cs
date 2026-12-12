@@ -39,27 +39,19 @@ public sealed class Money : ValueObject, IComparable<Money>
     public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 
     /// <summary>
-    /// An amount from the outside world: invalid when negative or too precise. The failure names
-    /// no field; the caller knows which input the amount came from.
+    /// An amount from the outside world: a validation error (<see cref="MoneyErrors"/>) when
+    /// negative or too precise.
     /// </summary>
     public static Result<Money> Create(decimal amount, Currency currency)
     {
         Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return Result<Money>.Invalid(
-                new ValidationError { ErrorMessage = "An amount can't be negative." }
-            );
+            return MoneyErrors.Negative;
         }
         if (!currency.Fits(amount))
         {
-            return Result<Money>.Invalid(
-                new ValidationError
-                {
-                    ErrorMessage =
-                        $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places.",
-                }
-            );
+            return MoneyErrors.TooPrecise(currency);
         }
         return new Money(amount, currency);
     }

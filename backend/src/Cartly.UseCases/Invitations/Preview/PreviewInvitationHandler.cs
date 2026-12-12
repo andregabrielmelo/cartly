@@ -38,7 +38,7 @@ public class PreviewInvitationHandler(
         var inviter = await users.GetByIdAsync(invitation.InvitedBy, cancellationToken);
         if (inviter is null)
         {
-            return Result<InvitationPreviewDto>.NotFound("Inviter not found.");
+            return ListInvitationErrors.InviterNotFound;
         }
 
         return new InvitationPreviewDto(

@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListMembers.Leave;
@@ -17,7 +18,7 @@ public class LeaveShoppingListHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -32,6 +33,6 @@ public class LeaveShoppingListHandler(
         list.RemoveMember(userId.Value);
         // A save that loses a race to another write throws ConcurrencyConflictException (409).
         await shoppingLists.SaveChangesAsync(cancellationToken);
-        return Result.Success();
+        return Result.Success;
     }
 }

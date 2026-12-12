@@ -1,6 +1,7 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 
 namespace Cartly.UseCases.ShoppingLists.Get;
 
@@ -18,7 +19,7 @@ public class GetShoppingListHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
 
         var list = await shoppingLists.FirstOrDefaultAsync(

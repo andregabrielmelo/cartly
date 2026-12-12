@@ -4,6 +4,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 using Microsoft.Extensions.Logging;
 
@@ -36,7 +37,7 @@ public class CreateInvitationHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<CreatedInvitationDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -49,9 +50,7 @@ public class CreateInvitationHandler(
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result<CreatedInvitationDto>.Forbidden(
-                "Only the list's owner can invite people."
-            );
+            return ShoppingListErrors.OwnerOnlyInvite;
         }
 
         var now = time.GetUtcNow();
@@ -67,7 +66,8 @@ public class CreateInvitationHandler(
         // Only the hash is stored; the token exists once, in this response (and the email).
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
         var tokenHash = tokenHasher.Hash(token);
-        var created = ListInvitation.Create(
+        // A lifetime or a number of uses out of range throws (the request validator refuses it first).
+        var invitation = ListInvitation.Create(
             tokenHash,
             list.Id,
             userId.Value,
@@ -78,12 +78,7 @@ public class CreateInvitationHandler(
             command.MaxUses,
             now
         );
-        if (!created.IsSuccess)
-        {
-            return created.Map();
-        }
 
-        var invitation = created.Value;
         await listInvitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
@@ -93,7 +88,7 @@ public class CreateInvitationHandler(
             var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
             if (inviter is null)
             {
-                return Result<CreatedInvitationDto>.NotFound("Inviter not found.");
+                return ListInvitationErrors.InviterNotFound;
             }
 
             try

@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListMembers.Remove;
@@ -15,7 +16,7 @@ public class RemoveMemberHandler(IRepository<ShoppingList> shoppingLists, ICurre
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -28,7 +29,7 @@ public class RemoveMemberHandler(IRepository<ShoppingList> shoppingLists, ICurre
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result<ShoppingListDto>.Forbidden("Only the list's owner can remove people.");
+            return ShoppingListErrors.OwnerOnlyRemoveMember;
         }
         // Removing the owner throws OwnerCannotLeaveException (409).
         list.RemoveMember(command.UserId);

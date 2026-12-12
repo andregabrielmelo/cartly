@@ -23,7 +23,7 @@ public sealed class ConcurrencyConflictMiddleware(RequestDelegate next)
         }
         catch (ConcurrencyConflictException) when (!context.Response.HasStarted)
         {
-            await Result.Conflict(ConcurrencyErrors.Changed).ToProblem().ExecuteAsync(context);
+            await ConcurrencyErrors.Changed.ToProblem().ExecuteAsync(context);
         }
     }
 }

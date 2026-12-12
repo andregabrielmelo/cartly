@@ -6,17 +6,17 @@ weight: 25
 # The domain toolkit
 
 ## Overview
-Five small libraries shape how Core and UseCases are written:
+Four small libraries and one language feature shape how Core and UseCases are written:
 
 | Library | What it gives Cartly | Referenced by |
 |---|---|---|
-| [Ardalis.Result](https://github.com/ardalis/Result) | A `Result` and `Result<T>` that carry success or an expected failure (not found, forbidden, invalid, conflict) instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
+| C# 15 unions (`SharedKernel/Results`, ADR 040; no package) | A `Result<T>` and `Result` that hold a value or an `Error` (a code, a description, a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
 | [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value | Core (`Currency`, `MeasurementUnit`), UseCases (`Permission`, `Role`, `CacheProfile`) |
 | [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | SharedKernel, Core, Infrastructure, Web |
 | [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | SharedKernel (`IRepository<T>`), so Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
 | [Vogen](https://github.com/SteveDunn/Vogen) | Source-generated value objects: strongly typed ids and validated primitives | Core; Infrastructure's EF Core converters |
 
-They enter at SharedKernel or Core, so every layer above uses them the same way.
+They enter at SharedKernel or Core, so every layer above uses them the same way. Ardalis.Result was the result type until ADR 040.
 
 ## Why Cartly uses it
 They come from the templates Cartly builds on (ardalis/CleanArchitecture), and each removes a common class of bug:
@@ -25,7 +25,7 @@ They come from the templates Cartly builds on (ardalis/CleanArchitecture), and e
 - a query copied with one `Include` missing;
 - an invalid currency name stored as a string.
 
-The decisions are [ADR 005]({{< relref "architecture-decisions/adr-005-vogen-strongly-typed-ids" >}}) for Vogen, [ADR 019]({{< relref "architecture-decisions/adr-019-domain-primitives-enums-and-smartenums" >}}) for primitives, enums and SmartEnums, and [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}) for how results become HTTP.
+The decisions are [ADR 005]({{< relref "architecture-decisions/adr-005-vogen-strongly-typed-ids" >}}) for Vogen, [ADR 019]({{< relref "architecture-decisions/adr-019-domain-primitives-enums-and-smartenums" >}}) for primitives, enums and SmartEnums, and [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}) for how results become HTTP, and [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}) for the results themselves.
 
 ## Configuration
 There's little to configure:
@@ -36,23 +36,38 @@ There's little to configure:
 
 ## Usage in Cartly
 
-### Ardalis.Result
-Handlers return a `Result` for every outcome a caller should expect. The ones they return often are ready-made results, with their status and message, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
+### Results
+Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `SharedKernel/Results`: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
 
 `backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
-public static readonly Result NotFound = Result.NotFound(
+public static readonly Error NotFound = Result.NotFound(
     "This list doesn't exist or isn't shared with you."
 );
 ```
 
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`. The failure names no request field, because the value object doesn't know which field the value came from. The use case does, so it names the field with `ResultFields.ForField`, and the 400 lands under the right field in the frontend's form.
+`backend/src/Cartly.SharedKernel/Results/Result.cs`:
+```csharp
+public union Result(Success, Error)
+// ...
+
+[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
+public union Result<T>(T, Error)
+```
+
+Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error from their own `<ValueObject>Errors` (`MoneyErrors`, `QuantityErrors`, in the value object's folder) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
-var created = Quantity
-    .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-    .ForField("quantity");
+var created = Quantity.Create(
+    command.Quantity.Value,
+    command.Unit ?? MeasurementUnit.Piece
+);
+if (!created.IsSuccess)
+{
+    return created.Error;
+}
+quantity = created.GetValue();
 ```
 
 ### Ardalis.SmartEnum
@@ -70,7 +85,7 @@ public sealed class Currency : SmartEnum<Currency>
 ### Ardalis.GuardClauses
 Guards check arguments that only a bug could get wrong, and throw. They're used in SharedKernel, Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
 
-`backend/src/Cartly.Core/ValueObjects/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
 ```csharp
 public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 ```
@@ -101,21 +116,22 @@ public readonly partial struct ShoppingListId
 
 ## Project conventions
 - **Pick the tool by who made the mistake:**
-  - a user's bad input is a validator in Web, then a `Result.Invalid` from the domain;
-  - a broken rule the caller can act on is another `Result` (`NotFound`, `Forbidden`, `Conflict`);
+  - a user's bad input is a validator in Web, then an `Invalid` error from the domain;
+  - a broken rule the caller can act on is another `Error` (`NotFound`, `Forbidden`, `Conflict`), from `<Aggregate>Errors`;
   - a bug is a guard that throws.
-- **Name request fields in the use case** with `ResultFields.ForField`, never inside a value object.
+- **An error is its message and type,** with no code: tests compare it with the ready-made error (`ShouldFailWith(UserErrors.NotFound)`), and clients decide by the status, never the text.
 - **Every id and constrained primitive is a Vogen type** (`UserId`, `ShoppingListName`), and its converter goes in `VogenEfCoreConverters`.
 - **A plain `enum` by default** (`ShoppingListRole`); **a SmartEnum only when each value carries data** (`Currency` with its minor units, `MeasurementUnit` with its dimension). ADR 019 has the rule. Renaming a value of either is a data migration and an API change, since the name is stored and sent.
 - **Load aggregates through specifications,** not ad hoc `Include`s.
 - **Write explicit null checks** (`is null`, `is not null`), never `x is { } y`. `CodeStyleTests` checks it.
 
 ## Gotchas and limitations
-- **`Result.Error()` and `Result.Unavailable()` become a generic 500 or 503,** with no details for the caller. Log the details in the handler before returning them.
+- **`Unexpected` and `Unavailable` errors become a generic 500 or 503,** with no details for the caller. Log the details in the handler before returning them.
 - **Vogen deserialization skips `Validate`** for ids marked `DeserializationStrictness.AllowAnything` (`UserId`), because EF Core's temporary keys are negative. `UserId.From(...)` in code still validates.
 - **SmartEnum lookups throw** for an unknown name (`FromName`). Validators check names with `TryFromName` first, so a bad unit is a 400, not a 500.
-- **`Result` messages reach the client.** Write them for the user, and never put internal details in them.
-- **Ardalis.Result's `PagedResult<T>`** collides with Cartly's own `UseCases.PagedResult<T>` where both namespaces are imported; write the full name in Web.
+- **Error descriptions reach the client** (except `Unexpected` and `Unavailable`). Write them for the user, and never put internal details in them.
+- **A `default(Result<T>)` holds no case:** `Value` is null, and `ResultExtensions` throws for it. Always return a value or an error.
+- **Two object cases need the structural classifier.** System.Text.Json's default union classifier can't tell a DTO from an `Error` (both are JSON objects), so `Result<T>` names `JsonUnionTypeStructuralClassifier`; an `Error` itself doesn't deserialize (private constructor), which is fine since errors are never cached.
 
 ## Further reading
 - [Patterns]({{< relref "architecture/patterns" >}}): Result, guard clauses, specifications, smart enums and value objects in context.

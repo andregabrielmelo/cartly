@@ -2,6 +2,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.Invitations.List;
@@ -21,7 +22,7 @@ public class ListInvitationsHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<IReadOnlyList<InvitationDto>>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(query.ListId),
@@ -34,17 +35,14 @@ public class ListInvitationsHandler(
         }
         if (!list.IsOwnedBy(userId))
         {
-            return Result<IReadOnlyList<InvitationDto>>.Forbidden(
-                "Only the list's owner can see its invitations."
-            );
+            return ShoppingListErrors.OwnerOnlyListInvitations;
         }
 
         var openInvitations = await invitations.ListAsync(
             new OpenInvitationsForListSpecification(query.ListId, time.GetUtcNow()),
             cancellationToken
         );
-        return Result<IReadOnlyList<InvitationDto>>.Success([
-            .. openInvitations.Select(InvitationDto.From),
-        ]);
+        IReadOnlyList<InvitationDto> dtos = [.. openInvitations.Select(InvitationDto.From)];
+        return dtos;
     }
 }

@@ -99,7 +99,7 @@ Today three queries are cached:
 - **Cache with `ICacheable`,** never by calling HybridCache from a query handler. Writes call `HybridCache.RemoveByTagAsync` directly, after saving.
 - **A key is `nameof` the query plus everything its result depends on,** with defaults filled in (`ListUsersQuery` uses the effective page and size).
 - **Every write that changes a cached result removes one of its tags.** That includes test helpers that create users outside a use case, such as `factory.CreateUserAsync`.
-- **Results must round-trip through System.Text.Json,** because whole `Result<T>`s are stored. `CachedResultRoundTrip` checks the cached types.
+- **Results must round-trip through System.Text.Json,** because whole `Result<T>`s are stored. `CachedResultRoundTrip` checks the cached types. The `[JsonUnion]` structural classifier tells a value from an `Error` by property names, so a cached value must have no root property named `Description` or `Type`; `CachedResultShapes` checks every `ICacheable` query.
 - **A new profile** is a `CacheProfile` value plus its defaults in `CachingSettings.Profiles`.
 
 ## Gotchas and limitations

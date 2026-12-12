@@ -4,7 +4,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 public class QuantityCompareTo
 {
     private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).Value;
+        Quantity.Create(value, unit).ShouldSucceed();
 
     [Fact]
     public void ComparesAcrossUnitsOfTheSameKind()

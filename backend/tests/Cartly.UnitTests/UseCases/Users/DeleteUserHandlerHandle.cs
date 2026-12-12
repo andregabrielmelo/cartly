@@ -21,7 +21,7 @@ public class DeleteUserHandlerHandle
         var user = TestUsers.Saved();
         _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns(user);
 
-        (await Delete()).IsSuccess.ShouldBeTrue();
+        (await Delete()).ShouldSucceed();
         Received.InOrder(() =>
         {
             _ = _repository.DeleteAsync(user, Arg.Any<CancellationToken>());
@@ -39,7 +39,7 @@ public class DeleteUserHandlerHandle
     {
         _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns((User?)null);
 
-        (await Delete()).Status.ShouldBe(ResultStatus.NotFound);
+        (await Delete()).ShouldFailWith(ErrorType.NotFound);
         await _repository
             .DidNotReceive()
             .DeleteAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());

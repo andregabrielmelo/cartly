@@ -3,7 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>A unit price times a quantity: a receipt's line total, rounded to the currency.</summary>
 public class MoneyTimes
 {
-    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).Value;
+    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).ShouldSucceed();
 
     [Fact]
     public void MultipliesByAWeightAndRoundsToTheCurrency()

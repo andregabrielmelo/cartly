@@ -38,7 +38,7 @@ public class UpdateUserHandlerHandle
     {
         _currentUser.Id.Returns(UserId.From(1));
 
-        (await Update()).IsSuccess.ShouldBeTrue();
+        (await Update()).ShouldSucceed();
         _target.Name.ShouldBe(Command.UserName);
         await _repository.Received(1).UpdateAsync(_target, Arg.Any<CancellationToken>());
     }
@@ -68,7 +68,7 @@ public class UpdateUserHandlerHandle
         _currentUser.Id.Returns(UserId.From(2));
         _currentUser.HasPermission(Permission.UsersWrite).Returns(false);
 
-        (await Update()).Status.ShouldBe(ResultStatus.Forbidden);
+        (await Update()).ShouldFailWith(ErrorType.Forbidden);
         _target.Name.ShouldBe(TestUsers.Name);
         _cache.ReceivedCalls().ShouldBeEmpty();
         await _repository
@@ -82,7 +82,7 @@ public class UpdateUserHandlerHandle
         _currentUser.Id.Returns(UserId.From(3));
         _currentUser.HasPermission(Permission.UsersWrite).Returns(true);
 
-        (await Update()).IsSuccess.ShouldBeTrue();
+        (await Update()).ShouldSucceed();
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class UpdateUserHandlerHandle
 
         var expected = new PhoneNumber("+55", "11 98765 4321", "12");
         _target.PhoneNumber.ShouldBe(expected);
-        result.Value.PhoneNumber.ShouldBe(expected);
+        result.ShouldSucceed().PhoneNumber.ShouldBe(expected);
     }
 
     [Fact]
@@ -111,8 +111,7 @@ public class UpdateUserHandlerHandle
 
         var result = await Update(Command with { PhoneNumber = "11 98765 4321" });
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe(nameof(Command.PhoneCountryCode));
+        result.ShouldFailWith(UserErrors.PhoneNumberIncomplete);
         _target.Name.ShouldBe(TestUsers.Name);
         _target.PhoneNumber.ShouldBeNull();
     }
@@ -124,8 +123,7 @@ public class UpdateUserHandlerHandle
 
         var result = await Update(Command with { PhoneCountryCode = "+55" });
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.Single().Identifier.ShouldBe(nameof(Command.PhoneNumber));
+        result.ShouldFailWith(UserErrors.PhoneNumberIncomplete);
         _target.Name.ShouldBe(TestUsers.Name);
         _target.PhoneNumber.ShouldBeNull();
     }
@@ -137,10 +135,7 @@ public class UpdateUserHandlerHandle
 
         var result = await Update(Command with { PhoneExtension = "12" });
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result
-            .ValidationErrors.Select(error => error.Identifier)
-            .ShouldBe([nameof(Command.PhoneCountryCode), nameof(Command.PhoneNumber)]);
+        result.ShouldFailWith(UserErrors.PhoneNumberIncomplete);
         _target.Name.ShouldBe(TestUsers.Name);
         _target.PhoneNumber.ShouldBeNull();
     }
@@ -152,7 +147,7 @@ public class UpdateUserHandlerHandle
 
         var result = await Update();
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         _target.PhoneNumber.ShouldBe(saved);
     }
 
@@ -163,7 +158,7 @@ public class UpdateUserHandlerHandle
 
         var result = await Update(Command with { PhoneNumber = "", PhoneCountryCode = " " });
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         _target.PhoneNumber.ShouldBe(saved);
     }
 
@@ -176,7 +171,7 @@ public class UpdateUserHandlerHandle
 
         var expected = new PhoneNumber("+55", "11 98765 4321", "34");
         _target.PhoneNumber.ShouldBe(expected);
-        result.Value.PhoneNumber.ShouldBe(expected);
+        result.ShouldSucceed().PhoneNumber.ShouldBe(expected);
     }
 
     [Fact]
@@ -213,6 +208,6 @@ public class UpdateUserHandlerHandle
     {
         _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns((User?)null);
 
-        (await Update()).Status.ShouldBe(ResultStatus.NotFound);
+        (await Update()).ShouldFailWith(ErrorType.NotFound);
     }
 }

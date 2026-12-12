@@ -101,17 +101,15 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     public async Task LeavesTheListAloneWhenItsInvitationChanges()
     {
         var list = await SavedListAsync();
-        var invitation = ListInvitation
-            .Create(
-                RandomNumberGenerator.GetBytes(32),
-                list.Id,
-                list.OwnerId,
-                null,
-                null,
-                null,
-                DateTimeOffset.UtcNow
-            )
-            .Value;
+        var invitation = ListInvitation.Create(
+            RandomNumberGenerator.GetBytes(32),
+            list.Id,
+            list.OwnerId,
+            null,
+            null,
+            null,
+            DateTimeOffset.UtcNow
+        );
         await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
         var original = await ReloadAsync(list.Id);
 

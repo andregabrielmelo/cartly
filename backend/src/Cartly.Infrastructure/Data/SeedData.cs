@@ -219,8 +219,8 @@ public static class SeedData
                     Random.Shared.Next(5) == 0
                         ? ShoppingListItemNote.From(Notes[Random.Shared.Next(Notes.Length)])
                         : null,
-                    quantity.Value,
-                    Random.Shared.Next(10) < 7 ? unitPrice.Value : null,
+                    quantity.GetValue(),
+                    Random.Shared.Next(10) < 7 ? unitPrice.GetValue() : null,
                     owner.Id,
                     now
                 );

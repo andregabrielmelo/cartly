@@ -172,17 +172,15 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     public async Task StoresAHigherInvitationVersionWhenItIsUsed()
     {
         var list = await SavedListAsync();
-        var invitation = ListInvitation
-            .Create(
-                RandomNumberGenerator.GetBytes(32),
-                list.Id,
-                list.OwnerId,
-                null,
-                null,
-                2,
-                DateTimeOffset.UtcNow
-            )
-            .Value;
+        var invitation = ListInvitation.Create(
+            RandomNumberGenerator.GetBytes(32),
+            list.Id,
+            list.OwnerId,
+            null,
+            null,
+            2,
+            DateTimeOffset.UtcNow
+        );
         await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
 
         using (var scope = NewScope())

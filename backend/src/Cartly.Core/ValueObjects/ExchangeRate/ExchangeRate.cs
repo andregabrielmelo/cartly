@@ -28,9 +28,8 @@ public sealed class ExchangeRate : ValueObject
     public decimal Rate { get; }
 
     /// <summary>
-    /// A rate from the outside world: invalid unless it's more than zero and between two
-    /// different currencies. The failure names no field; the caller knows which input it came
-    /// from.
+    /// A rate from the outside world: a validation error (<see cref="ExchangeRateErrors"/>) unless
+    /// it's more than zero and between two different currencies.
     /// </summary>
     public static Result<ExchangeRate> Create(Currency from, Currency to, decimal rate)
     {
@@ -38,18 +37,11 @@ public sealed class ExchangeRate : ValueObject
         Guard.Against.Null(to);
         if (from == to)
         {
-            return Result<ExchangeRate>.Invalid(
-                new ValidationError
-                {
-                    ErrorMessage = "An exchange rate must be between two different currencies.",
-                }
-            );
+            return ExchangeRateErrors.SameCurrency;
         }
         if (rate <= 0)
         {
-            return Result<ExchangeRate>.Invalid(
-                new ValidationError { ErrorMessage = "An exchange rate must be more than zero." }
-            );
+            return ExchangeRateErrors.NotPositive;
         }
         return new ExchangeRate(from, to, rate);
     }

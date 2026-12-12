@@ -65,12 +65,11 @@ public class ListUsersEndpoint(IMediator mediator)
         );
         if (!result.IsSuccess)
         {
-            await Send.ResultAsync(result.ToProblem());
+            await Send.ResultAsync(result.Error.ToProblem());
             return;
         }
 
-        var pagedResult = result.Value;
-
+        var pagedResult = result.GetValue();
         HttpContext.AddPaginationLinks(
             pagedResult.Page,
             pagedResult.PerPage,

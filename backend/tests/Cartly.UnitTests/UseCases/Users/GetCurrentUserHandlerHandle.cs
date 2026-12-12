@@ -37,6 +37,6 @@ public class GetCurrentUserHandlerHandle
     {
         ProfileIs(null);
 
-        (await Get()).Status.ShouldBe(ResultStatus.NotFound);
+        (await Get()).ShouldFailWith(ErrorType.NotFound);
     }
 }

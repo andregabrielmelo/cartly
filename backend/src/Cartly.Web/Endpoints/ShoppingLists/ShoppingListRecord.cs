@@ -63,10 +63,11 @@ public sealed record ShoppingListRecord(
         HttpResponse response
     )
     {
+        ArgumentNullException.ThrowIfNull(response);
         if (result.IsSuccess)
         {
             response.Headers.ETag =
-                $"\"{result.Value.Version.ToString(CultureInfo.InvariantCulture)}\"";
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToOkResult(From);
     }

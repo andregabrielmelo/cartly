@@ -63,9 +63,17 @@ export class ResetPasswordPage {
         if (!(error instanceof HttpErrorResponse)) {
           throw error;
         }
-        // A wrong or expired link is about the link, not the new password.
-        const { errors } = readProblem(error);
-        if ('code' in errors || 'email' in errors) {
+        // A wrong or expired link is about the link, not the new password: a 400 without field
+        // errors is the API refusing the code (request validation checks every password rule
+        // first, and Identity has none past the length), and a field error on the code or email
+        // is request validation refusing the link.
+        const { status, errors } = readProblem(error);
+        const fields = Object.keys(errors);
+        if (
+          (status === 400 && fields.length === 0) ||
+          fields.includes('code') ||
+          fields.includes('email')
+        ) {
           this.status.set('invalid-link');
           return undefined;
         }
