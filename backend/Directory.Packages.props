@@ -16,6 +16,11 @@
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Docker" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.1" />
+    <!-- Preview only: Aspire ships its EF Core migrations integration as a preview package. -->
+    <PackageVersion
+      Include="Aspire.Hosting.EntityFrameworkCore"
+      Version="17.0.1-preview.1.26602.2"
+    />
     <PackageVersion Include="Aspire.Hosting.JavaScript" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.PostgreSQL" Version="17.0.1" />
     <PackageVersion Include="Aspire.Hosting.Redis" Version="17.0.1" />

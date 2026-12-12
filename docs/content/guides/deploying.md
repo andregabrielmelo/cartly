@@ -49,7 +49,7 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 - **`gateway`:** Aspire's YARP container, the only service with a fixed host port (443). It terminates TLS with the certificate in `./certs`, routes `/api` (stripped) to `web` and everything else to `angular`, serves `index.html` for the app's routes (paths without a file extension), and sets the security headers on every response. [The gateway]({{< relref "stack/gateway" >}}) explains each part.
 - **`web`:** the API, from .NET's container publishing. It listens on HTTP at `WEB_PORT`, inside the Compose network only.
-- **`migrations`:** `Cartly.MigrationService`, which applies the EF Core migrations and exits. `web` waits for it to exit successfully (`depends_on: condition: service_completed_successfully`), so the API never starts on an old schema (section 4).
+- **`migrations`:** an EF Core migration bundle in a small runtime image (Aspire's `AddEFMigrations()`), which applies the migrations and exits. `web` waits for it to exit successfully (`depends_on: condition: service_completed_successfully`), so the API never starts on an old schema (section 4).
 - **`angular`:** the `ng build` output in Aspire's static-site container (YARP, port 5000). It serves files and `index.html` at `/`, but answers 404 for Angular's routes (`/lists/…`), which is why the gateway rewrites those to `/index.html`.
 - **`postgres` and `cache`:** internal to the Compose network, with generated passwords.
 - **`compose-dashboard`:** the Aspire dashboard, which receives the services' telemetry.
@@ -319,7 +319,7 @@ Everything is an environment variable (`Section__Key`); `appsettings.json` only 
 
 Migrations are applied by a **separate step that finishes before the new API version starts**, never by the API itself:
 
-- **With Docker Compose and Aspire** (above), that step is the `migrations` service, `Cartly.MigrationService`: a worker that runs `MigrateAsync` through the retrying execution strategy (which also waits out a Postgres that is still starting), then exits, with a non-zero code on failure. The AppHost declares `api.WaitForCompletion(migrations)`, which locally holds the API back until it has finished and in the Compose file becomes `web`'s `depends_on: migrations: condition: service_completed_successfully`. It uses the API's own connection string and `AddApplicationDatabase` (Infrastructure), so it builds the same model. It never seeds.
+- **With Docker Compose and Aspire** (above), that step is the `migrations` service: an EF Core migration bundle, published as an image by Aspire's `AddEFMigrations()` (`PublishAsMigrationBundle`), that applies the pending migrations, creating the database if it's missing, then exits, with a non-zero code on failure. It retries while Postgres is still starting (`ApplicationDatabaseContextFactory`, which also builds the same model as `AddApplicationDatabase`). The AppHost declares `api.WaitForCompletion(migrations)`, which locally holds the API back until `dotnet ef database update` has finished and in the Compose file becomes `web`'s `depends_on: migrations: condition: service_completed_successfully`; the service has `restart: "no"`. It never seeds.
 - **Elsewhere,** a migration bundle, built with the release:
     ```bash
     dotnet ef migrations bundle --project backend/src/Cartly.Infrastructure \
