@@ -4,7 +4,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 public class QuantityTimes
 {
     private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).Value;
+        Quantity.Create(value, unit).ShouldSucceed();
 
     [Fact]
     public void ScalesAQuantity()
@@ -17,7 +17,7 @@ public class QuantityTimes
     [Fact]
     public void RejectsAFractionOfPieces()
     {
-        Of(3m, MeasurementUnit.Piece).Times(1.5m).Status.ShouldBe(ResultStatus.Invalid);
+        Of(3m, MeasurementUnit.Piece).Times(1.5m).ShouldFailWith(ErrorType.Invalid);
     }
 
     [Theory]
@@ -27,12 +27,12 @@ public class QuantityTimes
     {
         Of(1m, MeasurementUnit.Liter)
             .Times(decimal.Parse(factor, System.Globalization.CultureInfo.InvariantCulture))
-            .Status.ShouldBe(ResultStatus.Invalid);
+            .ShouldFailWith(ErrorType.Invalid);
     }
 
     [Fact]
     public void RejectsAResultTooPrecise()
     {
-        Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m).Status.ShouldBe(ResultStatus.Invalid);
+        Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m).ShouldFailWith(ErrorType.Invalid);
     }
 }

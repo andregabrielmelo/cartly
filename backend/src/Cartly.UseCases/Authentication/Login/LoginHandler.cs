@@ -15,17 +15,14 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
             command.Password,
             cancellationToken
         );
-        if (account.Status == ResultStatus.Forbidden)
-        {
-            return Result.Forbidden([.. account.Errors]);
-        }
-
+        // A wrong password, an unknown email or a locked-out account is AccountErrors.WrongCredentials,
+        // and an unconfirmed email AccountErrors.EmailNotConfirmed.
         if (!account.IsSuccess)
         {
-            return AccountErrors.WrongCredentials;
+            return account.Error;
         }
 
-        await identity.SignInAsync(account.Value.Id, cancellationToken);
-        return Result.Success();
+        await identity.SignInAsync(account.GetValue().Id, cancellationToken);
+        return Result.Success;
     }
 }

@@ -97,15 +97,15 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
       private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
   ```
-- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` for input from the outside world, naming no request field.
+- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` (the value or an error from its `<ValueObject>Errors`) for input from the outside world.
 
-  `backend/src/Cartly.Core/ValueObjects/Money.cs`:
+  `backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
   ```csharp
   public sealed class Money : ValueObject
   // ...
   public static Result<Money> Create(decimal amount, Currency currency)
   ```
-- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`. Don't wrap a plain string with no rule.
+- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/<ValueObject>/`, a folder each with its `<ValueObject>Errors` when it has any (namespace `Cartly.Core.ValueObjects`, so a folder named like the type doesn't shadow it). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)
 - **A plain `enum` by default** (`ShoppingListRole`), next to its aggregate.
@@ -135,7 +135,7 @@ When one is warranted:
   - Ardalis's `DeleteContributorService` style, which mixes orchestration into a "domain" service; Cartly keeps that in UseCases.
 
 ## Rules
-- Core references only SharedKernel and the libraries the two declare (Ardalis.Result, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
+- Core references only SharedKernel and the libraries the two declare (GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
 - No public setter, public constructor of a child, or public collection that bypasses the root.
 - The domain checks its own invariants even when a request validator repeats them.
 - `User` is the profile; credentials belong to the Identity account, never to the aggregate.

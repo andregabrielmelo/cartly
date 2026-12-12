@@ -1,13 +1,14 @@
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.GetCurrentUser;
+using Cartly.UseCases.Users.GetCurrent;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UnitTests.UseCases.Caching;
 
 /// <summary>
 /// CachingBehavior caches whole query results, which HybridCache serializes with System.Text.Json
-/// (for Redis, and for L1 too, since the types are mutable). They must come back unchanged.
+/// (for Redis, and for L1 too, since the types are mutable). They must come back unchanged: a
+/// union result goes through its <c>[JsonUnion]</c> structural classifier.
 /// </summary>
 public class CachedResultRoundTrip
 {
@@ -45,25 +46,20 @@ public class CachedResultRoundTrip
 
         var cached = await RoundTripAsync(result);
 
-        cached.Status.ShouldBe(ResultStatus.Ok);
-        cached.Value.Id.ShouldBe(UserId.From(1));
-        cached.Value.Name.ShouldBe(TestUsers.Name);
-        cached.Value.PhoneNumber.ShouldBe(new PhoneNumber("+44", "5551234", "7"));
+        var user = cached.ShouldSucceed();
+        user.Id.ShouldBe(UserId.From(1));
+        user.Name.ShouldBe(TestUsers.Name);
+        user.PhoneNumber.ShouldBe(new PhoneNumber("+44", "5551234", "7"));
     }
 
     [Fact]
     public async Task KeepsTheCurrentUser()
     {
-        Result<CurrentUserDto> result = new CurrentUserDto(
-            UserId.From(1),
-            TestUsers.Name,
-            TestUsers.Email
-        );
+        var user = new CurrentUserDto(UserId.From(1), TestUsers.Name, TestUsers.Email);
 
-        var cached = await RoundTripAsync(result);
+        var cached = await RoundTripAsync<Result<CurrentUserDto>>(user);
 
-        cached.Status.ShouldBe(ResultStatus.Ok);
-        cached.Value.ShouldBe(result.Value);
+        cached.ShouldSucceed().ShouldBe(user);
     }
 
     [Fact]
@@ -80,11 +76,11 @@ public class CachedResultRoundTrip
 
         var cached = await RoundTripAsync(result);
 
-        cached.Status.ShouldBe(ResultStatus.Ok);
-        cached.Value.Page.ShouldBe(1);
-        cached.Value.TotalCount.ShouldBe(1);
-        cached.Value.Items.Single().Id.ShouldBe(UserId.From(1));
-        cached.Value.Items.Single().Name.ShouldBe(TestUsers.Name);
+        var page = cached.ShouldSucceed();
+        page.Page.ShouldBe(1);
+        page.TotalCount.ShouldBe(1);
+        page.Items.Single().Id.ShouldBe(UserId.From(1));
+        page.Items.Single().Name.ShouldBe(TestUsers.Name);
     }
 
     [Fact]

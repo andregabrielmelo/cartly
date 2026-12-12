@@ -1,0 +1,52 @@
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
+using Cartly.UseCases.Concurrency;
+
+namespace Cartly.UseCases.ShoppingLists.Delete;
+
+/// <summary>
+/// Deletes the list. A stale <c>If-Match</c> is 412; losing a race to another write is a
+/// <c>ConcurrencyConflictException</c>, which Web answers with 409 (ADR 020).
+/// </summary>
+public class DeleteShoppingListHandler(
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser
+) : ICommandHandler<DeleteShoppingListCommand, Result>
+{
+    public async ValueTask<Result> Handle(
+        DeleteShoppingListCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return AuthenticationErrors.NotSignedIn;
+        }
+
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.Id),
+            cancellationToken
+        );
+
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
+        {
+            return ShoppingListErrors.NotFound;
+        }
+
+        if (!list.IsOwnedBy(userId))
+        {
+            return ShoppingListErrors.OwnerOnlyDelete;
+        }
+
+        if (!ConcurrencyErrors.Matches(command.ExpectedVersion, list))
+        {
+            return ConcurrencyErrors.StaleVersion;
+        }
+
+        await shoppingLists.DeleteAsync(list, cancellationToken);
+        return Result.Success;
+    }
+}

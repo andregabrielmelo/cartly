@@ -25,6 +25,6 @@ public class ResendConfirmationHandler(
             // Never the address: it's personal data.
             logger.LogWarning("Could not email a confirmation link: {Error}", exception.Message);
         }
-        return Result.Success();
+        return Result.Success;
     }
 }

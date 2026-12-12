@@ -17,7 +17,7 @@ Cartly's backend has five test projects. Each tests a different slice, with the 
 | `Cartly.AspireTests` | The whole local composition, and browser journeys | Aspire.Hosting.Testing, Playwright |
 
 - [xUnit v3](https://xunit.net/) runs the tests.
-- [Shouldly](https://docs.shouldly.org/) writes the assertions (`result.IsSuccess.ShouldBeTrue()`).
+- [Shouldly](https://docs.shouldly.org/) writes the assertions; `backend/tests/Shared/ResultAssertions.cs` adds `ShouldSucceed()` and `ShouldFailWith(...)` for results (`result.ShouldFailWith(UserErrors.NotFound)`).
 - [NSubstitute](https://nsubstitute.github.io/) makes the test doubles.
 
 The frontend's specs use Vitest; see [The frontend guide]({{< relref "guides/frontend" >}}).
@@ -45,7 +45,7 @@ Cartly never uses EF Core's in-memory provider. It doesn't enforce unique indexe
 ```csharp
 private readonly IRepository<User> _repository = Substitute.For<IRepository<User>>();
 
-private Task<Result<Cartly.UseCases.Users.UserDto>> Get() =>
+private Task<Result<UserDto>> Get() =>
     new GetUserHandler(_repository)
         .Handle(new GetUserQuery(UserId.From(1)), TestContext.Current.CancellationToken)
         .AsTask();
@@ -93,7 +93,7 @@ public void UseCases_DependOnNeitherInfrastructureNorWeb() =>
 - **Pass `TestContext.Current.CancellationToken`** wherever a test calls something cancellable.
 - **Mark every class that needs a container** `[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`. A machine without Docker skips them with `--filter "Category!=RequiresDocker"` (`BuildTestFormat.cs --no-docker`).
 - **Each test uses its own data:** new users and lists per test, since the classes in a project share one database.
-- **Cover each `Result` a handler can return** in unit tests: success, `NotFound`, `Forbidden`, and the permission that overrides ownership. Cover the HTTP contract (status codes, problem details, headers) in functional tests.
+- **Cover each result a handler can return** in unit tests: success, `NotFound`, `Forbidden`, and the permission that overrides ownership. Cover the HTTP contract (status codes, problem details, headers) in functional tests.
 - **Keep browser tests to journeys.** Rules belong in the unit and functional tests, which are faster and fail more precisely.
 - **A deliberately public endpoint** goes into `EndpointAuthorization`'s list of anonymous routes.
 

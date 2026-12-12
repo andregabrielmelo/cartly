@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Cartly.Infrastructure.Caching;
 using Cartly.UseCases.Caching;
 using Cartly.Web.Logging;
@@ -46,7 +47,7 @@ public class CachingBehavior<TMessage, TResponse>(
                     // The factory only runs on a miss.
                     LogMessages.CacheMiss(state.logger, state.CacheKey);
                     var response = await state.next(state.message, token);
-                    return response is Ardalis.Result.IResult { Status: not ResultStatus.Ok }
+                    return response is IUnion { Value: Error }
                         ? throw new NotCachedException(response)
                         : response;
                 },
@@ -63,7 +64,9 @@ public class CachingBehavior<TMessage, TResponse>(
         }
     }
 
-    // TODO: This is workaround for the fact that error results are being cached. Review if there is not a better way to handle this.
+    // HybridCache stores whatever its factory returns and has no "don't store this" result, so a
+    // factory that must not store an error throws it out, and Handle catches it. Exceptions as
+    // control flow, on purpose: CachingBehaviorHandle covers it, joined callers included.
     private sealed class NotCachedException(TResponse response) : Exception
     {
         public TResponse Response { get; } = response;

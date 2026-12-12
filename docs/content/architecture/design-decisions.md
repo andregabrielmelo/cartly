@@ -2,7 +2,7 @@
 title: "Goals & Design Decisions"
 weight: 10
 aliases:
-  - "/design-decisions/"
+    - "/design-decisions/"
 ---
 
 # Goals
@@ -13,7 +13,7 @@ Cartly is an app for shopping lists: lists with items, quantities, units and pri
 - **An Angular frontend** that holds no credential and talks only to its own origin.
 - **.NET Aspire** composing everything: the services you run locally, and the Docker Compose file the server runs.
 - **One feature, one shape.** The shopping lists are the reference slice for a new aggregate, and `User` the one for accounts; [Adding a feature]({{< relref "guides/adding-a-feature" >}}) walks through it.
-- **Every decision written down.** The *why* of each choice is an [ADR]({{< relref "architecture-decisions" >}}); this page is the overview.
+- **Every decision written down.** The _why_ of each choice is an [ADR]({{< relref "architecture-decisions" >}}); this page is the overview.
 
 Cartly started from the simple variant of [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template). Its layering is based on [Ardalis' Clean Architecture template](https://github.com/ardalis/CleanArchitecture), whose own [design decisions](https://github.com/ardalis/CleanArchitecture/blob/main/docs/content/design-decisions.md) treat the layers in more depth. For the background:
 
@@ -25,7 +25,7 @@ Cartly started from the simple variant of [dotnet-angular-aspire-template](https
 Validation happens in two places by design:
 
 - **Web:** each endpoint's FluentValidation validator checks the request's shape (missing, too long, not a number, an unknown unit) and answers 400 with the errors by field.
-- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity`, whose `Create` returns a `Result`; `EmailAddress`, a `ValueObject` whose constructor guards) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
+- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity`, whose `Create` returns a `Result<T>`, the value or an `Error`; `EmailAddress`, a `ValueObject` whose constructor guards) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
 
 This is some duplication, but it's cheap, and it keeps the domain safe when the caller isn't an HTTP endpoint: a seed, a test, a future job. Who answers which failure, and with what, is in [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) and [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}).
 
@@ -43,7 +43,7 @@ The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInv
 
 ## UseCases
 
-One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`), are interfaces here, implemented outside; emails go through Core's `IEmailSender`. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`). It depends on Core, `Ardalis.Result`, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
+One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`), are interfaces here, implemented outside; emails go through Core's `IEmailSender`. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`). It depends on Core, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
 
 ## Infrastructure
 
@@ -55,26 +55,26 @@ The ASP.NET Core entry point and composition root: one [FastEndpoints](https://f
 
 ## The hosts
 
-`Cartly.AppHost` composes the services (Aspire), `Cartly.ServiceDefaults` gives each .NET service its telemetry, health checks and resilience, and `Cartly.MigrationService` applies the migrations before the API starts ([ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})). [The project map]({{< relref "guides/project-map" >}}) has the whole tree.
+`Cartly.AppHost` composes the services (Aspire), `Cartly.ServiceDefaults` gives each .NET service its telemetry, health checks and resilience, and the AppHost's `migrations` resource (`AddEFMigrations()`) applies the migrations before the API starts ([ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}}), replacing the worker of [ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})). [The project map]({{< relref "guides/project-map" >}}) has the whole tree.
 
 # When To Abstract
 
-Clean Architecture should make change easier. It shouldn't make a simple database lookup pass through five layers of indirection. The codebase *supports* each of these building blocks, but a feature only uses one when it buys something:
+Clean Architecture should make change easier. It shouldn't make a simple database lookup pass through five layers of indirection. The codebase _supports_ each of these building blocks, but a feature only uses one when it buys something:
 
-| Building block | Add it when | Don't add it when |
-|---|---|---|
-| **Interface** | It sits on a layer boundary: UseCases or Core defines it and an outer layer implements it (`ICurrentUser`, implemented in Web; `IEmailSender`, in Infrastructure), or a real second implementation exists | It only wraps EF Core or another framework API and adds nothing to it, or it exists only so a class can be mocked |
-| **Repository + specification** | The write path loads an aggregate, changes it through domain methods and saves it (`ShoppingListByIdSpecification`), or several handlers reuse the same lookup | It's a one-off read. Project straight to a DTO in a query service (`IListShoppingListsQueryService`) instead |
-| **Query service** | It's a read model, a projection, a join, pagination or hand-written SQL | The handler needs the aggregate's behavior, so use the repository |
-| **Domain service** | A domain rule spans several domain objects and belongs to none of them ([ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}})) | The rule fits one aggregate or value object. Cartly has none yet |
-| **Domain event** | Another part of the system reacts to something that happened in the domain, and the aggregate shouldn't know who that is | It's only "save a record". `UserRegisteredDomainEvent`'s handler logs the registration; the confirmation email is sent by the registration use case, which needs `IIdentityService` |
-| **Mediator pipeline behavior** (`Web/Behaviors`) | It's a cross-cutting concern for every use case (`LoggingBehavior`), or for every message carrying a marker interface (`CachingBehavior` and `ICacheable`) | It's logic for one feature. Put that in its handler |
+| Building block                                   | Add it when                                                                                                                                                                                               | Don't add it when                                                                                                                                                                   |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Interface**                                    | It sits on a layer boundary: UseCases or Core defines it and an outer layer implements it (`ICurrentUser`, implemented in Web; `IEmailSender`, in Infrastructure), or a real second implementation exists | It only wraps EF Core or another framework API and adds nothing to it, or it exists only so a class can be mocked                                                                   |
+| **Repository + specification**                   | The write path loads an aggregate, changes it through domain methods and saves it (`ShoppingListByIdSpecification`), or several handlers reuse the same lookup                                            | It's a one-off read. Project straight to a DTO in a query service (`IListShoppingListsQueryService`) instead                                                                        |
+| **Query service**                                | It's a read model, a projection, a join, pagination or hand-written SQL                                                                                                                                   | The handler needs the aggregate's behavior, so use the repository                                                                                                                   |
+| **Domain service**                               | A domain rule spans several domain objects and belongs to none of them ([ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}}))                                                       | The rule fits one aggregate or value object. Cartly has none yet                                                                                                                    |
+| **Domain event**                                 | Another part of the system reacts to something that happened in the domain, and the aggregate shouldn't know who that is                                                                                  | It's only "save a record". `UserRegisteredDomainEvent`'s handler logs the registration; the confirmation email is sent by the registration use case, which needs `IIdentityService` |
+| **Mediator pipeline behavior** (`Web/Behaviors`) | It's a cross-cutting concern for every use case (`LoggingBehavior`), or for every message carrying a marker interface (`CachingBehavior` and `ICacheable`)                                                | It's logic for one feature. Put that in its handler                                                                                                                                 |
 
 Every use case still goes through Mediator. That one seam stays uniform on purpose, so endpoints and tests dispatch the same way.
 
 # Supported vs Required
 
-A codebase should *support* a capability without *requiring* every feature to use it. Cartly leaves out what it doesn't need yet. The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has each of these built, tested and documented, ready to copy with its ADR:
+A codebase should _support_ a capability without _requiring_ every feature to use it. Cartly leaves out what it doesn't need yet. The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has each of these built, tested and documented, ready to copy with its ADR:
 
 - background jobs (Hangfire) and job management
 - a transactional outbox and inbox, for work that must reliably follow a database change
@@ -93,11 +93,13 @@ A capability added later should stay **opt-in**: registered through one `Add<Cap
 What happens, and in what order, when a use case changes data and something else should follow.
 
 **When changes commit.**
+
 - A use case changes entities through `IRepository<T>`. `AddAsync` and `DeleteAsync` save at once; a write that changed a tracked aggregate calls `SaveChangesAsync` itself. With no explicit transaction, **each save is its own transaction**: it commits when it returns.
 - Inside `Database.BeginTransactionAsync()`, nothing is visible to anyone else until `CommitAsync`, and a rollback undoes every save since the transaction began. EF's retrying execution strategy is on, so code that opens a transaction runs it inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`.
 - **A write saves once.** If someone else changed the aggregate in between, the save throws `ConcurrencyConflictException`, the API answers 409, and nothing retries ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 
 **Domain events are in-process and best-effort.**
+
 - An entity registers one with `RegisterDomainEvent` (`User.UpdateName` registers `UserNameUpdatedEvent`). `EventDispatchInterceptor` publishes it through Mediator **right after the save succeeds**, in the same request.
 - **A failing handler then doesn't fail the request.** The change is already saved, so `MediatorDomainEventDispatcher` logs the error and the request carries on: a 500 for a committed write would invite the client to repeat it.
 - **A use case can also publish an event itself** after saving, with `IMediator.Publish`. `RegisterUserHandler` does, because `UserRegisteredDomainEvent` carries the id the insert assigned. That publish isn't wrapped, so a failing handler fails the request, after the save.
@@ -133,7 +135,7 @@ Roles and permissions are smart enums; the account's Identity roles grant the pe
 
 [.NET Aspire](https://aspire.dev) describes the whole system once, in `backend/src/Cartly.AppHost/AppHost.cs` ([ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}})):
 
-- **Locally,** `dotnet run --project src/Cartly.AppHost` starts Postgres and Redis (persistent containers with data volumes, and Redis Insight), the `migrations` worker, Mailpit to catch emails, the API, and the Angular dev server, with service discovery and the Aspire dashboard for logs, traces and metrics. Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).
+- **Locally,** `dotnet run --project src/Cartly.AppHost` starts Postgres and Redis (persistent containers with data volumes, and Redis Insight), the `migrations` resource (`dotnet ef database update`), Mailpit to catch emails, the API, and the Angular dev server, with service discovery and the Aspire dashboard for logs, traces and metrics. Every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})).
 - **In production,** `aspire do push` builds and pushes the images, tagged with the commit, and `aspire publish` writes a Docker Compose file: the same services without Mailpit or the dev server, the Angular build in a static-site container, and a YARP gateway in front that terminates TLS, routes `/api` to the API and sets the security headers. The server runs only Docker Compose ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}); [Deploying]({{< relref "guides/deploying" >}}), [The gateway]({{< relref "stack/gateway" >}})).
 
 What differs between the two lives in `AppHost.cs` behind `builder.ExecutionContext.IsRunMode` and in its `Extensions/`; only secrets and the deployment's own values differ between environments.

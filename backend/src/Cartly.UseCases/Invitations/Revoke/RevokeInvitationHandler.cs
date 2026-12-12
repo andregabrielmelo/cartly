@@ -1,0 +1,64 @@
+using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.UseCases.Authentication;
+using Cartly.UseCases.ShoppingLists;
+
+namespace Cartly.UseCases.Invitations.Revoke;
+
+public class RevokeInvitationHandler(
+    IRepository<ShoppingList> shoppingLists,
+    ICurrentUser currentUser,
+    IRepository<ListInvitation> listInvitations,
+    TimeProvider time
+) : ICommandHandler<RevokeInvitationCommand, Result>
+{
+    public async ValueTask<Result> Handle(
+        RevokeInvitationCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = currentUser.Id;
+        if (userId is null)
+        {
+            return AuthenticationErrors.NotSignedIn;
+        }
+        var list = await shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByIdSpecification(command.ListId),
+            cancellationToken
+        );
+        // Someone not on the list never learns it exists.
+        if (list is null || list.RoleOf(userId) is null)
+        {
+            return ShoppingListErrors.NotFound;
+        }
+        if (!list.IsOwnedBy(userId))
+        {
+            return ShoppingListErrors.OwnerOnlyRevokeInvitation;
+        }
+
+        var invitation = await listInvitations.FirstOrDefaultAsync(
+            new ListInvitationByIdSpecification(command.ListId, command.InvitationId),
+            cancellationToken
+        );
+        if (invitation is null)
+        {
+            return ListInvitationErrors.NotFound;
+        }
+
+        invitation.Revoke(time.GetUtcNow());
+
+        // A revoke racing a use can lose to it; either way the invitation is then spent or revoked.
+        try
+        {
+            await listInvitations.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyConflictException)
+        {
+            return ListInvitationErrors.UsedMeanwhile;
+        }
+
+        return Result.Success;
+    }
+}

@@ -1,3 +1,4 @@
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authentication.ChangePassword;
 using Cartly.UseCases.Interfaces;
 
@@ -48,7 +49,7 @@ public class ChangePasswordEndpoint(IMediator mediator, ICurrentUser currentUser
     {
         if (currentUser.Id is null)
         {
-            return Result.Unauthorized().ToProblem();
+            return AuthenticationErrors.NotSignedIn.ToProblem();
         }
         var userId = currentUser.Id.Value;
 
@@ -56,6 +57,6 @@ public class ChangePasswordEndpoint(IMediator mediator, ICurrentUser currentUser
             new ChangePasswordCommand(userId, request.CurrentPassword, request.NewPassword),
             cancellationToken
         );
-        return result.IsSuccess ? TypedResults.NoContent() : result.ToProblem();
+        return result.ToNoContentResult();
     }
 }

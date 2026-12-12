@@ -1,5 +1,5 @@
 using Cartly.Web.Endpoints.Users;
-using Cartly.Web.Endpoints.Users.UpdateUser;
+using Cartly.Web.Endpoints.Users.Update;
 
 namespace Cartly.FunctionalTests.User;
 

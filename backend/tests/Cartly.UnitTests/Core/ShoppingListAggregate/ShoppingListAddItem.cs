@@ -58,7 +58,7 @@ public class ShoppingListAddItem
     public void ThrowsGivenAPriceInAnotherCurrency()
     {
         var list = New();
-        var dollars = Money.Create(1m, Currency.USD).Value;
+        var dollars = Money.Create(1m, Currency.USD).ShouldSucceed();
 
         Should.Throw<InvalidOperationException>(() =>
             list.AddItem(

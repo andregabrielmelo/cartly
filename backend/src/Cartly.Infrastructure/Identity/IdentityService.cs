@@ -1,6 +1,5 @@
 using System.Text;
 using Ardalis.GuardClauses;
-using Ardalis.Result;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
@@ -61,7 +60,7 @@ public sealed class IdentityService(
         try
         {
             var created = await _userManager.CreateAsync(account, password);
-            return created.Succeeded ? profile.Id : created.ToApplicationResult();
+            return created.Succeeded ? profile.Id : created.ToError();
         }
         catch (DbUpdateException exception)
             when (exception.InnerException
@@ -85,7 +84,7 @@ public sealed class IdentityService(
         var roleList = roles.ToList();
         if (roleList.Distinct().Count() != roleList.Count)
         {
-            return Result.Error("Duplicate roles are not allowed.");
+            return AccountErrors.IdentityFailed(["Duplicate roles are not allowed."]);
         }
 
         var account = await _userManager.Users.SingleOrDefaultAsync(
@@ -94,14 +93,14 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return Result.NotFound();
+            return UserErrors.NotFound;
         }
 
         var current = await _userManager.GetRolesAsync(account);
         var missingRoles = roleList.Select(role => role.Name).Except(current).ToList();
         if (missingRoles.Count == 0)
         {
-            return Result.Success();
+            return Result.Success;
         }
 
         var added = await _userManager.AddToRolesAsync(account, missingRoles);
@@ -117,7 +116,7 @@ public sealed class IdentityService(
         var account = await _userManager.FindByEmailAsync(email.Value);
         if (account is null)
         {
-            return Result.Unauthorized();
+            return AccountErrors.WrongCredentials;
         }
 
         var signIn = await _signInManager.CheckPasswordSignInAsync(
@@ -142,20 +141,20 @@ public sealed class IdentityService(
             // only to someone who knows the password, and count a wrong one toward lockout.
             if (await _userManager.IsLockedOutAsync(account))
             {
-                return Result.Unauthorized();
+                return AccountErrors.WrongCredentials;
             }
 
             if (!await _userManager.CheckPasswordAsync(account, password))
             {
                 await _userManager.AccessFailedAsync(account);
-                return Result.Unauthorized();
+                return AccountErrors.WrongCredentials;
             }
 
-            return Result.Forbidden("Confirm your email address before signing in.");
+            return AccountErrors.EmailNotConfirmed;
         }
 
         // A wrong password or a locked-out account: the same answer for both.
-        return Result.Unauthorized();
+        return AccountErrors.WrongCredentials;
     }
 
     public async Task SignInAsync(UserId userId, CancellationToken cancellationToken)
@@ -233,12 +232,12 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         if (codeBytes is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
@@ -248,11 +247,11 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var confirmed = await _userManager.ConfirmEmailAsync(account, token);
-        return confirmed.Succeeded ? Result.Success() : AccountErrors.InvalidCodeResult;
+        return confirmed.Succeeded ? Result.Success : AccountErrors.InvalidCode;
     }
 
     public async Task SendPasswordResetAsync(
@@ -286,19 +285,19 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         if (codeBytes is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
         var account = await _userManager.FindByEmailAsync(email.Value);
         if (account is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var reset = await _userManager.ResetPasswordAsync(account, token, newPassword);
@@ -310,7 +309,7 @@ public sealed class IdentityService(
         // Whoever can read the account's email may sign in again at once.
         await _userManager.ResetAccessFailedCountAsync(account);
         await _userManager.SetLockoutEndDateAsync(account, null);
-        return Result.Success();
+        return Result.Success;
     }
 
     public async Task<Result> ChangePasswordAsync(
@@ -326,7 +325,7 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return Result.NotFound();
+            return UserErrors.NotFound;
         }
 
         var changed = await _userManager.ChangePasswordAsync(account, currentPassword, newPassword);
