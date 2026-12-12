@@ -1,3 +1,4 @@
+using Cartly.UseCases.Caching;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.Memory;
@@ -18,6 +19,7 @@ public static class TestCaches
         new ServiceCollection()
             .AddSingleton(distributedCache)
             .AddHybridCache()
+            .AddSerializerFactory<ResultCacheSerializerFactory>()
             .Services.BuildServiceProvider()
             .GetRequiredService<HybridCache>();
 

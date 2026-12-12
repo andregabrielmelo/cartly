@@ -267,6 +267,11 @@ dotnet_naming_style.camel_case.capitalization = camel_case
 # CA2200: rethrow with `throw;`, never `throw ex;`, which resets the stack trace.
 dotnet_diagnostic.CA2200.severity = error
 
+# Spike (result union types): a switch expression must cover every ErrorType, but not
+# unnamed enum values, which only a cast can make.
+dotnet_diagnostic.CS8509.severity = error
+dotnet_diagnostic.CS8524.severity = none
+
 # IDE1006: the naming rules above. Without this, the command-line build ignores them.
 dotnet_diagnostic.IDE1006.severity = error
 

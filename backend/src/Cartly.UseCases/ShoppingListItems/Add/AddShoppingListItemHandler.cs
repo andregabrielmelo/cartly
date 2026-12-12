@@ -2,9 +2,14 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Authentication;
+using Cartly.UseCases.Results;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.ShoppingListItems.Add;
+
+// Spike: inside the namespace, so it wins over the global Ardalis.Result using.
+using Cartly.SharedKernel.Results;
 
 public class AddShoppingListItemHandler(
     IRepository<ShoppingList> shoppingLists,
@@ -20,7 +25,7 @@ public class AddShoppingListItemHandler(
         var userId = currentUser.Id;
         if (userId is null)
         {
-            return Result<ShoppingListDto>.Unauthorized();
+            return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
             new ShoppingListByIdSpecification(command.ListId),
@@ -29,7 +34,7 @@ public class AddShoppingListItemHandler(
         // Anyone on the list may change its items; someone not on it never learns it exists.
         if (list is null || list.RoleOf(userId) is null)
         {
-            return ShoppingListErrors.NotFound;
+            return ShoppingListErrors.NotFoundError;
         }
 
         var itemId = command.ItemId ?? ShoppingListItemId.New();
@@ -39,32 +44,32 @@ public class AddShoppingListItemHandler(
         {
             if (command.Quantity is null)
             {
-                return Result<ShoppingListDto>.Invalid(
-                    new ValidationError("quantity", "A unit needs a quantity.")
-                );
+                return ShoppingListErrors.ItemNeedsQuantity;
             }
-            var created = Quantity
-                .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-                .ForField("quantity");
-            if (!created.IsSuccess)
+            if (
+                !Quantity
+                    .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
+                    .ToUnion()
+                    .TryGetValue(out quantity, out var error)
+            )
             {
-                return created.Map();
+                return error;
             }
-            quantity = created.Value;
         }
 
         // The unit price is always in the list's currency.
         Money? unitPrice = null;
         if (command.UnitPrice is not null)
         {
-            var created = Money
-                .Create(command.UnitPrice.Value, list.Currency)
-                .ForField("unitPrice");
-            if (!created.IsSuccess)
+            if (
+                !Money
+                    .Create(command.UnitPrice.Value, list.Currency)
+                    .ToUnion()
+                    .TryGetValue(out unitPrice, out var error)
+            )
             {
-                return created.Map();
+                return error;
             }
-            unitPrice = created.Value;
         }
 
         // A full list throws TooManyItemsException (409).

@@ -70,4 +70,18 @@ public sealed record ShoppingListRecord(
         }
         return result.ToOkResult(From);
     }
+
+    /// <summary>Spike: <see cref="ToResponse(Result{ShoppingListDto}, HttpResponse)"/> for a union result.</summary>
+    public static Results<Ok<ShoppingListRecord>, ProblemHttpResult> ToResponse(
+        SharedKernel.Results.Result<ShoppingListDto> result,
+        HttpResponse response
+    )
+    {
+        ArgumentNullException.ThrowIfNull(response);
+        if (result.Value is ShoppingListDto list)
+        {
+            response.Headers.ETag = $"\"{list.Version.ToString(CultureInfo.InvariantCulture)}\"";
+        }
+        return result.ToOkResult(From);
+    }
 }

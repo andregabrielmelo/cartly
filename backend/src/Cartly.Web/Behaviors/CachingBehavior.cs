@@ -46,7 +46,14 @@ public class CachingBehavior<TMessage, TResponse>(
                     // The factory only runs on a miss.
                     LogMessages.CacheMiss(state.logger, state.CacheKey);
                     var response = await state.next(state.message, token);
-                    return response is Ardalis.Result.IResult { Status: not ResultStatus.Ok }
+                    return
+                        response
+                            is Ardalis.Result.IResult { Status: not ResultStatus.Ok }
+                                // Spike: a union result holding an error.
+                                or System.Runtime.CompilerServices.IUnion
+                                {
+                                    Value: Cartly.SharedKernel.Results.Error,
+                                }
                         ? throw new NotCachedException(response)
                         : response;
                 },

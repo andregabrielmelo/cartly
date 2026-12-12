@@ -1,3 +1,5 @@
+using Cartly.Core.Errors;
+
 namespace Cartly.UseCases.Users;
 
 /// <summary>
@@ -13,4 +15,8 @@ public static class UserErrors
     );
 
     public static readonly Result NotFound = Result.NotFound("This user doesn't exist.");
+
+    /// <summary>Spike: the union twin of <see cref="NotFound"/>, which it replaces once Users is ported.</summary>
+    public static readonly SharedKernel.Results.Error NotFoundError =
+        SharedKernel.Results.Error.NotFound(ErrorCodes.UserNotFound, "This user doesn't exist.");
 }

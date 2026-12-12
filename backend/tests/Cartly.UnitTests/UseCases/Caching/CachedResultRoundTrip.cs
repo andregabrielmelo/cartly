@@ -52,6 +52,24 @@ public class CachedResultRoundTrip
     }
 
     [Fact]
+    public async Task KeepsAUnionResultsUser()
+    {
+        // Spike: the union Result<T>, through ResultCacheSerializerFactory.
+        Cartly.SharedKernel.Results.Result<UserDto> result = new UserDto(
+            UserId.From(1),
+            TestUsers.Name,
+            new PhoneNumber("+44", "5551234", "7")
+        );
+
+        var cached = await RoundTripAsync(result);
+
+        var user = cached.Value.ShouldBeOfType<UserDto>();
+        user.Id.ShouldBe(UserId.From(1));
+        user.Name.ShouldBe(TestUsers.Name);
+        user.PhoneNumber.ShouldBe(new PhoneNumber("+44", "5551234", "7"));
+    }
+
+    [Fact]
     public async Task KeepsTheCurrentUser()
     {
         Result<CurrentUserDto> result = new CurrentUserDto(

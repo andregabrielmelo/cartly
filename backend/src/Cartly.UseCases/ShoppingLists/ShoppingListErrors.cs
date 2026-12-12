@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
+using Cartly.Core.Errors;
 
 namespace Cartly.UseCases.ShoppingLists;
 
@@ -18,6 +19,19 @@ public static class ShoppingListErrors
     public static readonly Result NotFound = Result.NotFound(
         "This list doesn't exist or isn't shared with you."
     );
+
+    /// <summary>Spike: the union twin of <see cref="NotFound"/>, which it replaces once ShoppingLists is ported.</summary>
+    public static readonly SharedKernel.Results.Error NotFoundError =
+        SharedKernel.Results.Error.NotFound(
+            ErrorCodes.ShoppingListNotFound,
+            "This list doesn't exist or isn't shared with you."
+        );
+
+    public static readonly SharedKernel.Results.Error ItemNeedsQuantity =
+        SharedKernel.Results.Error.Validation(
+            ErrorCodes.ShoppingListItemNeedsQuantity,
+            "A unit needs a quantity."
+        );
 
     public static readonly Result ItemNotFound = Result.NotFound(
         ShoppingListItemNotFoundException.DefaultMessage
