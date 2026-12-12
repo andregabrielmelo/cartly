@@ -9,9 +9,8 @@ var builder = DistributedApplication.CreateBuilder(args);
 // the server runs on its own, with the gateway (YARP) as its only public service.
 var compose = builder.AddDockerComposeEnvironment("compose");
 
-// Postgres, with a persistent data volume, and the application's database. Locally, AddDatabase
-// creates it; on a server the AppHost doesn't run, and the migrations worker creates it instead
-// (MigrateAsync creates a missing database before applying the migrations).
+// Postgres, with a persistent data volume, and the application's database. On a server, the
+// migration bundle creates the database.
 var postgres = builder
     .AddPostgres("postgres")
     .WithDataVolume()
@@ -19,19 +18,23 @@ var postgres = builder
 
 var applicationDatabase = postgres.AddDatabase("cartly");
 
+// Applies the EF Core migrations, then exits: `dotnet ef database update` locally, a migration
+// bundle in a container when published.
+var migrations = api.AddEFMigrations("migrations")
+    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+    .WithReference(applicationDatabase)
+    .WaitFor(applicationDatabase)
+    .RunDatabaseUpdateOnStart()
+    // The default image falls back to .NET 10's runtime; the projects target .NET 11.
+    .PublishAsMigrationBundle(publishContainer: true)
+    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+
 // Redis: HybridCache's distributed (L2) cache, shared by every API instance
 var cache = builder
     .AddRedis("cache")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
-
-// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
-// deployment never runs against an old schema (docs/content/guides/deploying.md).
-var migrations = builder
-    .AddDotnetProject("migrations", "../Cartly.MigrationService/Cartly.MigrationService.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase);
 
 // Signs the bearer tokens (ADR 018). Generated locally; on a server, JWT_SIGNING_KEY in .env
 // (`aspire do prepare-compose` generates one when it's empty).
@@ -49,10 +52,7 @@ var tokenHashingKey = builder.AddParameter(
     secret: true
 );
 
-// The API, HTTPS only. Its environment comes from its launch profile locally (Development) and
-// defaults to Production in a container. The database is ready once the migrations are.
-var api = builder
-    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
+var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj")
     .WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)

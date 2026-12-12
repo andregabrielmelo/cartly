@@ -58,7 +58,7 @@ dotnet run --project src/Cartly.AppHost
 The Aspire dashboard (`https://localhost:17243`) opens and starts, in order:
 
 - **Postgres** and **Redis** in containers with persistent data volumes, and **Redis Insight** to browse the cache;
-- **`migrations`** (`Cartly.MigrationService`), which applies the EF Core migrations and exits;
+- **`migrations`** (Aspire's `AddEFMigrations()`), which runs `dotnet ef database update`;
 - **Mailpit**, which catches every email the API sends (confirmation and reset links, invitations);
 - **`web`**, the API, once the migrations have succeeded;
 - **`angular`**, the frontend (`npm ci`, then `npm start`), whose dev server proxies `/api` to the API ([Reaching the API]({{< relref "guides/frontend#reaching-the-api" >}})).
@@ -90,7 +90,7 @@ dotnet ef migrations add YourMigrationName \
   -o Data/Migrations
 ```
 
-The AppHost's `migrations` resource (`Cartly.MigrationService`) applies the migrations before the API starts. The API also applies them on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, and seeds the development data.
+The AppHost's `migrations` resource (`AddEFMigrations()`) applies the migrations before the API starts. The API also applies them on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, and seeds the development data.
 
 ## Further reading
 
