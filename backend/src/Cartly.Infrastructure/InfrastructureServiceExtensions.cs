@@ -217,7 +217,9 @@ public static class InfrastructureServiceExtensions
             );
 
         builder
-            .Services.AddScoped<IEmailSender<ApplicationUser>, AccountEmailSender>()
+            .Services.AddSingleton<IEmailTransport, SmtpEmailTransport>()
+            .AddScoped<Core.Interfaces.IEmailSender, MimeKitEmailSender>()
+            .AddScoped<IEmailSender<ApplicationUser>, AccountEmailSender>()
             .AddScoped<IEmailNotificationService, EmailNotificationService>()
             .AddTransient<IIdentityService, IdentityService>()
             .AddTransient<ITokenClaimsService, IdentityTokenClaimService>()

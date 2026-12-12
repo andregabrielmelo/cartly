@@ -1,32 +1,39 @@
 using System.Collections.Concurrent;
-using Cartly.Core.Interfaces;
+using Cartly.Infrastructure.Email;
+using MimeKit;
 
 namespace Cartly.FunctionalTests;
 
-/// <summary>An email the fake sent: <see cref="Body"/> is the plain-text part.</summary>
+/// <summary>An email the fake delivered: <see cref="Body"/> is the plain-text part.</summary>
 public sealed record SentEmail(string To, string From, string Subject, string Body, string? Html);
 
-public sealed class FakeEmailSender : IEmailSender
+/// <summary>
+/// Stands in for SMTP: records each message the application composed, exactly as it would have
+/// been delivered.
+/// </summary>
+public sealed class FakeEmailTransport : IEmailTransport
 {
     public ConcurrentQueue<SentEmail> Sent { get; } = new();
 
     /// <summary>When set, every send throws this, like an SMTP outage.</summary>
     public Exception? FailWith { get; set; }
 
-    public Task SendAsync(
-        string to,
-        string from,
-        string subject,
-        string textBody,
-        string? htmlBody,
-        CancellationToken cancellationToken = default
-    )
+    public Task SendAsync(MimeMessage message, CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(message);
         if (FailWith is not null)
         {
             throw FailWith;
         }
-        Sent.Enqueue(new SentEmail(to, from, subject, textBody, htmlBody));
+        Sent.Enqueue(
+            new SentEmail(
+                message.To.Mailboxes.Single().Address,
+                message.From.Mailboxes.Single().Address,
+                message.Subject,
+                message.TextBody,
+                message.HtmlBody
+            )
+        );
         return Task.CompletedTask;
     }
 
@@ -38,7 +45,7 @@ public sealed class FakeEmailSender : IEmailSender
     {
         var link = new Uri(
             Sent.Last(email => email.To == to)
-                .Body.Split(['\n', ' '])
+                .Body.Split(['\n', '\r', ' '])
                 .Single(word =>
                     word.StartsWith(
                         CustomWebApplicationFactory<Program>.ClientUrl,

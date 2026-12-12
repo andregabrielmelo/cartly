@@ -5,17 +5,18 @@ using DotNet.Testcontainers.Containers;
 using MailKit.Security;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
+using MimeKit;
 
 namespace Cartly.IntegrationTests.Email;
 
 /// <summary>
-/// The SMTP sender against a real Mailpit (Testcontainers): mail goes through without a login,
+/// The SMTP transport against a real Mailpit (Testcontainers): mail goes through without a login,
 /// and with one, secured as startup validation requires (<c>Mailserver:Security</c> SslOnConnect
 /// or StartTls, <c>OptionsValidationAtStartup</c>), it refuses to send the password where the
 /// server offers no TLS. An HTML body goes with its plain-text alternative.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
-public class MimeKitEmailSenderSend
+public class SmtpEmailTransportSend
 {
     private const string MailpitImage = "docker.io/axllent/mailpit:v1.31.2";
     private const int SmtpPort = 1025;
@@ -27,14 +28,7 @@ public class MimeKitEmailSenderSend
         await using var mailpit = await StartMailpitAsync();
         var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
 
-        await sender.SendAsync(
-            "bea@example.com",
-            "noreply@app.test",
-            "Hello",
-            "Body",
-            null,
-            TestContext.Current.CancellationToken
-        );
+        await sender.SendAsync(Message("Body", null), TestContext.Current.CancellationToken);
 
         (await SubjectsInAsync(mailpit)).ShouldBe(["Hello"]);
     }
@@ -46,11 +40,7 @@ public class MimeKitEmailSenderSend
         var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
 
         await sender.SendAsync(
-            "bea@example.com",
-            "noreply@app.test",
-            "Hello",
-            "Plain body",
-            "<p>HTML body</p>",
+            Message("Plain body", "<p>HTML body</p>"),
             TestContext.Current.CancellationToken
         );
 
@@ -79,14 +69,7 @@ public class MimeKitEmailSenderSend
         );
 
         await Should.ThrowAsync<NotSupportedException>(() =>
-            sender.SendAsync(
-                "bea@example.com",
-                "noreply@app.test",
-                "Hello",
-                "Body",
-                null,
-                TestContext.Current.CancellationToken
-            )
+            sender.SendAsync(Message("Body", null), TestContext.Current.CancellationToken)
         );
 
         (await SubjectsInAsync(mailpit)).ShouldBeEmpty();
@@ -114,14 +97,24 @@ public class MimeKitEmailSenderSend
         return container;
     }
 
-    private static MimeKitEmailSender SenderFor(
+    private static MimeMessage Message(string textBody, string? htmlBody)
+    {
+        var message = new MimeMessage();
+        message.From.Add(MailboxAddress.Parse("noreply@app.test"));
+        message.To.Add(MailboxAddress.Parse("bea@example.com"));
+        message.Subject = "Hello";
+        message.Body = new BodyBuilder { TextBody = textBody, HtmlBody = htmlBody }.ToMessageBody();
+        return message;
+    }
+
+    private static SmtpEmailTransport SenderFor(
         IContainer mailpit,
         string? username,
         string? password,
         SecureSocketOptions security
     ) =>
         new(
-            NullLogger<MimeKitEmailSender>.Instance,
+            NullLogger<SmtpEmailTransport>.Instance,
             Options.Create(
                 new MailserverConfiguration
                 {
