@@ -44,7 +44,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Today:**
         - `Infrastructure/Email/WebAppSettings` holds `WebApp:Url`, the web app's origin, and `Link(path)`, which builds an absolute link from it;
         - it's bound and validated at startup in `Web/Configurations/OptionConfigurations`, set by the AppHost (`WebApp__Url`, the Angular endpoint) and by the tests (`ClientUrl`);
-        - it's read by `IdentityService` (the confirmation and reset links) and `EmailNotificationService` (the `/invite#t=` link). So it isn't only about email, but it lives in `Email/`.
+        - it's read only by the email templates (`Infrastructure/Email/Templates/*/…EmailTemplate`: the confirmation, reset and `/invite#t=` links), since ADR 040 moved link building out of `IdentityService`.
     - **The rule that must survive:** the origin comes from configuration, never from the request. A client sets `Host` and `Origin`, so building links from them would let anyone send a reset email that points to another site.
     - **Questions:**
         - Is `Email/` the wrong folder? Should it move to a neutral place in Infrastructure (`Infrastructure/WebApp/` or `Configuration/`), since Identity uses it too?

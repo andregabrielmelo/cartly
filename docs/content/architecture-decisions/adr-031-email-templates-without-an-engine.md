@@ -6,7 +6,7 @@ weight: 310
 # ADR 031: Email templates without an engine
 
 ## Status
-Accepted.
+Superseded by [ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}}).
 
 ## Context
 Cartly sends four emails: the account confirmation, the password reset link, the reset code (Identity's code-only flow) and the list invitation. Each was one plain-text template in `Infrastructure/Email/Templates/`, a static class with a `Subject` and a `Body(...)`, and a link written out in full. The first deployment showed two problems with that:

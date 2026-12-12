@@ -4,6 +4,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
+using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 using Microsoft.Extensions.Logging;
@@ -20,7 +21,7 @@ public class CreateInvitationHandler(
     IRepository<ListInvitation> listInvitations,
     IRepository<User> users,
     ICurrentUser currentUser,
-    IEmailNotificationService emailNotifications,
+    IEmailSender emailSender,
     ITokenHasher tokenHasher,
     ILogger<CreateInvitationHandler> logger,
     TimeProvider time
@@ -93,8 +94,8 @@ public class CreateInvitationHandler(
 
             try
             {
-                await emailNotifications.SendInvitationAsync(
-                    new InvitationEmailModel(
+                await emailSender.SendAsync(
+                    new InvitationEmail(
                         email.Value,
                         inviter.Name.Value ?? "Someone",
                         list.Name.Value,

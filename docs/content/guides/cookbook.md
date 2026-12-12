@@ -12,8 +12,8 @@ Short recipes for things that come up after the first feature. Each one lists th
 1. Add an instance to the `Permission` smart enum (`UseCases/Authorization/Permission.cs`): `public static readonly Permission ProjectsRead = new(nameof(ProjectsRead), "projects:read");`. `Permission.List` picks it up.
 2. Grant it to the roles that should have it in `UseCases/Authorization/Role.cs` (`Admin` gets `[.. Permission.List]` already). Users get it at their next sign-in or security stamp check, within 30 minutes (`ApplicationClaimsPrincipalFactory` writes it as a `permissions` claim).
 3. Protect the endpoint in the way that fits:
-   - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListUsersEndpoint.cs`.
-   - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return a `Forbidden` error from `<Aggregate>Errors` that names the action (`UserErrors.CannotUpdateOthers`). See `UseCases/Users/Update/UpdateUserHandler.cs`.
+    - **Who you are** decides it: `Permissions(Permission.X)` in `Configure()`. See `Web/Endpoints/Users/List/ListUsersEndpoint.cs`.
+    - **What you touch** decides it ("the owner, or anyone with X"): check in the handler with `ICurrentUser`, and return a `Forbidden` error from `<Aggregate>Errors` that names the action (`UserErrors.CannotUpdateOthers`). See `UseCases/Users/Update/UpdateUserHandler.cs`.
 4. Add it to `frontend/src/app/core/enums/permissions.ts`, so the UI can hide what the user can't do.
 5. In functional tests, sign in with a role that has it and one that doesn't (`factory.CreateSignedInSessionAsync(Role.Admin)` and `factory.CreateSignedInSessionAsync()`), and test both. Add a case to `RolePermissionsFor` (unit tests) for the roles that get it. In text, write `Permission.X.Value`: its `ToString()` is the C# name.
 
@@ -31,10 +31,10 @@ A paged collection is sorted and searched by the API, never by the browser ([ADR
 1. **The fields:** an enum of what may be sorted, next to the query (`UseCases/ShoppingLists/List/ShoppingListSortField.cs`), and a `SortOrder<TField>` (`UseCases/Sorting`) on the query record, with the search text.
 2. **The request:** `sort` and `q`, bound from `PaginationConstants.SortParameter` and `SearchParameter` (`ListShoppingListsRequest`). The validator accepts only the enum's names, with an optional leading minus (`SortParameter.IsValid<TField>`, its message from `SortParameter.Describe<TField>()`), and caps `q` at `PaginationConstants.MaxSearchLength`. The endpoint turns `sort` into a `SortOrder<TField>` with `SortParameter.TryParse`.
 3. **Search in SQL:** the query service's `FromSqlRaw` keeps every value a `{n}` parameter, and matches ignoring case and accents:
-   ```sql
-   AND ({1} = '' OR unaccent(name) ILIKE '%' || unaccent({1}) || '%' ESCAPE '\')
-   ```
-   with `SearchPatterns.Literal(search)` as the parameter, which escapes `\`, `%` and `_` so they match themselves. An empty search matches every row. Never build SQL text from a request value.
+    ```sql
+    AND ({1} = '' OR unaccent(name) ILIKE '%' || unaccent({1}) || '%' ESCAPE '\')
+    ```
+    with `SearchPatterns.Literal(search)` as the parameter, which escapes `\`, `%` and `_` so they match themselves. An empty search matches every row. Never build SQL text from a request value.
 4. **Sort in LINQ:** a `switch` over `(sort.Field, sort.Descending)` to a fixed `OrderBy`, each ending with the id (`.ThenBy(list => list.Id)`) so pages neither repeat nor skip rows (`ListShoppingListsQueryService.Ordered`).
 5. **Cache key:** if the query is `ICacheable`, its key includes the sort and the search, as `ListUsersQuery`'s does.
 6. **The frontend:** the table's state lives in the URL through `injectTableQuery`, and `app-data-table` sends `sort` and `q` ([A table]({{< relref "guides/frontend#a-table" >}})).
@@ -42,26 +42,47 @@ A paged collection is sorted and searched by the API, never by the browser ([ADR
 
 ## Send an email
 
-Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}})). A use case only says what to tell whom, through the `IEmailNotificationService` port (`UseCases/Interfaces`); Infrastructure builds the links, renders the template, and delivers it through the one `IEmailSender` (`MimeKitEmailSender`, over MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost). Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
+Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}}), [ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})). Every email goes through Core's one `IEmailSender`. The caller passes a record that says what to tell whom, and Infrastructure:
 
-1. **The model and the port:** add a record to `UseCases/Interfaces/` with what the email says (like `InvitationEmailModel`: the data, never a link or any wording), and a method to `IEmailNotificationService` (`SendInvitationAsync`).
-2. **The template:** add an `internal static` class to `Infrastructure/Email/Templates/` (like `InvitationEmail`) with a `Subject`, a plain-text `Body(...)` and an `Html(...)` that fills in `EmailLayout` (a heading, a paragraph, a button or a code, a footer). `EmailLayout` HTML-encodes every value, so user input such as a list's name is safe. No template engine ([ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}})).
-3. **The implementation:** implement the method in `Infrastructure/Email/EmailNotificationService.cs`: build any link with `WebAppSettings.Link(path)`, or `LinkWithFragment` when it carries a code or token (`WebApp:Url`, never the request's `Host` or `Origin`), render both bodies, and call `IEmailSender.SendAsync(to, from, subject, textBody, htmlBody, cancellationToken)` with `Mailserver:FromAddress`.
-4. **The use case** injects `IEmailNotificationService` and calls it after saving. Decide what a failed send means: `CreateInvitationHandler` logs it with the ids and answers `emailSent: false`, since the owner can still share the link. Its unit test substitutes the port (`CreateInvitationHandlerHandle`).
-5. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`.
-6. Don't log the email address, the link or the body. They're personal data, and nothing redacts logs.
+- picks its template;
+- builds its link;
+- renders its Liquid files with Fluid;
+- delivers it over MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost.
+
+Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
+
+1. **The record:** a `sealed record` implementing `IEmail` (`Core/Interfaces`) with what the email says, the data only, never a link or any wording.
+    - A use case's email goes in its use case's folder, like `UseCases/Invitations/CreateInvitation/InvitationEmail.cs`.
+    - An email only Infrastructure sends goes next to its template, like `EmailConfirmationEmail`.
+2. **The template class:** a folder `Infrastructure/Email/Templates/<Name>/` (PascalCase) with an `internal sealed` class implementing `IEmailTemplate<TEmail>` (like `InvitationEmailTemplate`).
+    - `Name` is the folder.
+    - `Values` returns what the files read besides the record's properties, typically `link`. Build it with `WebAppSettings.Link(path)`, or `LinkWithFragment` when it carries a code or token. Use `WebApp:Url`, never the request's `Host` or `Origin`.
+3. **The Liquid files** in that folder. Each reads the record's properties by name (`{{ inviterName }}`) and the values (`{{ link }}`).
+    - `Subject.liquid`: one line.
+    - `Text.liquid`: the plain-text body, with the link on a line of its own.
+    - `Html.liquid`: a heading and paragraphs, then `{% render 'Shared/Button.liquid', label: '…', url: link %}` and `{% render 'Shared/Footer.liquid', text: "…" %}`. The renderer puts it inside `Shared/Layout.liquid` and HTML-encodes every value. Never use `raw`.
+4. **Register the template** in `InfrastructureServiceExtensions`: `.AddSingleton<IEmailTemplate<YourEmail>, YourEmailTemplate>()`.
+5. **The sender** injects `IEmailSender` and calls `SendAsync(new YourEmail(...), cancellationToken)` after saving. Decide what a failed send means: `CreateInvitationHandler` logs it with the ids and answers `emailSent: false`, since the owner can still share the link. Its unit test substitutes `IEmailSender` (`CreateInvitationHandlerHandle`).
+6. **Tests:**
+    - Add the email's subject, text, HTML and link to `LiquidEmailRendererRender` (integration). That class also fails when an `IEmail` has no registered template or a template doesn't parse.
+    - In functional tests the factory replaces `IEmailSender` with `FakeEmailSender`, which renders the email for real; assert on `factory.EmailSender.Sent`.
+7. Don't log the email address, the subject, the link or the body. They're personal data, and nothing redacts logs.
 
 Sending inside the request adds the SMTP round trip to its time, and a failure isn't retried. For mail that must arrive, use a transactional outbox (see the full template).
 
 ## Send an account email
 
-Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) go through ASP.NET Core Identity's `IEmailSender<ApplicationUser>` (`Infrastructure/Email/AccountEmailSender.cs`), not the notification port ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
+Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) are sent by `IdentityService`, which generates the code, through the same `IEmailSender` ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
+
 1. **Port:** add a method to `UseCases/Interfaces/IIdentityService.cs`, taking and returning only the application's types (`UserId`, `EmailAddress`, `Result`).
-2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link with `WebAppSettings.LinkWithFragment("/auth/your-page", ...)`, so the code travels in the fragment (`#userId=…&code=…`), which browsers never send to a server or log.
-3. **The email:** add a template in `Infrastructure/Email/Templates/` (`Subject`, `Body`, `Html`) and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links. A failed send is logged with the user's id, and the request still succeeds.
+2. **The code:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`) and Base64Url-encode it (`WebEncoders.Base64UrlEncode`).
+3. **The email:** a record and template as in [Send an email](#send-an-email), in `Infrastructure/Email/Templates/<Name>/`.
+    - The record carries the code (and the user's id if the link needs it).
+    - The template builds the link with `WebAppSettings.LinkWithFragment("/auth/your-page", ...)`, so the code travels in the fragment (`#userId=…&code=…`), which browsers never send to a server or log.
+    - `IdentityService` sends it with `_emails.SendAsync(...)`. A failed send is logged with the user's id, and the request still succeeds.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 whose `detail` says so (`AccountErrors.InvalidCode`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading the code from the fragment with `takeFragmentParams` (`core/router/fragment-params.ts`, which also clears it from the address bar), and a call in `services/account-service.ts`.
-6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
+6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's `RecordingEmailSender`) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
 
@@ -94,6 +115,7 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 `UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
+
 - **Registration is automatic.** Mediator's source generator finds every handler.
 - **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder, carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, as `RegisterUserHandler` does with `IMediator.Publish`.
 - **When the handler runs:** after `SaveChanges` succeeds, in the same request (`EventDispatchInterceptor`); if it throws, the error is logged and the request still succeeds. Or when the use case publishes it itself right after saving (`RegisterUserHandler`); then a throwing handler fails the request, after the user was saved. Inside an explicit transaction, it runs before the commit. See [Transactions And Side Effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}).
@@ -111,26 +133,28 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 Settings are classes bound from configuration and validated at startup, never read ad hoc with `configuration["Key"]`. Follow `MailserverConfiguration` (`Infrastructure/Email/`):
 
 1. **The class:** a `SectionName` constant, properties, and safe defaults in the class (not in `appsettings.json`).
-   ```csharp
-   public class WelcomeEmailOptions
-   {
-       public const string SectionName = "WelcomeEmail";
 
-       public string Subject { get; set; } = "Welcome!";
-       public string SupportAddress { get; set; } = "support@cartly.local";
-   }
-   ```
+    ```csharp
+    public class WelcomeEmailOptions
+    {
+        public const string SectionName = "WelcomeEmail";
+
+        public string Subject { get; set; } = "Welcome!";
+        public string SupportAddress { get; set; } = "support@cartly.local";
+    }
+    ```
+
 2. **Register and validate it** in `Web/Configurations/OptionConfigurations.cs`:
-   ```csharp
-   services
-       .AddOptions<WelcomeEmailOptions>()
-       .Bind(configuration.GetSection(WelcomeEmailOptions.SectionName))
-       .Validate(
-           o => !string.IsNullOrWhiteSpace(o.Subject) && o.SupportAddress.Contains('@', StringComparison.Ordinal),
-           "WelcomeEmail needs a Subject and a valid SupportAddress."
-       )
-       .ValidateOnStart();
-   ```
+    ```csharp
+    services
+        .AddOptions<WelcomeEmailOptions>()
+        .Bind(configuration.GetSection(WelcomeEmailOptions.SectionName))
+        .Validate(
+            o => !string.IsNullOrWhiteSpace(o.Subject) && o.SupportAddress.Contains('@', StringComparison.Ordinal),
+            "WelcomeEmail needs a Subject and a valid SupportAddress."
+        )
+        .ValidateOnStart();
+    ```
 3. **Use it** by injecting `IOptions<WelcomeEmailOptions>` and reading `.Value`.
 4. **Test it:** add the type to `WebOptions()` in `FunctionalTests/OptionsRegistration.cs`, which checks it's registered and validated.
 5. **Set values per environment** in `appsettings.{Environment}.json`, environment variables (`WelcomeEmail__Subject`) or, for local secrets, user secrets. A secret never goes in a committed file.
@@ -141,36 +165,40 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IIdentityService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**
-   - Handlers depend on the interface, so unit tests substitute it.
-   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces Infrastructure's `IEmailSender`.
-   - Test the real client against a stub HTTP handler, not the live service.
+    - Handlers depend on the interface, so unit tests substitute it.
+    - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces `IEmailSender`.
+    - Test the real client against a stub HTTP handler, not the live service.
 5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "architecture/best-practices#health-checks" >}})).
 
 ## Limit one endpoint
 
 Every request already counts against the global limiter ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). To add a stricter limit to a public form, an expensive call, or anything that sends email:
-1. **The usual case:** reuse the `authentication` policy (5 a minute per client address) in the endpoint's `Configure()`, as `ForgotPasswordEndpoint` does:
-   ```csharp
-   Options(builder => builder.RequireRateLimiting(RateLimitingConfigurations.AuthenticationPolicy));
-   s.Responses[429] = "Too many attempts from this address"; // in Summary()
-   ```
-2. **A limit of its own:** add a constant and a policy next to `AuthenticationPolicy` in `Configurations/RateLimitingConfigurations.cs`, with its limit in `RateLimitSettings` (validated in `OptionConfigurations`):
-   ```csharp
-   public const string NewsletterPolicy = "newsletter";
 
-   options.AddPolicy(
-       NewsletterPolicy,
-       context => FixedWindow(
-           $"newsletter:{AddressPartition(context.Connection.RemoteIpAddress)}",
-           settings.NewsletterPermitLimit
-       )
-   );
-   ```
-   Partition by the client address (`AddressPartition`, which groups an IPv6 address by its /64) or by the session's `user_id`, as `InvitationsPolicy` does (`context.User.FindFirst(AppClaimTypes.UserId)`), never by a header the client sends.
+1. **The usual case:** reuse the `authentication` policy (5 a minute per client address) in the endpoint's `Configure()`, as `ForgotPasswordEndpoint` does:
+    ```csharp
+    Options(builder => builder.RequireRateLimiting(RateLimitingConfigurations.AuthenticationPolicy));
+    s.Responses[429] = "Too many attempts from this address"; // in Summary()
+    ```
+2. **A limit of its own:** add a constant and a policy next to `AuthenticationPolicy` in `Configurations/RateLimitingConfigurations.cs`, with its limit in `RateLimitSettings` (validated in `OptionConfigurations`):
+
+    ```csharp
+    public const string NewsletterPolicy = "newsletter";
+
+    options.AddPolicy(
+        NewsletterPolicy,
+        context => FixedWindow(
+            $"newsletter:{AddressPartition(context.Connection.RemoteIpAddress)}",
+            settings.NewsletterPermitLimit
+        )
+    );
+    ```
+
+    Partition by the client address (`AddressPartition`, which groups an IPv6 address by its /64) or by the session's `user_id`, as `InvitationsPolicy` does (`context.User.FindFirst(AppClaimTypes.UserId)`), never by a header the client sends.
+
 3. **Test it** with a low-limit factory, as `Security/RateLimiting.cs` does (`LowRateLimitsFactory`); the shared factory raises the limits so other tests don't hit them.
 
 The client address comes from `X-Forwarded-For` only when the peer is in `ForwardedHeaders:KnownProxies` or a network in `ForwardedHeaders:KnownNetworks`. Don't use FastEndpoints' `Throttle`: it trusts the raw header.
@@ -191,13 +219,13 @@ On a hit the handler doesn't run: don't mark a query cacheable if its handler de
 
 1. Change the entity and its `IEntityTypeConfiguration` in `Infrastructure/Data/Configurations/`.
 2. From `backend/`, create the migration and format it:
-   ```bash
-   dotnet ef migrations add DescribeTheChange --project src/Cartly.Infrastructure --startup-project src/Cartly.Web -o Data/Migrations
-   dotnet csharpier format .
-   ```
+    ```bash
+    dotnet ef migrations add DescribeTheChange --project src/Cartly.Infrastructure --startup-project src/Cartly.Web -o Data/Migrations
+    dotnet csharpier format .
+    ```
 3. Read the generated migration:
-   - **Adding a required column to a table with rows:** EF adds a `defaultValue` to fill the existing rows. Unless the model declares that default, drop it in the same migration, or inserts that forget the column silently get it.
-   - **Renames:** EF may generate drop-and-add, which loses data. Change it to `RenameColumn`.
+    - **Adding a required column to a table with rows:** EF adds a `defaultValue` to fill the existing rows. Unless the model declares that default, drop it in the same migration, or inserts that forget the column silently get it.
+    - **Renames:** EF may generate drop-and-add, which loses data. Change it to `RenameColumn`.
 4. Run the tests. `MigrationDrift` (integration tests) fails if the model and the migrations disagree.
 
 Under the AppHost, locally and in production, the `migrations` resource (`AddEFMigrations()`: `dotnet ef database update` locally, a migration bundle in production) applies them before the API starts, and a failed migration keeps the API from starting ([ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}})). The API also migrates on startup in Development when it runs alone. Make every migration safe to apply while the previous release is still serving: add before you remove ([PostgreSQL & migrations]({{< relref "architecture/best-practices#postgresql--migrations" >}})).
@@ -246,14 +274,14 @@ curl -s https://localhost:7243/users/me -H "Authorization: Bearer $TOKEN"
 
 The full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template), has these built, tested and documented. Copy the code, its tests and its ADR together:
 
-| Need | Look for, in the full template |
-|---|---|
-| Recurring or background work | Hangfire, `Infrastructure/Jobs/`, ADRs 012 and 013 |
-| Work that must follow a database change reliably | the transactional outbox and inbox, `Infrastructure/Outbox/`, `Infrastructure/Inbox/`, ADR 016 |
-| A record of who changed what | `Infrastructure/Auditing/`, ADR 017 |
-| Caching whole HTTP responses | output caching, `AuthorizedSharedResponsePolicy`, ADR 011 |
-| File uploads | `IFileStorage` over S3 (Garage locally), image processing, ADR 018 |
-| Versioned URLs (`/v1/...`) | ADR 015 |
-| Keycloak sign-in through a backend for frontend, external sign-in | its backend-for-frontend project, the Keycloak realm, ADR 007 |
-| Log redaction, a global request timeout | `ServiceDefaults/Logging/`, `RequestTimeoutConfigurations` |
-| Business metrics | `UseCases/Telemetry/ApplicationMetrics.cs` |
+| Need                                                              | Look for, in the full template                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Recurring or background work                                      | Hangfire, `Infrastructure/Jobs/`, ADRs 012 and 013                                             |
+| Work that must follow a database change reliably                  | the transactional outbox and inbox, `Infrastructure/Outbox/`, `Infrastructure/Inbox/`, ADR 016 |
+| A record of who changed what                                      | `Infrastructure/Auditing/`, ADR 017                                                            |
+| Caching whole HTTP responses                                      | output caching, `AuthorizedSharedResponsePolicy`, ADR 011                                      |
+| File uploads                                                      | `IFileStorage` over S3 (Garage locally), image processing, ADR 018                             |
+| Versioned URLs (`/v1/...`)                                        | ADR 015                                                                                        |
+| Keycloak sign-in through a backend for frontend, external sign-in | its backend-for-frontend project, the Keycloak realm, ADR 007                                  |
+| Log redaction, a global request timeout                           | `ServiceDefaults/Logging/`, `RequestTimeoutConfigurations`                                     |
+| Business metrics                                                  | `UseCases/Telemetry/ApplicationMetrics.cs`                                                     |

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace Cartly.IntegrationTests.Data;
 
@@ -27,13 +28,12 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
 
     public ServiceProvider Services { get; private set; } = null!;
 
-    public RecordingEmailSender Emails { get; } = new();
+    public RecordingEmailSender Emails => Services.GetRequiredService<RecordingEmailSender>();
 
     public async ValueTask InitializeAsync()
     {
         Services = await ServicesForAsync(
-            await PostgresTestDatabase.NewDatabaseConnectionStringAsync(),
-            Emails
+            await PostgresTestDatabase.NewDatabaseConnectionStringAsync()
         );
 
         using var scope = Services.CreateScope();
@@ -46,7 +46,6 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
     /// <param name="configure">Last changes to the services, such as replacing the clock.</param>
     public static Task<ServiceProvider> ServicesForAsync(
         string connectionString,
-        RecordingEmailSender emails,
         Action<IServiceCollection>? configure = null
     )
     {
@@ -57,9 +56,14 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
 
         var services = builder.Services;
         services.Replace(ServiceDescriptor.Scoped(_ => Substitute.For<IDomainEventDispatcher>()));
-        // What Web provides: the email sender, the web app's address, the token settings, and the
+        // What Web provides: the web app's address, the token settings, and the
         // authentication services SignInManager is built with (it issues nothing here).
-        services.AddSingleton<IEmailSender>(emails);
+        services.AddSingleton<RecordingEmailSender>();
+        services.Replace(
+            ServiceDescriptor.Scoped<IEmailSender>(provider =>
+                provider.GetRequiredService<RecordingEmailSender>()
+            )
+        );
         services.Configure<WebAppSettings>(webApp => webApp.Url = ClientUrl);
         services.Configure<MailserverConfiguration>(mail => mail.FromAddress = "noreply@app.test");
         services.Configure<JwtSettings>(jwt => jwt.SigningKey = JwtSigningKey);
@@ -123,12 +127,35 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
 }
 
 /// <summary>
-/// Records sent emails, so tests can follow the links in them. <c>Body</c> is the plain-text part.
+/// Stands in for SMTP: records each email instead of sending it, a templated one rendered by the
+/// real <see cref="LiquidEmailRenderer"/>, so tests can read it and follow its links. <c>Body</c>
+/// is the plain-text part.
 /// </summary>
-public sealed class RecordingEmailSender : IEmailSender
+public sealed class RecordingEmailSender(
+    LiquidEmailRenderer renderer,
+    IOptions<MailserverConfiguration> mailserverOptions
+) : IEmailSender
 {
+    private readonly LiquidEmailRenderer _renderer = renderer;
+    private readonly MailserverConfiguration _mailserver = mailserverOptions.Value;
+
     public ConcurrentQueue<(string To, string Subject, string Body, string? Html)> Sent { get; } =
         new();
+
+    public async Task SendAsync<TEmail>(TEmail email, CancellationToken cancellationToken)
+        where TEmail : IEmail
+    {
+        ArgumentNullException.ThrowIfNull(email);
+        var rendered = await _renderer.RenderAsync(email);
+        await SendAsync(
+            email.To,
+            _mailserver.FromAddress,
+            rendered.Subject,
+            rendered.Text,
+            rendered.Html,
+            cancellationToken
+        );
+    }
 
     public Task SendAsync(
         string to,
@@ -147,7 +174,7 @@ public sealed class RecordingEmailSender : IEmailSender
     public Uri LastLinkTo(string to) =>
         new(
             Sent.Last(email => email.To == to)
-                .Body.Split(['\n', ' '])
+                .Body.Split(['\n', '\r', ' '])
                 .Single(word =>
                     word.StartsWith(PostgresDatabaseFixture.ClientUrl, StringComparison.Ordinal)
                 )

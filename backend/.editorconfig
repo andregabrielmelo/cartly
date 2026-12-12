@@ -282,8 +282,8 @@ dotnet_diagnostic.CA1707.severity = error
 # (UserNameUpdatedEventHandler, IDomainEventHandler), and `Permission` is a domain name.
 dotnet_diagnostic.CA1711.severity = suggestion
 
-# CA1716: names that are keywords in other .NET languages (the `Get` use-case namespaces,
-# IEmailSender's `to`). The template is C# only.
+# CA1716: names that are keywords in other .NET languages (the `Get` use-case namespaces).
+# The template is C# only.
 dotnet_diagnostic.CA1716.severity = suggestion
 
 # CA1720: identifiers containing type names. CacheProfile.Short and Long name lifetimes.

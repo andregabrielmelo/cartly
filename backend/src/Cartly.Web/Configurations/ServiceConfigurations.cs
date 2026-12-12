@@ -1,6 +1,4 @@
-﻿using Cartly.Core.Interfaces;
-using Cartly.Infrastructure;
-using Cartly.Infrastructure.Email;
+﻿using Cartly.Infrastructure;
 
 namespace Cartly.Web.Configurations;
 
@@ -15,12 +13,7 @@ public static class ServiceConfigurations
         builder.AddInfrastructureServices(builder.Configuration, logger);
         services.AddMediatorSourceGenerator(logger);
 
-        services.AddScoped<IEmailSender, MimeKitEmailSender>();
-
-        logger.LogInformation(
-            "{Project} services registered",
-            "Mediator Source Generator and Email Sender"
-        );
+        logger.LogInformation("{Project} services registered", "Mediator Source Generator");
 
         return services;
     }

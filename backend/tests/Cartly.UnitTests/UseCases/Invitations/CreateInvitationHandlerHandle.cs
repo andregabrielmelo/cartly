@@ -3,6 +3,7 @@ using System.Text;
 using Ardalis.Specification;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Interfaces;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
@@ -19,8 +20,7 @@ public class CreateInvitationHandlerHandle
     >();
     private readonly IRepository<User> _users = Substitute.For<IRepository<User>>();
     private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
-    private readonly IEmailNotificationService _emails =
-        Substitute.For<IEmailNotificationService>();
+    private readonly IEmailSender _emails = Substitute.For<IEmailSender>();
     private readonly ITokenHasher _tokenHasher = Substitute.For<ITokenHasher>();
     private readonly ShoppingList _list = New();
 
@@ -90,13 +90,13 @@ public class CreateInvitationHandlerHandle
         created.ShouldSucceed().EmailSent.ShouldBeTrue();
         await _emails
             .Received(1)
-            .SendInvitationAsync(
-                Arg.Is<InvitationEmailModel>(model =>
-                    model.To == "bea@example.com"
-                    && model.InviterName == TestUsers.Name.Value
-                    && model.ListName == _list.Name.Value
-                    && model.Token == created.ShouldSucceed().Token
-                    && model.ExpiresAtUtc == created.ShouldSucceed().Invitation.ExpiresAtUtc
+            .SendAsync(
+                Arg.Is<InvitationEmail>(email =>
+                    email.To == "bea@example.com"
+                    && email.InviterName == TestUsers.Name.Value
+                    && email.ListName == _list.Name.Value
+                    && email.Token == created.ShouldSucceed().Token
+                    && email.ExpiresAtUtc == created.ShouldSucceed().Invitation.ExpiresAtUtc
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -110,14 +110,14 @@ public class CreateInvitationHandlerHandle
         created.ShouldSucceed().EmailSent.ShouldBeFalse();
         await _emails
             .DidNotReceiveWithAnyArgs()
-            .SendInvitationAsync(default!, TestContext.Current.CancellationToken);
+            .SendAsync<InvitationEmail>(default!, TestContext.Current.CancellationToken);
     }
 
     [Fact]
     public async Task ReportsAFailedSendWithoutFailingTheInvitation()
     {
         _emails
-            .SendInvitationAsync(Arg.Any<InvitationEmailModel>(), Arg.Any<CancellationToken>())
+            .SendAsync(Arg.Any<InvitationEmail>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("SMTP is down")));
 
         var created = await Create(new EmailAddress("bea@example.com"));

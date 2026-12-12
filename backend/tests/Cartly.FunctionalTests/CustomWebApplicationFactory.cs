@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Identity;
@@ -48,7 +49,8 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     // This host's prefix for its keys in the shared Redis (RedisTestCache).
     private readonly string _cacheInstanceName = $"tests-{Guid.NewGuid():N}:";
 
-    public FakeEmailSender EmailSender { get; } = new();
+    /// <summary>Where emails go instead of SMTP, templated ones rendered for real.</summary>
+    public FakeEmailSender EmailSender => Services.GetRequiredService<FakeEmailSender>();
 
     /// <summary>Starts at the real time; only moves when a test advances it.</summary>
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
@@ -86,8 +88,11 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<Core.Interfaces.IEmailSender>();
-            services.AddSingleton<Core.Interfaces.IEmailSender>(EmailSender);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<FakeEmailSender>();
+            services.AddSingleton<IEmailSender>(provider =>
+                provider.GetRequiredService<FakeEmailSender>()
+            );
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
