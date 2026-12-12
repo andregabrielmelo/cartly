@@ -65,7 +65,7 @@ Saving your name on the profile page sends `PUT /api/users/7` with `{ "name": "A
 5. **Mediator.** `LoggingBehavior` (`Web/Behaviors/`) logs the command's name (never its contents) and times it, then calls the handler. For a query marked `ICacheable` (such as `GetUserQuery`), `CachingBehavior` answers from HybridCache when it can (ADR 017).
 6. **Handler.** `UpdateUserHandler` loads the user through `IRepository<User>` and checks, with `ICurrentUser`, that you may change it. It changes the user through a domain method (`User.UpdateName`), saves, and returns `Result<UserDto>`.
 7. **Database.** `EntityFrameworkRepository` (Infrastructure) saves with EF Core to Postgres. After a successful save, `EventDispatchInterceptor` publishes any domain events the entity raised.
-8. **Back out.** The endpoint maps the `Result` with `ResultExtensions.ToOkResult`. Success becomes `200` with an `UpdateUserResponse`; an `Error` (`NotFound`, `Forbidden`, `Validation`) becomes a problem details response, as does a `DomainException` an aggregate threw, through `DomainExceptionMiddleware` ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
+8. **Back out.** The endpoint maps the `Result` with `ResultExtensions.ToOkResult`. Success becomes `200` with an `UpdateUserResponse`; an `Error` (`NotFound`, `Forbidden`, `Invalid`) becomes a problem details response, as does a `DomainException` an aggregate threw, through `DomainExceptionMiddleware` ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
 To see this for yourself, run the app, open the Aspire dashboard's **Traces** tab, and open the trace for one request.
 
@@ -81,7 +81,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **Query** | A request to read something, as a record. Changes nothing | `GetUserQuery`, `ListUsersQuery` |
 | **Handler** | The code that carries out one command or query. Endpoints send through Mediator; they never call a handler directly | `UpdateUserHandler` |
 | **`Result`** | What a handler returns instead of throwing: a C# union of a value (or `Success`) and an `Error`. `ResultExtensions` maps each error's type to an HTTP status | `Result<UserDto>` |
-| **`Error`** | An expected failure: a code (`ErrorCodes`), a description for people and a type (`NotFound`, `Forbidden`, `Validation`, `Conflict`...), kept on `<Aggregate>Errors` | `return UserErrors.NotFound;` |
+| **`Error`** | An expected failure: a code (`ErrorCodes`), a description for people and a type (`NotFound`, `Forbidden`, `Invalid`, `Conflict`...), kept on `<Aggregate>Errors` | `return UserErrors.NotFound;` |
 | **DTO** | What a handler returns: plain data, never the entity | `UserDto` |
 | **Aggregate** | An entity that guards its own rules. Changed only through its methods, saved and loaded as a unit | `User` |
 | **Value object** | A small type with a rule built in, so an invalid value can't exist: a Vogen type for an id or one value, a `ValueObject` subclass for several | `UserName`, `ShoppingListId` (Vogen); `EmailAddress`, `Money`, `Quantity` |

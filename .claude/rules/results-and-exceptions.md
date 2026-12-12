@@ -15,15 +15,15 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | Situation | Tool | Where | HTTP |
 |---|---|---|---|
 | The request's shape is wrong: missing, too long, not a number, unknown unit | FastEndpoints `Validator<TRequest>` | Web, the endpoint's folder | 400, `errors` by field |
-| A value from the outside breaks a value object's rule (negative price, too many decimals) | a `Validation` error from `Create` (`ValueObjectErrors`), passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
+| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create` (`<ValueObject>Errors`, next to it), passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
 | An aggregate's business rule refuses the action (list full, owner can't leave) | a sealed `DomainException` from the aggregate's `Exceptions/` folder | Core, thrown by the aggregate → `DomainExceptionMiddleware` | 409 (404 for the not-found exceptions the middleware lists (`ShoppingListItemNotFoundException`, `InvitationNotUsableException`)) |
 | A rule the handler checks itself (too many open invitations, wrong email) | a ready-made `Error` on `<Aggregate>Errors` | UseCases handler | 409, 403, … |
 | The resource doesn't exist, or the caller mustn't know it does | `<Aggregate>Errors.NotFound` (UseCases) | UseCases handler | 404 |
 | The caller may see it but not do this | a `Forbidden` error on `<Aggregate>Errors` that names the action (`ShoppingListErrors.OwnerOnlyDelete`) | UseCases handler | 403 |
 | No signed-in caller where one is needed | `AuthenticationErrors.NotSignedIn` | UseCases handler | 401 |
 | A stale `If-Match` | `ConcurrencyErrors.StaleVersion` | UseCases handler | 412 |
-| A dependency failed in a way the caller can retry | an `Error.Unavailable(code, description)`, logged first | UseCases handler | 503, generic detail |
-| Something went wrong the caller can't fix | an `Error.Unexpected(code, description)`, logged first, or let the exception propagate | UseCases handler | 500, generic detail |
+| A dependency failed in a way the caller can retry | a `Result.Unavailable(code, description)`, logged first | UseCases handler | 503, generic detail |
+| Something went wrong the caller can't fix | a `Result.Unexpected(code, description)`, logged first, or let the exception propagate | UseCases handler | 500, generic detail |
 | A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | SharedKernel, Core, Infrastructure | 500 |
 | Two writes raced | `ConcurrencyConflictException`, thrown by the repository's save | Infrastructure → `ConcurrencyConflictMiddleware` | 409 |
 | A unique index refused a row | `UniqueConstraintViolationException`, thrown by the repository's save | Infrastructure; a use case catches it only to turn a rule the caller can break into a `Conflict` | 500 unless caught |
@@ -49,7 +49,7 @@ The method returns `void` and throws it (`throw new TooManyItemsException();`). 
 
 `backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
-public static readonly Error NotFound = Error.NotFound(
+public static readonly Error NotFound = Result.NotFound(
     ErrorCodes.ShoppingListNotFound,
     "This list doesn't exist or isn't shared with you."
 );
@@ -57,28 +57,28 @@ public static readonly Error NotFound = Error.NotFound(
 
 Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` with the same text. A new error gets its code in `ErrorCodes` first.
 
-**Value objects** return a `Validation` error from `Core/Errors/ValueObjectErrors`:
+**Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the code and the description. A use case with nothing to return answers `Result.Success`.
 
-`backend/src/Cartly.Core/ValueObjects/Money.cs`:
+**Value objects** return an `Invalid` error from their own `<ValueObject>Errors`, in the value object's folder (`Core/ValueObjects/Money/{Money.cs, MoneyErrors.cs}`):
+
+`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
 ```csharp
 if (amount < 0)
 {
-    return ValueObjectErrors.NegativeAmount;
+    return MoneyErrors.Negative;
 }
 ```
 
-**The use case passes the error on,** reading the value with `TryGetValue`:
+**The use case passes the error on:** check `IsSuccess`, return `Error` when it fails, and read the value with `GetValue()` (a union's own `Value` is an `object`):
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
-if (
-    !Money
-        .Create(command.UnitPrice.Value, list.Currency)
-        .TryGetValue(out unitPrice, out var error)
-)
+var created = Money.Create(command.UnitPrice.Value, list.Currency);
+if (!created.IsSuccess)
 {
-    return error;
+    return created.Error;
 }
+unitPrice = created.GetValue();
 ```
 
 Errors name no request field: the client gets the description as `detail` and the code as `code`. Only request validators answer with `errors` by field, so check what a client can fix in a form in the validator too.
@@ -108,7 +108,7 @@ An identity failure goes through `IdentityResultExtensions.ToApplicationResult` 
 
 ## Rules
 - **Never throw for an expected outcome outside an aggregate's rules,** and never catch a `DomainException` (or any exception) to turn it into a `Result`.
-- **Descriptions of `Validation`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict` and `PreconditionFailed` errors reach the client** as the problem's `detail`, and every code as its `code`: write descriptions for the user, in plain words, with no ids, SQL or type names. A message the frontend needs is added here, never mapped from a status in the frontend; a page that must tell two errors apart matches the `code`, never the text.
+- **Descriptions of `Invalid`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict` and `PreconditionFailed` errors reach the client** as the problem's `detail`, and every code as its `code`: write descriptions for the user, in plain words, with no ids, SQL or type names. A message the frontend needs is added here, never mapped from a status in the frontend; a page that must tell two errors apart matches the `code`, never the text.
 - **`Unexpected` and `Unavailable` show a generic detail;** log the cause in the handler before returning them, with ids only.
 - **One error, one home:** each code is a constant in `ErrorCodes`, and each message is written once: an aggregate rule's in its exception's `DefaultMessage` (a handler's `<Aggregate>Errors` that checks the same rule reuses it), a handler's in `<Aggregate>Errors`, the account flows' in `UseCases/Authentication/AccountErrors`. Don't repeat the string.
 - **Hide before refusing:** a resource the caller isn't on is `NotFound`, never `Forbidden`.

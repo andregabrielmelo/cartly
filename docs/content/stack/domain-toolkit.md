@@ -37,11 +37,11 @@ There's little to configure:
 ## Usage in Cartly
 
 ### Results
-Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `SharedKernel/Results`: a value or an error converts to them implicitly, and code reads them with `switch`, `is Error` or `TryGetValue`. The errors they return often are ready-made, with their code, type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
+Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `SharedKernel/Results`: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(code, description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their code, type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
 
 `backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
-public static readonly Error NotFound = Error.NotFound(
+public static readonly Error NotFound = Result.NotFound(
     ErrorCodes.ShoppingListNotFound,
     "This list doesn't exist or isn't shared with you."
 );
@@ -49,24 +49,26 @@ public static readonly Error NotFound = Error.NotFound(
 
 `backend/src/Cartly.SharedKernel/Results/Result.cs`:
 ```csharp
-public union Result(Success, Error);
+public union Result(Success, Error)
+// ...
 
 [JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
 public union Result<T>(T, Error)
 ```
 
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with a `Validation` error from `ValueObjectErrors` when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
+Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error from their own `<ValueObject>Errors` (`MoneyErrors`, `QuantityErrors`, in the value object's folder) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
-if (
-    !Quantity
-        .Create(command.Quantity.Value, command.Unit ?? MeasurementUnit.Piece)
-        .TryGetValue(out quantity, out var error)
-)
+var created = Quantity.Create(
+    command.Quantity.Value,
+    command.Unit ?? MeasurementUnit.Piece
+);
+if (!created.IsSuccess)
 {
-    return error;
+    return created.Error;
 }
+quantity = created.GetValue();
 ```
 
 ### Ardalis.SmartEnum
@@ -84,7 +86,7 @@ public sealed class Currency : SmartEnum<Currency>
 ### Ardalis.GuardClauses
 Guards check arguments that only a bug could get wrong, and throw. They're used in SharedKernel, Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
 
-`backend/src/Cartly.Core/ValueObjects/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
 ```csharp
 public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 ```
@@ -115,7 +117,7 @@ public readonly partial struct ShoppingListId
 
 ## Project conventions
 - **Pick the tool by who made the mistake:**
-  - a user's bad input is a validator in Web, then a `Validation` error from the domain;
+  - a user's bad input is a validator in Web, then an `Invalid` error from the domain;
   - a broken rule the caller can act on is another `Error` (`NotFound`, `Forbidden`, `Conflict`), from `<Aggregate>Errors`;
   - a bug is a guard that throws.
 - **Every error has a code** in `Core/Errors/ErrorCodes` (`Area.What`); tests and clients match the code, never the text.

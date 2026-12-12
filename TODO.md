@@ -66,7 +66,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 
 - [x] **Review `ResultFields`: how validation errors get their request field.**
     - **Decided (ADR 040, 2026-12-12):** removed with Ardalis.Result. An `Error` has a code, a description and a type, and no field: a value object's or Identity's refusal is a 400 whose `detail` is its description, and only the request validators answer with `errors` by field. Nothing in the frontend relied on the use cases' field names for these (a code, a password, a quantity the item's unit refuses).
-    - **Revisit** if a form needs one of these errors under its control: add an optional field to `Error` (or a `Validation` error type carrying fields) and let the use case set it, as `ForField` did, rather than mapping codes to fields in the frontend.
+    - **Revisit** if a form needs one of these errors under its control: add an optional field to `Error` (or an `Invalid` error type carrying fields) and let the use case set it, as `ForField` did, rather than mapping codes to fields in the frontend.
 
 - [ ] **Decide on `fields` and `expand` query parameters (and `view` as an alternative).**
     - **Today:** each endpoint returns its own response contract, and query parameters only change how it's retrieved (`page`, `per_page`, `sort`, `q`; ADR 030). `GET /shopping-lists` returns summaries without items, and `GET /shopping-lists/{id}` returns the whole list with its items, members and users' names. https://jsonapi.org/format/#fetching-sparse-fieldsets

@@ -29,7 +29,7 @@ Adding or changing what the application does for one request. Model on `backend/
    2. **Load** the aggregate through its specification (`FirstOrDefaultAsync(new ShoppingListByIdSpecification(id), cancellationToken)`), whole, children included.
    3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` error on `<Aggregate>Errors` that names the action (`ShoppingListErrors.OwnerOnlyDelete`: "Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
    4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
-   5. **Build** values that can fail: `if (!Money.Create(...).TryGetValue(out var price, out var error)) return error;`.
+   5. **Build** values that can fail: `var price = Money.Create(...); if (!price.IsSuccess) return price.Error;`, then `price.GetValue()`.
    6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
    7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws `ConcurrencyConflictException` (409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.

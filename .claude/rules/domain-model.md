@@ -97,15 +97,15 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
       private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
   ```
-- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` (the value or a `ValueObjectErrors` error) for input from the outside world.
+- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` (the value or an error from its `<ValueObject>Errors`) for input from the outside world.
 
-  `backend/src/Cartly.Core/ValueObjects/Money.cs`:
+  `backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
   ```csharp
   public sealed class Money : ValueObject
   // ...
   public static Result<Money> Create(decimal amount, Currency currency)
   ```
-- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`. Don't wrap a plain string with no rule.
+- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/<ValueObject>/`, a folder each with its `<ValueObject>Errors` when it has any (namespace `Cartly.Core.ValueObjects`, so a folder named like the type doesn't shadow it). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)
 - **A plain `enum` by default** (`ShoppingListRole`), next to its aggregate.
