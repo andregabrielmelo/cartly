@@ -51,7 +51,18 @@ describe('ResetPasswordPage', () => {
 
   it('offers a new link when the code is wrong or expired', async () => {
     const { submit, text } = setup(
-      vi.fn().mockReturnValue(badRequest({ code: ['The link is invalid or has expired.'] })),
+      vi.fn().mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 400,
+              error: {
+                code: 'Account.InvalidCode',
+                detail: 'The link is invalid or has expired. Ask for a new one.',
+              },
+            }),
+        ),
+      ),
     );
 
     await submit('a new passphrase');

@@ -14,8 +14,17 @@ describe('readProblem', () => {
       status: 409,
       title: 'Conflict',
       detail: 'The list changed.',
+      code: null,
       errors: {},
     });
+  });
+
+  it("reads the API's error code", () => {
+    const problem = readProblem(
+      failure(400, { status: 400, code: 'Account.InvalidCode', detail: 'Ask for a new link.' }),
+    );
+
+    expect(problem.code).toBe('Account.InvalidCode');
   });
 
   it("reads a validation problem's messages by field", () => {
@@ -52,6 +61,7 @@ describe('readProblem', () => {
       status: 400,
       title: null,
       detail: null,
+      code: null,
       errors: { age: ['Too old.'] },
     });
   });
@@ -61,6 +71,7 @@ describe('readProblem', () => {
       status: 502,
       title: null,
       detail: null,
+      code: null,
       errors: {},
     });
   });

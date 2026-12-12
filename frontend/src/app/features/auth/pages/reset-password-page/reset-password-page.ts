@@ -21,6 +21,9 @@ type Status = 'idle' | 'done' | 'invalid-link';
  * when the page opens, and taken out of the address. Every session of the account ends, so the
  * user signs in again with the new password.
  */
+
+/** The API's error code for a wrong, expired or malformed reset code (`ErrorCodes`). */
+const INVALID_CODE = 'Account.InvalidCode';
 @Component({
   selector: 'app-reset-password-page',
   imports: [FormField, FieldErrors, RouterLink, HlmButton, HlmCardImports, HlmInput, HlmLabel],
@@ -63,9 +66,14 @@ export class ResetPasswordPage {
         if (!(error instanceof HttpErrorResponse)) {
           throw error;
         }
-        // A wrong or expired link is about the link, not the new password.
-        const { errors } = readProblem(error);
-        if ('code' in errors || 'email' in errors) {
+        // A wrong or expired link is about the link, not the new password: the API's
+        // Account.InvalidCode, or a link the request validation refuses.
+        const problem = readProblem(error);
+        if (
+          problem.code === INVALID_CODE ||
+          'code' in problem.errors ||
+          'email' in problem.errors
+        ) {
           this.status.set('invalid-link');
           return undefined;
         }
