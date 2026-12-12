@@ -42,26 +42,45 @@ A paged collection is sorted and searched by the API, never by the browser ([ADR
 
 ## Send an email
 
-Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}})). A use case only says what to tell whom, through the `IEmailNotificationService` port (`UseCases/Interfaces`); Infrastructure builds the links, renders the template, and delivers it through the one `IEmailSender` (`MimeKitEmailSender`, over MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost). Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
+Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}}), [ADR 039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}})). Every email goes through Core's one `IEmailSender`. The caller passes a record that says what to tell whom, and Infrastructure:
+- picks its template;
+- builds its link;
+- renders its Liquid files with Fluid;
+- delivers it over MailKit to the `Mailserver` host, which is Mailpit when you run the AppHost.
 
-1. **The model and the port:** add a record to `UseCases/Interfaces/` with what the email says (like `InvitationEmailModel`: the data, never a link or any wording), and a method to `IEmailNotificationService` (`SendInvitationAsync`).
-2. **The template:** add an `internal static` class to `Infrastructure/Email/Templates/` (like `InvitationEmail`) with a `Subject`, a plain-text `Body(...)` and an `Html(...)` that fills in `EmailLayout` (a heading, a paragraph, a button or a code, a footer). `EmailLayout` HTML-encodes every value, so user input such as a list's name is safe. No template engine ([ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}})).
-3. **The implementation:** implement the method in `Infrastructure/Email/EmailNotificationService.cs`: build any link with `WebAppSettings.Link(path)`, or `LinkWithFragment` when it carries a code or token (`WebApp:Url`, never the request's `Host` or `Origin`), render both bodies, and call `IEmailSender.SendAsync(to, from, subject, textBody, htmlBody, cancellationToken)` with `Mailserver:FromAddress`.
-4. **The use case** injects `IEmailNotificationService` and calls it after saving. Decide what a failed send means: `CreateInvitationHandler` logs it with the ids and answers `emailSent: false`, since the owner can still share the link. Its unit test substitutes the port (`CreateInvitationHandlerHandle`).
-5. In functional tests the factory replaces the sender with `FakeEmailSender`. Assert on `factory.EmailSender.Sent`.
-6. Don't log the email address, the link or the body. They're personal data, and nothing redacts logs.
+Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
+
+1. **The record:** a `sealed record` implementing `IEmail` (`Core/Interfaces`) with what the email says, the data only, never a link or any wording.
+   - A use case's email goes in its use case's folder, like `UseCases/Invitations/CreateInvitation/InvitationEmail.cs`.
+   - An email only Infrastructure sends goes next to its template, like `EmailConfirmationEmail`.
+2. **The template class:** a folder `Infrastructure/Email/Templates/<Name>/` (PascalCase) with an `internal sealed` class implementing `IEmailTemplate<TEmail>` (like `InvitationEmailTemplate`).
+   - `Name` is the folder.
+   - `Values` returns what the files read besides the record's properties, typically `link`. Build it with `WebAppSettings.Link(path)`, or `LinkWithFragment` when it carries a code or token. Use `WebApp:Url`, never the request's `Host` or `Origin`.
+3. **The Liquid files** in that folder. Each reads the record's properties by name (`{{ inviterName }}`) and the values (`{{ link }}`).
+   - `Subject.liquid`: one line.
+   - `Text.liquid`: the plain-text body, with the link on a line of its own.
+   - `Html.liquid`: a heading and paragraphs, then `{% render 'Shared/Button.liquid', label: '…', url: link %}` and `{% render 'Shared/Footer.liquid', text: "…" %}`. The renderer puts it inside `Shared/Layout.liquid` and HTML-encodes every value. Never use `raw`.
+4. **Register the template** in `InfrastructureServiceExtensions`: `.AddSingleton<IEmailTemplate<YourEmail>, YourEmailTemplate>()`.
+5. **The sender** injects `IEmailSender` and calls `SendAsync(new YourEmail(...), cancellationToken)` after saving. Decide what a failed send means: `CreateInvitationHandler` logs it with the ids and answers `emailSent: false`, since the owner can still share the link. Its unit test substitutes `IEmailSender` (`CreateInvitationHandlerHandle`).
+6. **Tests:**
+   - Add the email's subject, text, HTML and link to `EmailSenderSend` (integration). That class also fails when an `IEmail` has no registered template or a template doesn't parse.
+   - In functional tests the factory replaces the transport with `FakeEmailTransport`; assert on `factory.EmailSender.Sent`.
+7. Don't log the email address, the subject, the link or the body. They're personal data, and nothing redacts logs.
 
 Sending inside the request adds the SMTP round trip to its time, and a failure isn't retried. For mail that must arrive, use a transactional outbox (see the full template).
 
 ## Send an account email
 
-Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) go through ASP.NET Core Identity's `IEmailSender<ApplicationUser>` (`Infrastructure/Email/AccountEmailSender.cs`), not the notification port ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
+Emails that carry an Identity code (confirmation, password reset, and anything like them you add, such as an email change) are sent by `IdentityService`, which generates the code, through the same `IEmailSender` ([ADR 013]({{< relref "architecture-decisions/adr-013-user-management-aspnetcore-identity" >}})):
 1. **Port:** add a method to `UseCases/Interfaces/IIdentityService.cs`, taking and returning only the application's types (`UserId`, `EmailAddress`, `Result`).
-2. **Code and link:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`), Base64Url-encode it (`Encode`), and build the link with `WebAppSettings.LinkWithFragment("/auth/your-page", ...)`, so the code travels in the fragment (`#userId=…&code=…`), which browsers never send to a server or log.
-3. **The email:** add a template in `Infrastructure/Email/Templates/` (`Subject`, `Body`, `Html`) and send it from `AccountEmailSender` (adding a method there if Identity's interface has none for it); `IdentityService` calls `IEmailSender<ApplicationUser>`, as it does for the confirmation and reset links. A failed send is logged with the user's id, and the request still succeeds.
+2. **The code:** in `Infrastructure/Identity/IdentityService.cs`, generate the code with `UserManager` (`Generate...TokenAsync`) and Base64Url-encode it (`WebEncoders.Base64UrlEncode`).
+3. **The email:** a record and template as in [Send an email](#send-an-email), in `Infrastructure/Email/Templates/<Name>/`.
+   - The record carries the code (and the user's id if the link needs it).
+   - The template builds the link with `WebAppSettings.LinkWithFragment("/auth/your-page", ...)`, so the code travels in the fragment (`#userId=…&code=…`), which browsers never send to a server or log.
+   - `IdentityService` sends it with `_emails.SendAsync(...)`. A failed send is logged with the user's id, and the request still succeeds.
 4. **The endpoints:** a use case and an anonymous endpoint that takes the code back, with the `authentication` rate limit policy ([Limit one endpoint](#limit-one-endpoint)). The endpoint that sends answers the same whether or not the address has an account (202), and the one that takes the code answers a wrong or expired one with a 400 on `code` (`AccountErrors.InvalidCodeResult`).
 5. **The page:** a page in `frontend/src/app/features/auth/pages/`, a route in `auth.routes.ts` at the link's path, reading the code from the fragment with `takeFragmentParams` (`core/router/fragment-params.ts`, which also clears it from the address bar), and a call in `services/account-service.ts`.
-6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording sender) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
+6. **Tests:** `IdentityServiceEmailFlows` (integration, with the fixture's recording transport) and a functional test per endpoint that follows the link (`factory.EmailSender.LastLinkParamsTo(email)`). Add the anonymous route to `EndpointAuthorization`.
 
 Never log the link, the code or the address. The codes are protected with Data Protection keys kept in Postgres, so a link works on every instance and after a restart.
 
@@ -141,12 +160,12 @@ A required value with no sensible default fails startup when missing: validate t
 
 Anything outside the process, such as an HTTP API, a payment provider or a message queue, sits behind a port:
 
-1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IEmailNotificationService` does.
+1. **The interface** goes in `Core/Interfaces/`, in your domain's terms rather than the vendor's. Its doc comment names the implementation and who uses it (see `IEmailSender.cs`). A port in use-case terms (with use-case types) goes in `UseCases/Interfaces/` instead, as `IIdentityService` does.
 2. **The implementation** goes in `Infrastructure/<Concern>/` (for example `Infrastructure/Payments/`), with its options class next to it.
 3. **Register it** in `Infrastructure/InfrastructureServiceExtensions.cs`. For HTTP, use `services.AddHttpClient<IThing, ThingClient>(...)`; ServiceDefaults adds retries and timeouts to every `HttpClient`. Pass the request's `CancellationToken` through, so the call stops when the client goes away.
 4. **Tests:**
    - Handlers depend on the interface, so unit tests substitute it.
-   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailSender` replaces Infrastructure's `IEmailSender`.
+   - In functional tests, replace it with a fake in `CustomWebApplicationFactory`, as `FakeEmailTransport` replaces Infrastructure's `IEmailTransport`.
    - Test the real client against a stub HTTP handler, not the live service.
 5. **Health:** if the app can't serve anything without it, add a health check tagged `ready`; otherwise, make the calling code fail gracefully ([Health checks]({{< relref "architecture/best-practices#health-checks" >}})).
 

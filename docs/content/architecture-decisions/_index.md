@@ -41,7 +41,7 @@ Records of the significant architectural decisions made in Cartly: the context, 
 | [028]({{< relref "architecture-decisions/adr-028-logging-with-ilogger" >}}) | Logging with ILogger and source-generated hot paths | Accepted | — |
 | [029]({{< relref "architecture-decisions/adr-029-domain-services" >}}) | Domain services, only when no single object owns the rule | Accepted | — |
 | [030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}) | Paged collections are sorted and searched by the API | Accepted | — |
-| [031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}) | Email templates without an engine | Accepted | — |
+| [031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}) | Email templates without an engine | Superseded | [039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}}) |
 | [032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}) | Aggregates throw domain exceptions | Accepted | — |
 | [033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}) | Production is an Aspire-published Docker Compose file behind a YARP gateway | Accepted | — |
 | [034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}}) | Migrations run in a worker the API waits for | Accepted | — |
@@ -49,5 +49,6 @@ Records of the significant architectural decisions made in Cartly: the context, 
 | [036]({{< relref "architecture-decisions/adr-036-public-api-reference-and-committed-contract" >}}) | A public API reference and a committed contract | Accepted | — |
 | [037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}) | The simple shopping list and its money model | Accepted | — |
 | [038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}}) | One save per write, and versions raised on save | Accepted | — |
+| [039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}}) | Liquid email templates and one email sender | Accepted | — |
 
 The decisions behind features Cartly leaves out (Keycloak and the backend for frontend, background jobs, the transactional outbox, auditing, output caching, file storage, API versioning, third-party sign-in) are recorded in the full template, [dotnet-angular-aspire-template](https://github.com/andregabrielmelo/dotnet-angular-aspire-template/tree/main/docs/content/architecture-decisions). Its numbers differ: its ADRs 010 and 014 are 008 and 009 here, and the HybridCache half of its ADR 011 is ADR 017 here.

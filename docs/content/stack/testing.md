@@ -33,9 +33,9 @@ Cartly never uses EF Core's in-memory provider. It doesn't enforce unique indexe
   - `PostgresTestDatabase` (integration and functional) starts one Postgres container per test run, with a fresh database per test host;
   - `RedisTestCache` (functional only) starts one Redis container, and each host gets its own key prefix;
   - `TestCategories` (integration, functional and Aspire) defines the `RequiresDocker` trait.
-- **Other containers:** `MimeKitEmailSenderSend` (integration) starts a Mailpit container of its own, to test delivery, the HTML and text parts, and that a password never goes out without TLS.
+- **Other containers:** `SmtpEmailTransportSend` (integration) starts a Mailpit container of its own, to test delivery, the HTML and text parts, and that a password never goes out without TLS.
 - **Sequential functional tests:** `backend/tests/Cartly.FunctionalTests/xunit.runner.json` turns off parallel test collections, because FastEndpoints keeps static state.
-- **The functional test host:** `CustomWebApplicationFactory<Program>` runs the API in the `Testing` environment (not Development: no seed data, no development-only pages), migrates its own fresh database, replaces the email sender (`FakeEmailSender`, as `factory.EmailSender`) and the clock (`FakeTimeProvider`, as `factory.Time`), and passes a random JWT signing key (`factory.JwtSigningKey`).
+- **The functional test host:** `CustomWebApplicationFactory<Program>` runs the API in the `Testing` environment (not Development: no seed data, no development-only pages), migrates its own fresh database, replaces the email transport (`FakeEmailTransport`, as `factory.EmailSender`) and the clock (`FakeTimeProvider`, as `factory.Time`), and passes a random JWT signing key (`factory.JwtSigningKey`).
 - **Packages:** in `backend/Directory.Packages.props`, with a `packages.lock.json` per test project, except `Cartly.AspireTests`.
 
 ## Usage in Cartly

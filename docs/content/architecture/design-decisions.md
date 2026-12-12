@@ -43,7 +43,7 @@ The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInv
 
 ## UseCases
 
-One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`) and emails (`IEmailNotificationService`), are interfaces here, implemented outside. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`). It depends on Core, `Ardalis.Result`, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
+One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`), are interfaces here, implemented outside; emails go through Core's `IEmailSender`. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`). It depends on Core, `Ardalis.Result`, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
 
 ## Infrastructure
 
@@ -63,7 +63,7 @@ Clean Architecture should make change easier. It shouldn't make a simple databas
 
 | Building block | Add it when | Don't add it when |
 |---|---|---|
-| **Interface** | It sits on a layer boundary: UseCases or Core defines it and an outer layer implements it (`ICurrentUser`, implemented in Web; `IEmailNotificationService`, in Infrastructure), or a real second implementation exists | It only wraps EF Core or another framework API and adds nothing to it, or it exists only so a class can be mocked |
+| **Interface** | It sits on a layer boundary: UseCases or Core defines it and an outer layer implements it (`ICurrentUser`, implemented in Web; `IEmailSender`, in Infrastructure), or a real second implementation exists | It only wraps EF Core or another framework API and adds nothing to it, or it exists only so a class can be mocked |
 | **Repository + specification** | The write path loads an aggregate, changes it through domain methods and saves it (`ShoppingListByIdSpecification`), or several handlers reuse the same lookup | It's a one-off read. Project straight to a DTO in a query service (`IListShoppingListsQueryService`) instead |
 | **Query service** | It's a read model, a projection, a join, pagination or hand-written SQL | The handler needs the aggregate's behavior, so use the repository |
 | **Domain service** | A domain rule spans several domain objects and belongs to none of them ([ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}})) | The rule fits one aggregate or value object. Cartly has none yet |
@@ -115,7 +115,7 @@ The decisions specific to Cartly's own feature:
 - **Lists are edited together.** Each list has a version, sent as an `ETag`; a change may send `If-Match`, and a write that loses a race is a 409 the client resolves by reloading ([ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}}), [ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 - **Sharing is by invitation.** The owner invites by email or by link; the token is kept only as a hash, and someone who isn't on a list gets the same 404 as for a missing one ([ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}})).
 - **Tables are paged, sorted and searched by the API,** ignoring case and accents ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})).
-- **Emails are templates in code,** with no engine ([ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}})).
+- **Emails are Liquid templates sent through one `IEmailSender`,** rendered by Fluid with every HTML value encoded ([ADR 039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}})).
 
 # The Frontend
 

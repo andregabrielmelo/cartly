@@ -27,7 +27,7 @@ Dependencies point inward: each project may use the ones listed above it, never 
 |---|---|---|
 | `Cartly.SharedKernel` | Base types every layer uses: `EntityBase`, `IRepository<T>`, domain event plumbing, the persistence exceptions use cases catch | `IRepository.cs` |
 | `Cartly.Core` | The domain: aggregates with their value objects, specifications, domain events and handlers, and the exceptions they throw when a rule refuses an action; shared value objects (`Money`, `Quantity`) and smart enums (`Currency`, `MeasurementUnit`); interfaces ("ports") for things outside the process | `Aggregates/ShoppingListAggregate/ShoppingList.cs`, `Interfaces/IEmailSender.cs` |
-| `Cartly.UseCases` | What the application does: one folder per command or query, with its handler, and each aggregate's ready-made errors (`ShoppingListErrors`). Also list query-service interfaces, the `Role` and `Permission` smart enums and the ports `IIdentityService` and `IEmailNotificationService` | `ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs` |
+| `Cartly.UseCases` | What the application does: one folder per command or query, with its handler, and each aggregate's ready-made errors (`ShoppingListErrors`). Also list query-service interfaces, the `Role` and `Permission` smart enums and the port `IIdentityService` | `ShoppingLists/AddShoppingListItem/AddShoppingListItemHandler.cs` |
 | `Cartly.Infrastructure` | How it's done: EF Core and Postgres, repository and query-service implementations, ASP.NET Core Identity for accounts, email over SMTP | `Data/Queries/ListUsersQueryService.cs` |
 | `Cartly.Web` | The HTTP API: endpoints, validation, authentication, middleware, error responses, and the composition root (`Program.cs`, `Configurations/`) | `Endpoints/ShoppingLists/AddShoppingListItem/AddShoppingListItemEndpoint.cs` |
 | `Cartly.MigrationService` | A worker that applies the EF Core migrations and exits; the API waits for it to succeed ([ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}})) | `MigrationWorker.cs` |
@@ -94,7 +94,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **`PagedResult<T>`** | A page of items plus the page number, page size, total count and total pages | `ListUsersHandler` |
 | **Domain event** | Something that happened in the domain, published in-process after the save | `UserRegisteredDomainEvent` |
 | **Profile / account** | A person is a profile, the domain `User` (name, phone), and an ASP.NET Core Identity account, `ApplicationUser` (email, password, roles, lockout), linked by the profile's `UserId` | `User`, `IIdentityService` |
-| **Port** | An interface in `Core/Interfaces` or `UseCases/Interfaces` for something outside the process. Infrastructure implements it | `IEmailNotificationService` |
+| **Port** | An interface in `Core/Interfaces` or `UseCases/Interfaces` for something outside the process. Infrastructure implements it | `IEmailSender` |
 | **Permission** | Something a role grants, such as `users:read`, carried in the session's `permissions` claims and checked by FastEndpoints | `Permissions(Permission.UsersRead)` |
 | **`ICurrentUser`** | The caller: their `Id` (the session's `user_id`) and permissions. Use it for "only the owner may..." rules | `UpdateUserHandler` |
 | **Feature service** | The Angular class that makes a feature's HTTP calls. Components never use `HttpClient` directly | `UsersService` |
@@ -105,7 +105,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 |---|---|
 | The sign-in and registration pages, and the account pages (confirm email, forgot and reset password) | `frontend/src/app/features/auth/`: `auth.routes.ts`, `pages/` (`login-page/`, `register-page/`, the account pages), `components/resend-confirmation/` (shared by both), `services/account-service.ts` for the account flows; `core/router/safe-return-url.ts` (a safe `returnUrl`); the change-password form in `features/profile/` |
 | Sign-in, registration and sign-out | `Web/Endpoints/Authentication/`, `UseCases/Authentication/`, `UseCases/Users/RegisterUser/` |
-| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Infrastructure/Email/` (`AccountEmailSender`, `Templates/`), `Infrastructure/WebAppSettings.cs`, `UseCases/Users/RegisterUser/RegisterUserHandler.cs` |
+| Email confirmation, password reset and change | the endpoints and use cases above, `Infrastructure/Identity/` (`IdentityService`, `IdentityResultExtensions`), `Infrastructure/Email/Templates/` (`EmailConfirmation/`, `PasswordReset/`), `Infrastructure/WebAppSettings.cs`, `UseCases/Users/RegisterUser/RegisterUserHandler.cs` |
 | Rate limits | `Web/Configurations/RateLimitingConfigurations.cs` (the `authentication` and `invitations` policies, the address partition), the `RateLimiting` and `ForwardedHeaders` settings (`Web/Settings/`), ADR 014 |
 | Accounts: passwords, lockout, roles, the security stamp | `Infrastructure/Identity/` (`IdentityService`, `ApplicationUser`), the Identity options in `InfrastructureServiceExtensions`, `UseCases/Interfaces/IIdentityService.cs`, `UseCases/Constants/PasswordConstants.cs` |
 | The roles, their permissions and their seeding | `UseCases/Authorization/Role.cs` (a smart enum), `Infrastructure/Data/Configurations/IdentityRoleConfiguration.cs` |
@@ -118,7 +118,7 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | Settings and their validation | `Web/Configurations/OptionConfigurations.cs`, and the options class next to what uses it |
 | The database schema | `Infrastructure/Data/Configurations/`, then a migration in `Infrastructure/Data/Migrations/` |
 | Seed data (Development only) | `Infrastructure/Data/SeedData.cs` |
-| Email: delivery and the wording | `Infrastructure/Email/` (`MimeKitEmailSender`, `EmailNotificationService`, `Templates/` with `EmailLayout`), the `Mailserver` settings ([Email]({{< relref "stack/email" >}})) |
+| Email: delivery and the wording | `Infrastructure/Email/` (`EmailSender`, `LiquidEmailRenderer`, `SmtpEmailTransport`, `Templates/<Name>/` with each email's Liquid files and `Shared/Layout.liquid`), the `Mailserver` settings ([Email]({{< relref "stack/email" >}})) |
 | Health checks | `ServiceDefaults/Extensions.cs`, `Infrastructure/InfrastructureServiceExtensions.cs` |
 | Which services run, locally and in production | `AppHost/AppHost.cs`, `AppHost/Extensions/` |
 | The production deployment: the gateway, its routes and headers, the images | `AppHost/AppHost.cs` (publish mode), `AppHost/Extensions/GatewayExtensions.cs`, `.github/workflows/publish.yml`, [Deploying]({{< relref "guides/deploying" >}}) |
