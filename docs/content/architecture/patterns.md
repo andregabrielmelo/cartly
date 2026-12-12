@@ -27,7 +27,7 @@ Use cases load and save aggregates through a generic `IRepository<T>` (`SharedKe
 
 ## Result
 
-Use cases return `Result` / `Result<T>` ([Ardalis.Result](https://github.com/ardalis/Result)) instead of throwing for expected outcomes: `NotFound`, `Invalid`, `Forbidden`, `Conflict`. The ready-made ones live on `<Aggregate>Errors` (`ShoppingListErrors.NotFound`), and value objects' `Create` returns `Invalid`, which the use case names with `ForField`. Endpoints turn them into HTTP responses only through `Web/Extensions/ResultExtensions.cs`, as RFC 9457 problem details. [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}).
+Use cases return `Result` / `Result<T>`, C# 15 unions of a value (or `Success`) and an `Error`, instead of throwing for expected outcomes. An `Error` has a code (`ErrorCodes`), a description for people and a type (`NotFound`, `Validation`, `Forbidden`, `Conflict`, …). The ready-made ones live on `<Aggregate>Errors` (`ShoppingListErrors.NotFound`), and value objects' `Create` returns a `Validation` error, which the use case passes on. Endpoints turn them into HTTP responses only through `Web/Extensions/ResultExtensions.cs`, as RFC 9457 problem details. [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}), [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}), [Milan Jovanović: C# union types vs the result pattern](https://milanjovanovic.tech/blog/csharp-union-types-vs-result-pattern).
 
 ## Guard clauses
 

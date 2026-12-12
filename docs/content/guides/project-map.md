@@ -65,7 +65,7 @@ Saving your name on the profile page sends `PUT /api/users/7` with `{ "name": "A
 5. **Mediator.** `LoggingBehavior` (`Web/Behaviors/`) logs the command's name (never its contents) and times it, then calls the handler. For a query marked `ICacheable` (such as `GetUserQuery`), `CachingBehavior` answers from HybridCache when it can (ADR 017).
 6. **Handler.** `UpdateUserHandler` loads the user through `IRepository<User>` and checks, with `ICurrentUser`, that you may change it. It changes the user through a domain method (`User.UpdateName`), saves, and returns `Result<UserDto>`.
 7. **Database.** `EntityFrameworkRepository` (Infrastructure) saves with EF Core to Postgres. After a successful save, `EventDispatchInterceptor` publishes any domain events the entity raised.
-8. **Back out.** The endpoint maps the `Result` with `ResultExtensions.ToOkResult`. Success becomes `200` with an `UpdateUserResponse`; `NotFound`, `Forbidden` or `Invalid` becomes a problem details response, as does a `DomainException` an aggregate threw, through `DomainExceptionMiddleware` ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
+8. **Back out.** The endpoint maps the `Result` with `ResultExtensions.ToOkResult`. Success becomes `200` with an `UpdateUserResponse`; an `Error` (`NotFound`, `Forbidden`, `Validation`) becomes a problem details response, as does a `DomainException` an aggregate threw, through `DomainExceptionMiddleware` ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
 To see this for yourself, run the app, open the Aspire dashboard's **Traces** tab, and open the trace for one request.
 
@@ -80,14 +80,14 @@ To see this for yourself, run the app, open the Aspire dashboard's **Traces** ta
 | **Command** | A request to change something, as a record. Returns `Result` or `Result<T>` | `UpdateUserCommand` |
 | **Query** | A request to read something, as a record. Changes nothing | `GetUserQuery`, `ListUsersQuery` |
 | **Handler** | The code that carries out one command or query. Endpoints send through Mediator; they never call a handler directly | `UpdateUserHandler` |
-| **`Result`** | What a handler returns instead of throwing: `Success`, `NotFound`, `Forbidden`, `Invalid`, `Conflict`... `ResultExtensions` maps each one to an HTTP status | `Result<UserDto>.NotFound()` |
+| **`Result`** | What a handler returns instead of throwing: a C# union of a value (or `Success`) and an `Error`. `ResultExtensions` maps each error's type to an HTTP status | `Result<UserDto>` |
+| **`Error`** | An expected failure: a code (`ErrorCodes`), a description for people and a type (`NotFound`, `Forbidden`, `Validation`, `Conflict`...), kept on `<Aggregate>Errors` | `return UserErrors.NotFound;` |
 | **DTO** | What a handler returns: plain data, never the entity | `UserDto` |
 | **Aggregate** | An entity that guards its own rules. Changed only through its methods, saved and loaded as a unit | `User` |
 | **Value object** | A small type with a rule built in, so an invalid value can't exist: a Vogen type for an id or one value, a `ValueObject` subclass for several | `UserName`, `ShoppingListId` (Vogen); `EmailAddress`, `Money`, `Quantity` |
 | **Domain exception** | What an aggregate throws when a business rule refuses an action; Web answers it with 409, or 404 for something not in the aggregate ([ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})) | `TooManyItemsException` |
 | **Version / ETag** | A shopping list's `Version`, raised by every save that changes it, sent as a strong `ETag`; `If-Match` makes a change conditional, and a lost race is 409 | `IHasOptimisticLock`, `EntityTags` |
 | **`Optional<T>`** | A PATCH field that may be absent (`default`, leave it) or given, `null` included (clear it) | `ShoppingListItemChanges` |
-| **`ForField`** | `ResultFields`' extension: names the request field an `Invalid` result is about, so the 400 lands under that field | `price.ForField("unitPrice")` |
 | **Repository** | `IRepository<T>`: load, add, update and delete aggregates. Use it when you're going to change something | `IRepository<User>` |
 | **Specification** | A named, reusable query for the repository | `UserByIdSpecification` |
 | **Query service** | An interface in UseCases, implemented in Infrastructure, that reads straight into DTOs. Use it for lists, projections and joins | `IListUsersQueryService` |

@@ -64,13 +64,21 @@ public sealed class AddShoppingListItemValidator : Validator<AddShoppingListItem
             .NotEmpty()
 ```
 
-**The result** of a use case is an `Ardalis.Result`. Endpoints turn it into HTTP only through `Web/Extensions/ResultExtensions.cs`, which writes RFC 9457 problem details for failures ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
+**The result** of a use case is a `Result<T>` or `Result`, a C# union of a value and an `Error` ([ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})). Endpoints turn it into HTTP only through `Web/Extensions/ResultExtensions.cs`, which switches over the union and writes RFC 9457 problem details for an error, with its description as `detail` and its code as `code` ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
 `backend/src/Cartly.Web/Extensions/ResultExtensions.cs`:
 
 ```csharp
-ResultStatus.NotFound => Problem(StatusCodes.Status404NotFound, MessagesOf(result)),
-ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(result)),
+return result switch
+{
+    TValue value => TypedResults.Ok(mapResponse(value)),
+    Error error => error.ToProblem(),
+// ...
+ErrorType.NotFound => Problem(
+    StatusCodes.Status404NotFound,
+    error.Description,
+    error.Code
+),
 ```
 
 **`Summary`, `Tags` and `Description`** in `Configure()` describe the operation for OpenAPI. Together with the XML comments on the request, they become `backend/openapi/v1.json`, from which the frontend's types are generated.
@@ -81,7 +89,7 @@ ResultStatus.Conflict => Problem(StatusCodes.Status409Conflict, MessagesOf(resul
 - **The request and validator live next to their endpoint** and are never shared with another endpoint, and endpoints never inherit from each other. A response or mapper only one endpoint uses lives there too. Records that several endpoints return (`ShoppingListRecord`, `UserRecord`) stay at the feature level.
 - **Permissions are declared in `Configure()`** (`Permissions(Permission.X)`). Rules that depend on the resource, such as "only the list's owner", belong in the use case.
 - **A public endpoint says `AllowAnonymous()`** and gets a rate-limit policy, and `EndpointAuthorization` (a functional test) pins the list of anonymous routes, so update it when you add one.
-- **Results map only through `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, `ToProblem`), so every error has the same shape. Endpoints declare their typed results (`Results<Ok<T>, ProblemHttpResult>`), which also document the responses.
+- **Results map only through `ResultExtensions`** (`ToOkResult`, `ToCreatedResult`, `ToNoContentResult`, `ToAcceptedResult`, `ToProblem`), so every error has the same shape. An endpoint that answers one error code its own way switches on the result and ends with `Error error => error.ToProblem()`. Endpoints declare their typed results (`Results<Ok<T>, ProblemHttpResult>`), which also document the responses.
 - **Routes are resources,** with a few deliberate exceptions. Read [Designing the API]({{< relref "guides/api-design" >}}) before adding one.
 - **After changing an endpoint, request or response,** run `scripts/export-openapi.sh`, then `npm run api:generate` in `frontend/`. CI fails if either file is stale.
 

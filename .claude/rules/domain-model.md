@@ -97,7 +97,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
       private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
   ```
-- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` for input from the outside world, naming no request field.
+- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` (the value or a `ValueObjectErrors` error) for input from the outside world.
 
   `backend/src/Cartly.Core/ValueObjects/Money.cs`:
   ```csharp
@@ -135,7 +135,7 @@ When one is warranted:
   - Ardalis's `DeleteContributorService` style, which mixes orchestration into a "domain" service; Cartly keeps that in UseCases.
 
 ## Rules
-- Core references only SharedKernel and the libraries the two declare (Ardalis.Result, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
+- Core references only SharedKernel and the libraries the two declare (GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
 - No public setter, public constructor of a child, or public collection that bypasses the root.
 - The domain checks its own invariants even when a request validator repeats them.
 - `User` is the profile; credentials belong to the Identity account, never to the aggregate.

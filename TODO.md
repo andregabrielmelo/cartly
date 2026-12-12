@@ -6,7 +6,7 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
     - **Today:**
         - aggregate actions return `Result` (a refusal a user can cause) or `void` (it can't fail), never `this`; `User` was changed to match;
         - programming errors throw (`Guard.Against`, mixed currencies in `EnsureCurrency`, an Owner passed to `AddMember`);
-        - the domain keeps its own checks even when a request validator repeats them, and the use case names the field (`ResultFields.ForField`);
+        - the domain keeps its own checks even when a request validator repeats them; a value object's `Error` reaches the client as the problem's `detail`, with no field (ADR 040);
         - child entities (`ShoppingListItem`, `ShoppingListMember`) sit next to the root, with `internal` mutators.
     - **Questions:**
         - When should an aggregate return a `Result`, and when should it throw? Is "a user can cause it" the right line, or should every invariant that input can break be a `Result`?
@@ -64,38 +64,9 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
         - **The same pattern elsewhere:** Identity's confirmation and reset codes are its own data-protected tokens. Should invitations share anything with them, or stay separate on purpose?
     - Record the answer in ADR 021 and `CLAUDE.md`'s Sharing paragraph. Keep the token out of URLs' paths and queries, out of logs, and returned only once.
 
-- [ ] **Review `ResultFields`: how validation errors get their request field.**
-    - **Today:**
-        - `UseCases/ResultFields` has two extension methods on `Result` and `Result<T>`:
-            - `ForField(field)` names every validation error that has no field;
-            - `ForField(field, errorCode)` names only the unnamed errors carrying that code.
-        - They build new `ValidationError`s (with the same message, code and severity) instead of changing the existing ones, because `AccountErrors`' results are shared `static readonly` instances.
-        - The errors come without a field on purpose: `Money.Create` and `Quantity.Create` (Core) and the `AccountErrors` that Infrastructure translates Identity's codes into don't know which request field a value came from.
-        - The use cases name the field after their command, 10 call sites in all:
-            - adding and updating an item (`quantity`, `unitPrice`);
-            - register (`password`);
-            - reset password (`code`, `newPassword`);
-            - change password (`currentPassword`, `newPassword`);
-            - confirm email (`code`).
-        - Tested once by `ResultFieldsForField`.
-    - **Questions:**
-        - Keep the helper, or inline the mapping into each use case? Inlining repeats 6–8 lines per call site, and each copy must not change the shared `AccountErrors` instances.
-        - Is the use case the right place to name the field, or should the endpoint do it (it's the one that knows the request's shape), or a Mediator behavior keyed by the command?
-        - Would the domain and `AccountErrors` be better off returning a semantic error (an error code alone) and leaving all field naming to Web, as the account errors already half do?
-        - Should the request validators cover every case so the domain's `Invalid` never reaches a client, keeping `ResultFields` only as a safety net?
-        - Do the field names belong in constants shared with the requests (`nameof` on the request's property), so renaming a request field can't leave a stale name behind? `nameof` gives `Quantity`, but the API's fields are camelCase (`quantity`), and the name belongs to the request contract, not the C# property.
-        - **Naming:** `ForField` only names errors that have no field yet. Would `WithField` say that better, or is the rename not worth it?
-        - **Metadata:** rebuilding each `ValidationError` copies only the message, code and severity. If errors gain more metadata later, does the copy keep it?
-        - **Errors about several inputs:** `Quantity.Create(value, unit)` can fail because of the unit, not the value, yet `ForField("quantity")` names every error `quantity`. Use the `errorCode` overload there, or let a value object name the input it knows is wrong?
-    - **Leaning: keep it.** The part that finds an error (`Money`, `Quantity`, `IIdentityService`) doesn't know which request field the value came from; the use case does. Naming the field there keeps value objects and Infrastructure free of HTTP field names, much as ModelState and FluentValidation name a field where they know it. The layers' jobs:
-        - value objects and entities return errors without a field;
-        - Infrastructure returns errors describing its own failures;
-        - the use case names the command's field;
-        - Web turns the errors into a 400 problem.
-
-        The alternatives are worse: passing field names into the factories ties them to the request, and validators alone would repeat the domain's checks without replacing them.
-
-    - Record the choice in `AGENTS.md` and `CLAUDE.md`'s value objects and account flows notes.
+- [x] **Review `ResultFields`: how validation errors get their request field.**
+    - **Decided (ADR 040, 2026-12-12):** removed with Ardalis.Result. An `Error` has a code, a description and a type, and no field: a value object's or Identity's refusal is a 400 whose `detail` is its description, and only the request validators answer with `errors` by field. Nothing in the frontend relied on the use cases' field names for these (a code, a password, a quantity the item's unit refuses).
+    - **Revisit** if a form needs one of these errors under its control: add an optional field to `Error` (or a `Validation` error type carrying fields) and let the use case set it, as `ForField` did, rather than mapping codes to fields in the frontend.
 
 - [ ] **Decide on `fields` and `expand` query parameters (and `view` as an alternative).**
     - **Today:** each endpoint returns its own response contract, and query parameters only change how it's retrieved (`page`, `per_page`, `sort`, `q`; ADR 030). `GET /shopping-lists` returns summaries without items, and `GET /shopping-lists/{id}` returns the whole list with its items, members and users' names. https://jsonapi.org/format/#fetching-sparse-fieldsets
@@ -183,7 +154,23 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 
 - [ ] **Add a autocomplete for shopping list items when user is writing the name based on a catalog.**
 - [ ] **Add turborepo or nx**
-- [ ] **Replace Result Class with new Union types if it is worth it**
+- [x] **Replace Result Class with new Union types if it is worth it**
+    - **Decided (ADR 040, 2026-12-12):** Ardalis.Result is gone. `Result<T>` and `Result` are C# 15 unions in `SharedKernel/Results` (`T` or `Error`, `Success` or `Error`), errors are `static readonly Error` fields on `<Aggregate>Errors` with codes in `Core/Errors/ErrorCodes`, and Web's `ResultExtensions` maps them. The plan and its trade-offs are in `result-union-types-plan.md`.
+- [ ] **Make `ToProblem` fail the build when an `ErrorType` has no HTTP status.**
+    - **Today:** `Web/Extensions/ResultExtensions.ToProblem` switches on `error.Type` and ends with a discard arm that throws `ArgumentOutOfRangeException`. A new `ErrorType` member builds, and every error of that type is a 500 at run time, found only by `ResultExtensionsToProblem.CoversEveryErrorType` (which compares its theory data with `Enum.GetValues<ErrorType>()`, not with the switch).
+    - **Why not the compiler:** C# checks an enum switch for two things, and they pull in opposite directions:
+        - CS8509 (warning): a named member isn't covered. Without a discard arm, adding `ErrorType.TooManyRequests` gives `warning CS8509: The switch expression does not handle all possible values of its input type (it is not exhaustive). For example, the pattern 'ErrorType.TooManyRequests' is not covered.`
+        - CS8524 (warning): even with every named member covered, an enum can hold any integer (`(ErrorType)42`), so `static int S(Kind k) => k switch { Kind.A => 1, Kind.B => 2 };` gives `warning CS8524: The switch expression does not handle some values of its input type (it is not exhaustive) involving an unnamed enum value. For example, the pattern '(Kind)2' is not covered.`
+        - A discard arm (`_ => …`) silences both, so it also hides a missing member: that's what the code does now.
+        - The spike made CS8509 an error and turned CS8524 off in `backend/.editorconfig`, with no discard arm. That works, but it changes the severity of two compiler diagnostics for the whole backend, for one switch, which the project's rule ("suppress only in `.editorconfig` with a reason") allows but shouldn't need. Compiler warnings don't fail the build here (`CodeAnalysisTreatWarningsAsErrors` covers analyzers only, not `TreatWarningsAsErrors`).
+    - **Options to compare:**
+        - keep the throwing discard arm and the test (today);
+        - the spike's `.editorconfig` pair, scoped to `src/Cartly.Web/Extensions/ResultExtensions.cs` with a `[path]` section instead of the whole backend;
+        - a `[SuppressMessage]` for CS8524 on `ToProblem` only, with CS8509 as an error;
+        - replace the enum with a closed hierarchy or a union of error kinds (`union ErrorType(Validation, NotFound, …)`), whose switch the compiler checks without the unnamed-value problem;
+        - a Roslyn analyzer of our own, or the `TreatWarningsAsErrors` switch for CS8509 only (`WarningsAsErrors`).
+    - **The same question for `default`:** a `default(Result<T>)` holds neither case, so `ToOkResult` and `ToCreatedResult` need a `null` arm (CS8655), which throws. Decide whether that stays a run-time check.
+    - Record the choice in ADR 040 and `.claude/rules/results-and-exceptions.md`.
 - [ ] **Create github repositories to share reusable configs accross multiple project like prettier, eslint, editorconfig, etc. And also share reusable code like smart enums , value objects , and behaviors**
 - [ ] **Add the best patterns of this project back to its template AppTemplate**
 - [ ] **Automate the Compose release.** `deploying.md` ("With Docker Compose") does it by hand: `aspire do push` and `aspire publish` where you build, then `docker compose pull && up -d` on the server.
