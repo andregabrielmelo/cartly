@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Each email's Liquid files (Email/Templates), read by LiquidEmailRenderer (ADR 039). -->
+    <!-- Each email's Liquid files (Email/Templates), read by LiquidEmailRenderer (ADR 040). -->
     <EmbeddedResource Include="Email\Templates\**\*.liquid" />
   </ItemGroup>
 

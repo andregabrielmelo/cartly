@@ -14,7 +14,7 @@ Cartly sends three kinds of email: the email confirmation (which doubles as the 
 Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catches every email and shows it in a web UI, so nothing reaches a real inbox. In production the API talks to an SMTP provider; the live site uses [Resend](https://resend.com/docs/send-with-smtp).
 
 ## Why Cartly uses it
-- **One sender for every email.** A use case and `IdentityService` alike pass a typed email record to Core's `IEmailSender`, so a new email never needs a new sender or port ([ADR 039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}})).
+- **One sender for every email.** A use case and `IdentityService` alike pass a typed email record to Core's `IEmailSender`, so a new email never needs a new sender or port ([ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})).
 - **Templates are files that read as the email.** Each email's subject, text and HTML are Liquid files in the repository, reviewed and tested like code. The HTML encodes every value by default.
 - **SMTP keeps the provider swappable.** Any provider, or Mailpit, is a host name, a port and a login, with no SDK and no provider-hosted templates.
 - **Links never come from the request.** They're built from the `WebApp:Url` setting, never from `Host` or `Origin`, which a client sets, so an attacker can't make Cartly email a link to their own site.

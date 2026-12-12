@@ -13,7 +13,7 @@ namespace Cartly.IntegrationTests.Email;
 /// <summary>
 /// The emails as <see cref="IEmailSender"/> renders them from their Liquid templates: each one's
 /// subject, bodies and link to the web app, with codes and tokens in the fragment only (ADR 021),
-/// every value HTML-encoded in the HTML part, and a template for every email (ADR 039).
+/// every value HTML-encoded in the HTML part, and a template for every email (ADR 040).
 /// </summary>
 public partial class EmailSenderSend(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)

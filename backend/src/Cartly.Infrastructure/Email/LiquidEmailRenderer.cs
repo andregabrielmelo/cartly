@@ -8,7 +8,7 @@ using Microsoft.Extensions.FileProviders;
 namespace Cartly.Infrastructure.Email;
 
 /// <summary>
-/// Renders an email from its Liquid files with Fluid (ADR 039): <c>Templates/{name}/</c> holds its
+/// Renders an email from its Liquid files with Fluid (ADR 040): <c>Templates/{name}/</c> holds its
 /// <c>Subject.liquid</c>, <c>Text.liquid</c> and <c>Html.liquid</c>, and the HTML goes inside
 /// <c>Templates/Shared/Layout.liquid</c>. The templates are embedded in this assembly. Encoding is
 /// decided here, never in a template: the HTML encodes every value, the subject and text encode

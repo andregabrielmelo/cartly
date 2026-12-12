@@ -42,7 +42,7 @@ A paged collection is sorted and searched by the API, never by the browser ([ADR
 
 ## Send an email
 
-Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}}), [ADR 039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}})). Every email goes through Core's one `IEmailSender`. The caller passes a record that says what to tell whom, and Infrastructure:
+Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/email" >}}), [ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})). Every email goes through Core's one `IEmailSender`. The caller passes a record that says what to tell whom, and Infrastructure:
 - picks its template;
 - builds its link;
 - renders its Liquid files with Fluid;

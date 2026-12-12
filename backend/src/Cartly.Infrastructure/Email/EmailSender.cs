@@ -8,7 +8,7 @@ using MimeKit;
 namespace Cartly.Infrastructure.Email;
 
 /// <summary>
-/// The application's one email sender (ADR 039): finds the email's <see cref="IEmailTemplate{TEmail}"/>,
+/// The application's one email sender (ADR 040): finds the email's <see cref="IEmailTemplate{TEmail}"/>,
 /// renders its Liquid files, builds the message from <c>Mailserver:FromAddress</c> and hands it
 /// to the <see cref="IEmailTransport"/>.
 /// </summary>

@@ -1,9 +1,9 @@
 ---
-title: "ADR 039: Liquid email templates and one email sender"
-weight: 390
+title: "ADR 040: Liquid email templates and one email sender"
+weight: 400
 ---
 
-# ADR 039: Liquid email templates and one email sender
+# ADR 040: Liquid email templates and one email sender
 
 ## Status
 Accepted. Supersedes [ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}).

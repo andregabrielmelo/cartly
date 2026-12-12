@@ -115,7 +115,7 @@ The decisions specific to Cartly's own feature:
 - **Lists are edited together.** Each list has a version, sent as an `ETag`; a change may send `If-Match`, and a write that loses a race is a 409 the client resolves by reloading ([ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}}), [ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 - **Sharing is by invitation.** The owner invites by email or by link; the token is kept only as a hash, and someone who isn't on a list gets the same 404 as for a missing one ([ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}})).
 - **Tables are paged, sorted and searched by the API,** ignoring case and accents ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})).
-- **Emails are Liquid templates sent through one `IEmailSender`,** rendered by Fluid with every HTML value encoded ([ADR 039]({{< relref "architecture-decisions/adr-039-liquid-email-templates-and-one-sender" >}})).
+- **Emails are Liquid templates sent through one `IEmailSender`,** rendered by Fluid with every HTML value encoded ([ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}})).
 
 # The Frontend
 
