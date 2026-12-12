@@ -57,7 +57,6 @@ describe('ResetPasswordPage', () => {
             new HttpErrorResponse({
               status: 400,
               error: {
-                code: 'Account.InvalidCode',
                 detail: 'The link is invalid or has expired. Ask for a new one.',
               },
             }),
@@ -68,6 +67,23 @@ describe('ResetPasswordPage', () => {
     await submit('a new passphrase');
 
     expect(text()).toContain('Send a new link');
+  });
+
+  it('keeps the form when the API fails for another reason', async () => {
+    const { submit, text } = setup(
+      vi
+        .fn()
+        .mockReturnValue(
+          throwError(
+            () => new HttpErrorResponse({ status: 500, error: { detail: 'Something broke.' } }),
+          ),
+        ),
+    );
+
+    await submit('a new passphrase');
+
+    expect(text()).toContain('Something broke.');
+    expect(text()).not.toContain('Send a new link');
   });
 
   it("shows every one of the API's password rules under the field", async () => {
