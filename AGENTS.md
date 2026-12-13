@@ -34,7 +34,7 @@ Dependencies point inward:
 
 | Project | Contains | May depend on |
 |---|---|---|
-| `Cartly.SharedKernel` | Stable base types: `EntityBase`, domain event interfaces and dispatch, `IRepository<T>` | nothing in the solution |
+| `Cartly.SharedKernel` | Stable base types: `DomainException`, `Optional<T>`, the results, the persistence exceptions; `EntityBase`, `ValueObject`, `IRepository<T>`, the domain event interfaces and Mediator's domain event dispatch come from the `Redakas.SharedKernel` package it references (ADR 041) | nothing in the solution |
 | `Cartly.Core` | Aggregates, Vogen value objects, domain events, specifications; every domain event handler, next to its aggregate (`Core/Aggregates/<Aggregate>/Handlers/`); ports for external resources in `Core/Interfaces` (`IEmailSender`) | SharedKernel |
 | `Cartly.UseCases` | Mediator commands, queries and their handlers; list query-service interfaces (`IListUsersQueryService`), the accounts port and the request context (`UseCases/Interfaces`: `IIdentityService`, `ICurrentUser`), the `Role`/`Permission` smart enums, and the caching contract (`ICacheable`, `CacheTags`, `CacheProfile`) | Core, SharedKernel |
 | `Cartly.Infrastructure` | EF Core and Npgsql, repository and query-service implementations, MailKit, ASP.NET Core Identity (`ApplicationUser`, `IdentityService`) | Core, UseCases, SharedKernel |

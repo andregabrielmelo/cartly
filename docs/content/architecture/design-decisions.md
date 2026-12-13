@@ -35,7 +35,10 @@ Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when o
 
 ## SharedKernel
 
-The base types every layer shares: `EntityBase`, `ValueObject`, `IAggregateRoot`, the repository interfaces, domain events and their dispatch, `DomainException`, `IHasTimestamps` and `IHasOptimisticLock`, `Optional<T>`, and the persistence exceptions use cases react to (`ConcurrencyConflictException`, `UniqueConstraintViolationException`). It brings `Ardalis.Specification`, `Ardalis.GuardClauses`, `Mediator.Abstractions` and the logging abstractions to the layers above. Kept in the solution rather than as a NuGet package, since nothing outside Cartly uses it.
+The base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
+
+- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, and the repository interfaces (`IRepository<T>`, `IReadRepository<T>`).
+- **In `Cartly.SharedKernel`, Cartly's own:** `IHasTimestamps` and `IHasOptimisticLock` (the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference), `DomainException`, `Optional<T>`, the results (`Results/`) and the persistence exceptions use cases react to (`ConcurrencyConflictException`, `UniqueConstraintViolationException`). It brings `Ardalis.GuardClauses` to the layers above, with the package's own dependencies, and is kept in the solution, since those types are Cartly's choices.
 
 ## Core
 

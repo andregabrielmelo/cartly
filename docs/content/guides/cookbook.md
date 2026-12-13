@@ -52,7 +52,7 @@ Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/
 Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
 
 1. **The record:** a `sealed record` implementing `IEmail` (`Core/Interfaces`) with what the email says, the data only, never a link or any wording.
-    - A use case's email goes in its use case's folder, like `UseCases/Invitations/CreateInvitation/InvitationEmail.cs`.
+    - A use case's email goes in its use case's folder, like `UseCases/Invitations/Create/InvitationEmail.cs`.
     - An email only Infrastructure sends goes next to its template, like `EmailConfirmationEmail`.
 2. **The template class:** a folder `Infrastructure/Email/Templates/<Name>/` (PascalCase) with an `internal sealed` class implementing `IEmailTemplate<TEmail>` (like `InvitationEmailTemplate`).
     - `Name` is the folder.
@@ -117,7 +117,7 @@ public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logg
 **How this works:**
 
 - **Registration is automatic.** Mediator's source generator finds every handler.
-- **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder, carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, as `RegisterUserHandler` does with `IMediator.Publish`.
+- **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder (`DomainEventBase` comes from `Redakas.SharedKernel`, and its events are Mediator `INotification`s, ADR 041), carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, as `RegisterUserHandler` does with `IMediator.Publish`.
 - **When the handler runs:** after `SaveChanges` succeeds, in the same request (`EventDispatchInterceptor`); if it throws, the error is logged and the request still succeeds. Or when the use case publishes it itself right after saving (`RegisterUserHandler`); then a throwing handler fails the request, after the user was saved. Inside an explicit transaction, it runs before the commit. See [Transactions And Side Effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}).
 - **Keep handlers short.** They add to the request's time.
 

@@ -24,7 +24,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    {
        public static ShoppingListId New() => From(Guid.CreateVersion7());
    ```
-3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot`, plus `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
+3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot` (from the `Redakas.SharedKernel` package, ADR 041), plus Cartly.SharedKernel's `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
 
    `backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/ShoppingList.cs`:
    ```csharp
@@ -113,7 +113,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - Renaming a value is a data migration and an API change.
 
 ## Domain events
-- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data it doesn't need). Register it in the method that makes the fact true (`this.RegisterDomainEvent(new UserNameUpdatedEvent(Id, newName))`); it's published after `SaveChanges` succeeds.
+- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data it doesn't need), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`this.RegisterDomainEvent(new UserNameUpdatedEvent(Id, newName))`); it's published after `SaveChanges` succeeds.
 - Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
 - Add an event only when something reacts to it.
 
@@ -135,7 +135,7 @@ When one is warranted:
   - Ardalis's `DeleteContributorService` style, which mixes orchestration into a "domain" service; Cartly keeps that in UseCases.
 
 ## Rules
-- Core references only SharedKernel and the libraries the two declare (GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
+- Core references only SharedKernel and the libraries the two declare (Redakas.SharedKernel, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
 - No public setter, public constructor of a child, or public collection that bypasses the root.
 - The domain checks its own invariants even when a request validator repeats them.
 - `User` is the profile; credentials belong to the Identity account, never to the aggregate.
