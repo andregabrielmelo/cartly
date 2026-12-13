@@ -6,7 +6,7 @@ weight: 10
 # ADR 001: Clean Architecture layering (Core / UseCases / Infrastructure / Web)
 
 ## Status
-Accepted. Amended by [ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}}) (the base types come from a package).
+Accepted. Amended by [ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}}) (the base types come from a package, and the shared kernel's other types live in Core: there is no `SharedKernel` project).
 
 ## Context
 A new full-stack project needs a backend structure that keeps the domain model free of framework and persistence concerns, so business logic can be tested and evolved without dragging EF Core or ASP.NET Core along with it. A single-project structure is faster to start with but makes that separation a matter of discipline rather than something the compiler enforces.

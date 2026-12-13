@@ -33,16 +33,16 @@ This is some duplication, but it's cheap, and it keeps the domain safe when the 
 
 Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when one doesn't ([ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}})).
 
-## SharedKernel
-
-The base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
-
-- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, and the repository interfaces (`IRepository<T>`, `IReadRepository<T>`).
-- **In `Cartly.SharedKernel`, Cartly's own:** `IHasTimestamps` and `IHasOptimisticLock` (the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference), `DomainException`, `Optional<T>`, the results (`Results/`) and the persistence exceptions use cases react to (`ConcurrencyConflictException`, `UniqueConstraintViolationException`). It brings `Ardalis.GuardClauses` to the layers above, with the package's own dependencies, and is kept in the solution, since those types are Cartly's choices.
-
 ## Core
 
-The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`). Its own dependencies are `Ardalis.GuardClauses`, `Ardalis.Result`, `Ardalis.SmartEnum` and Vogen.
+The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
+
+It also holds the base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
+
+- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, and the repository interfaces (`IRepository<T>`, `IReadRepository<T>`).
+- **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference), `DomainException` and the persistence exceptions use cases react to (`Exceptions/`: `ConcurrencyConflictException`, `UniqueConstraintViolationException`), the results (`Results/`) and `Optional<T>`. There's no separate shared kernel project: every project that uses these types references Core anyway.
+
+Its own dependencies are the `Redakas.SharedKernel` package, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
 
 ## UseCases
 

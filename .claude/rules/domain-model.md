@@ -1,7 +1,6 @@
 ---
 paths:
   - "backend/src/Cartly.Core/**"
-  - "backend/src/Cartly.SharedKernel/**"
 ---
 
 # Domain model: aggregates, value objects, relations, domain services
@@ -24,7 +23,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    {
        public static ShoppingListId New() => From(Guid.CreateVersion7());
    ```
-3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot` (from the `Redakas.SharedKernel` package, ADR 041), plus Cartly.SharedKernel's `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
+3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot` (from the `Redakas.SharedKernel` package, ADR 041), plus Core's own `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`Core/Interfaces`; `int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
 
    `backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/ShoppingList.cs`:
    ```csharp
@@ -126,7 +125,7 @@ Follow this order, and stop at the first that fits (ADR 029):
 When one is warranted:
 - **Place and name:** `Core/Services/` in `backend/src/Cartly.Core` (create the folder with the first one), `<Name>.cs`, named for the operation in the domain's language (a policy or a calculation, `ListMergePolicy`), not `<Aggregate>Service` or `<Aggregate>Manager`.
 - **Shape:** stateless; domain objects come in as arguments; a value or a `Result` comes out. It may change the aggregates it's given only through their public methods.
-- **Dependencies:** preferably none, which makes it a `static` class or one created with `new`. A Core or SharedKernel abstraction (`IRepository<T>`, a port in `Core/Interfaces`) only when the operation genuinely needs data beyond its arguments. Never `DbContext`, HTTP, email, Identity or anything from Infrastructure (`LayerDependencyTests`).
+- **Dependencies:** preferably none, which makes it a `static` class or one created with `new`. A Core abstraction (`IRepository<T>`, from Redakas.SharedKernel, or a port in `Core/Interfaces`) only when the operation genuinely needs data beyond its arguments. Never `DbContext`, HTTP, email, Identity or anything from Infrastructure (`LayerDependencyTests`).
 - **No interface by default.** Add `I<Name>` only for a real second implementation or a dependency that must be inverted; substituting it in tests isn't a reason when it's pure.
 - **With dependencies:** kept in `private readonly` fields, registered as scoped in `InfrastructureServiceExtensions`.
 - **Not a domain service:**
@@ -135,7 +134,7 @@ When one is warranted:
   - Ardalis's `DeleteContributorService` style, which mixes orchestration into a "domain" service; Cartly keeps that in UseCases.
 
 ## Rules
-- Core references only SharedKernel and the libraries the two declare (Redakas.SharedKernel, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
+- Core references no other project, only the libraries it declares (Redakas.SharedKernel, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
 - No public setter, public constructor of a child, or public collection that bypasses the root.
 - The domain checks its own invariants even when a request validator repeats them.
 - `User` is the profile; credentials belong to the Identity account, never to the aggregate.

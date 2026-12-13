@@ -25,7 +25,7 @@ weight: 30
 ## Usage in Cartly
 **The repository.** Use cases never see EF Core. They use `IRepository<T>`, an [Ardalis.Specification]({{< relref "stack/domain-toolkit#ardalisspecification" >}}) repository over the context, and load aggregates with specifications that include their children.
 
-`EntityFrameworkRepository` also turns EF's save failures into SharedKernel exceptions, so UseCases never depends on EF or Npgsql.
+`EntityFrameworkRepository` also turns EF's save failures into Core's exceptions (`Core/Exceptions`), so UseCases never depends on EF or Npgsql.
 
 `backend/src/Cartly.Infrastructure/Data/EntityFrameworkRepository.cs`:
 ```csharp

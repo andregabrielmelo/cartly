@@ -24,7 +24,7 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | A stale `If-Match` | `ConcurrencyErrors.StaleVersion` | UseCases handler | 412 |
 | A dependency failed in a way the caller can retry | a `Result.Unavailable(description)`, logged first | UseCases handler | 503, generic detail |
 | Something went wrong the caller can't fix | a `Result.Unexpected(description)`, logged first, or let the exception propagate | UseCases handler | 500, generic detail |
-| A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | SharedKernel, Core, Infrastructure | 500 |
+| A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | Core, Infrastructure | 500 |
 | Two writes raced | `ConcurrencyConflictException`, thrown by the repository's save | Infrastructure → `ConcurrencyConflictMiddleware` | 409 |
 | A unique index refused a row | `UniqueConstraintViolationException`, thrown by the repository's save | Infrastructure; a use case catches it only to turn a rule the caller can break into a `Conflict` | 500 unless caught |
 
@@ -43,7 +43,7 @@ public sealed class TooManyItemsException : DomainException
 
 The method returns `void` and throws it (`throw new TooManyItemsException();`). Handlers call the method and never catch it; `Web/Middleware/DomainExceptionMiddleware` writes the problem details.
 
-**Results are C# unions** in `SharedKernel/Results` (ADR 040): `Result<T>` is a `T` or an `Error`, `Result` is `Success` or an `Error`. An `Error` has a `Description` written for people and an `ErrorType` that decides the status; there are no error codes. Two errors are equal when both are. A value or an error converts to the result implicitly, so a handler just returns either.
+**Results are C# unions** in `Core/Results` (ADR 040): `Result<T>` is a `T` or an `Error`, `Result` is `Success` or an `Error`. An `Error` has a `Description` written for people and an `ErrorType` that decides the status; there are no error codes. Two errors are equal when both are. A value or an error converts to the result implicitly, so a handler just returns either.
 
 **Errors a handler returns** are `public static readonly Error` fields on `<Aggregate>Errors` in UseCases, made with the factory for their type, and returned as is; an error that needs data (`AccountErrors.PasswordRejected(descriptions)`) is a method.
 
@@ -82,7 +82,7 @@ unitPrice = created.GetValue();
 
 Errors name no request field: the client gets the description as `detail` and the code as `code`. Only request validators answer with `errors` by field, so check what a client can fix in a form in the validator too.
 
-**Infrastructure translates provider exceptions** into SharedKernel ones, so UseCases never sees EF Core or Npgsql:
+**Infrastructure translates provider exceptions** into Core's (`Core/Exceptions`), so UseCases never sees EF Core or Npgsql:
 
 `backend/src/Cartly.Infrastructure/Data/EntityFrameworkRepository.cs`:
 ```csharp

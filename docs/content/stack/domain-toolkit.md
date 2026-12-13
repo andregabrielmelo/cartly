@@ -10,13 +10,13 @@ Four small libraries and one language feature shape how Core and UseCases are wr
 
 | Library | What it gives Cartly | Referenced by |
 |---|---|---|
-| C# 15 unions (`SharedKernel/Results`, ADR 040; no package) | A `Result<T>` and `Result` that hold a value or an `Error` (a code, a description, a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
+| C# 15 unions (`Core/Results`, ADR 040; no package) | A `Result<T>` and `Result` that hold a value or an `Error` (a code, a description, a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
 | [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value | Core (`Currency`, `MeasurementUnit`), UseCases (`Permission`, `Role`, `CacheProfile`) |
-| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | SharedKernel, Core, Infrastructure, Web |
-| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | SharedKernel (`IRepository<T>`), so Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
+| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | Core, Infrastructure, Web |
+| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | Redakas.SharedKernel (`IRepository<T>`) and Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
 | [Vogen](https://github.com/SteveDunn/Vogen) | Source-generated value objects: strongly typed ids and validated primitives | Core; Infrastructure's EF Core converters |
 
-They enter at SharedKernel or Core, so every layer above uses them the same way. Ardalis.Result was the result type until ADR 040.
+They enter at Core, so every layer above uses them the same way. Ardalis.Result was the result type until ADR 040.
 
 ## Why Cartly uses it
 They come from the templates Cartly builds on (ardalis/CleanArchitecture), and each removes a common class of bug:
@@ -37,7 +37,7 @@ There's little to configure:
 ## Usage in Cartly
 
 ### Results
-Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `SharedKernel/Results`: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
+Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `Core/Results`: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
 
 `backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
@@ -46,7 +46,7 @@ public static readonly Error NotFound = Result.NotFound(
 );
 ```
 
-`backend/src/Cartly.SharedKernel/Results/Result.cs`:
+`backend/src/Cartly.Core/Results/Result.cs`:
 ```csharp
 public union Result(Success, Error)
 // ...
@@ -83,7 +83,7 @@ public sealed class Currency : SmartEnum<Currency>
 ```
 
 ### Ardalis.GuardClauses
-Guards check arguments that only a bug could get wrong, and throw. They're used in SharedKernel, Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
+Guards check arguments that only a bug could get wrong, and throw. They're used in Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp

@@ -11,7 +11,7 @@ The design patterns Cartly uses, where each one lives, and where to read more. M
 
 ## Clean Architecture
 
-Dependencies point inward: SharedKernel ← Core ← UseCases ← Infrastructure ← Web. The domain and the use cases know nothing about EF Core, ASP.NET Core or email; the architecture tests (`LayerDependencyTests`, `ProjectReferenceTests`) fail the build when that slips. [ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}}), [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture).
+Dependencies point inward: Core ← UseCases ← Infrastructure ← Web. The domain and the use cases know nothing about EF Core, ASP.NET Core or email; the architecture tests (`LayerDependencyTests`, `ProjectReferenceTests`) fail the build when that slips. [ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}}), [ardalis/CleanArchitecture](https://github.com/ardalis/CleanArchitecture).
 
 ## REPR endpoints
 
@@ -35,7 +35,7 @@ Methods reject impossible input at their first line, with [Ardalis.GuardClauses]
 
 ## Entities, aggregates and value objects
 
-`ShoppingList` and `User` are aggregate roots (`IAggregateRoot`, `EntityBase<TSelf, TId>`): only the root changes its state and its children's (`ShoppingListItem`, `ShoppingListMember`), through `void` methods that enforce its rules, and other aggregates are referenced by id. Ids and simple primitives are [Vogen](https://github.com/SteveDunn/Vogen) value objects that validate on construction (`ShoppingListId`, `ShoppingListName`, `UserName`); compound ones derive from `SharedKernel/ValueObject` and are immutable (`Money`, `Quantity` and `EmailAddress` in `Core/ValueObjects`). `Money` follows Fowler's: an amount always exact to its currency's minor units, which refuses to add another currency. Ids of new aggregates are UUIDv7s the app makes (`ShoppingListId.New()`), so an entity is complete before it's saved and a client can make an item's id, which makes a repeated add harmless. [ADR 005]({{< relref "architecture-decisions/adr-005-vogen-strongly-typed-ids" >}}), [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}), [DevIQ: Aggregate](https://deviq.com/domain-driven-design/aggregate-pattern), [Value object](https://deviq.com/domain-driven-design/value-object), [Fowler: Money](https://martinfowler.com/eaaCatalog/money.html).
+`ShoppingList` and `User` are aggregate roots (`IAggregateRoot`, `EntityBase<TSelf, TId>`): only the root changes its state and its children's (`ShoppingListItem`, `ShoppingListMember`), through `void` methods that enforce its rules, and other aggregates are referenced by id. Ids and simple primitives are [Vogen](https://github.com/SteveDunn/Vogen) value objects that validate on construction (`ShoppingListId`, `ShoppingListName`, `UserName`); compound ones derive from `ValueObject` (Redakas.SharedKernel's) and are immutable (`Money`, `Quantity` and `EmailAddress` in `Core/ValueObjects`). `Money` follows Fowler's: an amount always exact to its currency's minor units, which refuses to add another currency. Ids of new aggregates are UUIDv7s the app makes (`ShoppingListId.New()`), so an entity is complete before it's saved and a client can make an item's id, which makes a repeated add harmless. [ADR 005]({{< relref "architecture-decisions/adr-005-vogen-strongly-typed-ids" >}}), [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}), [DevIQ: Aggregate](https://deviq.com/domain-driven-design/aggregate-pattern), [Value object](https://deviq.com/domain-driven-design/value-object), [Fowler: Money](https://martinfowler.com/eaaCatalog/money.html).
 
 ## Domain exceptions
 
@@ -43,11 +43,11 @@ An aggregate method that refuses an action throws a sealed exception for that ru
 
 ## Optional changes
 
-A partial change, such as `PATCH …/items/{itemId}`, carries each field as an `Optional<T>` (`SharedKernel/Optional.cs`): `default` means "not given", and a given `null` clears the field. `ShoppingListItemChanges` holds one per field, and `ShoppingList.UpdateItem` applies only what was given.
+A partial change, such as `PATCH …/items/{itemId}`, carries each field as an `Optional<T>` (`Core/Optional.cs`): `default` means "not given", and a given `null` clears the field. `ShoppingListItemChanges` holds one per field, and `ShoppingList.UpdateItem` applies only what was given.
 
 ## Save interceptors
 
-What must happen on every save, whatever the use case, is an EF Core `SaveChangesInterceptor` in `Infrastructure/Data/Interceptors/`, and an entity opts in with a marker interface from SharedKernel:
+What must happen on every save, whatever the use case, is an EF Core `SaveChangesInterceptor` in `Infrastructure/Data/Interceptors/`, and an entity opts in with a marker interface from `Core/Interfaces`:
 - `TimestampInterceptor` sets `CreatedAtUtc`/`UpdatedAtUtc` of `IHasTimestamps` entities from the injected `TimeProvider`, and the root's `UpdatedAtUtc` when only a child changed.
 - `OptimisticLockInterceptor` raises the `Version` of `IHasOptimisticLock` aggregates by one per save that changes them, children included.
 - `EventDispatchInterceptor` publishes the domain events after the save.
@@ -72,7 +72,7 @@ An aggregate records what happened (`RegisterDomainEvent`), and handlers react a
 
 ## Domain services
 
-Behavior goes in the aggregate first, then in a value object. A domain service (`Core/Services/`) is only for a genuine domain operation over several domain objects that belongs to none of them. It's stateless, has no interface unless one is needed, and depends on nothing outside Core and SharedKernel. Cartly has none yet. Orchestration (loading, saving, authorization, email) stays in the UseCases handler, unlike ardalis/CleanArchitecture's `DeleteContributorService`. [ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}}).
+Behavior goes in the aggregate first, then in a value object. A domain service (`Core/Services/`) is only for a genuine domain operation over several domain objects that belongs to none of them. It's stateless, has no interface unless one is needed, and depends on nothing outside Core. Cartly has none yet. Orchestration (loading, saving, authorization, email) stays in the UseCases handler, unlike ardalis/CleanArchitecture's `DeleteContributorService`. [ADR 029]({{< relref "architecture-decisions/adr-029-domain-services" >}}).
 
 ## Ports and adapters
 

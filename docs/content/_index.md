@@ -22,7 +22,7 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 
 ## The stack in short
 
-- **.NET 11** backend in **Clean Architecture** projects (SharedKernel, Core, UseCases, Infrastructure, Web).
+- **.NET 11** backend in **Clean Architecture** projects (Core, UseCases, Infrastructure, Web).
 - **FastEndpoints**, one class per endpoint (REPR), and **Mediator** (source-generated) for commands and queries.
 - **EF Core** on **PostgreSQL**, with a separate worker that applies the migrations.
 - **ASP.NET Core Identity**: HttpOnly cookie sessions with antiforgery tokens for the app, short-lived bearer tokens for other clients, and permissions granted by role.

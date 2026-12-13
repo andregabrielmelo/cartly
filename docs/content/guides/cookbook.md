@@ -234,7 +234,7 @@ Under the AppHost, locally and in production, the `migrations` resource (`AddEFM
 
 Give an aggregate optimistic concurrency, as `ShoppingList` and `ListInvitation` have ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})):
 
-1. **The root** implements `IHasOptimisticLock` (SharedKernel) and declares `public int Version { get; private set; } = 1;`. The domain never changes it.
+1. **The root** implements `IHasOptimisticLock` (`Core/Interfaces`) and declares `public int Version { get; private set; } = 1;`. The domain never changes it.
 2. **The configuration** marks it `builder.Property(x => x.Version).IsConcurrencyToken();`, so EF checks it in the root's `UPDATE` and `DELETE`. `OptimisticLockInterceptor` raises it on every save that changes the aggregate, its children included, with nothing else to register.
 3. **Writes save once.** A lost race throws `ConcurrencyConflictException`, which `ConcurrencyConflictMiddleware` answers with 409; nothing retries. Save a tracked aggregate with `repository.SaveChangesAsync`, never `UpdateAsync`, whose `Update()` would mark new children with set ids as existing rows.
 4. **ETag and If-Match** (optional, for a resource a person edits): the endpoint writes the version as a strong `ETag` (`ShoppingListRecord.ToResponse`), the request binds `[FromHeader("If-Match", isRequired: false)]`, the endpoint passes `EntityTags.ExpectedVersion(request.IfMatch)` to the command, and the handler returns `ConcurrencyErrors.StaleVersion()` (412) when `ConcurrencyErrors.Matches` is false.
