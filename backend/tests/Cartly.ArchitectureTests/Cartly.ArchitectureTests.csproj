@@ -22,7 +22,6 @@
 
   <ItemGroup>
     <!-- The layers under test; the rules inspect their compiled assemblies. -->
-    <ProjectReference Include="..\..\src\Cartly.SharedKernel\Cartly.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Cartly.Core\Cartly.Core.csproj" />
     <ProjectReference Include="..\..\src\Cartly.UseCases\Cartly.UseCases.csproj" />
     <ProjectReference Include="..\..\src\Cartly.Infrastructure\Cartly.Infrastructure.csproj" />

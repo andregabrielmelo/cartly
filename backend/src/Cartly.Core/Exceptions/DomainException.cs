@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel;
+namespace Cartly.Core.Exceptions;
 
 /// <summary>
 /// An aggregate refused an action because of a business rule, such as a list that's already

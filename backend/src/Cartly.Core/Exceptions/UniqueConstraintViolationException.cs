@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel;
+namespace Cartly.Core.Exceptions;
 
 /// <summary>
 /// A save broke a unique constraint, such as a second user with the same email. Thrown by the
@@ -11,10 +11,3 @@ public sealed class UniqueConstraintViolationException(string constraintName, Ex
     /// <summary>The database constraint or index name, such as <c>ix_users_email</c>.</summary>
     public string ConstraintName { get; } = constraintName;
 }
-
-/// <summary>
-/// A save changed a row that another request changed (or deleted) after it was read, so
-/// nothing was saved. Thrown by the repository for EF Core's optimistic concurrency check.
-/// </summary>
-public sealed class ConcurrencyConflictException(Exception inner)
-    : Exception("The row was changed by another request since it was read.", inner);

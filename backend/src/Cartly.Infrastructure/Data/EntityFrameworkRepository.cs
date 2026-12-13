@@ -5,7 +5,7 @@ namespace Cartly.Infrastructure.Data;
 
 /// <summary>
 /// The Ardalis.Specification repository over <see cref="ApplicationDatabaseContext"/>. Save
-/// failures that use cases react to are translated into SharedKernel exceptions, so UseCases
+/// failures that use cases react to are translated into Core's exceptions, so UseCases
 /// never depends on EF Core or Npgsql.
 /// </summary>
 public class EntityFrameworkRepository<T>(ApplicationDatabaseContext dbContext)

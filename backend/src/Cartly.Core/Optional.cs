@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-namespace Cartly.SharedKernel;
+namespace Cartly.Core;
 
 /// <summary>
 /// A value that may not have been given at all, which is different from being given

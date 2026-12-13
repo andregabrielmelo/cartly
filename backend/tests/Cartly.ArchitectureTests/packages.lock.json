@@ -832,7 +832,9 @@
         "dependencies": {
           "Ardalis.GuardClauses": "[6.0.0, )",
           "Ardalis.SmartEnum": "[9.0.0, )",
-          "Cartly.SharedKernel": "[1.0.0, )",
+          "Ardalis.Specification": "[10.0.0, )",
+          "Mediator.Abstractions": "[3.0.2, )",
+          "Redakas.SharedKernel": "[2.0.0, )",
           "Vogen": "[8.0.7, )"
         }
       },
@@ -870,15 +872,6 @@
           "OpenTelemetry.Instrumentation.Runtime": "[1.21.0, )"
         }
       },
-      "cartly.sharedkernel": {
-        "type": "Project",
-        "dependencies": {
-          "Ardalis.GuardClauses": "[6.0.0, )",
-          "Ardalis.Specification": "[10.0.0, )",
-          "Mediator.Abstractions": "[3.0.2, )",
-          "Redakas.SharedKernel": "[2.0.0, )"
-        }
-      },
       "cartly.usecases": {
         "type": "Project",
         "dependencies": {
@@ -894,7 +887,6 @@
           "Cartly.Core": "[1.0.0, )",
           "Cartly.Infrastructure": "[1.0.0, )",
           "Cartly.ServiceDefaults": "[1.0.0, )",
-          "Cartly.SharedKernel": "[1.0.0, )",
           "Cartly.UseCases": "[1.0.0, )",
           "FastEndpoints": "[9.0.0, )",
           "FastEndpoints.Swagger": "[9.0.0, )",

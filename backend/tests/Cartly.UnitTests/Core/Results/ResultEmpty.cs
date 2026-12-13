@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Cartly.UnitTests.SharedKernel;
+namespace Cartly.UnitTests.Core.Results;
 
 /// <summary>
 /// A <c>default</c> result holds no case. Every member refuses it, so it can't pass for a

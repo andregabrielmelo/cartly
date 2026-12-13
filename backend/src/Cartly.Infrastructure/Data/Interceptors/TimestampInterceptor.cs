@@ -1,3 +1,4 @@
+using Cartly.Core.Interfaces;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace Cartly.Infrastructure.Data.Interceptors;

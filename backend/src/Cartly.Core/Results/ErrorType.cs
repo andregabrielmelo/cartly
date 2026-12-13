@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel.Results;
+namespace Cartly.Core.Results;
 
 /// <summary>
 /// What kind of failure an <see cref="Error"/> is, which decides its HTTP status in Web's

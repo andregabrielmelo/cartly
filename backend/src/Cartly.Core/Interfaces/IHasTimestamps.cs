@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel;
+namespace Cartly.Core.Interfaces;
 
 /// <summary>
 /// An entity whose creation and last change times are kept by the persistence layer: it sets

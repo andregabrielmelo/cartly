@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel.Results;
+namespace Cartly.Core.Results;
 
 /// <summary>
 /// The success case of <see cref="Result"/>, for an operation that returns nothing. Return

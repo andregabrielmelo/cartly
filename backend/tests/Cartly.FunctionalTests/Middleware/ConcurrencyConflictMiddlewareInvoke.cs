@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Cartly.SharedKernel;
+using Cartly.Core.Exceptions;
 using Cartly.Web.Middleware;
 using Microsoft.AspNetCore.Http;
 

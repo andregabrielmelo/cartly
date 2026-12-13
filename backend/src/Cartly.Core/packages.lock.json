@@ -14,35 +14,20 @@
         "resolved": "9.0.0",
         "contentHash": "n08BGnqTq6YvW2tybmoUyM30VzatTlASnqnO/JhH57jH4vUZmqSMZfGKLUYRDV/1QPOuUeTlWA2oeuMBSt/oUA=="
       },
-      "Vogen": {
-        "type": "Direct",
-        "requested": "[8.0.7, )",
-        "resolved": "8.0.7",
-        "contentHash": "0DrJ2ZPEGoJlzwqhum2LaZJ2FzJzgy5HP0km+XYL2MC/hS4Sn5/C35oRyob146Yjlf5xit2tmPx5xhI2BXkhLw=="
-      },
-      "cartly.sharedkernel": {
-        "type": "Project",
-        "dependencies": {
-          "Ardalis.GuardClauses": "[6.0.0, )",
-          "Ardalis.Specification": "[10.0.0, )",
-          "Mediator.Abstractions": "[3.0.2, )",
-          "Redakas.SharedKernel": "[2.0.0, )"
-        }
-      },
       "Ardalis.Specification": {
-        "type": "CentralTransitive",
+        "type": "Direct",
         "requested": "[10.0.0, )",
         "resolved": "10.0.0",
         "contentHash": "gzIybrs66DqZPMYwumDHCh3ELPmt77CMOoOma9oPkUaBxtKJfvJtfet4kx4WL9JaVUDDZK3IYq673TPLcU+/FA=="
       },
       "Mediator.Abstractions": {
-        "type": "CentralTransitive",
+        "type": "Direct",
         "requested": "[3.0.2, )",
         "resolved": "3.0.2",
         "contentHash": "TytjnyN8gLObZBxkM7HHPFJF3LHtk6Y8mHW56ONuXRuVEK6Fmed3f0z79H9TpmoZQP2zQAIS4/0O9R2w0v02qw=="
       },
       "Redakas.SharedKernel": {
-        "type": "CentralTransitive",
+        "type": "Direct",
         "requested": "[2.0.0, )",
         "resolved": "2.0.0",
         "contentHash": "6bN5UL85r0mvHgQbapDt0m+FlK5wYHoMcvP+XBUYN2bHqSEeqF+Yn8Ham3Nla3NpLUd/8YRsHhLu1rkxMFRFsg==",
@@ -50,6 +35,12 @@
           "Ardalis.Specification": "9.3.1",
           "Mediator.Abstractions": "3.0.2"
         }
+      },
+      "Vogen": {
+        "type": "Direct",
+        "requested": "[8.0.7, )",
+        "resolved": "8.0.7",
+        "contentHash": "0DrJ2ZPEGoJlzwqhum2LaZJ2FzJzgy5HP0km+XYL2MC/hS4Sn5/C35oRyob146Yjlf5xit2tmPx5xhI2BXkhLw=="
       }
     },
     "net11.0/linux-x64": {}

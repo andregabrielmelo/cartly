@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel.Results;
+namespace Cartly.Core.Results;
 
 /// <summary>
 /// The exception for a <c>default</c> <see cref="Result"/> or <see cref="Result{T}"/>, which holds

@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Serialization;
 
-namespace Cartly.SharedKernel.Results;
+namespace Cartly.Core.Results;
 
 /// <summary>
 /// The outcome of an operation that returns nothing: <see cref="Results.Success"/> or an

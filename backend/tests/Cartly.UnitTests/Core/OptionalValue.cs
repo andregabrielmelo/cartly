@@ -1,4 +1,4 @@
-namespace Cartly.UnitTests.SharedKernel;
+namespace Cartly.UnitTests.Core;
 
 public class OptionalValue
 {

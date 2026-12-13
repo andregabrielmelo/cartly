@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel;
+namespace Cartly.Core.Interfaces;
 
 /// <summary>
 /// An aggregate under optimistic locking (ADR 024): an application-managed version that

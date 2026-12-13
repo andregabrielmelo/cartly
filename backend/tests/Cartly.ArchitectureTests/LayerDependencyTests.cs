@@ -12,16 +12,6 @@ namespace Cartly.ArchitectureTests;
 public class LayerDependencyTests
 {
     [Fact]
-    public void SharedKernel_DependsOnNoOtherLayer() =>
-        AssertNoDependencies(
-            Layers.SharedKernel,
-            Layers.CoreNamespace,
-            Layers.UseCasesNamespace,
-            Layers.InfrastructureNamespace,
-            Layers.WebNamespace
-        );
-
-    [Fact]
     public void RedakasSharedKernel_DependsOnlyOnItsDeclaredPackages()
     {
         // The package is shared across projects (ADR 041): besides the BCL it may use only Mediator
@@ -55,7 +45,7 @@ public class LayerDependencyTests
     }
 
     [Fact]
-    public void Core_DependsOnlyOnSharedKernel() =>
+    public void Core_DependsOnNoOuterLayer() =>
         AssertNoDependencies(
             Layers.Core,
             Layers.UseCasesNamespace,

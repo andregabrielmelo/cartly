@@ -1,4 +1,4 @@
-namespace Cartly.SharedKernel.Results;
+namespace Cartly.Core.Results;
 
 /// <summary>
 /// A failure a user can cause: a <see cref="Description"/> written for the user, and its

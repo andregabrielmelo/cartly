@@ -1,4 +1,4 @@
-using Cartly.SharedKernel;
+using Cartly.Core.Exceptions;
 using Cartly.UseCases.Concurrency;
 
 namespace Cartly.Web.Middleware;
