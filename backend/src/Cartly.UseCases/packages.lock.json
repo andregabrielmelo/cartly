@@ -10,17 +10,17 @@
       },
       "Microsoft.Extensions.Caching.Hybrid": {
         "type": "Direct",
-        "requested": "[11.0.1, )",
-        "resolved": "11.0.1",
-        "contentHash": "U1I093qKyPJpYTJ7ifgEarejzWFLNIwjeBev5ccsAhYqutLceKDeLhaLi6PgaThxV+Uoca6PaFrGCj0+ZLGxMQ==",
+        "requested": "[11.1.0, )",
+        "resolved": "11.1.0",
+        "contentHash": "iqXossFtHaAlBZeLehL+9daQSw3XPe5GyqNEZ0FDqp6i+znuyUS9wQftrVEeJBosZlE6JVXrSmWp21nYSbqqew==",
         "dependencies": {
-          "Microsoft.Extensions.Caching.Memory": "11.0.0"
+          "Microsoft.Extensions.Caching.Memory": "11.0.1"
         }
       },
       "Microsoft.Extensions.Caching.Memory": {
         "type": "Transitive",
-        "resolved": "11.0.0",
-        "contentHash": "w0nn5qRLxZC2T3sSmXj5PhrBFpGFCSFxg7E/zBi4lne0wZcZPY8of3qQDowqGobMZ3PW5qJnM1Q8fmGjL2B6Iw=="
+        "resolved": "11.0.1",
+        "contentHash": "l0+sfyZZaxfG4W+2Sg7czwF0tui9FWGGh9/PtCfS3drwZS6AOWGaD2ryykclNgf81sAxrB6lWr3/lefPcV3Mgw=="
       },
       "cartly.core": {
         "type": "Project",
