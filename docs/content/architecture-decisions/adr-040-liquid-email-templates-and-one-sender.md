@@ -29,7 +29,7 @@ ADR 031 named Fluid as the engine to reconsider and named the triggers. The trig
 - Identity's `IEmailSender<TUser>` is no longer implemented. The app uses `AddIdentity`, not `MapIdentityApi`, so nothing in Identity calls it.
 
 **Each email is a folder in `Infrastructure/Email/Templates/<Name>/`.** It holds:
-- the record, unless a use case owns it (`InvitationEmail` is in `UseCases/Invitations/CreateInvitation`);
+- the record, unless a use case owns it (`InvitationEmail` is in `UseCases/Invitations/Create`);
 - an `IEmailTemplate<TEmail>`, which gives the folder name and the values the files read besides the record's properties. That's the link, built in C# with `WebAppSettings.LinkWithFragment`, so a code or token always goes in the fragment (ADR 021);
 - `Subject.liquid`, `Text.liquid` and `Html.liquid`.
 

@@ -40,7 +40,7 @@ Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catch
 
 ## Usage in Cartly
 **An email is a record** that implements `IEmail` (`string To`) and carries data only: names, ids, codes, tokens, never a link or any wording.
-- `CreateInvitationHandler` sends `InvitationEmail` (`UseCases/Invitations/CreateInvitation`).
+- `CreateInvitationHandler` sends `InvitationEmail` (`UseCases/Invitations/Create`).
 - `IdentityService` sends `EmailConfirmationEmail` and `PasswordResetEmail`, which live next to their templates since only Infrastructure sends them.
 - Whoever sends one calls the same port: `await emailSender.SendAsync(new InvitationEmail(...), cancellationToken)`.
 

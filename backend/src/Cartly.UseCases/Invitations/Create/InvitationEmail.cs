@@ -1,6 +1,6 @@
 using Cartly.Core.Interfaces;
 
-namespace Cartly.UseCases.Invitations.CreateInvitation;
+namespace Cartly.UseCases.Invitations.Create;
 
 /// <summary>
 /// The email that invites someone to a shopping list. It carries the token rather than a link:
