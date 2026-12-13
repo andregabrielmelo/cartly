@@ -11,7 +11,7 @@ namespace Cartly.IntegrationTests.Data;
 /// <c>OptimisticLockInterceptor</c> (ADR 024) against Postgres: a save that changes anything in an
 /// <see cref="IHasOptimisticLock"/> aggregate stores its version plus one on the root's row, even
 /// when only an item or member changed or the clock hasn't moved; a save that changes nothing
-/// leaves it; and a save from a stale copy is a <see cref="ConcurrencyConflictException"/>.
+/// leaves it; and a save from a stale copy is a <see cref="DbUpdateConcurrencyException"/>.
 /// </summary>
 public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)
@@ -144,7 +144,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await firstLists.SaveChangesAsync(CancellationToken);
 
         AddMilk(secondCopy, ShoppingListItemId.New());
-        await Should.ThrowAsync<ConcurrencyConflictException>(() =>
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
             secondLists.SaveChangesAsync(CancellationToken)
         );
         (await ReloadAsync(list.Id)).Items.ShouldHaveSingleItem();
@@ -162,7 +162,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         firstCopy.Rename(ShoppingListName.From("Party"));
         await firstLists.SaveChangesAsync(CancellationToken);
 
-        await Should.ThrowAsync<ConcurrencyConflictException>(() =>
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
             secondLists.DeleteAsync(secondCopy, CancellationToken)
         );
     }

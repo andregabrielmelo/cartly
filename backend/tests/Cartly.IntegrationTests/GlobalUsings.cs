@@ -1,12 +1,11 @@
 global using Cartly.Core.Aggregates.UserAggregate;
-global using Cartly.Core.Exceptions;
-global using Cartly.Core.Results;
 global using Cartly.Core.ValueObjects;
 global using Cartly.Infrastructure.Data;
 global using Cartly.Tests;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.DependencyInjection;
 global using NSubstitute;
+global using Redakas.Results;
 global using Redakas.SharedKernel;
 global using Shouldly;
 global using Xunit;

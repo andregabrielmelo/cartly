@@ -29,11 +29,6 @@ public static class ListInvitationErrors
         "A list can't have more than 20 open invitations. Revoke some first."
     );
 
-    /// <summary>A revoke that lost a race to someone using the invitation.</summary>
-    public static readonly Error UsedMeanwhile = Result.Conflict(
-        "The invitation was used at the same time. Check the members."
-    );
-
     /// <summary>The person who made the invitation no longer has a profile.</summary>
     public static readonly Error InviterNotFound = Result.NotFound("Inviter not found.");
 }

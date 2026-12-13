@@ -11,6 +11,8 @@
     <PackageReference Include="Ardalis.SmartEnum" />
     <PackageReference Include="Ardalis.Specification" />
     <PackageReference Include="Mediator.Abstractions" />
+    <!-- The results (ADR 040, 041). -->
+    <PackageReference Include="Redakas.Results" />
     <!-- Entities, value objects, domain events and their dispatch, and the repositories (ADR 041). -->
     <PackageReference Include="Redakas.SharedKernel" />
     <PackageReference Include="Vogen" />

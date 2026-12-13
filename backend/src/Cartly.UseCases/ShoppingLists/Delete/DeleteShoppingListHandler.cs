@@ -6,8 +6,8 @@ using Cartly.UseCases.Concurrency;
 namespace Cartly.UseCases.ShoppingLists.Delete;
 
 /// <summary>
-/// Deletes the list. A stale <c>If-Match</c> is 412; losing a race to another write is a
-/// <c>ConcurrencyConflictException</c>, which Web answers with 409 (ADR 020).
+/// Deletes the list. A stale <c>If-Match</c> is 412; losing a race to another write throws
+/// from the save, and Web answers 409 (ADR 020).
 /// </summary>
 public class DeleteShoppingListHandler(
     IRepository<ShoppingList> shoppingLists,

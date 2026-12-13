@@ -33,7 +33,7 @@ public class RemoveMemberHandler(IRepository<ShoppingList> shoppingLists, ICurre
         }
         // Removing the owner throws OwnerCannotLeaveException (409).
         list.RemoveMember(command.UserId);
-        // A save that loses a race to another write throws ConcurrencyConflictException (409).
+        // A save that loses a race to another write throws, and Web answers 409.
         await shoppingLists.SaveChangesAsync(cancellationToken);
         return ShoppingListDto.From(list);
     }

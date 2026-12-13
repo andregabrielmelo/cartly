@@ -8,8 +8,7 @@ namespace Cartly.Infrastructure.Data.Interceptors;
 /// one whose own row is modified, or one that's changed only through an entity inside it (a list
 /// whose only change is an added, changed or removed item or member), so the root's row is always
 /// written and EF Core's check on the version guards the whole aggregate. A save that loses a race
-/// is a <c>DbUpdateConcurrencyException</c>, which the repository turns into
-/// <see cref="ConcurrencyConflictException"/> (409).
+/// is a <c>DbUpdateConcurrencyException</c>, which Web answers with 409.
 /// </summary>
 /// <remarks>
 /// <list type="bullet">

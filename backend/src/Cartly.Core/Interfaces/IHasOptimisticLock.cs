@@ -6,8 +6,8 @@ namespace Cartly.Core.Interfaces;
 /// aggregate, its root or anything inside it (an item added to a list raises the list's version).
 /// An entity opts in by implementing it and declaring <see cref="Version"/> with a private setter,
 /// which EF writes through: <c>public int Version { get; private set; } = 1;</c>. The domain never
-/// changes it itself. A save that loses a race is a <see cref="ConcurrencyConflictException"/>
-/// (409); nothing retries it.
+/// changes it itself. A save that loses a race throws EF Core's
+/// <c>DbUpdateConcurrencyException</c> (409); nothing retries it.
 /// </summary>
 /// <remarks>
 /// Implementing it doesn't configure EF Core: the entity's configuration must mark

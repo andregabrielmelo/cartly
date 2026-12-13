@@ -31,7 +31,7 @@ public class LeaveShoppingListHandler(
         }
         // The owner leaving throws OwnerCannotLeaveException (409).
         list.RemoveMember(userId.Value);
-        // A save that loses a race to another write throws ConcurrencyConflictException (409).
+        // A save that loses a race to another write throws, and Web answers 409.
         await shoppingLists.SaveChangesAsync(cancellationToken);
         return Result.Success;
     }

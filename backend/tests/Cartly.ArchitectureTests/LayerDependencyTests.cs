@@ -25,8 +25,16 @@ public class LayerDependencyTests
             "Ardalis.Specification",
             "Microsoft.Extensions.Logging.Abstractions",
         ];
-        var assembly = typeof(Redakas.SharedKernel.EntityBase).Assembly;
+        AssertReferencesOnlyTheBclAnd(typeof(Redakas.SharedKernel.EntityBase).Assembly, allowed);
+    }
 
+    [Fact]
+    public void RedakasResults_DependsOnlyOnTheBcl() =>
+        // The results are shared across projects too (ADR 041), and need nothing but the BCL.
+        AssertReferencesOnlyTheBclAnd(typeof(Redakas.Results.Error).Assembly, []);
+
+    private static void AssertReferencesOnlyTheBclAnd(Assembly assembly, string[] allowed)
+    {
         var references = assembly
             .GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty)
@@ -40,7 +48,7 @@ public class LayerDependencyTests
 
         Assert.True(
             references.Count == 0,
-            $"Redakas.SharedKernel must reference only the BCL and {string.Join(", ", allowed)}, but references {string.Join(", ", references)}."
+            $"{assembly.GetName().Name} must reference only the BCL{(allowed.Length == 0 ? "" : " and " + string.Join(", ", allowed))}, but references {string.Join(", ", references)}."
         );
     }
 

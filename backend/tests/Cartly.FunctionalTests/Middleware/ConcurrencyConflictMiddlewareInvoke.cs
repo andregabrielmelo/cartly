@@ -1,7 +1,7 @@
 using System.Text.Json;
-using Cartly.Core.Exceptions;
 using Cartly.Web.Middleware;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cartly.FunctionalTests.Middleware;
 
@@ -18,7 +18,7 @@ public class ConcurrencyConflictMiddlewareInvoke(CustomWebApplicationFactory<Pro
     {
         var context = NewContext();
         var middleware = new ConcurrencyConflictMiddleware(_ =>
-            throw new ConcurrencyConflictException(new InvalidOperationException("raced"))
+            throw new DbUpdateConcurrencyException("raced")
         );
 
         await middleware.InvokeAsync(context);
