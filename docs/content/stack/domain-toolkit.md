@@ -55,7 +55,7 @@ public union Result(Success, Error)
 public union Result<T>(T, Error)
 ```
 
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error from their own `<ValueObject>Errors` (`MoneyErrors`, `QuantityErrors`, in the value object's folder) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
+Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error (`Result.Invalid(description)`, written where the rule is checked) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
@@ -85,7 +85,7 @@ public sealed class Currency : SmartEnum<Currency>
 ### Ardalis.GuardClauses
 Guards check arguments that only a bug could get wrong, and throw. They're used in SharedKernel, Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
 
-`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
 public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 ```

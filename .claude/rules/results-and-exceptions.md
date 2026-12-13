@@ -15,7 +15,7 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | Situation | Tool | Where | HTTP |
 |---|---|---|---|
 | The request's shape is wrong: missing, too long, not a number, unknown unit | FastEndpoints `Validator<TRequest>` | Web, the endpoint's folder | 400, `errors` by field |
-| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create` (`<ValueObject>Errors`, next to it), passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
+| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create`, passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
 | An aggregate's business rule refuses the action (list full, owner can't leave) | a sealed `DomainException` from the aggregate's `Exceptions/` folder | Core, thrown by the aggregate → `DomainExceptionMiddleware` | 409 (404 for the not-found exceptions the middleware lists (`ShoppingListItemNotFoundException`, `InvitationNotUsableException`)) |
 | A rule the handler checks itself (too many open invitations, wrong email) | a ready-made `Error` on `<Aggregate>Errors` | UseCases handler | 409, 403, … |
 | The resource doesn't exist, or the caller mustn't know it does | `<Aggregate>Errors.NotFound` (UseCases) | UseCases handler | 404 |
@@ -58,13 +58,13 @@ Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` w
 
 **Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the description. A use case with nothing to return answers `Result.Success`.
 
-**Value objects** return an `Invalid` error from their own `<ValueObject>Errors`, in the value object's folder (`Core/ValueObjects/Money/{Money.cs, MoneyErrors.cs}`):
+**Value objects** return an `Invalid` error from `Create`, written where the rule is checked (`Core/ValueObjects/Money.cs`):
 
-`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
 if (amount < 0)
 {
-    return MoneyErrors.Negative;
+    return Result.Invalid("An amount can't be negative.");
 }
 ```
 
