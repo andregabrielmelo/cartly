@@ -11,7 +11,7 @@ internal static class Layers
     public const string InfrastructureNamespace = "Cartly.Infrastructure";
     public const string WebNamespace = "Cartly.Web";
 
-    public static readonly Assembly SharedKernel = typeof(SharedKernel.EntityBase).Assembly;
+    public static readonly Assembly SharedKernel = typeof(SharedKernel.Optional<>).Assembly;
     public static readonly Assembly Core = typeof(Core.Aggregates.UserAggregate.User).Assembly;
     public static readonly Assembly UseCases = typeof(UseCases.PagedResult<>).Assembly;
     public static readonly Assembly Infrastructure =

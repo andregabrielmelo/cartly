@@ -35,6 +35,8 @@
     <PackageVersion Include="MailKit" Version="5.1.0" />
     <PackageVersion Include="Mediator.Abstractions" Version="3.0.2" />
     <PackageVersion Include="Mediator.SourceGenerator" Version="3.0.2" />
+    <!-- Redakas.SharedKernel: its own repository (ADR 041). -->
+    <PackageVersion Include="Redakas.SharedKernel" Version="2.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Mvc.Testing" Version="11.0.1" />
     <PackageVersion

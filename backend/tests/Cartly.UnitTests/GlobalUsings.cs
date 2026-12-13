@@ -5,5 +5,6 @@ global using Cartly.SharedKernel;
 global using Cartly.SharedKernel.Results;
 global using Cartly.Tests;
 global using NSubstitute;
+global using Redakas.SharedKernel;
 global using Shouldly;
 global using Xunit;

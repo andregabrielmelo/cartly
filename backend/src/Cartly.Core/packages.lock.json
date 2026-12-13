@@ -25,7 +25,8 @@
         "dependencies": {
           "Ardalis.GuardClauses": "[6.0.0, )",
           "Ardalis.Specification": "[10.0.0, )",
-          "Mediator.Abstractions": "[3.0.2, )"
+          "Mediator.Abstractions": "[3.0.2, )",
+          "Redakas.SharedKernel": "[2.0.0, )"
         }
       },
       "Ardalis.Specification": {
@@ -39,6 +40,16 @@
         "requested": "[3.0.2, )",
         "resolved": "3.0.2",
         "contentHash": "TytjnyN8gLObZBxkM7HHPFJF3LHtk6Y8mHW56ONuXRuVEK6Fmed3f0z79H9TpmoZQP2zQAIS4/0O9R2w0v02qw=="
+      },
+      "Redakas.SharedKernel": {
+        "type": "CentralTransitive",
+        "requested": "[2.0.0, )",
+        "resolved": "2.0.0",
+        "contentHash": "6bN5UL85r0mvHgQbapDt0m+FlK5wYHoMcvP+XBUYN2bHqSEeqF+Yn8Ham3Nla3NpLUd/8YRsHhLu1rkxMFRFsg==",
+        "dependencies": {
+          "Ardalis.Specification": "9.3.1",
+          "Mediator.Abstractions": "3.0.2"
+        }
       }
     },
     "net11.0/linux-x64": {}

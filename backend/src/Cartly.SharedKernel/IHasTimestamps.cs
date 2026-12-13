@@ -8,6 +8,10 @@ namespace Cartly.SharedKernel;
 /// which EF writes through: <c>public DateTimeOffset CreatedAtUtc { get; private set; }</c>.
 /// The domain never sets them itself.
 /// </summary>
+/// <remarks>
+/// Cartly's own: Redakas.EntityFrameworkCore defines the shared one, and Core can't reference an
+/// EF Core package (ADR 041).
+/// </remarks>
 public interface IHasTimestamps
 {
     DateTimeOffset CreatedAtUtc { get; }

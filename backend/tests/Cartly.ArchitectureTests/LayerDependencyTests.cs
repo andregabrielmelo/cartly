@@ -22,6 +22,39 @@ public class LayerDependencyTests
         );
 
     [Fact]
+    public void RedakasSharedKernel_DependsOnlyOnItsDeclaredPackages()
+    {
+        // The package is shared across projects (ADR 041): besides the BCL it may use only Mediator
+        // and Ardalis.Specification (its event dispatcher and read repository) and the logging
+        // abstractions, and it must never know Cartly, or every project that uses it would inherit
+        // them.
+        // Assembly names, not package names: Mediator.Abstractions' assembly is "Mediator".
+        string[] allowed =
+        [
+            "Mediator",
+            "Ardalis.Specification",
+            "Microsoft.Extensions.Logging.Abstractions",
+        ];
+        var assembly = typeof(Redakas.SharedKernel.EntityBase).Assembly;
+
+        var references = assembly
+            .GetReferencedAssemblies()
+            .Select(reference => reference.Name ?? string.Empty)
+            .Where(name =>
+                !name.Equals("System", StringComparison.Ordinal)
+                && !name.StartsWith("System.", StringComparison.Ordinal)
+                && !name.Equals("netstandard", StringComparison.Ordinal)
+                && !allowed.Contains(name, StringComparer.Ordinal)
+            )
+            .ToList();
+
+        Assert.True(
+            references.Count == 0,
+            $"Redakas.SharedKernel must reference only the BCL and {string.Join(", ", allowed)}, but references {string.Join(", ", references)}."
+        );
+    }
+
+    [Fact]
     public void Core_DependsOnlyOnSharedKernel() =>
         AssertNoDependencies(
             Layers.Core,

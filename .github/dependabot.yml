@@ -18,6 +18,8 @@ updates:
         patterns: ["OpenTelemetry.*"]
       serilog:
         patterns: ["Serilog*"]
+      redakas: # Redakas.SharedKernel (ADR 041)
+        patterns: ["Redakas.*"]
       ardalis:
         patterns: ["Ardalis.*"]
       tests:

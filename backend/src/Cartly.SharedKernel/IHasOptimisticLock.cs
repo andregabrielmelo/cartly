@@ -12,7 +12,9 @@ namespace Cartly.SharedKernel;
 /// <remarks>
 /// Implementing it doesn't configure EF Core: the entity's configuration must mark
 /// <see cref="Version"/> with <c>IsConcurrencyToken()</c>, which the integration test
-/// <c>OptimisticLockEntitiesUseTheirVersionAsConcurrencyToken</c> checks.
+/// <c>OptimisticLockEntitiesUseTheirVersionAsConcurrencyToken</c> checks. Cartly's own:
+/// Redakas.EntityFrameworkCore defines the shared one, and Core can't reference an EF Core package
+/// (ADR 041).
 /// </remarks>
 public interface IHasOptimisticLock
 {

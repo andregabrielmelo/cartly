@@ -7,5 +7,6 @@ global using Cartly.Tests;
 global using Microsoft.EntityFrameworkCore;
 global using Microsoft.Extensions.DependencyInjection;
 global using NSubstitute;
+global using Redakas.SharedKernel;
 global using Shouldly;
 global using Xunit;
