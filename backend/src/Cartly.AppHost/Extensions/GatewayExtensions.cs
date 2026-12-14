@@ -68,14 +68,14 @@ internal static class GatewayExtensions
     /// </summary>
     public static IResourceBuilder<YarpResource> WithHttpsCertificateFiles(
         this IResourceBuilder<YarpResource> gateway,
-        int containerPort
+        int containerPort,
+        string hostCertificatesPath
     ) =>
         gateway
-            .WithBindMount("./certs", CertificatesPath, isReadOnly: true)
-            // An endpoint in Kestrel:Endpoints replaces ASPNETCORE_URLS: nothing listens on HTTP.
+            .WithBindMount(hostCertificatesPath, CertificatesPath, isReadOnly: true)
             .WithEnvironment(
                 "Kestrel__Endpoints__https__Url",
-                $"https://+:{containerPort.ToString(System.Globalization.CultureInfo.InvariantCulture)}"
+                $"https://+:{containerPort.ToString()}"
             )
             .WithEnvironment(
                 "Kestrel__Endpoints__https__Certificate__Path",

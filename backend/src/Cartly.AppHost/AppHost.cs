@@ -138,6 +138,9 @@ else
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag);
 
+    var certificateDirectory = builder.Configuration["Deployment:CertificateDirectory"]
+        ?? throw new InvalidOperationException("Deployment:CertificateDirectory must be configured.");
+
     // The only public service: TLS, the routes and the security headers. Proxying the app too,
     // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
     // only proxied responses. The order makes /api win, and only extensionless paths (the app's
@@ -168,7 +171,7 @@ else
                 .WithOrder(1);
             yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
         })
-        .WithHttpsCertificateFiles(GatewayContainerPort);
+        .WithHttpsCertificateFiles(GatewayContainerPort, certificateDirectory);
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 
