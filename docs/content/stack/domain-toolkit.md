@@ -10,13 +10,13 @@ Four small libraries and one language feature shape how Core and UseCases are wr
 
 | Library | What it gives Cartly | Referenced by |
 |---|---|---|
-| C# 15 unions (`SharedKernel/Results`, ADR 040; no package) | A `Result<T>` and `Result` that hold a value or an `Error` (a code, a description, a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
+| [Redakas.Results](https://github.com/andregabrielmelo/Redakas.Results) (C# 15 unions, ADR 040) | A `Result<T>` and `Result` that hold a value or an `Error` (a description and a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
 | [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value | Core (`Currency`, `MeasurementUnit`), UseCases (`Permission`, `Role`, `CacheProfile`) |
-| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | SharedKernel, Core, Infrastructure, Web |
-| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | SharedKernel (`IRepository<T>`), so Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
+| [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | Core, Infrastructure, Web |
+| [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | Redakas.SharedKernel (`IRepository<T>`) and Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
 | [Vogen](https://github.com/SteveDunn/Vogen) | Source-generated value objects: strongly typed ids and validated primitives | Core; Infrastructure's EF Core converters |
 
-They enter at SharedKernel or Core, so every layer above uses them the same way. Ardalis.Result was the result type until ADR 040.
+They enter at Core, so every layer above uses them the same way. Ardalis.Result was the result type until ADR 040.
 
 ## Why Cartly uses it
 They come from the templates Cartly builds on (ardalis/CleanArchitecture), and each removes a common class of bug:
@@ -37,7 +37,7 @@ There's little to configure:
 ## Usage in Cartly
 
 ### Results
-Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions in `SharedKernel/Results`: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
+Handlers return a `Result<T>` (a value or an `Error`) or a `Result` (`Success` or an `Error`) for every outcome a caller should expect. Both are C# 15 unions from the `Redakas.Results` package: a value or an error converts to them implicitly, and code reads them with `switch` or with `IsSuccess`, `Error` and `GetValue()`. Errors are made with `Result`'s factory for their type (`Result.NotFound(description)`), and success without a value is `Result.Success`. The errors they return often are ready-made, with their type and description, kept in UseCases next to the use cases. An aggregate's own rules aren't results: it throws a `DomainException` (ADR 032), which Web answers as a 409.
 
 `backend/src/Cartly.UseCases/ShoppingLists/ShoppingListErrors.cs`:
 ```csharp
@@ -46,16 +46,7 @@ public static readonly Error NotFound = Result.NotFound(
 );
 ```
 
-`backend/src/Cartly.SharedKernel/Results/Result.cs`:
-```csharp
-public union Result(Success, Error)
-// ...
-
-[JsonUnion(TypeClassifier = typeof(JsonUnionTypeStructuralClassifier))]
-public union Result<T>(T, Error)
-```
-
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error from their own `<ValueObject>Errors` (`MoneyErrors`, `QuantityErrors`, in the value object's folder) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
+Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error (`Result.Invalid(description)`, written where the rule is checked) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
@@ -83,9 +74,9 @@ public sealed class Currency : SmartEnum<Currency>
 ```
 
 ### Ardalis.GuardClauses
-Guards check arguments that only a bug could get wrong, and throw. They're used in SharedKernel, Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
+Guards check arguments that only a bug could get wrong, and throw. They're used in Core and Infrastructure. Bad input from a user is never a guard's job: that's a validator's or a `Result`'s.
 
-`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
 public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
 ```
@@ -131,7 +122,7 @@ public readonly partial struct ShoppingListId
 - **SmartEnum lookups throw** for an unknown name (`FromName`). Validators check names with `TryFromName` first, so a bad unit is a 400, not a 500.
 - **Error descriptions reach the client** (except `Unexpected` and `Unavailable`). Write them for the user, and never put internal details in them.
 - **A `default(Result<T>)` holds no case:** `Value` is null, and `ResultExtensions` throws for it. Always return a value or an error.
-- **Two object cases need the structural classifier.** System.Text.Json's default union classifier can't tell a DTO from an `Error` (both are JSON objects), so `Result<T>` names `JsonUnionTypeStructuralClassifier`; an `Error` itself doesn't deserialize (private constructor), which is fine since errors are never cached.
+- **Two object cases need the structural classifier.** System.Text.Json's default union classifier can't tell a DTO from an `Error` (both are JSON objects), so `Result<T>` names `JsonUnionTypeStructuralClassifier`; an `Error` deserializes through its `[JsonConstructor]`, though errors are never cached.
 
 ## Further reading
 - [Patterns]({{< relref "architecture/patterns" >}}): Result, guard clauses, specifications, smart enums and value objects in context.

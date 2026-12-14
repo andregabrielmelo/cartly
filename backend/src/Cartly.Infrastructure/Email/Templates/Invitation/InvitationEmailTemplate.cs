@@ -1,4 +1,4 @@
-using Cartly.UseCases.Invitations.CreateInvitation;
+using Cartly.UseCases.Invitations.Create;
 using Microsoft.Extensions.Options;
 
 namespace Cartly.Infrastructure.Email.Templates.Invitation;

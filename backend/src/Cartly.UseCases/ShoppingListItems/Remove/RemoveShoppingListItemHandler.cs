@@ -32,7 +32,7 @@ public class RemoveShoppingListItemHandler(
 
         list.RemoveItem(command.ItemId);
 
-        // A save that loses a race to another write throws ConcurrencyConflictException (409).
+        // A save that loses a race to another write throws, and Web answers 409.
         await shoppingLists.SaveChangesAsync(cancellationToken);
         return ShoppingListDto.From(list);
     }

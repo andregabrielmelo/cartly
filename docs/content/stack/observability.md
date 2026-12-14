@@ -56,7 +56,7 @@ Log.Logger = new LoggerConfiguration()
 
 **Ordinary logging** is a message template with PascalCase placeholders, never interpolation, so each value becomes a field the dashboard can filter on: `_logger.LogInformation("User {UserId} registered", notification.UserId)` (`UserRegisteredEventHandler`).
 
-**Hot paths,** what runs on every request or query, use source-generated messages, grouped per project in an `internal static partial class LogMessages`. Each has an event id from its project's range: SharedKernel 1000s, Core 2000s, UseCases 3000s, Infrastructure 4000s, Web 5000s.
+**Hot paths,** what runs on every request or query, use source-generated messages, grouped per project in an `internal static partial class LogMessages`. Each has an event id from its project's range: Core 2000s, UseCases 3000s, Infrastructure 4000s, Web 5000s.
 
 `backend/src/Cartly.Web/Logging/LogMessages.cs`:
 ```csharp

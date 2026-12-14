@@ -1,3 +1,5 @@
+using Cartly.Core.Interfaces;
+
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>

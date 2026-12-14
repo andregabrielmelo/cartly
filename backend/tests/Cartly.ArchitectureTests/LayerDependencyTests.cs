@@ -12,17 +12,48 @@ namespace Cartly.ArchitectureTests;
 public class LayerDependencyTests
 {
     [Fact]
-    public void SharedKernel_DependsOnNoOtherLayer() =>
-        AssertNoDependencies(
-            Layers.SharedKernel,
-            Layers.CoreNamespace,
-            Layers.UseCasesNamespace,
-            Layers.InfrastructureNamespace,
-            Layers.WebNamespace
-        );
+    public void RedakasSharedKernel_DependsOnlyOnItsDeclaredPackages()
+    {
+        // The package is shared across projects (ADR 041): besides the BCL it may use only Mediator
+        // and Ardalis.Specification (its event dispatcher and read repository) and the logging
+        // abstractions, and it must never know Cartly, or every project that uses it would inherit
+        // them.
+        // Assembly names, not package names: Mediator.Abstractions' assembly is "Mediator".
+        string[] allowed =
+        [
+            "Mediator",
+            "Ardalis.Specification",
+            "Microsoft.Extensions.Logging.Abstractions",
+        ];
+        AssertReferencesOnlyTheBclAnd(typeof(Redakas.SharedKernel.EntityBase).Assembly, allowed);
+    }
 
     [Fact]
-    public void Core_DependsOnlyOnSharedKernel() =>
+    public void RedakasResults_DependsOnlyOnTheBcl() =>
+        // The results are shared across projects too (ADR 041), and need nothing but the BCL.
+        AssertReferencesOnlyTheBclAnd(typeof(Redakas.Results.Error).Assembly, []);
+
+    private static void AssertReferencesOnlyTheBclAnd(Assembly assembly, string[] allowed)
+    {
+        var references = assembly
+            .GetReferencedAssemblies()
+            .Select(reference => reference.Name ?? string.Empty)
+            .Where(name =>
+                !name.Equals("System", StringComparison.Ordinal)
+                && !name.StartsWith("System.", StringComparison.Ordinal)
+                && !name.Equals("netstandard", StringComparison.Ordinal)
+                && !allowed.Contains(name, StringComparer.Ordinal)
+            )
+            .ToList();
+
+        Assert.True(
+            references.Count == 0,
+            $"{assembly.GetName().Name} must reference only the BCL{(allowed.Length == 0 ? "" : " and " + string.Join(", ", allowed))}, but references {string.Join(", ", references)}."
+        );
+    }
+
+    [Fact]
+    public void Core_DependsOnNoOuterLayer() =>
         AssertNoDependencies(
             Layers.Core,
             Layers.UseCasesNamespace,

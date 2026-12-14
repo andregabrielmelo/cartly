@@ -42,7 +42,7 @@ The frontend's own tools (ESLint, Prettier, Vitest) are on [The frontend]({{< re
 `global.json`:
 ```json
 "sdk": {
-    "version": "11.0.100",
+    "version": "11.0.101",
     "rollForward": "latestFeature"
 },
 ```

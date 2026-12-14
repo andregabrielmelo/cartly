@@ -480,8 +480,8 @@
       },
       "MimeKit.Core": {
         "type": "Transitive",
-        "resolved": "5.0.0",
-        "contentHash": "0RLaVyex/BjUGqiw9xtGwzyCMaBcsu33Rth61bDCeVeQaaQK7tjcy4TA+nHKTqwUdp4OGd+gnhuq2fuR+c20qA=="
+        "resolved": "5.1.0",
+        "contentHash": "iL8Sf6xj6+0Zs0HiBHWhmmjufTKuthcn3HLj9PNLBOT7GjO7HKPAPuPk30EzakNYi0g1sCLSU36l2AT79V7hQg=="
       },
       "Npgsql": {
         "type": "Transitive",
@@ -686,7 +686,10 @@
         "dependencies": {
           "Ardalis.GuardClauses": "[6.0.0, )",
           "Ardalis.SmartEnum": "[9.0.0, )",
-          "Cartly.SharedKernel": "[1.0.0, )",
+          "Ardalis.Specification": "[10.0.0, )",
+          "Mediator.Abstractions": "[3.0.2, )",
+          "Redakas.Results": "[1.0.0, )",
+          "Redakas.SharedKernel": "[2.1.0, )",
           "Vogen": "[8.0.7, )"
         }
       },
@@ -702,7 +705,7 @@
           "Cartly.UseCases": "[1.0.0, )",
           "EFCore.NamingConventions": "[11.0.0, )",
           "Fluid.Core": "[3.0.1, )",
-          "MailKit": "[5.0.0, )",
+          "MailKit": "[5.1.0, )",
           "Microsoft.AspNetCore.Authentication.JwtBearer": "[11.0.1, )",
           "Microsoft.AspNetCore.DataProtection.EntityFrameworkCore": "[11.0.1, )",
           "Microsoft.AspNetCore.Identity.EntityFrameworkCore": "[11.0.1, )",
@@ -710,14 +713,6 @@
           "Microsoft.EntityFrameworkCore.Relational": "[11.0.1, )",
           "Microsoft.Extensions.Caching.Hybrid": "[11.1.0, )",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[11.0.0, )"
-        }
-      },
-      "cartly.sharedkernel": {
-        "type": "Project",
-        "dependencies": {
-          "Ardalis.GuardClauses": "[6.0.0, )",
-          "Ardalis.Specification": "[10.0.0, )",
-          "Mediator.Abstractions": "[3.0.2, )"
         }
       },
       "cartly.usecases": {
@@ -814,11 +809,11 @@
       },
       "MailKit": {
         "type": "CentralTransitive",
-        "requested": "[5.0.0, )",
-        "resolved": "5.0.0",
-        "contentHash": "PG6hnsklTzd/iK9A6j03OxDOas9mh8zOBkbPzcsLmFOODE8Hw3HTy7HAKiJvVHXNpKc3/KMVG/4QvOAKCBbGhA==",
+        "requested": "[5.1.0, )",
+        "resolved": "5.1.0",
+        "contentHash": "EVNa5o5IB4LPKwmPnLHxyxpjtNHth4vgFrVhS5O9CWLvgB7+ueDToN71isgapOfqQO8GOBYiaHzjcPLO6S6eTw==",
         "dependencies": {
-          "MimeKit.Core": "5.0.0"
+          "MimeKit.Core": "5.1.0"
         }
       },
       "Mediator.Abstractions": {
@@ -906,6 +901,22 @@
         "contentHash": "+cOZFDBLktHT8V/aUb2SXQVFNP5JrcX/F24TgHcbD2kd4SFcKlBMChYeU/K+Tg3nuL+4HAS7dcR7Y2+tcSnFbQ==",
         "dependencies": {
           "OpenTelemetry": "1.21.0"
+        }
+      },
+      "Redakas.Results": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "IED8UhNkcDRrRwXuIHTak2BlIObZg0RQhvwb97laknp4cceyN5jxnLOhFBONQM1V2OWFRR0X1ryIJoTz6w7qIQ=="
+      },
+      "Redakas.SharedKernel": {
+        "type": "CentralTransitive",
+        "requested": "[2.1.0, )",
+        "resolved": "2.1.0",
+        "contentHash": "FLL6DNkDSHO3jUDm3rZ9sDpQklzOZfFtRmn4tvIk4h/dBMYHTpZTaPhs+dtS05ZkvqTl1J3713POim425G+vuw==",
+        "dependencies": {
+          "Ardalis.Specification": "9.3.1",
+          "Mediator.Abstractions": "3.0.2"
         }
       },
       "Vogen": {

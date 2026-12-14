@@ -32,7 +32,7 @@ public class EfRepositoryDelete(PostgresDatabaseFixture database) : BaseEfRepoTe
 
         await firstRepository.DeleteAsync(firstCopy!, cancellationToken);
 
-        await Should.ThrowAsync<ConcurrencyConflictException>(() =>
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
             secondRepository.DeleteAsync(secondCopy!, cancellationToken)
         );
     }

@@ -49,15 +49,8 @@ public class RevokeInvitationHandler(
 
         invitation.Revoke(time.GetUtcNow());
 
-        // A revoke racing a use can lose to it; either way the invitation is then spent or revoked.
-        try
-        {
-            await listInvitations.SaveChangesAsync(cancellationToken);
-        }
-        catch (ConcurrencyConflictException)
-        {
-            return ListInvitationErrors.UsedMeanwhile;
-        }
+        // A revoke racing a use can lose to it (409); either way the invitation is then spent or revoked.
+        await listInvitations.SaveChangesAsync(cancellationToken);
 
         return Result.Success;
     }

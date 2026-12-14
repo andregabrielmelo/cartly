@@ -31,7 +31,7 @@ Adding or changing what the application does for one request. Model on `backend/
    4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
    5. **Build** values that can fail: `var price = Money.Create(...); if (!price.IsSuccess) return price.Error;`, then `price.GetValue()`.
    6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
-   7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws `ConcurrencyConflictException` (409); don't catch it and don't retry (ADR 024).
+   7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws (Web answers 409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.
    9. **Return** a DTO (`ShoppingListDto.From(list)`), never the aggregate.
 

@@ -15,7 +15,7 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | Situation | Tool | Where | HTTP |
 |---|---|---|---|
 | The request's shape is wrong: missing, too long, not a number, unknown unit | FastEndpoints `Validator<TRequest>` | Web, the endpoint's folder | 400, `errors` by field |
-| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create` (`<ValueObject>Errors`, next to it), passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
+| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create`, passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
 | An aggregate's business rule refuses the action (list full, owner can't leave) | a sealed `DomainException` from the aggregate's `Exceptions/` folder | Core, thrown by the aggregate → `DomainExceptionMiddleware` | 409 (404 for the not-found exceptions the middleware lists (`ShoppingListItemNotFoundException`, `InvitationNotUsableException`)) |
 | A rule the handler checks itself (too many open invitations, wrong email) | a ready-made `Error` on `<Aggregate>Errors` | UseCases handler | 409, 403, … |
 | The resource doesn't exist, or the caller mustn't know it does | `<Aggregate>Errors.NotFound` (UseCases) | UseCases handler | 404 |
@@ -24,9 +24,8 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | A stale `If-Match` | `ConcurrencyErrors.StaleVersion` | UseCases handler | 412 |
 | A dependency failed in a way the caller can retry | a `Result.Unavailable(description)`, logged first | UseCases handler | 503, generic detail |
 | Something went wrong the caller can't fix | a `Result.Unexpected(description)`, logged first, or let the exception propagate | UseCases handler | 500, generic detail |
-| A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | SharedKernel, Core, Infrastructure | 500 |
-| Two writes raced | `ConcurrencyConflictException`, thrown by the repository's save | Infrastructure → `ConcurrencyConflictMiddleware` | 409 |
-| A unique index refused a row | `UniqueConstraintViolationException`, thrown by the repository's save | Infrastructure; a use case catches it only to turn a rule the caller can break into a `Conflict` | 500 unless caught |
+| A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | Core, Infrastructure | 500 |
+| Two writes raced | EF Core's `DbUpdateConcurrencyException`, thrown by the repository's save | Infrastructure → `ConcurrencyConflictMiddleware` | 409 |
 
 Rule of thumb: **anything a user can cause is an `Error` in a `Result`, except a rule an aggregate refuses, which is a `DomainException`; anything only a bug can cause is a `Guard`.**
 
@@ -43,7 +42,7 @@ public sealed class TooManyItemsException : DomainException
 
 The method returns `void` and throws it (`throw new TooManyItemsException();`). Handlers call the method and never catch it; `Web/Middleware/DomainExceptionMiddleware` writes the problem details.
 
-**Results are C# unions** in `SharedKernel/Results` (ADR 040): `Result<T>` is a `T` or an `Error`, `Result` is `Success` or an `Error`. An `Error` has a `Description` written for people and an `ErrorType` that decides the status; there are no error codes. Two errors are equal when both are. A value or an error converts to the result implicitly, so a handler just returns either.
+**Results are C# unions** from the `Redakas.Results` package (ADR 040, 041): `Result<T>` is a `T` or an `Error`, `Result` is `Success` or an `Error`. An `Error` has a `Description` written for people and an `ErrorType` that decides the status; there are no error codes. Two errors are equal when both are. A value or an error converts to the result implicitly, so a handler just returns either.
 
 **Errors a handler returns** are `public static readonly Error` fields on `<Aggregate>Errors` in UseCases, made with the factory for their type, and returned as is; an error that needs data (`AccountErrors.PasswordRejected(descriptions)`) is a method.
 
@@ -58,13 +57,13 @@ Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` w
 
 **Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the description. A use case with nothing to return answers `Result.Success`.
 
-**Value objects** return an `Invalid` error from their own `<ValueObject>Errors`, in the value object's folder (`Core/ValueObjects/Money/{Money.cs, MoneyErrors.cs}`):
+**Value objects** return an `Invalid` error from `Create`, written where the rule is checked (`Core/ValueObjects/Money.cs`):
 
-`backend/src/Cartly.Core/ValueObjects/Money/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
 if (amount < 0)
 {
-    return MoneyErrors.Negative;
+    return Result.Invalid("An amount can't be negative.");
 }
 ```
 
@@ -82,13 +81,13 @@ unitPrice = created.GetValue();
 
 Errors name no request field: the client gets the description as `detail` and the code as `code`. Only request validators answer with `errors` by field, so check what a client can fix in a form in the validator too.
 
-**Infrastructure translates provider exceptions** into SharedKernel ones, so UseCases never sees EF Core or Npgsql:
+**A lost race is the one save failure with an answer of its own.** UseCases never names EF Core's exception: it propagates, and Web's middleware answers it with 409:
 
-`backend/src/Cartly.Infrastructure/Data/EntityFrameworkRepository.cs`:
+`backend/src/Cartly.Web/Middleware/ConcurrencyConflictMiddleware.cs`:
 ```csharp
-catch (DbUpdateConcurrencyException exception)
+catch (DbUpdateConcurrencyException) when (!context.Response.HasStarted)
 {
-    throw new ConcurrencyConflictException(exception);
+    await ConcurrencyErrors.Changed.ToProblem().ExecuteAsync(context);
 }
 ```
 
@@ -113,7 +112,7 @@ An identity failure goes through `IdentityResultExtensions.ToApplicationResult` 
 - **Hide before refusing:** a resource the caller isn't on is `NotFound`, never `Forbidden`.
 - **Guards are for programmer errors only,** never for user input; validators and `Result`s handle input.
 - **Don't swallow exceptions.** No empty `catch`, no `catch (Exception)` that returns success. Rethrow with `throw;`, never `throw ex;` (CA2200 is an error).
-- **Concurrency:** a save that loses a race throws, the middleware answers 409, and nothing retries (ADR 024). Don't catch `ConcurrencyConflictException` in a handler.
+- **Concurrency:** a save that loses a race throws, the middleware answers 409, and nothing retries (ADR 024). Don't catch the save's exception in a handler.
 - **Endpoints never switch on `ErrorType`** or build a problem by hand; a switch on the result ends with `Error error => error.ToProblem()`.
 - **Never return `default`** for a result: it holds no case, and every member (`IsSuccess`, `Error`, `GetValue()`) and every `To*Result` throws for it. Return a value, `Result.Success` or an `Error`.
 - **A new `ErrorType` needs its status in `ToProblem`** in the same change: its switch has no discard arm, so a missing case is a build error (CS8509, ADR 040).

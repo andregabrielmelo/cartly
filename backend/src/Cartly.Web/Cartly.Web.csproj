@@ -31,7 +31,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Cartly.Core\Cartly.Core.csproj" />
     <ProjectReference Include="..\Cartly.Infrastructure\Cartly.Infrastructure.csproj" />
-    <ProjectReference Include="..\Cartly.SharedKernel\Cartly.SharedKernel.csproj" />
     <ProjectReference Include="..\Cartly.UseCases\Cartly.UseCases.csproj" />
     <ProjectReference Include="..\Cartly.ServiceDefaults\Cartly.ServiceDefaults.csproj" />
   </ItemGroup>

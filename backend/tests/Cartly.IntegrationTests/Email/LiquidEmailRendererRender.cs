@@ -5,7 +5,7 @@ using Cartly.Infrastructure.Email.Templates;
 using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
 using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.IntegrationTests.Data;
-using Cartly.UseCases.Invitations.CreateInvitation;
+using Cartly.UseCases.Invitations.Create;
 using Fluid;
 
 namespace Cartly.IntegrationTests.Email;

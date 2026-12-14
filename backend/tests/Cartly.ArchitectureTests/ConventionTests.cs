@@ -192,7 +192,9 @@ public partial class ConventionTests
             .Any(i =>
                 i.IsGenericType
                 && i.GetGenericTypeDefinition().FullName == "Mediator.INotificationHandler`1"
-                && typeof(SharedKernel.IDomainEvent).IsAssignableFrom(i.GetGenericArguments()[0])
+                && typeof(Redakas.SharedKernel.IDomainEvent).IsAssignableFrom(
+                    i.GetGenericArguments()[0]
+                )
             );
 
     private static bool IsCommandOrQuery(Type type) =>

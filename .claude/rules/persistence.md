@@ -82,7 +82,7 @@ Never edit an applied migration; add a new one. Never rename a table or column w
 
 ## The save pipeline
 - Interceptors run in their registration order: `TimestampInterceptor` (timestamps, and the root's `UpdatedAtUtc` when only a child changed), `OptimisticLockInterceptor` (raises `Version` on every save that changes the aggregate), `EventDispatchInterceptor` (publishes domain events after the save). Keep that order when adding one.
-- `EntityFrameworkRepository<T>.SaveChangesAsync` translates `DbUpdateConcurrencyException` into `ConcurrencyConflictException` and a unique violation into `UniqueConstraintViolationException` ([results and exceptions](results-and-exceptions.md)). Never let an EF or Npgsql exception type leak into UseCases.
+- A save that loses a race throws EF Core's `DbUpdateConcurrencyException`, which `ConcurrencyConflictMiddleware` (Web) answers with 409 ([results and exceptions](results-and-exceptions.md)). Never name an EF or Npgsql exception type in UseCases.
 - Code that opens its own transaction runs it inside `Database.CreateExecutionStrategy().ExecuteAsync(...)` (Aspire's retrying strategy); a single `SaveChanges` needs nothing.
 
 ## Other adapters

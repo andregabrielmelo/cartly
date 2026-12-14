@@ -13,17 +13,15 @@ public class ProjectReferenceTests
     /// <summary>Which projects each project may reference. Dependencies point inward (ADR 001).</summary>
     private static readonly Dictionary<string, string[]> AllowedReferences = new()
     {
-        ["Cartly.SharedKernel"] = [],
-        ["Cartly.Core"] = ["Cartly.SharedKernel"],
-        ["Cartly.UseCases"] = ["Cartly.Core", "Cartly.SharedKernel"],
-        ["Cartly.Infrastructure"] = ["Cartly.Core", "Cartly.UseCases", "Cartly.SharedKernel"],
+        ["Cartly.Core"] = [],
+        ["Cartly.UseCases"] = ["Cartly.Core"],
+        ["Cartly.Infrastructure"] = ["Cartly.Core", "Cartly.UseCases"],
         // The composition root wires everything together.
         ["Cartly.Web"] =
         [
             "Cartly.Core",
             "Cartly.UseCases",
             "Cartly.Infrastructure",
-            "Cartly.SharedKernel",
             "Cartly.ServiceDefaults",
         ],
         ["Cartly.ServiceDefaults"] = [],
