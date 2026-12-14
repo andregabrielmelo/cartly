@@ -314,7 +314,7 @@
           "Ardalis.Specification": "[10.0.0, )",
           "Mediator.Abstractions": "[3.0.2, )",
           "Redakas.Results": "[1.0.0, )",
-          "Redakas.SharedKernel": "[2.0.0, )",
+          "Redakas.SharedKernel": "[2.1.0, )",
           "Vogen": "[8.0.7, )"
         }
       },
@@ -367,9 +367,9 @@
       },
       "Redakas.SharedKernel": {
         "type": "CentralTransitive",
-        "requested": "[2.0.0, )",
-        "resolved": "2.0.0",
-        "contentHash": "6bN5UL85r0mvHgQbapDt0m+FlK5wYHoMcvP+XBUYN2bHqSEeqF+Yn8Ham3Nla3NpLUd/8YRsHhLu1rkxMFRFsg==",
+        "requested": "[2.1.0, )",
+        "resolved": "2.1.0",
+        "contentHash": "FLL6DNkDSHO3jUDm3rZ9sDpQklzOZfFtRmn4tvIk4h/dBMYHTpZTaPhs+dtS05ZkvqTl1J3713POim425G+vuw==",
         "dependencies": {
           "Ardalis.Specification": "9.3.1",
           "Mediator.Abstractions": "3.0.2"
