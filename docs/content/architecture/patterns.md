@@ -43,7 +43,7 @@ An aggregate method that refuses an action throws a sealed exception for that ru
 
 ## Optional changes
 
-A partial change, such as `PATCH …/items/{itemId}`, carries each field as an `Optional<T>` (`Core/Optional.cs`): `default` means "not given", and a given `null` clears the field. `ShoppingListItemChanges` holds one per field, and `ShoppingList.UpdateItem` applies only what was given.
+A partial change, such as `PATCH …/items/{itemId}`, carries each field as an `Optional<T>` (Redakas.SharedKernel's): `default` means "not given", and a given `null` clears the field. `ShoppingListItemChanges` holds one per field, and `ShoppingList.UpdateItem` applies only what was given.
 
 ## Save interceptors
 
@@ -56,7 +56,7 @@ The domain never sets these, so no use case can forget them.
 
 ## Optimistic concurrency
 
-A list's `Version` is a concurrency token: EF adds it to the `UPDATE`'s `WHERE`, so a save that lost a race changes nothing and throws `ConcurrencyConflictException`, which `ConcurrencyConflictMiddleware` answers with 409. The API sends the version as a strong `ETag`; a change may send it back in `If-Match`, and the handler answers 412 when it's stale (`ConcurrencyErrors`). Nothing retries: the client reloads. [ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}}), [ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}}), [Fowler: Optimistic Offline Lock](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html).
+A list's `Version` is a concurrency token: EF adds it to the `UPDATE`'s `WHERE`, so a save that lost a race changes nothing and throws EF Core's `DbUpdateConcurrencyException`, which `ConcurrencyConflictMiddleware` answers with 409. The API sends the version as a strong `ETag`; a change may send it back in `If-Match`, and the handler answers 412 when it's stale (`ConcurrencyErrors`). Nothing retries: the client reloads. [ADR 020]({{< relref "architecture-decisions/adr-020-optimistic-concurrency-xmin-etags" >}}), [ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}}), [Fowler: Optimistic Offline Lock](https://martinfowler.com/eaaCatalog/optimisticOfflineLock.html).
 
 ## Sort and search as data
 

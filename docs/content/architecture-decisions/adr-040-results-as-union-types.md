@@ -6,7 +6,7 @@ weight: 400
 # ADR 040: Results as C# union types
 
 ## Status
-Accepted. Replaces Ardalis.Result. Amends [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}) (a use case's error is a `detail`, never `errors` by field), [ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}}) (how a cached result round-trips) and [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}) (value objects return an `Error`, and no use case names a field).
+Accepted. Replaces Ardalis.Result. Amends [ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}}) (a use case's error is a `detail`, never `errors` by field), [ADR 017]({{< relref "architecture-decisions/adr-017-hybrid-cache" >}}) (how a cached result round-trips) and [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}) (value objects return an `Error`, and no use case names a field). Amended by [ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}}) (the types come from the `Redakas.Results` package).
 
 ## Context
 Handlers, value objects and Identity's adapter returned [Ardalis.Result](https://github.com/ardalis/Result)'s `Result` and `Result<T>`. It worked, but:

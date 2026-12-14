@@ -609,7 +609,7 @@ public class UpdateProjectHandler(IRepository<Project> projects, ICurrentUser cu
 ```
 
 - **Save a tracked aggregate with `SaveChangesAsync`,** never `UpdateAsync`, whose `Update()` would mark new children with set ids as existing rows.
-- **A write saves once.** If another write changed the project in between, the save throws `ConcurrencyConflictException`, and `ConcurrencyConflictMiddleware` answers 409. Nothing retries; the client reloads and decides with fresh data ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
+- **A write saves once.** If another write changed the project in between, the save throws EF Core's `DbUpdateConcurrencyException`, and `ConcurrencyConflictMiddleware` answers 409. Nothing retries; the client reloads and decides with fresh data ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 - **`If-Match` is optional:** without it the change applies to whatever is current; with a stale one, nothing changes and the answer is 412.
 
 `DeleteProjectCommand(ProjectId Id, int? ExpectedVersion) : ICommand<Result>` and its handler follow the same shape (mirrors `DeleteShoppingListHandler`): load, `NotFound` for someone else's, `ConcurrencyErrors.StaleVersion` for a stale `If-Match`, then `DeleteAsync` and `Result.Success`.

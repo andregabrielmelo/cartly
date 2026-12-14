@@ -37,12 +37,13 @@ Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when o
 
 The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
 
-It also holds the base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
+It also holds the base types every layer shares, in three parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
 
-- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, and the repository interfaces (`IRepository<T>`, `IReadRepository<T>`).
-- **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference), `DomainException` and the persistence exceptions use cases react to (`Exceptions/`: `ConcurrencyConflictException`, `UniqueConstraintViolationException`), the results (`Results/`) and `Optional<T>`. There's no separate shared kernel project: every project that uses these types references Core anyway.
+- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, the repository interfaces (`IRepository<T>`, `IReadRepository<T>`) and `Optional<T>`.
+- **From the `Redakas.Results` package**, with no dependencies: the results (`Result<T>`, `Result`, `Error`, `ErrorType`, `Success`; [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})).
+- **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference) and `DomainException` (`Exceptions/`). There's no separate shared kernel project: every project that uses these types references Core anyway.
 
-Its own dependencies are the `Redakas.SharedKernel` package, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
+Its own dependencies are the `Redakas.SharedKernel` and `Redakas.Results` packages, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
 
 ## UseCases
 
@@ -99,7 +100,7 @@ What happens, and in what order, when a use case changes data and something else
 
 - A use case changes entities through `IRepository<T>`. `AddAsync` and `DeleteAsync` save at once; a write that changed a tracked aggregate calls `SaveChangesAsync` itself. With no explicit transaction, **each save is its own transaction**: it commits when it returns.
 - Inside `Database.BeginTransactionAsync()`, nothing is visible to anyone else until `CommitAsync`, and a rollback undoes every save since the transaction began. EF's retrying execution strategy is on, so code that opens a transaction runs it inside `Database.CreateExecutionStrategy().ExecuteAsync(...)`.
-- **A write saves once.** If someone else changed the aggregate in between, the save throws `ConcurrencyConflictException`, the API answers 409, and nothing retries ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
+- **A write saves once.** If someone else changed the aggregate in between, the save throws EF Core's `DbUpdateConcurrencyException`, the API answers 409, and nothing retries ([ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})).
 
 **Domain events are in-process and best-effort.**
 

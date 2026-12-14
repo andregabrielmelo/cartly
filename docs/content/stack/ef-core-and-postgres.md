@@ -25,13 +25,13 @@ weight: 30
 ## Usage in Cartly
 **The repository.** Use cases never see EF Core. They use `IRepository<T>`, an [Ardalis.Specification]({{< relref "stack/domain-toolkit#ardalisspecification" >}}) repository over the context, and load aggregates with specifications that include their children.
 
-`EntityFrameworkRepository` also turns EF's save failures into Core's exceptions (`Core/Exceptions`), so UseCases never depends on EF or Npgsql.
+A save that loses a race throws EF Core's `DbUpdateConcurrencyException`. UseCases never names it: it propagates, and Web answers it with a 409.
 
-`backend/src/Cartly.Infrastructure/Data/EntityFrameworkRepository.cs`:
+`backend/src/Cartly.Web/Middleware/ConcurrencyConflictMiddleware.cs`:
 ```csharp
-catch (DbUpdateConcurrencyException exception)
+catch (DbUpdateConcurrencyException) when (!context.Response.HasStarted)
 {
-    throw new ConcurrencyConflictException(exception);
+    await ConcurrencyErrors.Changed.ToProblem().ExecuteAsync(context);
 }
 ```
 
@@ -64,7 +64,7 @@ var version = entry.Property(nameof(IHasOptimisticLock.Version));
 version.CurrentValue = (int)version.OriginalValue! + 1;
 ```
 
-A losing write is a `ConcurrencyConflictException`, which `ConcurrencyConflictMiddleware` answers with a 409. The client reloads and decides again, and nothing retries.
+A losing write is a `DbUpdateConcurrencyException`, which `ConcurrencyConflictMiddleware` answers with a 409. The client reloads and decides again, and nothing retries.
 
 **List reads with raw SQL.** Query services for list pages start from `FromSqlRaw`: every mapped column in snake_case, the filter and the search in its `WHERE`, and input only as `{n}` parameters. The search ignores case and accents with Postgres's `unaccent` extension (added by a migration, `HasPostgresExtension("unaccent")`) and `ILIKE`, its wildcards escaped by `SearchPatterns.Literal` ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})). Ordering, paging and projection are composed in LINQ on top, so EF still translates them, and totals are summed in the database.
 
