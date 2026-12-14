@@ -34,11 +34,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Each email's Liquid files (Email/Templates), read by LiquidEmailRenderer (ADR 040). -->
-    <EmbeddedResource Include="Email\Templates\**\*.liquid" />
-  </ItemGroup>
-
-  <ItemGroup>
     <ProjectReference Include="..\Cartly.Core\Cartly.Core.csproj" />
     <ProjectReference Include="..\Cartly.UseCases\Cartly.UseCases.csproj" />
   </ItemGroup>

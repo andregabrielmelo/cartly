@@ -53,7 +53,7 @@ var migrations = api.AddEFMigrations("migrations")
     // The default image falls back to .NET 10's runtime; the projects target .NET 11.
     .PublishAsMigrationBundle(
         publishContainer: true,
-        baseImage: "mcr.microsoft.com/dotnet/runtime:11.0"
+        baseImage: "mcr.microsoft.com/dotnet/aspnet:11.0"
     )
     .PublishAsDockerComposeService((_, service) => service.Restart = "no");
 
