@@ -114,13 +114,24 @@ else
     // server's 443. The only published port; Aspire chooses the others.
     const int GatewayContainerPort = 8443;
 
-    // Aspire's ASPNETCORE_FORWARDEDHEADERS_ENABLED makes the API read X-Forwarded-For and -Proto
-    // from any peer. Safe while only the gateway can reach it: the API has no host port, and the
-    // gateway sets those headers itself, overwriting whatever the client sent.
+    // The Compose network's subnet (COMPOSE_SUBNET), and the one network the API takes
+    // X-Forwarded-For, -Proto and -Prefix from: the gateway reaches it from there. Without it the
+    // API sees every request as plain HTTP from the gateway, so antiforgery refuses to issue
+    // tokens and every client shares one rate-limit partition.
+    var composeSubnet = builder.AddParameter("compose-subnet");
+    compose.WithNetworkSubnet(composeSubnet);
+
     api.WithMailServerParameters()
         .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
+        .WithEnvironment("ForwardedHeaders__KnownNetworks__0", composeSubnet)
         .WithContainerRegistry(registry)
-        .WithRemoteImageTag(imageTag);
+        .WithRemoteImageTag(imageTag)
+        .PublishAsDockerComposeService(
+            (_, service) =>
+                // Aspire's flag adds a second forwarded-headers middleware; the API's own
+                // (ForwardedHeaders settings) is the one that decides whom to trust.
+                service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
+        );
 
     migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
 
@@ -139,7 +150,9 @@ else
         .WithRemoteImageTag(imageTag);
 
     var certificateDirectory = builder.Configuration["Deployment:CertificateDirectory"]
-        ?? throw new InvalidOperationException("Deployment:CertificateDirectory must be configured.");
+        ?? throw new InvalidOperationException(
+            "Deployment:CertificateDirectory must be configured."
+        );
 
     // The only public service: TLS, the routes and the security headers. Proxying the app too,
     // rather than serving its files here, puts the headers on index.html: YARP's transforms reach

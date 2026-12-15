@@ -107,7 +107,7 @@ var migrations = api.AddEFMigrations("migrations")
 // ...
     .PublishAsMigrationBundle(
         publishContainer: true,
-        baseImage: "mcr.microsoft.com/dotnet/runtime:11.0"
+        baseImage: "mcr.microsoft.com/dotnet/aspnet:11.0"
     )
     .PublishAsDockerComposeService((_, service) => service.Restart = "no");
 ```
@@ -126,7 +126,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 
 ### Publishing
 `AddDockerComposeEnvironment("compose")` makes `aspire do prepare-compose` (or `aspire publish`) write a Compose file and `.env` files to `src/Cartly.AppHost/aspire-output/`. In publish mode:
-- **The API** gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address.
+- **The API** gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address, and trusts forwarded headers from the Compose network, whose subnet is the `compose-subnet` parameter (`WithNetworkSubnet`).
 - **The images** (`web`, `migrations`, `angular`) go to the registry in the `registry-endpoint` and `registry-repository` parameters (`AddContainerRegistry`), tagged with `Deployment:ImageTag`, which publishing requires: the commit SHA, so a release can be rolled back.
 - **`angular`** is the `ng build` output in Aspire's static-site container (`PublishAsStaticWebsite`), built on `node:24-slim`.
 - **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a host port (443). It terminates TLS, routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
