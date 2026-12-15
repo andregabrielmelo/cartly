@@ -7,7 +7,7 @@ namespace Cartly.AppHost.Extensions;
 
 /// <summary>
 /// The published gateway: Aspire's YARP container (Kestrel), the one service the server's shared
-/// Caddy proxies to, over plain HTTP on loopback; Caddy terminates TLS (ADR 042). It routes
+/// nginx proxies to, over plain HTTP on loopback; nginx terminates TLS (ADR 043). It routes
 /// <c>/api</c> to the API and everything else to the Angular app, and sets the security headers
 /// on every response.
 /// </summary>
@@ -61,7 +61,7 @@ internal static class GatewayExtensions
 
     /// <summary>
     /// Publishes the gateway's HTTP endpoint (YARP's own, container port 5000) on the host's
-    /// loopback only, at <paramref name="hostPort"/>, for the shared Caddy on the host. Aspire's
+    /// loopback only, at <paramref name="hostPort"/>, for the shared nginx on the host. Aspire's
     /// Compose publisher has no host address for a published port (an external endpoint comes out
     /// as <c>"port:targetPort"</c>, on every interface, which Docker opens past the host's
     /// firewall), so the Compose service's ports are written here.

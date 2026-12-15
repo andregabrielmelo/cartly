@@ -58,11 +58,11 @@ public class ForwardedHeadersOptionsSetup
     }
 
     [Fact]
-    public async Task UnwindsEveryTrustedHopBehindCaddyAndTheGateway()
+    public async Task UnwindsEveryTrustedHopBehindNginxAndTheGateway()
     {
-        // Production: Caddy, on the host, reaches the gateway through Docker's port mapping, from
+        // Production: nginx, on the host, reaches the gateway through Docker's port mapping, from
         // the Compose network's gateway address (172.30.0.1); the gateway appends that peer and
-        // its scheme to what Caddy set, and connects to the API from its own address.
+        // its scheme to what nginx set, and connects to the API from its own address.
         var context = await ForwardAsync(
             peer: "172.30.0.3",
             forwardedFor: "198.51.100.7, 172.30.0.1",

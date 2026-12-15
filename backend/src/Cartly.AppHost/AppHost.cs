@@ -127,7 +127,7 @@ else
 
     // The Compose network's subnet (COMPOSE_SUBNET), and the one network the API takes
     // X-Forwarded-For, -Proto and -Prefix from: the gateway reaches it from there, and the shared
-    // Caddy reaches the gateway from that network's gateway address (Docker's port mapping).
+    // nginx reaches the gateway from that network's gateway address (Docker's port mapping).
     // Without it the API sees every request as plain HTTP from the gateway, so antiforgery refuses
     // to issue tokens and every client shares one rate-limit partition.
     var composeSubnet = builder.AddParameter("compose-subnet");
@@ -161,8 +161,8 @@ else
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag);
 
-    // Behind the server's shared Caddy (ADR 042), which terminates TLS for every site on the
-    // server: plain HTTP on the host's 127.0.0.1:8080 only, where Caddy proxies
+    // Behind the server's shared nginx (ADR 043), which terminates TLS for every site on the
+    // server: plain HTTP on the host's 127.0.0.1:8080 only, where nginx proxies
     // cartly.andremelo.me. The routes and the security headers stay here. Proxying the app too,
     // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
     // only proxied responses. The order makes /api win, and only extensionless paths (the app's
@@ -174,7 +174,7 @@ else
         {
             yarp.AddRoute("/api/{**catch-all}", api)
                 .WithTransformPathRemovePrefix("/api")
-                // Appended to what Caddy set (the client and https), so the API walks back
+                // Appended to what nginx set (the client and https), so the API walks back
                 // through both hops on the Compose network to the client. YARP's own prefix is the
                 // request's PathBase, empty here: send the stripped one.
                 .WithTransformXForwarded(

@@ -30,7 +30,7 @@ Security points are called out wherever they come up.
 | [Email]({{< relref "stack/email" >}}) | MailKit, the templates, Mailpit locally and an SMTP provider in production |
 | [Observability]({{< relref "stack/observability" >}}) | Logs, traces and metrics: `ILogger<T>`, Serilog, OpenTelemetry and the Aspire dashboard |
 | [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, and publishing to Docker Compose |
-| [The gateway (YARP)]({{< relref "stack/gateway" >}}) | The production edge: TLS, routing `/api` and the SPA, security headers |
+| [The gateway (YARP)]({{< relref "stack/gateway" >}}) | Cartly's entry point behind the shared nginx: routing `/api` and the SPA, security headers |
 | [The frontend]({{< relref "stack/frontend" >}}) | Angular, Spartan and Tailwind, Signal Forms, TanStack Table, Vitest and the lint checks |
 | [Testing]({{< relref "stack/testing" >}}) | The five test projects and the libraries they use |
 | [CI and tooling]({{< relref "stack/ci-and-tooling" >}}) | The SDK pin, local tools, formatters and analyzers, the workflows and the checks they run |

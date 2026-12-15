@@ -67,7 +67,7 @@ Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/a
 | **Data**                 | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis**                                                                                                                                                                                                               |
 | **Accounts**             | **ASP.NET Core Identity**: cookie sessions with antiforgery tokens, email confirmation and password reset, roles and permissions, short-lived bearer tokens for non-browser clients, rate limiting                                                                                                                              |
 | **Frontend**             | **Angular** 22 with signals and Signal Forms, **Tailwind CSS** 4 and **Spartan** UI components, TypeScript types generated from the API's OpenAPI document                                                                                                                                                                      |
-| **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway routes and sets the security headers in production, behind a shared Caddy that terminates TLS                                                                                                          |
+| **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway routes and sets the security headers in production, behind a shared nginx that terminates TLS                                                                                                          |
 | **Quality**              | xUnit unit, integration and functional tests against real Postgres and Redis (Testcontainers), Aspire and Playwright end-to-end tests, Vitest; analyzer warnings as errors, CSharpier, ESLint and Prettier, all on CI                                                                                                           |
 
 ```mermaid
@@ -117,7 +117,7 @@ To release, merge a `release/*` branch into `main`. Publish then pushes the imag
 
 ## Deploying
 
-Aspire publishes the app as container images and a Docker Compose file. The server runs Docker Compose behind a Caddy it shares with other sites, which terminates TLS. The Compose file's one published service is a YARP gateway, declared in the AppHost and published on the server's loopback only, which sets the security headers and routes `/api` and the app. See [Deploying to production](docs/content/guides/deploying.md) and the [gateway page](docs/content/stack/gateway.md).
+Aspire publishes the app as container images and a Docker Compose file. The server runs Docker Compose behind an nginx it shares with other sites, which terminates TLS. The Compose file's one published service is a YARP gateway, declared in the AppHost and published on the server's loopback only, which sets the security headers and routes `/api` and the app. See [Deploying to production](docs/content/guides/deploying.md) and the [gateway page](docs/content/stack/gateway.md).
 
 ## Docs
 

@@ -5,7 +5,7 @@ weight: 40
 
 # Deploying to production
 
-Cartly runs in production as the Docker Compose file the AppHost publishes, with a YARP gateway at its edge, on one server ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}})). The AppHost itself never runs on the server: it runs where you build, and the server runs only Docker Compose, with a Caddy it shares with other sites in front ([ADR 042]({{< relref "architecture-decisions/adr-042-shared-caddy-edge" >}})). This page is the one home for production: the Compose deployment step by step, then what any production host needs, for another platform (a VM with a reverse proxy, containers behind an ingress, a PaaS).
+Cartly runs in production as the Docker Compose file the AppHost publishes, with a YARP gateway at its edge, on one server ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}})). The AppHost itself never runs on the server: it runs where you build, and the server runs only Docker Compose, with an nginx it shares with other sites in front ([ADR 043]({{< relref "architecture-decisions/adr-043-shared-nginx-edge" >}})). This page is the one home for production: the Compose deployment step by step, then what any production host needs, for another platform (a VM with a reverse proxy, containers behind an ingress, a PaaS).
 
 ## The shape
 
@@ -31,10 +31,10 @@ The SPA and the API share **one origin**. The session cookie is `SameSite=Strict
 
 ## With Docker Compose, from the AppHost
 
-The AppHost writes this shape as a Docker Compose deployment. Aspire runs only where you build (your machine or CI): it builds the images, pushes them to a container registry and writes the Compose file. The server runs nothing but Docker Compose, behind the Caddy it shares with other sites, which terminates TLS.
+The AppHost writes this shape as a Docker Compose deployment. Aspire runs only where you build (your machine or CI): it builds the images, pushes them to a container registry and writes the Compose file. The server runs nothing but Docker Compose, behind the nginx it shares with other sites, which terminates TLS.
 
 ```
-            Internet ── 80/443 ──▶ Caddy (shared, on the host: TLS, picks the site by host name)
+            Internet ── 80/443 ──▶ nginx (shared, on the host: TLS, picks the site by host name)
                                      │  HTTP, 127.0.0.1:8080
                                      ▼
                          gateway (YARP: headers, routes)
@@ -50,15 +50,15 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 **Services:**
 
-- **Caddy** (not in this Compose file): the server's edge for every site on it, run from `/home/deploy/caddy` with `network_mode: host`. It owns ports 80 and 443, gets and renews each host name's Let's Encrypt certificate by itself, redirects HTTP to HTTPS, and proxies `cartly.andremelo.me` to `127.0.0.1:8080`. Its files and setup live in the portfolio's repository: [`deploy/caddy/` and `deploy/README.md`](https://github.com/andregabrielmelo/portfolio/tree/main/deploy).
-- **`gateway`:** Aspire's YARP container, the only service with a fixed host port: plain HTTP on `127.0.0.1:8080`, for Caddy. It routes `/api` (stripped) to `web` and everything else to `angular`, serves `index.html` for the app's routes (paths without a file extension), and sets the security headers on every response. [The gateway]({{< relref "stack/gateway" >}}) explains each part.
+- **nginx** (not in this Compose file): the server's edge for every site on it, installed on the server itself. It owns ports 80 and 443, terminates TLS with a Let's Encrypt certificate per host name, which certbot renews, redirects HTTP to HTTPS, and proxies `cartly.andremelo.me` to `127.0.0.1:8080`. Its files and setup are in [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx).
+- **`gateway`:** Aspire's YARP container, the only service with a fixed host port: plain HTTP on `127.0.0.1:8080`, for nginx. It routes `/api` (stripped) to `web` and everything else to `angular`, serves `index.html` for the app's routes (paths without a file extension), and sets the security headers on every response. [The gateway]({{< relref "stack/gateway" >}}) explains each part.
 - **`web`:** the API, from .NET's container publishing. It listens on HTTP at `WEB_PORT`, inside the Compose network only.
 - **`migrations`:** an EF Core migration bundle in a small runtime image (Aspire's `AddEFMigrations()`), which applies the migrations and exits. `web` waits for it to exit successfully (`depends_on: condition: service_completed_successfully`), so the API never starts on an old schema (section 4).
 - **`angular`:** the `ng build` output in Aspire's static-site container (YARP, port 5000). It serves files and `index.html` at `/`, but answers 404 for Angular's routes (`/lists/…`), which is why the gateway rewrites those to `/index.html`.
 - **`postgres` and `cache`:** internal to the Compose network, with generated passwords.
 - **`compose-dashboard`:** the Aspire dashboard, which receives the services' telemetry.
 
-**Ports:** Caddy listens on 80 and 443 on the host itself; the gateway publishes `127.0.0.1:8080`, on loopback only. Every other service is reached by its service name inside the Compose network, except the dashboard: Aspire publishes its port 18888 on a host port Docker picks, on every interface. Docker's published ports bypass ufw, so only the hosting provider's firewall ([step 1](#1-the-hosting-providers-firewall)) keeps it off the internet.
+**Ports:** nginx listens on 80 and 443 on the host itself; the gateway publishes `127.0.0.1:8080`, on loopback only. Every other service is reached by its service name inside the Compose network, except the dashboard: Aspire publishes its port 18888 on a host port Docker picks, on every interface. Docker's published ports bypass ufw, so only the hosting provider's firewall ([step 1](#1-the-hosting-providers-firewall)) keeps it off the internet.
 
 ### Release (where you build)
 
@@ -89,7 +89,7 @@ Deployment__ImageTag=$(git rev-parse HEAD) dotnet aspire publish -o deploy
 
 ### Forwarded headers
 
-Caddy sets `X-Forwarded-For` to the client's address (replacing whatever the client sent) and `X-Forwarded-Proto: https`. It reaches the gateway through Docker's port mapping, from the Compose network's gateway address, and the gateway appends that address and its own scheme, and sets `X-Forwarded-Prefix: /api`, on every request to the API. The API honors them only from the network in `ForwardedHeaders__KnownNetworks__0`, which the Compose file sets to `COMPOSE_SUBNET`, the subnet it also gives its network, and walks back through every hop in it to the client. Without it, the API sees every request as plain HTTP from the gateway's address: antiforgery refuses to issue tokens and every client shares one rate limit ([The gateway]({{< relref "stack/gateway#forwarded-headers" >}})).
+nginx sets `X-Forwarded-For` to the client's address (overwriting whatever the client sent) and `X-Forwarded-Proto: https`. It reaches the gateway through Docker's port mapping, from the Compose network's gateway address, and the gateway appends that address and its own scheme, and sets `X-Forwarded-Prefix: /api`, on every request to the API. The API honors them only from the network in `ForwardedHeaders__KnownNetworks__0`, which the Compose file sets to `COMPOSE_SUBNET`, the subnet it also gives its network, and walks back through every hop in it to the client. Without it, the API sees every request as plain HTTP from the gateway's address: antiforgery refuses to issue tokens and every client shares one rate limit ([The gateway]({{< relref "stack/gateway#forwarded-headers" >}})).
 
 ### The server
 
@@ -99,8 +99,8 @@ Setting one up from scratch, or moving to another: see [A new server, step by st
 - **Deploy a release:** `~/cartly/deploy.sh <commit SHA>` sets the three `*_IMAGE` lines in `.env` to that commit's images, pulls and starts them. `.env` changes only once the release is up; if it fails, the script starts the previous release again. The `Deploy` job runs the same script ([Automatic deploys](#automatic-deploys)).
 - **Roll back:** `~/cartly/deploy.sh <an older commit SHA>`, as long as the schema still suits the older version (section 4: add before you remove). Each release's SHA is in its Publish run.
 - **The dashboard:** `docker compose port compose-dashboard 18888` prints its host port; then `ssh -L 18888:127.0.0.1:<that port> <server>`, and open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`. The port changes when the container is recreated.
-- **The certificate** is Caddy's, which renews it by itself. `docker compose logs caddy` in `/home/deploy/caddy` shows its attempts.
-- **Check** what listens: `sudo ss -tlnp` shows Caddy on 80 and 443, `docker-proxy` on `127.0.0.1:8080` and on the dashboard's port, and nothing else of the deployment's.
+- **The certificate** is certbot's: its timer renews it and reloads nginx. `sudo certbot certificates` shows when it expires, and `sudo certbot renew --dry-run` tests the renewal.
+- **Check** what listens: `sudo ss -tlnp` shows nginx on 80 and 443, `docker-proxy` on `127.0.0.1:8080` and on the dashboard's port, and nothing else of the deployment's.
 - Back up the volumes (section 7).
 
 ### Automatic deploys
@@ -136,19 +136,22 @@ To set it up, once the server runs ([step 9](#9-start-the-data-and-the-api)):
 
 Check it by running the Publish workflow on `main` (Actions → Publish → Run workflow): the `Deploy` job's log ends with `docker compose ps` and `Deployed <sha>`. To stop automatic deploys, delete `DEPLOY_HOST`; to revoke the key, delete its line from `authorized_keys`.
 
-### Moving behind the shared Caddy
+### Moving behind the shared nginx
 
-Until December 2026 the gateway held port 443 itself, with a certificate from certbot in standalone mode (port 80) copied in by a deploy hook. A server set up that way moves once, by hand: the release's Compose file changes, so the Publish run's `Deploy` job fails, printing the difference, and the old gateway keeps serving. Cartly is down from the moment its gateway leaves 443 until Caddy starts, so run these back to back:
+Until December 2026 the gateway held port 443 itself, with a certificate from certbot in standalone mode (port 80) copied in by a deploy hook. A server set up that way moves once, by hand: the release's Compose file changes, so the Publish run's `Deploy` job fails, printing the difference, and the old gateway keeps serving. Cartly is down from the moment its gateway leaves 443 until nginx takes it, so prepare first and then run steps 3 and 4 back to back:
 
-1. **Deploy the other sites first,** such as the portfolio, on their own loopback ports, so Caddy has every upstream when it starts.
-2. **Put this release's Compose file in place.** Download the `deployment-<sha>` artifact of the first Publish run with this change, copy its `docker-compose.yaml` over `~/cartly/docker-compose.yaml`, delete the `GATEWAY_BINDMOUNT_0` line from `~/cartly/.env`, and run `~/cartly/deploy.sh <sha>`. The gateway now listens on `127.0.0.1:8080` only, and 443 is free.
-3. **Start Caddy at once:** `cd /home/deploy/caddy && docker compose up -d`, as the portfolio's `deploy/README.md` says. It gets the certificates within seconds; `docker compose logs caddy` shows them.
-4. **Check** `curl -I https://cartly.andremelo.me/` (200, with the CSP and HSTS) and `curl -i https://cartly.andremelo.me/api/auth/antiforgery-token` (204 with `Set-Cookie`).
-5. **Remove certbot's leftovers:** `sudo certbot delete --cert-name cartly.andremelo.me`, `sudo rm /etc/letsencrypt/renewal-hooks/deploy/cartly.sh` and `rm -r ~/cartly/certs`. With no certificate left, `sudo apt remove certbot` too.
+1. **Prepare the release.** Back up Postgres (section 7). Download the `deployment-<sha>` artifact of the first Publish run with this change, and compare its `env.template` with `~/cartly/.env`: add what's new, and delete the `GATEWAY_BINDMOUNT_0` line. Keep a copy of the old `docker-compose.yaml` and `.env`, for going back.
+2. **Prepare nginx.** Check that the firewalls allow port 80. Install the packages, remove Ubuntu's default site, and copy both files of [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) to `/etc/nginx/sites-available`, as its README says, but don't link them into `sites-enabled` yet: nginx can't take 443 while the gateway holds it. Remove the old deploy hook, `sudo rm /etc/letsencrypt/renewal-hooks/deploy/cartly.sh`.
+3. **Deploy the release:** copy its `docker-compose.yaml` over `~/cartly/docker-compose.yaml` and run `~/cartly/deploy.sh <sha>`. The gateway now listens on `127.0.0.1:8080` only, and 443 is free.
+4. **Enable the sites at once:** link `00-default` and `cartly.andremelo.me` into `sites-enabled`, then `sudo nginx -t && sudo systemctl reload nginx`. The certificate certbot already has keeps working.
+5. **Check** `curl -I https://cartly.andremelo.me/` (200, with the CSP and HSTS) and `curl -i https://cartly.andremelo.me/api/auth/antiforgery-token` (204 with `Set-Cookie`).
+6. **Move the renewals to nginx,** since standalone mode can't use port 80 any more: `sudo certbot certonly --nginx --force-renewal -d cartly.andremelo.me`, then `sudo certbot renew --dry-run`. Remove the old copy of the certificate: `rm -r ~/cartly/certs`.
+
+Other sites, such as the portfolio, can be added before or after.
 
 ### A new server, step by step
 
-For an Ubuntu server, the domain `cartly.example.com` and a `deploy` user, with the deployment in `/home/deploy/cartly`. The project's own server is `cartly.andremelo.me`. Run the steps in order: DNS must point at the server before Caddy starts, so it can get the certificate.
+For an Ubuntu server, the domain `cartly.example.com` and a `deploy` user, with the deployment in `/home/deploy/cartly`. The project's own server is `cartly.andremelo.me`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before nginx loads Cartly's site.
 
 #### 0. Moving from an old server
 
@@ -163,7 +166,7 @@ The dump includes the `data_protection_keys` table, so sessions and emailed link
 
 #### 1. The hosting provider's firewall
 
-Allow inbound TCP 22 (only from your own address, if you can, unless you'll set up [automatic deploys](#automatic-deploys)), 80 (Caddy's certificate challenge and its redirect to HTTPS) and 443, for IPv4 and IPv6, and nothing else. It's what keeps the dashboard's published port private, since Docker's published ports bypass ufw (step 4).
+Allow inbound TCP 22 (only from your own address, if you can, unless you'll set up [automatic deploys](#automatic-deploys)), 80 (certbot's challenge and nginx's redirect to HTTPS) and 443, for IPv4 and IPv6, and nothing else. It's what keeps the dashboard's published port private, since Docker's published ports bypass ufw (step 4).
 
 #### 2. First login as root
 
@@ -193,13 +196,13 @@ sudo ~/ssh-hardening/install.sh --user deploy --permit-open '127.0.0.1:*' \
     --fail2ban --ufw --allow 80/tcp --allow 443/tcp
 ```
 
-That allows keys only, no root, only `deploy`, and modern algorithms only; bans addresses after repeated SSH failures (fail2ban); and turns on ufw, denying everything incoming but SSH, 80 (Caddy's certificate challenge and redirect) and 443. `--permit-open '127.0.0.1:*'` lets `deploy` forward to the server's loopback addresses and nowhere else, for the dashboard's tunnel (without it, the tunnel fails with `administratively prohibited`); Docker picks the dashboard's port, so any port. The script refuses to run if `deploy` has no key, and asks sshd for the settings it actually applies (`sshd -T`): if another file overrides one, such as a `Match` block in `sshd_config` or Ubuntu's `50-cloud-init.conf`, it names the file and puts the old settings back.
+That allows keys only, no root, only `deploy`, and modern algorithms only; bans addresses after repeated SSH failures (fail2ban); and turns on ufw, denying everything incoming but SSH, 80 (certbot's challenge and the redirect to HTTPS) and 443. `--permit-open '127.0.0.1:*'` lets `deploy` forward to the server's loopback addresses and nowhere else, for the dashboard's tunnel (without it, the tunnel fails with `administratively prohibited`); Docker picks the dashboard's port, so any port. The script refuses to run if `deploy` has no key, and asks sshd for the settings it actually applies (`sshd -T`): if another file overrides one, such as a `Match` block in `sshd_config` or Ubuntu's `50-cloud-init.conf`, it names the file and puts the old settings back.
 
 Log in again from a new terminal before closing the old one. If you can't, `sudo ~/ssh-hardening/uninstall.sh` from the open session undoes it. Its [README](https://github.com/andregabrielmelo/ssh-hardening#readme) explains every setting, how to check them, and the host key prompt your machine shows on the next login.
 
 #### 4. The server's firewall
 
-Step 3 turned on ufw. Caddy runs on the host's own network, so ufw's rules for 80 and 443 apply to it. Docker's published ports bypass ufw: the gateway's is on loopback only, but the dashboard's is on every interface, so only the provider's firewall (step 1) drops it. See the bans with `sudo fail2ban-client status sshd`.
+Step 3 turned on ufw. nginx runs on the server itself, so ufw's rules for 80 and 443 apply to it. Docker's published ports bypass ufw: the gateway's is on loopback only, but the dashboard's is on every interface, so only the provider's firewall (step 1) drops it. See the bans with `sudo fail2ban-client status sshd`.
 
 #### 5. Shell and tools
 
@@ -233,7 +236,7 @@ Log out and back in for the group to apply. Membership of `docker` is as good as
 
 #### 7. DNS
 
-Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +short cartly.example.com` answers the new address: Caddy (step 10) can't get the certificate until it does.
+Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +short cartly.example.com` answers the new address: certbot (step 10) can't get the certificate until it does.
 
 #### 8. Copy the Compose files
 
@@ -269,26 +272,25 @@ docker compose up -d && docker compose ps
 
 `migrations` should have exited with 0 and `web` and `gateway` be running. If not, read `docker compose logs migrations web gateway`. `curl -sI http://127.0.0.1:8080/` on the server answers 200 from the gateway.
 
-#### 10. The edge: Caddy
+#### 10. The edge: nginx
 
-The server's shared Caddy terminates TLS for Cartly and any other site on it. Set it up as the portfolio's [`deploy/README.md`](https://github.com/andregabrielmelo/portfolio/blob/main/deploy/README.md) describes: its files go in `/home/deploy/caddy`, and its Caddyfile has a block for Cartly's host name:
+The server's shared nginx terminates TLS for Cartly and any other site on it. [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) has the files, and its README the commands:
 
-```text
-cartly.example.com {
-    reverse_proxy 127.0.0.1:8080
-}
-```
+1. Copy the folder to the server: `scp -r deploy/nginx deploy@<server-ip>:~/`, from the repository's root.
+2. Install nginx (1.25.1 or later, for `http2 on`; `nginx -v` shows it) and certbot, and replace Ubuntu's default site with `00-default.conf`, once per server.
+3. Get the certificate, `sudo certbot certonly --nginx -d cartly.example.com`, before enabling Cartly's site: `nginx -t` fails while its files are missing. Certbot's timer renews it and reloads nginx.
+4. Install `cartly.andremelo.me.conf` with your host name in `server_name` and the certificate's paths, then `sudo nginx -t && sudo systemctl reload nginx`.
 
-Start it with `docker compose up -d` in `/home/deploy/caddy`; it gets the certificate on its first request for the name, and renews it by itself. If Caddy is already running for other sites, add the block and reload it as that README says.
+If nginx is already running for other sites, only steps 3 and 4 are Cartly's.
 
 #### 11. Verify
 
-- `sudo ss -tlnp`: Caddy on 80 and 443, `docker-proxy` on `127.0.0.1:8080` and on the dashboard's port, and nothing else of the deployment's on a public address.
+- `sudo ss -tlnp`: nginx on 80 and 443, `docker-proxy` on `127.0.0.1:8080` and on the dashboard's port, and nothing else of the deployment's on a public address.
 - `curl -I https://cartly.example.com/` answers 200 with the CSP and HSTS headers; `/lists/x` answers 200 (index.html); `/missing.js` answers 404.
 - `curl -i https://cartly.example.com/api/auth/antiforgery-token` answers 204 with `Set-Cookie`, and `/api/nonexistent` the API's 404.
 - In a browser: registering sends an email with a button.
 - The dashboard: `docker compose port compose-dashboard 18888`, then `ssh -L 18888:127.0.0.1:<port> deploy@<server-ip>` and `http://localhost:18888`, with the token from `docker compose logs compose-dashboard`. From another machine, the dashboard's port must not answer.
-- A 502 means a proxy can't reach its upstream: Caddy's log names `127.0.0.1:8080` when the gateway is down, and `docker compose logs gateway` names the service the gateway can't reach; `docker compose ps` shows whether it's running.
+- A 502 means a proxy can't reach its upstream: `/var/log/nginx/error.log` names `127.0.0.1:8080` when the gateway is down, and `docker compose logs gateway` names the service the gateway can't reach; `docker compose ps` shows whether it's running.
 
 #### 12. Afterwards
 
@@ -323,7 +325,7 @@ The Compose deployment above follows these; sections 1 to 7 below apply them ste
 
 ## 2. Configure the reverse proxy
 
-The Compose deployment's gateway and the shared Caddy in front of it do all of this ([The gateway]({{< relref "stack/gateway" >}})): Caddy TLS, the gateway the rest. Any other proxy, ingress or CDN in front of Cartly needs the same:
+The Compose deployment's gateway and the shared nginx in front of it do all of this ([The gateway]({{< relref "stack/gateway" >}})): nginx TLS, the gateway the rest. Any other proxy, ingress or CDN in front of Cartly needs the same:
 
 - **Routes:** `/api/*` goes to the API with the `/api` prefix removed; everything else goes to the static files, with `index.html` for the app's routes (paths without a file extension), so a missing file stays a 404.
 - **TLS** ends at the proxy. Redirect HTTP to HTTPS there, if it listens on HTTP at all, and send `Strict-Transport-Security`.
