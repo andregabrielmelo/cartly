@@ -3,9 +3,10 @@ name: Publish
 # Builds the release from main, following Aspire's app lifecycle (https://aspire.dev/deployment/app-lifecycle/):
 # `aspire do push` builds the web, migrations and angular images and pushes them to GitHub's
 # container registry, tagged with the commit, and `aspire publish` writes the Compose file that
-# runs them, uploaded as this run's artifact. Deploying it to the server stays a manual step
-# (docs/content/guides/deploying.md). It doesn't run the tests again: a PR merges into main only
-# once the Backend and Frontend checks pass.
+# runs them, uploaded as this run's artifact. Then, once the server is set up for it (the
+# DEPLOY_HOST variable), the Deploy job runs deploy/server/deploy.sh on the server over SSH
+# (docs/content/guides/deploying.md, Automatic deploys). It doesn't run the tests again: a PR
+# merges into main only once the Backend and Frontend checks pass.
 on:
   push:
     branches:
@@ -39,6 +40,9 @@ jobs:
       # registry-endpoint and registry-repository parameters. GHCR needs a lowercase repository.
       Deployment__ImageTag: ${{ github.sha }}
       Parameters__registry_endpoint: ghcr.io
+      # Required in publish mode. The Compose file mounts it as ${GATEWAY_BINDMOUNT_0}, which the
+      # server's .env sets, so this value never reaches the server.
+      Deployment__CertificateDirectory: ./certs
 
     steps:
       - name: Checkout code
@@ -103,6 +107,46 @@ jobs:
               echo "| \`$image\` | \`$repository/$image:$Deployment__ImageTag\` |"
             done
             echo
-            echo "To deploy it, on the server set \`WEB_IMAGE\`, \`MIGRATIONS_IMAGE\` and \`ANGULAR_IMAGE\` in \`.env\` to these references, then run \`docker compose pull && docker compose up -d\`."
-            echo "If the AppHost's topology changed, replace \`docker-compose.yaml\` with the one in this run's \`deployment-$GITHUB_SHA\` artifact first, and add any new variable from its \`env.template\`."
+            echo "The Deploy job deploys it when the \`DEPLOY_HOST\` variable is set. By hand, on the server: \`~/cartly/deploy.sh $GITHUB_SHA\`."
+            echo "If the AppHost's topology changed, replace \`docker-compose.yaml\` with the one in this run's \`deployment-$GITHUB_SHA\` artifact first, and add any new variable from its \`env.template\`: the Deploy job refuses a release whose Compose file differs from the server's."
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Deploys the release on the server over SSH, with a key whose only command is deploy.sh (its
+  # forced command in authorized_keys), so a leaked key can only deploy a published commit. It
+  # skips until the DEPLOY_HOST repository variable is set. Its secrets live in the production
+  # environment, out of reach of the publish job, which runs the build's NuGet and npm packages;
+  # add required reviewers there to approve each deploy.
+  deploy:
+    name: Deploy
+    needs: publish
+    if: vars.DEPLOY_HOST != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: production
+    permissions: {} # the artifact comes from this run, which needs no token
+
+    steps:
+      - name: Download the Compose file
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: deployment-${{ github.sha }}
+          path: ${{ runner.temp }}/deployment
+
+      # The Compose file goes on standard input: deploy.sh refuses the release if it differs from
+      # the server's. The host key is pinned (DEPLOY_KNOWN_HOSTS), never scanned at deploy time.
+      - name: Deploy over SSH
+        env:
+          DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          : "${DEPLOY_SSH_KEY:?Set the DEPLOY_SSH_KEY secret in the production environment}"
+          : "${DEPLOY_KNOWN_HOSTS:?Set the DEPLOY_KNOWN_HOSTS secret in the production environment}"
+          ssh_dir="$RUNNER_TEMP/ssh"
+          install -m 0700 -d "$ssh_dir"
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$ssh_dir/key"
+          chmod 0600 "$ssh_dir/key"
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          ssh -i "$ssh_dir/key" -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$ssh_dir/known_hosts" \
+            "deploy@$DEPLOY_HOST" "$GITHUB_SHA" < "$RUNNER_TEMP/deployment/docker-compose.yaml"
