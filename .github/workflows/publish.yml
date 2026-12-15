@@ -40,9 +40,6 @@ jobs:
       # registry-endpoint and registry-repository parameters. GHCR needs a lowercase repository.
       Deployment__ImageTag: ${{ github.sha }}
       Parameters__registry_endpoint: ghcr.io
-      # Required in publish mode. The Compose file mounts it as ${GATEWAY_BINDMOUNT_0}, which the
-      # server's .env sets, so this value never reaches the server.
-      Deployment__CertificateDirectory: ./certs
 
     steps:
       - name: Checkout code
