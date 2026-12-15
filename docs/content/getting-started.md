@@ -58,9 +58,8 @@ dotnet run --project src/Cartly.AppHost
 The Aspire dashboard (`https://localhost:17243`) opens and starts, in order:
 
 - **Postgres** and **Redis** in containers with persistent data volumes, and **Redis Insight** to browse the cache;
-- **`migrations`** (Aspire's `AddEFMigrations()`), which runs `dotnet ef database update`;
 - **Mailpit**, which catches every email the API sends (confirmation and reset links, invitations);
-- **`web`**, the API, once the migrations have succeeded;
+- **`web`**, the API, which applies the migrations on startup;
 - **`angular`**, the frontend (`npm ci`, then `npm start`), whose dev server proxies `/api` to the API ([Reaching the API]({{< relref "guides/frontend#reaching-the-api" >}})).
 
 Open the app from the `angular` resource's `https://` URL in the dashboard, then register and open the confirmation link from Mailpit (its web UI is the `mailpit` resource's URL), or sign in as the development admin, `admin@example.com` / `Admin123!`. On the first run in Development the API seeds the database (`Infrastructure/Data/SeedData`): the admin, 25 members, and a few shopping lists each, two of them the admin's and some shared with the admin. Signed in, `/lists` shows your lists; open one to add items and prices, check them off, or share it (the invitation email lands in Mailpit, and its link opens `/invite`).
@@ -90,7 +89,7 @@ dotnet ef migrations add YourMigrationName \
   -o Data/Migrations
 ```
 
-The AppHost's `migrations` resource (`AddEFMigrations()`) applies the migrations before the API starts. The API also applies them on startup in Development (`DatabaseConfigurations.StartDatabase`), when it runs without the AppHost, and seeds the development data.
+Locally the API applies the migrations itself on startup in Development (`DatabaseConfigurations.StartDatabase`), with or without the AppHost, and seeds the development data. In the Compose deployment, the AppHost's `migrations` resource (`AddEFMigrations()`) applies them before the API starts.
 
 ## Further reading
 

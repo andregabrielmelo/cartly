@@ -1,3 +1,4 @@
+using Aspire.Hosting.EntityFrameworkCore;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using Cartly.AppHost.Extensions;
@@ -43,27 +44,36 @@ var tokenHashingKey = builder.AddParameter(
 
 var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj");
 
-// Applies the EF Core migrations, then exits: `dotnet ef database update` locally, a migration
-// bundle in a container when published.
-var migrations = api.AddEFMigrations("migrations")
-    .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase)
-    .RunDatabaseUpdateOnStart()
-    // The default image falls back to .NET 10's runtime; the projects target .NET 11.
-    .PublishAsMigrationBundle(
-        publishContainer: true,
-        baseImage: "mcr.microsoft.com/dotnet/aspnet:11.0"
-    )
-    .PublishAsDockerComposeService((_, service) => service.Restart = "no");
-
-// The API, HTTPS only. It starts once the migrations have succeeded.
+// The API, HTTPS only.
 api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache)
-    .WaitForCompletion(migrations);
+    .WaitFor(cache);
+
+// Applies the EF Core migrations, then exits: a migration bundle in a container, which the API
+// waits for in the Compose file. Publish mode only, for now: in Aspire 17.0.1 an API that waits
+// for its EF migrations resource starts without its reference-derived environment (Mailpit's host
+// and port) and fails its options validation (microsoft/aspire#18860, fixed by
+// microsoft/aspire#20198 after 17.0.1), so locally the API migrates the database itself (below).
+// Declared here, before the Angular app, because the Compose file lists services in declaration
+// order and deploy.sh refuses a release whose Compose file differs from the server's.
+IResourceBuilder<EFMigrationResource>? migrations = null;
+if (!builder.ExecutionContext.IsRunMode)
+{
+    migrations = api.AddEFMigrations("migrations")
+        .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+        .WithReference(applicationDatabase)
+        .WaitFor(applicationDatabase)
+        .RunDatabaseUpdateOnStart()
+        // The default image falls back to .NET 10's runtime; the projects target .NET 11.
+        .PublishAsMigrationBundle(
+            publishContainer: true,
+            baseImage: "mcr.microsoft.com/dotnet/aspnet:11.0"
+        )
+        .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+    api.WaitForCompletion(migrations);
+}
 
 // The Angular app
 var frontend = builder
@@ -75,6 +85,11 @@ if (builder.ExecutionContext.IsRunMode)
     // A development SMTP catcher: its web UI shows every email the API sends.
     var mailpit = builder.AddMailPit("mailpit");
     var smtp = mailpit.GetEndpoint("smtp");
+
+    // Locally the API migrates the database itself on startup, as it does in Development
+    // (DatabaseConfigurations.StartDatabase), until an Aspire release fixes the migrations
+    // resource above in run mode.
+    api.WaitFor(applicationDatabase);
 
     // Readiness (Postgres reachable): resources that WaitFor(api) start only once it's ready.
     api.WithHttpHealthCheck("/health", endpointName: "https")
@@ -133,7 +148,7 @@ else
                 service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
         );
 
-    migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
+    migrations!.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
 
     // The production build, served by a small static-site container. The gateway routes /api to
     // the API itself, so the site proxies nothing.
