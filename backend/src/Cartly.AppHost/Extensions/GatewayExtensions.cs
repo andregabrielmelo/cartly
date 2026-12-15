@@ -1,3 +1,4 @@
+using System.Globalization;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using Yarp.ReverseProxy.Transforms;
@@ -5,9 +6,10 @@ using Yarp.ReverseProxy.Transforms;
 namespace Cartly.AppHost.Extensions;
 
 /// <summary>
-/// The published gateway: Aspire's YARP container (Kestrel), the only service the internet
-/// reaches. It terminates TLS, routes <c>/api</c> to the API and everything else to the Angular
-/// app, and sets the security headers on every response.
+/// The published gateway: Aspire's YARP container (Kestrel), the one service the server's shared
+/// Caddy proxies to, over plain HTTP on loopback; Caddy terminates TLS (ADR 042). It routes
+/// <c>/api</c> to the API and everything else to the Angular app, and sets the security headers
+/// on every response.
 /// </summary>
 internal static class GatewayExtensions
 {
@@ -19,9 +21,6 @@ internal static class GatewayExtensions
         "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; "
         + "base-uri 'self'; frame-ancestors 'none'";
-
-    /// <summary>Where the certificate's folder is mounted inside the container.</summary>
-    private const string CertificatesPath = "/certs";
 
     /// <summary>
     /// Sets the security headers on every response of the route, errors included, replacing any
@@ -61,28 +60,30 @@ internal static class GatewayExtensions
             );
 
     /// <summary>
-    /// Serves HTTPS only, on <paramref name="containerPort"/>, with the certificate's PEM files from
-    /// the host's folder next to the Compose file (<c>./certs</c>, which certbot's deploy hook
-    /// fills: deploy/certbot/cartly-deploy-hook.sh). Aspire's certificate APIs apply only when
-    /// running locally, so Kestrel is configured directly.
+    /// Publishes the gateway's HTTP endpoint (YARP's own, container port 5000) on the host's
+    /// loopback only, at <paramref name="hostPort"/>, for the shared Caddy on the host. Aspire's
+    /// Compose publisher has no host address for a published port (an external endpoint comes out
+    /// as <c>"port:targetPort"</c>, on every interface, which Docker opens past the host's
+    /// firewall), so the Compose service's ports are written here.
     /// </summary>
-    public static IResourceBuilder<YarpResource> WithHttpsCertificateFiles(
+    public static IResourceBuilder<YarpResource> PublishOnLoopback(
         this IResourceBuilder<YarpResource> gateway,
-        int containerPort,
-        string hostCertificatesPath
-    ) =>
-        gateway
-            .WithBindMount(hostCertificatesPath, CertificatesPath, isReadOnly: true)
-            .WithEnvironment(
-                "Kestrel__Endpoints__https__Url",
-                $"https://+:{containerPort.ToString()}"
-            )
-            .WithEnvironment(
-                "Kestrel__Endpoints__https__Certificate__Path",
-                $"{CertificatesPath}/fullchain.pem"
-            )
-            .WithEnvironment(
-                "Kestrel__Endpoints__https__Certificate__KeyPath",
-                $"{CertificatesPath}/privkey.pem"
-            );
+        int hostPort
+    )
+    {
+        var http = gateway
+            .Resource.Annotations.OfType<EndpointAnnotation>()
+            .Single(endpoint => endpoint.Name == "http");
+        var containerPort = http.TargetPort
+            ?? throw new InvalidOperationException("The gateway's http endpoint has no port.");
+        return gateway.PublishAsDockerComposeService(
+            (_, service) =>
+                service.Ports = [
+                    string.Create(
+                        CultureInfo.InvariantCulture,
+                        $"127.0.0.1:{hostPort}:{containerPort}"
+                    ),
+                ]
+        );
+    }
 }

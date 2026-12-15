@@ -44,7 +44,7 @@ There is no pre-commit hook: run `dotnet csharpier format .` (from `backend/`) a
 - `backend/` - .NET solution (Clean Architecture: Core/UseCases/Infrastructure/Web + tests)
 - `frontend/` - Angular app
 - `docs/` - Hugo docs site (architecture, ADRs, guides) - deployed to GitHub Pages
-- `deploy/` - files for the production host (the certbot deploy hook) - see [Deploying](docs/content/guides/deploying.md)
+- `deploy/` - files for the production host (the deploy script, `server/deploy.sh`) - see [Deploying](docs/content/guides/deploying.md)
 - `.github/workflows/` - CI (build/test/lint per stack, PR conventions, secret scan, docs deploy) - see `.github/workflows/README.md`
 - `scripts/` - repo tooling: `BuildTestFormat.cs` (every CI check), `export-openapi.sh` (the API contract) and `check-doc-snippets.py` (the docs' code snippets)
 

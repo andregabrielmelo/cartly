@@ -7,24 +7,23 @@ aliases: ["/stack/nginx/"]
 # The gateway (YARP)
 
 ## Overview
-[YARP](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/yarp-overview) (Yet Another Reverse Proxy) is Microsoft's reverse proxy on ASP.NET Core and Kestrel. Aspire ships it as a container image, configured from the AppHost (`Aspire.Hosting.Yarp`, `AddYarp`). In Cartly's published Compose file it's the `gateway` service, the only one the internet reaches (port 443). It terminates TLS, routes `/api` to the API and everything else to the Angular app's static site, and sets the security headers on every response.
+[YARP](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/yarp-overview) (Yet Another Reverse Proxy) is Microsoft's reverse proxy on ASP.NET Core and Kestrel. Aspire ships it as a container image, configured from the AppHost (`Aspire.Hosting.Yarp`, `AddYarp`). In Cartly's published Compose file it's the `gateway` service, the only one with a fixed host port: plain HTTP on the server's `127.0.0.1:8080`, where the Caddy the server shares with other sites proxies `cartly.andremelo.me` ([ADR 042]({{< relref "architecture-decisions/adr-042-shared-caddy-edge" >}})). Caddy terminates TLS; the gateway routes `/api` to the API and everything else to the Angular app's static site, and sets the security headers on every response.
 
 It exists only in publish mode. Locally, the Angular dev server proxies `/api` to the API (`frontend/proxy.conf.mjs`), and Aspire starts everything else.
 
 ## Why Cartly uses it
-Aspire publishes the app as a Docker Compose file (ADR 002), and a public site needs an edge in front of it:
-- **TLS,** with a certificate that renews itself (certbot).
+Aspire publishes the app as a Docker Compose file (ADR 002), and a public site needs a proxy in front of it. TLS is the shared Caddy's, since the server hosts other sites too; the rest is Cartly's own, so it lives in the AppHost:
 - **One origin** for the app and `/api`. The API has no CORS, and its cookies are SameSite=Strict, so the browser must see both under one host ([ADR 015]({{< relref "architecture-decisions/adr-015-cookie-sessions-aspnetcore-identity" >}})).
 - **The SPA fallback:** Aspire's static-site container answers 404 for the app's routes (`/lists/…`), which must get `index.html`.
 - **The security headers** the API leaves to its host: the CSP, `nosniff`, `Referrer-Policy`, `X-Frame-Options` and HSTS ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})).
 
-The deployment used to run nginx on the server for all of this, with every container published on `127.0.0.1` and a site file kept in step with `.env`'s ports by hand. The gateway puts the edge in the Compose file instead: it's declared next to the services it routes to, finds them by service discovery rather than host ports, and the server runs nothing but Docker Compose and certbot.
+The deployment used to run nginx on the server for all of this, with every container published on `127.0.0.1` and a site file kept in step with `.env`'s ports by hand. The gateway puts Cartly's routes and headers in the Compose file instead: it's declared next to the services it routes to and finds them by service discovery rather than host ports, so Caddy needs one line for Cartly, whatever its services.
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `WithHttpsCertificateFiles` (Kestrel's HTTPS endpoint and the certificate's files).
-- **The certificate:** Let's Encrypt's, from certbot in standalone mode on the server, copied into `~/cartly/certs` (next to `docker-compose.yaml`) by `deploy/certbot/cartly-deploy-hook.sh` after every renewal. Its header comment has the install commands, and [Deploying]({{< relref "guides/deploying#10-the-certificate" >}}) the steps.
-- **In `.env`:** `GATEWAY_BINDMOUNT_0`, the host folder mounted at `/certs` (`./certs`), and `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
+- **The edge:** the shared Caddy, in `/home/deploy/caddy` on the server, whose Caddyfile, Compose file and instructions live in the portfolio's repository ([`deploy/caddy/` and `deploy/README.md`](https://github.com/andregabrielmelo/portfolio/tree/main/deploy)). Cartly's entry is `cartly.andremelo.me { reverse_proxy 127.0.0.1:8080 }`.
+- **In `.env`:** `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
 ## Usage in Cartly
 
@@ -47,13 +46,13 @@ yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
 `nonfile` is an ASP.NET Core route constraint: it matches a path whose last segment has no extension. The gateway reaches `web` and `angular` by service discovery, by their Compose service names, so neither has a host port.
 
 ### Forwarded headers
-On the `/api` route the gateway tells the API who the client is, how they connected, and which prefix it stripped. `Set` overwrites whatever the client sent, so a client can't pick its own address (and with it, its rate-limit partition):
+A request passes two proxies before the API: Caddy, which replaces any `X-Forwarded-For` the client sent with the client's address and sends `X-Forwarded-Proto: https`, then the gateway. Caddy runs on the host's network and reaches the gateway through Docker's port mapping, so the gateway's peer is the Compose network's gateway address (`172.30.0.1` for `172.30.0.0/24`). On the `/api` route the gateway appends that peer and its own scheme, and sets the prefix it stripped:
 
 `backend/src/Cartly.AppHost/AppHost.cs`:
 ```csharp
 .WithTransformXForwarded(
     "X-Forwarded-",
-    ForwardedTransformActions.Set,
+    ForwardedTransformActions.Append,
     xPrefix: ForwardedTransformActions.Off
 )
 // Set, not appended to a prefix the client sent.
@@ -62,7 +61,7 @@ On the `/api` route the gateway tells the API who the client is, how they connec
 
 YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
 
-The API honors them only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The AppHost pins the Compose network's subnet to the `compose-subnet` parameter (`COMPOSE_SUBNET` in `.env`, `WithNetworkSubnet`) and passes the same value to `web` as `ForwardedHeaders__KnownNetworks__0`, since the gateway's address on that network isn't fixed. It also removes Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED` from `web`, which would add a second forwarded-headers middleware. Without the subnet, the API sees every request as plain HTTP from the gateway: antiforgery, whose cookie is always `Secure`, refuses to issue tokens (a 500 on `/auth/antiforgery-token`), every anonymous client shares the gateway's rate-limit partition, and the API reference's links miss the `/api` prefix.
+So the API gets `X-Forwarded-For: <client>, 172.30.0.1` and `X-Forwarded-Proto: https, http`. It honors them only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})), and walks back through every hop it trusts (`ForwardLimit = null`): the gateway, then the network's gateway address, then the client, with `https`. It stops at the first address it doesn't trust, so a client can't pick its own address (and with it, its rate-limit partition) even through a proxy that kept what it sent. The gateway can't decide this itself: the YARP image's only switch, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, trusts every peer. The AppHost pins the Compose network's subnet to the `compose-subnet` parameter (`COMPOSE_SUBNET` in `.env`, `WithNetworkSubnet`) and passes the same value to `web` as `ForwardedHeaders__KnownNetworks__0`, since the gateway's address on that network isn't fixed. It also removes Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED` from `web`, which would add a second forwarded-headers middleware. Without the subnet, the API sees every request as plain HTTP from the gateway: antiforgery, whose cookie is always `Secure`, refuses to issue tokens (a 500 on `/auth/antiforgery-token`), every anonymous client shares the gateway's rate-limit partition, and the API reference's links miss the `/api` prefix.
 
 ### Security headers
 `WithSecurityHeaders` sets the same five headers on every route, the app and the API alike, on every response (`ResponseCondition.Always`, errors included), replacing any the destination sent, such as the API's own HSTS:
@@ -81,21 +80,23 @@ public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
 
 The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
 
-### TLS
-The gateway serves HTTPS only. Kestrel listens on container port 8443, published as the server's 443, with the certificate's PEM files from a bind mount of the host folder in `Deployment:CertificateDirectory` (`GATEWAY_BINDMOUNT_0` in `.env`; on the server, the folder certbot's deploy hook fills). An endpoint in `Kestrel:Endpoints` replaces `ASPNETCORE_URLS`, so nothing listens on HTTP:
+### The host port
+The gateway serves plain HTTP on YARP's own port, 5000, published as the server's `127.0.0.1:8080` only, where Caddy proxies to it. Aspire's Compose publisher has no host address for a published port (an external endpoint comes out as `"port:targetPort"`, on every interface, which Docker opens past ufw), so `PublishOnLoopback` writes the service's ports itself:
 
 `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
-gateway
-    .WithBindMount(hostCertificatesPath, CertificatesPath, isReadOnly: true)
-// ...
-    .WithEnvironment(
-        "Kestrel__Endpoints__https__Certificate__Path",
-        $"{CertificatesPath}/fullchain.pem"
-    )
+return gateway.PublishAsDockerComposeService(
+    (_, service) =>
+        service.Ports = [
+            string.Create(
+                CultureInfo.InvariantCulture,
+                $"127.0.0.1:{hostPort}:{containerPort}"
+            ),
+        ]
+);
 ```
 
-Aspire's own certificate APIs apply only when running locally, so the AppHost configures Kestrel directly. Only the `https` endpoint is external: `WithExternalHttpEndpoints` would publish YARP's internal HTTP endpoint too.
+The published file has `ports: ["127.0.0.1:8080:5000"]` for `gateway`. Caddy's certificates and HTTP-to-HTTPS redirect cover Cartly with nothing in the Compose file.
 
 ## Project conventions
 - **Change the gateway in the AppHost,** then publish and copy the Compose file. The server's `docker-compose.yaml` is never edited by hand.
@@ -105,17 +106,15 @@ Aspire's own certificate APIs apply only when running locally, so the AppHost co
 
 ## Gotchas and limitations
 - **Scalar's page is blocked by the CSP.** Scalar's page at `/api/scalar/v1` starts with an inline module script, and the `/api` route sends the app's CSP (`script-src 'self'`), so the browser refuses it. The OpenAPI document (`/api/openapi/v1.json`) is unaffected. Scalar needs a route of its own, ordered before `/api`, whose CSP allows `'unsafe-inline'` scripts, as the nginx site had.
-- **No HTTP.** Nothing answers on port 80, except certbot while it renews, so `http://` links fail instead of redirecting. HSTS sends returning browsers to HTTPS by themselves.
-- **Kestrel reads the certificate at startup.** The deploy hook restarts the gateway after copying a renewed certificate; without the hook, the gateway serves the old one until it expires.
-- **The private key must be readable by the container's user** (1654 in Aspire's YARP image). The deploy hook installs `privkey.pem` with mode `0600` owned by that uid; a key owned by root stops Kestrel from starting.
+- **Check through Caddy.** A request straight to `127.0.0.1:8080` on the server has no `X-Forwarded-Proto: https`, so the API sees plain HTTP and antiforgery won't issue tokens to it. `curl https://cartly.andremelo.me/...` is the real path.
+- **Port 8080 on the host's loopback is Cartly's.** Another site behind the same Caddy needs a port of its own.
 - **The static site's endpoint needs `http` as its scheme.** `PublishAsStaticWebsite` declares it as `tcp`, and the gateway's routes then fail to resolve it ("Cannot find a http or https endpoint"); the AppHost sets the scheme.
 - **The image is a preview.** Aspire picks the YARP image (`mcr.microsoft.com/dotnet/nightly/yarp`, a `-preview` tag); a new Aspire version can change it.
-- **HSTS is sticky.** Browsers remember it for `max-age`, so add `includeSubDomains` only once every subdomain serves HTTPS.
-- **DNS must point at this server** before certbot can validate the domain. Check with `dig +short cartly.andremelo.me`.
+- **HSTS is sticky.** Browsers remember it for `max-age`, so add `includeSubDomains` only once every subdomain serves HTTPS. The gateway sends it over plain HTTP to Caddy, which passes it on over HTTPS, where browsers honor it.
+- **DNS must point at this server** before Caddy can get the certificate. Check with `dig +short cartly.andremelo.me`.
 
 ## Further reading
 - [YARP overview](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/yarp-overview), its [transforms](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/transforms) and [route matching](https://learn.microsoft.com/aspnet/core/fundamentals/servers/yarp/config-files)
 - [Aspire YARP integration](https://learn.microsoft.com/dotnet/aspire/proxies/yarp-integration)
-- [Kestrel HTTPS endpoints](https://learn.microsoft.com/aspnet/core/fundamentals/servers/kestrel/endpoints)
-- [Certbot's standalone mode](https://eff-certbot.readthedocs.io/en/stable/using.html#standalone)
+- [Caddy's `reverse_proxy`](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy), its forwarded headers, and [automatic HTTPS](https://caddyserver.com/docs/automatic-https)
 - [Configure ASP.NET Core to work with proxy servers](https://learn.microsoft.com/aspnet/core/host-and-deploy/proxy-load-balancer)
