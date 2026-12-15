@@ -77,6 +77,31 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         again.Items.ShouldHaveSingleItem().Id.ShouldBe(itemId);
     }
 
+    /// <summary>
+    /// An item's id is its key across every list, so an id another list already uses is refused
+    /// with a 409, never a failed insert (a 500).
+    /// </summary>
+    [Fact]
+    public async Task ReturnsConflictGivenAnItemIdAnotherListUses()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var first = await CreateAsync(session);
+        var second = await CreateAsync(session);
+        var itemId = Guid.CreateVersion7();
+        await AddItemAsync(session, first.Id, new { itemId, name = "Milk" });
+
+        var response = await session.Client.PostAsync(
+            $"/shopping-lists/{second.Id}/items",
+            Body(new { itemId, name = "Milk" }),
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await ProblemDetail.OfAsync(response)).ShouldBe(
+            "This item id is already used. Add the item with a new id."
+        );
+    }
+
     [Theory]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Piece" }""")]
     [InlineData("""{ "name": "Milk", "unitPrice": 1.999 }""")]

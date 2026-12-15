@@ -2032,7 +2032,7 @@ export interface operations {
           'application/problem+json': components['schemas']['ProblemDetails'];
         };
       };
-      /** @description The list is full */
+      /** @description The list is full, or another list already uses the item id */
       409: {
         headers: {
           [name: string]: unknown;

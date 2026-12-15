@@ -25,6 +25,14 @@ public static class ShoppingListErrors
 
     public static readonly Error ItemNeedsQuantity = Result.Invalid("A unit needs a quantity.");
 
+    /// <summary>
+    /// An item id the client made that another list's item already has: an item's id is its key
+    /// across every list.
+    /// </summary>
+    public static readonly Error ItemIdTaken = Result.Conflict(
+        "This item id is already used. Add the item with a new id."
+    );
+
     public static readonly Error OwnerOnlyUpdate = Result.Forbidden(
         "Only the list's owner can rename it or change its store."
     );

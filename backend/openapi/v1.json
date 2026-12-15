@@ -1280,7 +1280,7 @@
             }
           },
           "409": {
-            "description": "The list is full",
+            "description": "The list is full, or another list already uses the item id",
             "content": {
               "application/problem+json": {
                 "schema": {

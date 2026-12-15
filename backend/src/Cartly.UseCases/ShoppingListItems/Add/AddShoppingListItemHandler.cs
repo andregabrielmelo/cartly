@@ -34,6 +34,22 @@ public class AddShoppingListItemHandler(
         }
 
         var itemId = command.ItemId ?? ShoppingListItemId.New();
+        // A client's id that's on this list is a repeat, which AddItem ignores. One that another
+        // list's item has would fail the insert, since an item's id is its key across every list,
+        // so it's refused here. Two lists racing for one new id can still fail the insert; only a
+        // client reusing ids would.
+        if (
+            command.ItemId is not null
+            && list.Items.All(item => item.Id != itemId)
+            && await shoppingLists.AnyAsync(
+                new ShoppingListByItemIdSpecification(itemId),
+                cancellationToken
+            )
+        )
+        {
+            return ShoppingListErrors.ItemIdTaken;
+        }
+
         // A quantity is sent as a value and an optional unit (a piece when none is sent).
         Quantity? quantity = null;
         if (command.Quantity is not null || command.Unit is not null)

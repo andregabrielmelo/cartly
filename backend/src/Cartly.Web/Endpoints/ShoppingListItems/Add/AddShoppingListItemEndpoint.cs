@@ -26,7 +26,7 @@ public class AddShoppingListItemEndpoint(IMediator mediator)
             s.Responses[200] = "The list with the item";
             s.Responses[400] = "Invalid request data";
             s.Responses[404] = "No such list, or not yours";
-            s.Responses[409] = "The list is full";
+            s.Responses[409] = "The list is full, or another list already uses the item id";
         });
 
         Tags("ShoppingLists");
