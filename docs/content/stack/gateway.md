@@ -62,8 +62,7 @@ On the `/api` route the gateway tells the API who the client is, how they connec
 
 YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
 
-> [!WARNING]
-> **The API doesn't honor these headers yet.** It takes `X-Forwarded-For`, `-Proto` and `-Prefix` only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks`, and forwards nothing when both are empty ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The published Compose file sets neither. Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, which the AppHost leaves on `web`, doesn't change that: it configures the same `ForwardedHeadersOptions`, and the API's own configuration runs after it. Until the API trusts the gateway, every anonymous client shares the gateway's rate-limit partition, requests reach the API as plain HTTP (and antiforgery, whose cookie is `Secure` always, refuses to issue or check tokens over it), and the API reference's links miss the `/api` prefix.
+The API honors them only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})). The AppHost pins the Compose network's subnet to the `compose-subnet` parameter (`COMPOSE_SUBNET` in `.env`, `WithNetworkSubnet`) and passes the same value to `web` as `ForwardedHeaders__KnownNetworks__0`, since the gateway's address on that network isn't fixed. It also removes Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED` from `web`, which would add a second forwarded-headers middleware. Without the subnet, the API sees every request as plain HTTP from the gateway: antiforgery, whose cookie is always `Secure`, refuses to issue tokens (a 500 on `/auth/antiforgery-token`), every anonymous client shares the gateway's rate-limit partition, and the API reference's links miss the `/api` prefix.
 
 ### Security headers
 `WithSecurityHeaders` sets the same five headers on every route, the app and the API alike, on every response (`ResponseCondition.Always`, errors included), replacing any the destination sent, such as the API's own HSTS:
@@ -83,12 +82,12 @@ public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
 The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
 
 ### TLS
-The gateway serves HTTPS only. Kestrel listens on container port 8443, published as the server's 443, with the certificate's PEM files from the `./certs` bind mount. An endpoint in `Kestrel:Endpoints` replaces `ASPNETCORE_URLS`, so nothing listens on HTTP:
+The gateway serves HTTPS only. Kestrel listens on container port 8443, published as the server's 443, with the certificate's PEM files from a bind mount of the host folder in `Deployment:CertificateDirectory` (`GATEWAY_BINDMOUNT_0` in `.env`; on the server, the folder certbot's deploy hook fills). An endpoint in `Kestrel:Endpoints` replaces `ASPNETCORE_URLS`, so nothing listens on HTTP:
 
 `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 gateway
-    .WithBindMount("./certs", CertificatesPath, isReadOnly: true)
+    .WithBindMount(hostCertificatesPath, CertificatesPath, isReadOnly: true)
 // ...
     .WithEnvironment(
         "Kestrel__Endpoints__https__Certificate__Path",
