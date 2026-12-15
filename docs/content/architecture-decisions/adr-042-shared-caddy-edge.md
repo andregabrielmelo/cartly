@@ -6,7 +6,7 @@ weight: 420
 # ADR 042: The gateway sits behind a Caddy the server shares
 
 ## Status
-Accepted. Decided on 2026-12-14. Amends [ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}) (the edge: TLS and the public ports move from the gateway to a Caddy the server shares with other sites; certbot goes).
+Superseded by [ADR 043]({{< relref "architecture-decisions/adr-043-shared-nginx-edge" >}}). Decided on 2026-12-14. Amends [ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}}) (the edge: TLS and the public ports move from the gateway to a Caddy the server shares with other sites; certbot goes).
 
 ## Context
 Under ADR 033 Cartly's YARP gateway was the server's edge: it held ports 443 on every interface, with a Let's Encrypt certificate that certbot, in standalone mode on port 80, renewed and a deploy hook copied into the gateway's bind mount. That works while Cartly is the server's only site.

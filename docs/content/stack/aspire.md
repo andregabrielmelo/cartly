@@ -135,7 +135,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 - **The API** gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address, and trusts forwarded headers from the Compose network, whose subnet is the `compose-subnet` parameter (`WithNetworkSubnet`).
 - **The images** (`web`, `migrations`, `angular`) go to the registry in the `registry-endpoint` and `registry-repository` parameters (`AddContainerRegistry`), tagged with `Deployment:ImageTag`, which publishing requires: the commit SHA, so a release can be rolled back.
 - **`angular`** is the `ng build` output in Aspire's static-site container (`PublishAsStaticWebsite`), built on `node:24-slim`.
-- **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a fixed host port: plain HTTP on the server's `127.0.0.1:8080` (`PublishOnLoopback`), behind the server's shared Caddy, which terminates TLS. It routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
+- **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a fixed host port: plain HTTP on the server's `127.0.0.1:8080` (`PublishOnLoopback`), behind the server's shared nginx, which terminates TLS. It routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
 
 The output has those, Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
 
