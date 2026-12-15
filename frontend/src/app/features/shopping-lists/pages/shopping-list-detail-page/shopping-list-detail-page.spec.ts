@@ -189,6 +189,41 @@ describe('ShoppingListDetailPage', () => {
     httpMock.verify();
   });
 
+  it('sends quick checks one after another, and shows the last answer once all are done', async () => {
+    const toBuy = aList({
+      items: [anItem({ id: 'apples', name: 'Apples' }), anItem({ id: 'bread', name: 'Bread' })],
+    });
+    const { element, httpMock, render, names } = await setup(toBuy);
+
+    element.querySelector<HTMLInputElement>('#item-apples')!.click();
+    element.querySelector<HTMLInputElement>('#item-bread')!.click();
+    await render();
+    expect(names('In the cart')).toEqual(['Apples', 'Bread']);
+
+    // Two writes at once would race the list's version, and the second would get a 409.
+    const first = httpMock.expectOne('api/shopping-lists/list-1/items/apples');
+    httpMock.expectNone('api/shopping-lists/list-1/items/bread');
+    first.flush({
+      ...toBuy,
+      version: 2,
+      items: toBuy.items.map((item) => ({ ...item, isChecked: item.id === 'apples' })),
+    });
+    await render();
+    // Bread is still on its way, so it stays in the cart rather than flickering back.
+    expect(names('In the cart')).toEqual(['Apples', 'Bread']);
+
+    const second = httpMock.expectOne('api/shopping-lists/list-1/items/bread');
+    expect(second.request.body).toEqual({ checked: true });
+    second.flush({
+      ...toBuy,
+      version: 3,
+      items: toBuy.items.map((item) => ({ ...item, isChecked: true })),
+    });
+    await render();
+    expect(names('In the cart')).toEqual(['Apples', 'Bread']);
+    httpMock.verify();
+  });
+
   it('labels each checkbox with its item', async () => {
     const { element } = await setup(shopping);
 

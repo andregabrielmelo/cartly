@@ -23,7 +23,7 @@ import type { HlmAlertDialog } from '@spartan-ng/helm/alert-dialog';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
 import { HlmButton } from '@spartan-ng/helm/button';
 import type { Observable } from 'rxjs';
-import { concatMap, from, last } from 'rxjs';
+import { EMPTY, Subject, catchError, concatMap, from, last, tap } from 'rxjs';
 import { problemMessage } from '../../../../core/types/problem';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { ShoppingListItemDialog } from '../../components/shopping-list-item-dialog/shopping-list-item-dialog';
@@ -45,13 +45,22 @@ import { ShoppingListItemRow } from '../../components/shopping-list-item-row/sho
 /** "1 item", "3 items". */
 const items = (count: number) => `${count} ${count === 1 ? 'item' : 'items'}`;
 
+/** A write waiting its turn, with the list as it was shown before its optimistic change. */
+interface QueuedWrite {
+  readonly request: Observable<ShoppingList>;
+  readonly before: ShoppingList;
+  readonly success?: string;
+}
+
 /**
  * One list, for shopping, as a checklist (after AnyList, Bring! and Google Keep): an "Add an
  * item" bar, the items still to buy, and the ones in the cart below in a section that folds and
  * can be unchecked or cleared at once. Adding, checking and removing show at once and are rolled
  * back if the server refuses; every write answers with the whole list, which replaces what's
- * shown. When the list changed elsewhere (409 or 412), it's loaded again. The page holds the
- * data and the writes; its parts (header, quick add, item rows, dialogs) only show and ask.
+ * shown. The page's writes go out one at a time, since two at once would race the list's
+ * version (ADR 024). When the list changed elsewhere (409 or 412), it's loaded again. The page
+ * holds the data and the writes; its parts (header, quick add, item rows, dialogs) only show and
+ * ask.
  */
 @Component({
   selector: 'app-shopping-list-detail-page',
@@ -116,6 +125,35 @@ export class ShoppingListDetailPage {
   private readonly leaveDialog = viewChild<HlmAlertDialog>('leaveDialog');
   private readonly removeCheckedDialog = viewChild<HlmAlertDialog>('removeCheckedDialog');
 
+  /**
+   * The item writes, sent one at a time: two writes to one list at once would race its version
+   * (ADR 024), and the server refuses the second with a 409. Not tied to the page's lifetime, so
+   * a write already made still reaches the server when the user leaves the page.
+   */
+  private readonly writes = new Subject<QueuedWrite>();
+  /** Writes queued or on their way. While any is, the optimistic list stays shown. */
+  private pendingWrites = 0;
+
+  constructor() {
+    this.writes
+      .pipe(
+        concatMap((write) =>
+          write.request.pipe(
+            tap({
+              next: (list) => {
+                this.written(list, write);
+              },
+              error: (error: HttpErrorResponse) => {
+                this.writeFailed(error, write);
+              },
+            }),
+            catchError(() => EMPTY),
+          ),
+        ),
+      )
+      .subscribe();
+  }
+
   money(amount: number | null | undefined): string {
     return formatMoney(amount, this.list()?.currency ?? 'BRL');
   }
@@ -138,7 +176,7 @@ export class ShoppingListDetailPage {
       unitPrice: null,
       lineTotal: null,
       isChecked: false,
-      addedBy: list.ownerId,
+      addedBy: this.currentUser.profile()?.id ?? list.ownerId,
       addedAtUtc: new Date().toISOString(),
       checkedBy: null,
       checkedAtUtc: null,
@@ -292,31 +330,37 @@ export class ShoppingListDetailPage {
   }
 
   /**
-   * Sends a write; its answer becomes the list. On a refusal, the list goes back to
-   * `before` (what was shown before an optimistic change) until it's loaded again.
+   * Queues a write, sent once the writes before it are answered. Its answer becomes the list
+   * when no other write is waiting; until then the optimistic list stays, so a later change
+   * doesn't flicker back. On a refusal, the list goes back to `before` (what was shown before
+   * its optimistic change), or keeps the later changes still on their way, until it's loaded
+   * again.
    */
-  private write(request: Observable<ShoppingList>, before?: ShoppingList, success?: string): void {
+  private write(request: Observable<ShoppingList>, before: ShoppingList, success?: string): void {
     this.message.set(null);
-    request.subscribe({
-      next: (list) => {
-        this.list.set(withKnownUsers(list, this.list()));
-        if (success) {
-          toast.success(success);
-        }
-      },
-      error: (error: HttpErrorResponse) => {
-        if (before) {
-          this.list.set(before);
-        }
-        this.failed(error);
-      },
-    });
+    this.pendingWrites++;
+    this.writes.next({ request, before, success });
   }
 
-  /**
-   * Sends one write per item, one after another: writes to one list at the same time would race
-   * its version (ADR 024). The last answer becomes the list.
-   */
+  private written(list: ShoppingList, write: QueuedWrite): void {
+    this.pendingWrites--;
+    if (this.pendingWrites === 0) {
+      this.list.set(withKnownUsers(list, this.list()));
+    }
+    if (write.success) {
+      toast.success(write.success);
+    }
+  }
+
+  private writeFailed(error: HttpErrorResponse, write: QueuedWrite): void {
+    this.pendingWrites--;
+    if (this.pendingWrites === 0) {
+      this.list.set(write.before);
+    }
+    this.failed(error);
+  }
+
+  /** Sends one write per item, one after another, as one queued write. The last answer counts. */
   private writeEach(
     targets: readonly ShoppingListItem[],
     request: (item: ShoppingListItem) => Observable<ShoppingList>,
