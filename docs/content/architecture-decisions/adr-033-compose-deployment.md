@@ -28,7 +28,7 @@ Alternatives considered:
 - **The app:** `angular` is the `ng build` output in Aspire's static-site container.
 - **The edge:** `gateway` is Aspire's YARP container, the only service with a host port (443). It terminates TLS with a Let's Encrypt certificate that certbot renews on the server, routes `/api` (stripped, with `X-Forwarded-*` set) to `web` and everything else to `angular` with the SPA fallback, and sets the security headers on every route.
 - **Settings:** only what depends on the deployment is a parameter (the mail server, `webapp-url`, the registry), and secrets (`jwt-signing-key`, `mailserver-password`, the generated database and Redis passwords) go into `.env`, never into the repository or an image.
-- **The server** runs only Docker Compose and certbot. Deploying stays manual: copy the Compose file, set `.env`, `docker compose pull && up -d` ([Deploying]({{< relref "guides/deploying" >}})).
+- **The server** runs only Docker Compose and certbot. Deploying a release is `deploy/server/deploy.sh <sha>`, which `publish.yml`'s `Deploy` job runs over SSH with a key that can run nothing else; a topology change still means copying the Compose file and setting `.env` by hand ([Deploying]({{< relref "guides/deploying#automatic-deploys" >}})).
 
 ## Consequences
 - One topology for development and production; a new service or setting is added once.

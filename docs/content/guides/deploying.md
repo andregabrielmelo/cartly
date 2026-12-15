@@ -58,7 +58,7 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 ### Release (where you build)
 
-Merging a release or hotfix into `main` does this in CI: [`publish.yml`](https://github.com/andregabrielmelo/cartly/blob/main/.github/workflows/publish.yml) pushes the three images to `ghcr.io/<owner>/cartly/<name>:<commit SHA>`, attaches the Compose file and a blank `env.template` to the run (`deployment-<sha>`), and lists the image references in the run's summary. To deploy it, set `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE` in the server's `.env` to them and run `docker compose pull && docker compose up -d`. By hand, from the repository's `backend/` (the Aspire CLI comes from the tool manifest, `dotnet tool restore`):
+Merging a release or hotfix into `main` does this in CI: [`publish.yml`](https://github.com/andregabrielmelo/cartly/blob/main/.github/workflows/publish.yml) pushes the three images to `ghcr.io/<owner>/cartly/<name>:<commit SHA>`, attaches the Compose file and a blank `env.template` to the run (`deployment-<sha>`), and lists the image references in the run's summary. Its `Deploy` job then puts the release on the server, once [automatic deploys](#automatic-deploys) are set up; until then, run `~/cartly/deploy.sh <commit SHA>` on the server. By hand, from the repository's `backend/` (the Aspire CLI comes from the tool manifest, `dotnet tool restore`):
 
 ```bash
 docker login ghcr.io                                         # or your registry
@@ -93,11 +93,45 @@ The gateway sets `X-Forwarded-For` (overwriting whatever the client sent), `X-Fo
 Setting one up from scratch, or moving to another: see [A new server, step by step](#a-new-server-step-by-step). Day to day:
 
 - **Start or update:** `docker compose pull && docker compose up -d`. Compose starts `postgres`, runs `migrations` to completion, then starts `web`. If a migration fails, `web` isn't started: read `docker compose logs migrations`.
-- **Roll back:** put the previous tag back in `WEB_IMAGE`, `MIGRATIONS_IMAGE` and `ANGULAR_IMAGE`, and `docker compose up -d` again, as long as the schema still suits the older version (section 4: add before you remove).
+- **Deploy a release:** `~/cartly/deploy.sh <commit SHA>` sets the three `*_IMAGE` lines in `.env` to that commit's images, pulls and starts them. `.env` changes only once the release is up; if it fails, the script starts the previous release again. The `Deploy` job runs the same script ([Automatic deploys](#automatic-deploys)).
+- **Roll back:** `~/cartly/deploy.sh <an older commit SHA>`, as long as the schema still suits the older version (section 4: add before you remove). Each release's SHA is in its Publish run.
 - **The dashboard:** `docker compose port compose-dashboard 18888` prints its host port; then `ssh -L 18888:127.0.0.1:<that port> <server>`, and open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`. The port changes when the container is recreated.
 - **The certificate** renews by itself: certbot's timer renews it, and its deploy hook copies it into `./certs` and restarts the gateway (step 10).
 - **Check** what listens publicly: `ss -tlnp` shows `docker-proxy` on 443 and on the dashboard's port, and nothing else of the deployment's.
 - Back up the volumes (section 7).
+
+### Automatic deploys
+
+After `Publish` pushes a release, its `Deploy` job connects to the server over SSH and runs [`deploy/server/deploy.sh`](https://github.com/andregabrielmelo/cartly/blob/main/deploy/server/deploy.sh) with the commit's SHA, sending the release's `docker-compose.yaml` on standard input. The job's key is good for nothing else: `authorized_keys` gives it the script as its forced command, with `restrict` (no shell, no forwarding, no terminal), and the script accepts only a commit SHA. The `deploy` user can run Docker, which is as good as root, so a CI key that could open a shell would put the server in the hands of anyone who reads the secret.
+
+The script deploys only a release whose Compose file is the server's: when the AppHost's topology changes (a new service, a new variable), it prints the difference and fails the job. Put the new `docker-compose.yaml` from the run's `deployment-<sha>` artifact on the server, add any new variable from its `env.template` to `.env`, and run `~/cartly/deploy.sh <sha>` by hand. A release that changes the schema is migrated as it's deployed, so every migration must suit the release still running (section 4: add before you remove).
+
+To set it up, once the server runs ([step 9](#9-start-the-data-and-the-api)):
+
+1. **The script.** From the repository, copy it to the server and make it executable: `scp deploy/server/deploy.sh deploy@<server-ip>:~/cartly/`, then `chmod 755 ~/cartly/deploy.sh` there. Try it with the release that's running: `~/cartly/deploy.sh <its SHA>`.
+2. **The Compose file.** The server's `docker-compose.yaml` must be the one CI writes: if you published it yourself, replace it with the one in the latest Publish run's `deployment-<sha>` artifact.
+3. **A key for CI.** On your machine, make a key without a passphrase, used for nothing else:
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C cartly-deploy -f cartly-deploy
+   ```
+
+   On the server, add its public half to `~/.ssh/authorized_keys` as one line, with the forced command in front:
+
+   ```text
+   restrict,command="/home/deploy/cartly/deploy.sh" ssh-ed25519 AAAA… cartly-deploy
+   ```
+
+4. **The host key**, so the job trusts only your server. On the server, over your own SSH session:
+
+   ```bash
+   echo "cartly.example.com $(cut -d' ' -f1,2 /etc/ssh/ssh_host_ed25519_key.pub)"
+   ```
+
+5. **GitHub.** In the repository's Settings → Environments, create `production` and add two secrets: `DEPLOY_SSH_KEY`, the private key file `cartly-deploy`, and `DEPLOY_KNOWN_HOSTS`, the line from step 4. Add required reviewers there to approve each deploy. Then, under Settings → Secrets and variables → Actions → Variables, add the repository variable `DEPLOY_HOST`, `cartly.example.com`: the job skips while it's unset. Delete `cartly-deploy` from your machine.
+6. **SSH from GitHub.** GitHub's hosted runners connect from many changing addresses, so a provider firewall that allows port 22 only from your own address ([step 1](#1-the-hosting-providers-firewall)) blocks the job. Allow 22 from anywhere (keys only, with fail2ban: [step 3](#3-harden-ssh-fail2ban-and-ufw)), or use a self-hosted runner on another machine with a fixed address.
+
+Check it by running the Publish workflow on `main` (Actions → Publish → Run workflow): the `Deploy` job's log ends with `docker compose ps` and `Deployed <sha>`. To stop automatic deploys, delete `DEPLOY_HOST`; to revoke the key, delete its line from `authorized_keys`.
 
 ### A new server, step by step
 
@@ -116,7 +150,7 @@ The dump includes the `data_protection_keys` table, so sessions and emailed link
 
 #### 1. The hosting provider's firewall
 
-Allow inbound TCP 22 (only from your own address, if you can), 80 (certbot's challenge) and 443, for IPv4 and IPv6, and nothing else. It's what keeps the dashboard's published port private, since Docker's published ports bypass ufw (step 4).
+Allow inbound TCP 22 (only from your own address, if you can, unless you'll set up [automatic deploys](#automatic-deploys)), 80 (certbot's challenge) and 443, for IPv4 and IPv6, and nothing else. It's what keeps the dashboard's published port private, since Docker's published ports bypass ufw (step 4).
 
 #### 2. First login as root
 
@@ -252,6 +286,7 @@ sudo certbot renew --dry-run
 
 #### 12. Afterwards
 
+- Set up [automatic deploys](#automatic-deploys), if you want each release deployed as it's published.
 - Schedule the database backups (section 7), off the server.
 - Raise the DNS TTL again.
 - Retire the old server once the new one has served for a few days.
@@ -357,4 +392,5 @@ The probes (`/alive`, `/health`) are mapped only in Development. To use them for
 - [ ] The hosting provider's firewall allows only 22, 80 and 443.
 - [ ] Nothing but the proxy is reachable from the internet; the API has no published port, and the provider's firewall drops the dashboard's.
 - [ ] Migrations ran before the API started.
+- [ ] With automatic deploys, the CI key's line in `authorized_keys` starts with `restrict,command="/home/deploy/cartly/deploy.sh"`, and its secrets are in the `production` environment.
 - [ ] Postgres backups run, and a restore has been tested.

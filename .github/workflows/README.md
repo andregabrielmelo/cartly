@@ -4,13 +4,13 @@
 |---|---|---|---|
 | [`backend.yml`](backend.yml) | pushes to `main`/`develop` and PRs into them that touch the backend; manual | `Backend` | Restore, format check, build, OpenAPI check and every test |
 | [`frontend.yml`](frontend.yml) | pushes to `main`/`develop` and PRs into them that touch the frontend; manual | `Frontend` | API types check, format check, lint, tests and the production build |
-| [`publish.yml`](publish.yml) | pushes to `main` (a merged release or hotfix); manual on `main` | `Publish` | Pushes the images to ghcr.io, tagged with the commit, and attaches the Compose file |
+| [`publish.yml`](publish.yml) | pushes to `main` (a merged release or hotfix); manual on `main` | `Publish`, `Deploy` | Pushes the images to ghcr.io, tagged with the commit, and attaches the Compose file; then deploys them to the server over SSH, once `DEPLOY_HOST` is set |
 | [`codeql.yml`](codeql.yml) | pushes to `main`/`develop`, PRs into them, weekly | `CodeQL (<language>)` | Security and quality scan of the C#, the TypeScript and the workflows |
 | [`docs.yml`](docs.yml) | PRs that touch the docs or the code they quote; pushes to `main` that touch `docs/` | `Docs`, `Deploy to GitHub Pages` | Checks the doc snippets and builds the Hugo site; on `main`, deploys it to Pages |
 | [`pr-conventions.yml`](pr-conventions.yml) | every PR | `Gitflow branch`, `Conventional Commits` | Branch name and target, commit messages |
 | [`secret-scan.yml`](secret-scan.yml) | every PR, pushes to `main`/`develop` | `Secret scan` | gitleaks over the whole history |
 
-A change goes through them like this. A feature PR into `develop` runs the build workflows for the sides it touches, plus CodeQL, the conventions and the secret scan. A release PR into `main` runs the same checks. Merging it runs `publish.yml`, which leaves the images in the registry and the Compose file in the run. Deploying them to the server is manual ([`deploying.md`](../../docs/content/guides/deploying.md)).
+A change goes through them like this. A feature PR into `develop` runs the build workflows for the sides it touches, plus CodeQL, the conventions and the secret scan. A release PR into `main` runs the same checks. Merging it runs `publish.yml`, which leaves the images in the registry and the Compose file in the run, then deploys them to the server ([`deploying.md`](../../docs/content/guides/deploying.md), Automatic deploys).
 
 ## `backend.yml`
 
@@ -41,14 +41,20 @@ It runs on pushes to `main`/`develop`, on PRs into them that touch `frontend/**`
 
 ## `publish.yml`
 
-It runs on every push to `main`, which happens when a `release/*` or `hotfix/*` PR merges. It follows [Aspire's app lifecycle](https://aspire.dev/deployment/app-lifecycle/): CI builds and pushes, and the server only pulls and runs. The one job, **`Publish`**:
+It runs on every push to `main`, which happens when a `release/*` or `hotfix/*` PR merges. It follows [Aspire's app lifecycle](https://aspire.dev/deployment/app-lifecycle/): CI builds and pushes, and the server only pulls and runs. The first job, **`Publish`**:
 1. Restores the Aspire CLI from the tool manifest (`backend/.config/dotnet-tools.json`, pinned, kept current by Dependabot), instead of `curl | bash`.
 2. Logs in to `ghcr.io` with the workflow's `GITHUB_TOKEN` (`packages: write`).
 3. Runs `aspire do push`. It builds `web`, `migrations` and `angular` and pushes them as `ghcr.io/<owner>/<repo>/<name>:<commit SHA>`. The AppHost reads the tag from `Deployment__ImageTag` and the registry from the `registry-endpoint` and `registry-repository` parameters (`Parameters__registry_endpoint`, `Parameters__registry_repository`, lowercased for GHCR).
 4. Runs `aspire publish` and uploads `docker-compose.yaml` with `env.template` as the `deployment-<sha>` artifact, kept 90 days. The template is the `.env` it writes with every variable blank. The step fails rather than upload a `.env` with values in it, since anyone signed in to GitHub can download a public repository's artifacts.
 5. Writes the image references and the deploy commands to the run's summary.
 
-It doesn't run the tests again: a PR merges into `main` only once `Backend` and `Frontend` pass. To deploy, set the three `*_IMAGE` lines in the server's `.env` to the new tag and run `docker compose pull && docker compose up -d`. Rolling back is the same with an older tag. Run it again from the Actions tab (Publish → Run workflow, on `main`) if a push failed. If the images' GHCR packages were first pushed by hand, give this repository write access in each package's settings (Manage Actions access), or the push is refused.
+Then **`Deploy`**, which skips until the repository variable `DEPLOY_HOST` is set:
+1. Downloads the run's `deployment-<sha>` artifact. The job has no token (`permissions: {}`): an artifact of the same run needs none.
+2. Connects to `deploy@$DEPLOY_HOST` with the `DEPLOY_SSH_KEY` secret, trusting only the host key in `DEPLOY_KNOWN_HOSTS`, and runs [`deploy/server/deploy.sh`](../../deploy/server/deploy.sh) with the commit's SHA and the Compose file on standard input. The key's line in the server's `authorized_keys` forces that script (`restrict,command=...`), so the key can't open a shell. The script refuses a release whose Compose file differs from the server's, and fails the job.
+
+Both secrets live in the `production` environment, so only `Deploy` can read them, not the `Publish` job, which runs the build's NuGet and npm packages; required reviewers on that environment make each deploy wait for approval. The job-level `if` reads `vars.DEPLOY_HOST`, so it must be a repository variable: environment variables aren't known yet when the `if` is evaluated.
+
+It doesn't run the tests again: a PR merges into `main` only once `Backend` and `Frontend` pass. To deploy or roll back by hand, run `~/cartly/deploy.sh <commit SHA>` on the server. Run the workflow again from the Actions tab (Publish → Run workflow, on `main`) if a push failed. If the images' GHCR packages were first pushed by hand, give this repository write access in each package's settings (Manage Actions access), or the push is refused.
 
 ## `codeql.yml`
 
@@ -81,7 +87,7 @@ Runs [gitleaks](https://github.com/gitleaks/gitleaks) over the **whole git histo
 - **Triggers:** build workflows run on `push` to the two long-lived [Gitflow](../CONTRIBUTING.md#branching-gitflow) branches (`main`, `develop`) and on pull requests into them, not on pushes to every branch. That way a `feature/*` branch with an open PR runs once, not twice. Use `workflow_dispatch` (the "Run workflow" button) to build a branch that has no PR yet.
 - **Path filters:** `backend.yml`, `frontend.yml` and `docs.yml` run only when their side changed. See [Required checks](#required-checks) for what that means on PRs into `main`.
 - **Concurrency:** a newer commit on the same PR cancels the in-progress run. Runs on `main` and `develop` are never cancelled, so their status history stays complete. `publish.yml` never cancels a run.
-- **Least-privilege token:** every workflow declares `permissions:` explicitly, and they default to `contents: read`. A job that needs more asks for it itself: `packages: write` for the publish job, `security-events: write` for CodeQL, and `pages: write` for the Pages deploy.
+- **Least-privilege token:** every workflow declares `permissions:` explicitly, and they default to `contents: read`. A job that needs more asks for it itself: `packages: write` for the publish job (and none at all for its deploy job), `security-events: write` for CodeQL, and `pages: write` for the Pages deploy.
 - **Pinned actions:** every `uses:` points at a full commit SHA with the version as a trailing comment (e.g. `actions/checkout@<sha> # v7.0.1`). Tags are mutable and SHAs aren't. Dependabot (`.github/dependabot.yml`, `github-actions` ecosystem, grouped into one PR against `develop`) keeps both the SHA and the comment current, so don't hand-edit one without the other. Tools are pinned too: the Aspire CLI, csharpier and dotnet-ef in the .NET tool manifest, and gitleaks by checksum.
 - **`persist-credentials: false`** on every checkout, since no workflow pushes back to the repo. Without it, the token stays in `.git/config` for later steps.
 - **`timeout-minutes`** on every job, so a hung job doesn't burn the 6-hour default.

@@ -72,7 +72,7 @@ It's a .NET 10+ file-based app. It restores, checks formatting, builds, runs eac
 | `codeql.yml` | pushes, pull requests, weekly | CodeQL over C#, TypeScript and the workflows (`build-mode: none`) |
 | `secret-scan.yml` | pushes to `main`/`develop`, every pull request | gitleaks over the full history |
 | `pr-conventions.yml` | every pull request | The branch name and target follow Gitflow, and every commit message is a Conventional Commit |
-| `publish.yml` | pushes to `main` | `aspire do push` (images tagged with the commit, to GitHub's registry), then `aspire publish`, uploading the Compose file as an artifact ([Deploying]({{< relref "guides/deploying" >}})) |
+| `publish.yml` | pushes to `main` | `aspire do push` (images tagged with the commit, to GitHub's registry), then `aspire publish`, uploading the Compose file as an artifact; then, once `DEPLOY_HOST` is set, deploys it over SSH ([Deploying]({{< relref "guides/deploying#automatic-deploys" >}})) |
 
 The `main` ruleset requires `Backend`, `Frontend`, `Gitflow branch`, `Conventional Commits` and `Secret scan`. A pull request into `main` that changes only one side gets the other check from a manual `workflow_dispatch` run on its branch.
 
