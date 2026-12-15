@@ -17,7 +17,7 @@ The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orch
 
 ## Configuration
 - **The topology:** `backend/src/Cartly.AppHost/AppHost.cs`. What differs between running and publishing is chosen by `builder.ExecutionContext.IsRunMode`.
-- **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`), `MailServerExtensions` (`WithMailServerParameters`) and `GatewayExtensions` (`WithSecurityHeaders`, `WithHttpsCertificateFiles`).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`), `MailServerExtensions` (`WithMailServerParameters`) and `GatewayExtensions` (`WithSecurityHeaders`, `PublishOnLoopback`).
 - **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
 - **The Aspire CLI:** a local tool in `backend/.config/dotnet-tools.json` (`dotnet tool restore`, then `dotnet aspire ...` from `backend/`), so `aspire do push` and `aspire publish` run the same version everywhere, `publish.yml` included. Running locally needs only `dotnet run --project src/Cartly.AppHost`.
 - **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*`, `Authentication:Jwt:SigningKey` and `TokenHashing:Key`. Run outside Aspire, the same settings come from environment variables.
@@ -135,7 +135,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 - **The API** gets the `mailserver-*` and `webapp-url` parameters instead of Mailpit and the dev server's address, and trusts forwarded headers from the Compose network, whose subnet is the `compose-subnet` parameter (`WithNetworkSubnet`).
 - **The images** (`web`, `migrations`, `angular`) go to the registry in the `registry-endpoint` and `registry-repository` parameters (`AddContainerRegistry`), tagged with `Deployment:ImageTag`, which publishing requires: the commit SHA, so a release can be rolled back.
 - **`angular`** is the `ng build` output in Aspire's static-site container (`PublishAsStaticWebsite`), built on `node:24-slim`.
-- **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a host port (443). It terminates TLS, routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
+- **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a fixed host port: plain HTTP on the server's `127.0.0.1:8080` (`PublishOnLoopback`), behind the server's shared Caddy, which terminates TLS. It routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
 
 The output has those, Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
 

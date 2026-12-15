@@ -125,14 +125,11 @@ else
         );
     }
 
-    // The gateway's HTTPS port inside its container, which Kestrel listens on, published as the
-    // server's 443. The only published port; Aspire chooses the others.
-    const int GatewayContainerPort = 8443;
-
     // The Compose network's subnet (COMPOSE_SUBNET), and the one network the API takes
-    // X-Forwarded-For, -Proto and -Prefix from: the gateway reaches it from there. Without it the
-    // API sees every request as plain HTTP from the gateway, so antiforgery refuses to issue
-    // tokens and every client shares one rate-limit partition.
+    // X-Forwarded-For, -Proto and -Prefix from: the gateway reaches it from there, and the shared
+    // Caddy reaches the gateway from that network's gateway address (Docker's port mapping).
+    // Without it the API sees every request as plain HTTP from the gateway, so antiforgery refuses
+    // to issue tokens and every client shares one rate-limit partition.
     var composeSubnet = builder.AddParameter("compose-subnet");
     compose.WithNetworkSubnet(composeSubnet);
 
@@ -164,29 +161,25 @@ else
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag);
 
-    var certificateDirectory = builder.Configuration["Deployment:CertificateDirectory"]
-        ?? throw new InvalidOperationException(
-            "Deployment:CertificateDirectory must be configured."
-        );
-
-    // The only public service: TLS, the routes and the security headers. Proxying the app too,
+    // Behind the server's shared Caddy (ADR 042), which terminates TLS for every site on the
+    // server: plain HTTP on the host's 127.0.0.1:8080 only, where Caddy proxies
+    // cartly.andremelo.me. The routes and the security headers stay here. Proxying the app too,
     // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
     // only proxied responses. The order makes /api win, and only extensionless paths (the app's
     // routes) fall back to index.html, so a missing file stays a 404.
     builder
         .AddYarp("gateway")
-        .WithHttpsEndpoint(port: 443, targetPort: GatewayContainerPort, name: "https")
-        // External: published on the server's port 443, on every interface. YARP's own http
-        // endpoint stays internal (WithExternalHttpEndpoints would publish it too).
-        .WithEndpoint("https", endpoint => endpoint.IsExternal = true)
+        .PublishOnLoopback(hostPort: 8080)
         .WithConfiguration(yarp =>
         {
             yarp.AddRoute("/api/{**catch-all}", api)
                 .WithTransformPathRemovePrefix("/api")
-                // YARP's own prefix is the request's PathBase, empty here: send the stripped one.
+                // Appended to what Caddy set (the client and https), so the API walks back
+                // through both hops on the Compose network to the client. YARP's own prefix is the
+                // request's PathBase, empty here: send the stripped one.
                 .WithTransformXForwarded(
                     "X-Forwarded-",
-                    ForwardedTransformActions.Set,
+                    ForwardedTransformActions.Append,
                     xPrefix: ForwardedTransformActions.Off
                 )
                 // Set, not appended to a prefix the client sent.
@@ -198,8 +191,7 @@ else
                 .WithSecurityHeaders()
                 .WithOrder(1);
             yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
-        })
-        .WithHttpsCertificateFiles(GatewayContainerPort, certificateDirectory);
+        });
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
 
