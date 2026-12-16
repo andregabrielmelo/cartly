@@ -14,10 +14,10 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
             .CreateClient()
             .PostAsJsonAsync(
                 "/auth/forgot-password",
-                new { email = user.Email.Value },
+                new { email = user.Email.Address },
                 TestContext.Current.CancellationToken
             );
-        return factory.EmailSender.LastLinkParamsTo(user.Email.Value);
+        return factory.EmailSender.LastLinkParamsTo(user.Email.Address);
     }
 
     private Task<HttpResponseMessage> Reset(string email, string code, string newPassword) =>
@@ -44,11 +44,11 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
             HttpStatusCode.NoContent
         );
 
-        (await new TestSession(factory).LoginAsync(user.Email.Value)).StatusCode.ShouldBe(
+        (await new TestSession(factory).LoginAsync(user.Email.Address)).StatusCode.ShouldBe(
             HttpStatusCode.Unauthorized
         );
         (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
@@ -57,7 +57,7 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
     {
         var user = await factory.CreateUserAsync();
 
-        var response = await Reset(user.Email.Value, "not base64!", NewPassword);
+        var response = await Reset(user.Email.Address, "not base64!", NewPassword);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ProblemDetail.OfAsync(response)).ShouldBe(AccountErrors.InvalidCode.Description);
@@ -68,13 +68,13 @@ public class AuthResetPasswordPost(CustomWebApplicationFactory<Program> factory)
     {
         var user = await factory.CreateUserAsync();
 
-        var response = await Reset(user.Email.Value, "bm90LXRoZS1jb2Rl", NewPassword);
+        var response = await Reset(user.Email.Address, "bm90LXRoZS1jb2Rl", NewPassword);
 
         // Identity's InvalidToken maps to AccountErrors.InvalidCode (IdentityResultExtensions).
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         (await ProblemDetail.OfAsync(response)).ShouldBe(AccountErrors.InvalidCode.Description);
         (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 

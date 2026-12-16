@@ -40,7 +40,7 @@ public class CreateInvitationHandlerHandle
     // Stands in for the keyed hash: any function of the token tells which token was hashed.
     private static byte[] HashOf(string token) => Encoding.UTF8.GetBytes(token);
 
-    private Task<Result<CreatedInvitationDto>> Create(EmailAddress? email) =>
+    private Task<Result<CreatedInvitationDto>> Create(string? email) =>
         new CreateInvitationHandler(
             _lists,
             _invitations,
@@ -85,7 +85,7 @@ public class CreateInvitationHandlerHandle
     [Fact]
     public async Task AsksForTheInvitationEmailWithTheListAndTheToken()
     {
-        var created = await Create(new EmailAddress("bea@example.com"));
+        var created = await Create("bea@example.com");
 
         created.ShouldSucceed().EmailSent.ShouldBeTrue();
         await _emails
@@ -100,6 +100,14 @@ public class CreateInvitationHandlerHandle
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task RefusesAnInvalidEmail()
+    {
+        var created = await Create("bea@localhost");
+
+        created.ShouldFailWith(ErrorType.Invalid);
     }
 
     [Fact]
@@ -120,7 +128,7 @@ public class CreateInvitationHandlerHandle
             .SendAsync(Arg.Any<InvitationEmail>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("SMTP is down")));
 
-        var created = await Create(new EmailAddress("bea@example.com"));
+        var created = await Create("bea@example.com");
 
         created.ShouldSucceed().EmailSent.ShouldBeFalse();
     }

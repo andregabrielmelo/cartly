@@ -104,6 +104,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
   public static Result<Money> Create(decimal amount, Currency currency)
   ```
+- **A value read back from storage** → a `From` beside `Create` that throws (`EmailAddress.From`), never for input nothing has checked.
 - Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`, one file each (namespace `Cartly.Core.ValueObjects`). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)

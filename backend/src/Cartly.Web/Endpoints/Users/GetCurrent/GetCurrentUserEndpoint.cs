@@ -55,7 +55,7 @@ public class GetCurrentUserEndpoint(IMediator mediator, ICurrentUser currentUser
         return result.ToOkResult(user => new CurrentUserResponse(
             user.Id.Value,
             user.Name.Value,
-            user.Email.Value,
+            user.Email.Address,
             currentUser.Permissions.Order(StringComparer.Ordinal).ToList()
         ));
     }

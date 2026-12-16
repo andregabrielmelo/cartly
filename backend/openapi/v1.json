@@ -3059,7 +3059,7 @@
             "type": "string",
             "description": "Invite this address (single use, emailed to it); leave it out for a link.",
             "format": "email",
-            "maxLength": 320,
+            "maxLength": 254,
             "minLength": 0,
             "pattern": "^[^@]+@[^@]+$",
             "nullable": true,

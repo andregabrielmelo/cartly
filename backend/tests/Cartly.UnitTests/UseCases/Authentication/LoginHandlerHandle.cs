@@ -16,7 +16,7 @@ public class LoginHandlerHandle
     private Task<Result> Login() =>
         new LoginHandler(_identity)
             .Handle(
-                new LoginCommand(TestUsers.Email, "a-password"),
+                new LoginCommand(TestUsers.Email.Address, "a-password"),
                 TestContext.Current.CancellationToken
             )
             .AsTask();

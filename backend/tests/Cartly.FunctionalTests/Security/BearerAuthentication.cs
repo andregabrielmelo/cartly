@@ -21,7 +21,7 @@ public class BearerAuthentication(CustomWebApplicationFactory<Program> factory)
             JsonContent.Create(
                 new
                 {
-                    email = user.Email.Value,
+                    email = user.Email.Address,
                     password = CustomWebApplicationFactory<Program>.Password,
                 }
             ),
@@ -47,7 +47,7 @@ public class BearerAuthentication(CustomWebApplicationFactory<Program> factory)
         var me = await client.GetAndDeserializeAsync<User.UserMe.MeBody>("/users/me");
 
         me.Id.ShouldBe(user.Id.Value);
-        me.Email.ShouldBe(user.Email.Value);
+        me.Email.ShouldBe(user.Email.Address);
     }
 
     [Fact]

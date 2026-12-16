@@ -17,7 +17,7 @@ public class CreateTokenHandlerHandle
     private Task<Result<AccessToken>> CreateToken() =>
         new CreateTokenHandler(_identity, _tokens)
             .Handle(
-                new CreateTokenCommand(TestUsers.Email, "a-password"),
+                new CreateTokenCommand(TestUsers.Email.Address, "a-password"),
                 TestContext.Current.CancellationToken
             )
             .AsTask();

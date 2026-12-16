@@ -1,9 +1,10 @@
+using Cartly.Core.ValueObjects;
 using Microsoft.Extensions.Logging;
 
 namespace Cartly.UseCases.Authentication.ResendConfirmation;
 
 /// <summary>
-/// Sends another confirmation link. Always succeeds, whether or not the email has an account,
+/// Sends another confirmation link. Succeeds whether or not the email has an account,
 /// so the answer reveals nothing; a failed send is logged, not reported, for the same reason.
 /// </summary>
 public class ResendConfirmationHandler(
@@ -16,9 +17,15 @@ public class ResendConfirmationHandler(
         CancellationToken cancellationToken
     )
     {
+        var email = EmailAddress.Create(command.Email);
+        if (!email.IsSuccess)
+        {
+            return email.Error;
+        }
+
         try
         {
-            await identity.SendEmailConfirmationAsync(command.Email, cancellationToken);
+            await identity.SendEmailConfirmationAsync(email.GetValue(), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

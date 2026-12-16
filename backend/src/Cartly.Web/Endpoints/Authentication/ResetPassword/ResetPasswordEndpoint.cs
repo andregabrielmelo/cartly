@@ -1,4 +1,3 @@
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ResetPassword;
 using Cartly.Web.Configurations;
 
@@ -53,11 +52,7 @@ public class ResetPasswordEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new ResetPasswordCommand(
-                new EmailAddress(request.Email),
-                request.Code,
-                request.NewPassword
-            ),
+            new ResetPasswordCommand(request.Email, request.Code, request.NewPassword),
             cancellationToken
         );
         return result.ToNoContentResult();

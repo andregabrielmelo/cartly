@@ -34,7 +34,7 @@ public class SessionStampValidation(SessionClockFactory factory)
         var session = new TestSession(factory);
         (
             await session.LoginAsync(
-                user.Email.Value,
+                user.Email.Address,
                 password ?? CustomWebApplicationFactory<Program>.Password
             )
         ).EnsureSuccessStatusCode();
@@ -69,10 +69,10 @@ public class SessionStampValidation(SessionClockFactory factory)
             .CreateClient()
             .PostAsJsonAsync(
                 "/auth/forgot-password",
-                new { email = user.Email.Value },
+                new { email = user.Email.Address },
                 Cancellation
             );
-        var link = factory.EmailSender.LastLinkParamsTo(user.Email.Value);
+        var link = factory.EmailSender.LastLinkParamsTo(user.Email.Address);
         (
             await factory
                 .CreateClient()

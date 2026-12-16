@@ -26,6 +26,42 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task KeepsTheInviteesEmailAsTypedAndAcceptsItInAnyCase()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+        var bea = await factory.CreateUserAsync();
+        var email = $"{bea.Email.LocalPart.ToUpperInvariant()}@{bea.Email.Domain}";
+
+        var created = await InviteAsync(owner, list.Id, new { email });
+
+        var open = await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
+            $"/shopping-lists/{list.Id}/invitations"
+        );
+        open.ShouldHaveSingleItem().InviteeEmail.ShouldBe(email);
+        var session = new TestSession(factory);
+        (await session.LoginAsync(bea.Email.Address)).EnsureSuccessStatusCode();
+        (await AcceptAsync(session, list.Id, created.Token)).EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData("bea@localhost")]
+    [InlineData("bea..b@example.com")]
+    public async Task RefusesAMalformedEmail(string email)
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        var response = await owner.Client.PostAsJsonAsync(
+            $"/shopping-lists/{list.Id}/invitations",
+            new { email },
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
     public async Task StillReturnsTheLinkWhenTheEmailFails()
     {
         var (_, owner) = await factory.CreateSignedInSessionAsync();

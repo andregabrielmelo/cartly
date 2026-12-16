@@ -13,7 +13,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
         var session = new TestSession(factory);
 
-        var response = await session.LoginAsync(user.Email.Value, fetchAntiforgeryToken: false);
+        var response = await session.LoginAsync(user.Email.Address, fetchAntiforgeryToken: false);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
         var setCookie = session.LastSetCookies.Single(header =>
@@ -35,7 +35,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
         var session = new TestSession(factory);
 
-        await session.LoginAsync(user.Email.Value, "wrong-password");
+        await session.LoginAsync(user.Email.Address, "wrong-password");
 
         session.SessionCookie.ShouldBeNull();
     }
@@ -46,7 +46,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
 
         var response = await new TestSession(factory).LoginAsync(
-            user.Email.Value,
+            user.Email.Address,
             "wrong-password"
         );
 
@@ -60,7 +60,7 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
 
         var wrongPassword = await new TestSession(factory).LoginAsync(
-            user.Email.Value,
+            user.Email.Address,
             "wrong-password"
         );
         var unknownEmail = await new TestSession(factory).LoginAsync(
@@ -78,10 +78,10 @@ public class AuthLoginPost(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await new TestSession(factory).LoginAsync(user.Email.Value, "wrong-password");
+            await new TestSession(factory).LoginAsync(user.Email.Address, "wrong-password");
         }
 
-        var response = await new TestSession(factory).LoginAsync(user.Email.Value);
+        var response = await new TestSession(factory).LoginAsync(user.Email.Address);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }

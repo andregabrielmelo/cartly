@@ -25,11 +25,11 @@ public class AuthChangePasswordPost(CustomWebApplicationFactory<Program> factory
         (
             await session.Client.GetAsync("/users/me", TestContext.Current.CancellationToken)
         ).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await new TestSession(factory).LoginAsync(user.Email.Value)).StatusCode.ShouldBe(
+        (await new TestSession(factory).LoginAsync(user.Email.Address)).StatusCode.ShouldBe(
             HttpStatusCode.Unauthorized
         );
         (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
@@ -47,7 +47,7 @@ public class AuthChangePasswordPost(CustomWebApplicationFactory<Program> factory
             AccountErrors.CurrentPasswordIncorrect.Description
         );
         (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 

@@ -1,3 +1,5 @@
+using Cartly.Core.ValueObjects;
+
 namespace Cartly.UseCases.Authentication.CreateToken;
 
 /// <summary>
@@ -13,8 +15,14 @@ public class CreateTokenHandler(IIdentityService identity, ITokenClaimsService t
         CancellationToken cancellationToken
     )
     {
+        var email = EmailAddress.Create(command.Email);
+        if (!email.IsSuccess)
+        {
+            return email.Error;
+        }
+
         var account = await identity.CheckPasswordAsync(
-            command.Email,
+            email.GetValue(),
             command.Password,
             cancellationToken
         );

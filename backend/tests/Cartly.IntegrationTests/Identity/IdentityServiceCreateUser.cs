@@ -90,7 +90,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
         // Identity's own check, or the unique index when both passed it at once.
         results.Single(result => result.Value is Error).ShouldFailWith(UserErrors.EmailNotUnique);
         // Identity stores the email upper-cased (UserManager.NormalizeEmail).
-        var normalizedEmail = email.Value.ToUpperInvariant();
+        var normalizedEmail = email.Address.ToUpperInvariant();
         (
             await DbContext.Users.CountAsync(
                 account => account.NormalizedEmail == normalizedEmail,

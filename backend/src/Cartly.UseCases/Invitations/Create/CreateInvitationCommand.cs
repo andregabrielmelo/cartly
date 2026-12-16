@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.Invitations.Create;
 
@@ -9,7 +8,7 @@ namespace Cartly.UseCases.Invitations.Create;
 /// </summary>
 public record CreateInvitationCommand(
     ShoppingListId ListId,
-    EmailAddress? InviteeEmail,
+    string? InviteeEmail,
     int? ExpiresInDays,
     int? MaxUses
 ) : ICommand<Result<CreatedInvitationDto>>;

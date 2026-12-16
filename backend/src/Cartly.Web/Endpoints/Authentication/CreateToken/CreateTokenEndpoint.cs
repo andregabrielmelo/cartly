@@ -1,4 +1,3 @@
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.CreateToken;
 using Cartly.Web.Configurations;
 
@@ -57,7 +56,7 @@ public class CreateTokenEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new CreateTokenCommand(new EmailAddress(request.Email), request.Password),
+            new CreateTokenCommand(request.Email, request.Password),
             cancellationToken
         );
         return result.ToOkResult(token => new TokenResponse
