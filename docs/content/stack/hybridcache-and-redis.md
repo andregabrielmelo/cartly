@@ -36,7 +36,7 @@ The decision, including how outages are handled, is [ADR 017]({{< relref "archit
 ```csharp
 public record GetCurrentUserQuery(UserId UserId) : IQuery<Result<CurrentUserDto>>, ICacheable
 {
-    public string CacheKey => $"{nameof(GetCurrentUserQuery)}-{UserId.Value}";
+    public string CacheKey => $"{nameof(GetCurrentUserQuery)}-v2-{UserId.Value}";
 
     public IReadOnlyCollection<string> CacheTags => [Caching.CacheTags.User(UserId)];
 }
@@ -67,7 +67,7 @@ Today three queries are cached:
 | Query | Key | Tags | Invalidated by |
 |---|---|---|---|
 | `GetUserQuery` | `GetUserQuery-{id}` | `users:{id}` | updating or deleting that user |
-| `GetCurrentUserQuery` | `GetCurrentUserQuery-{id}` | `users:{id}` | updating or deleting that user |
+| `GetCurrentUserQuery` | `GetCurrentUserQuery-v2-{id}` | `users:{id}` | updating or deleting that user |
 | `ListUsersQuery` | `ListUsersQuery-{page}-{perPage}-{sort}-{search}` | `users:list` | any registration, update or delete |
 
 ## Caching and authorization
@@ -86,7 +86,9 @@ Today three queries are cached:
 
 **What isn't cached.** Shopping list queries are never cached. Their handlers decide per caller whether the list exists for them (`list.RoleOf`), so a cached list could be shown to someone it was never shared with.
 
-**Keys for per-caller data.** When a result depends on who asks, the caller's id is part of the key (`GetCurrentUserQuery-{id}`), or the query isn't cached. Never cache a caller-dependent result under a key without the caller.
+**Keys when a cached shape changes.** A release that changes how a cached result is serialized needs a new key (`GetCurrentUserQuery-v2-{id}`): entries the old release wrote do not deserialize, and reading one fails the request until it expires.
+
+**Keys for per-caller data.** When a result depends on who asks, the caller's id is part of the key (`GetCurrentUserQuery-v2-{id}`), or the query isn't cached. Never cache a caller-dependent result under a key without the caller.
 
 **When permissions or memberships change:**
 - **Roles and permissions** live in the session's claims, not in any cached result. A change reaches the user at the next security-stamp check, within 30 minutes ([Identity and authentication]({{< relref "stack/identity-and-authentication" >}})), and the cache plays no part.

@@ -25,7 +25,7 @@ Cartly started from the simple variant of [dotnet-angular-aspire-template](https
 Validation happens in two places by design:
 
 - **Web:** each endpoint's FluentValidation validator checks the request's shape (missing, too long, not a number, an unknown unit) and answers 400 with the errors by field.
-- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity`, whose `Create` returns a `Result<T>`, the value or an `Error`; `EmailAddress`, a `ValueObject` whose constructor guards) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
+- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity` and `EmailAddress`, whose `Create` returns a `Result<T>`, the value or an `Error`) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
 
 This is some duplication, but it's cheap, and it keeps the domain safe when the caller isn't an HTTP endpoint: a seed, a test, a future job. Who answers which failure, and with what, is in [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) and [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}).
 

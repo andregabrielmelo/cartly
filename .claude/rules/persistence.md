@@ -16,7 +16,7 @@ Mapping a new aggregate, entity or value object; adding a relation, column, inde
 3. **One configuration per entity,** `Data/Configurations/<Entity>Configuration.cs`, `IEntityTypeConfiguration<T>`:
    - **The table:** `builder.ToTable("<snake_case_plural>")`, always explicit; a child's table is prefixed with its root (`shopping_list_items`, `shopping_list_members`). Columns are snake_case by convention (`EFCore.NamingConventions`); name them only for complex types (`unit_price_amount`) or when the convention's name is wrong.
    - **The id:** `ValueGeneratedNever().HasVogenConversion()` for an id the app makes (UUIDv7: lists, items, invitations), `ValueGeneratedOnAdd().HasVogenConversion()` for a database identity (`users`). A comment says which and why.
-   - **Lengths from the domain:** `HasMaxLength(ShoppingListName.MaxLength)`, never a literal. Constants with no domain home live in `DataSchemaConstants` (`EmailMaxLength`).
+   - **Lengths from the domain:** `HasMaxLength(ShoppingListName.MaxLength)`, never a literal. Constants with no domain home live in `DataSchemaConstants` (`DefaultEnumNameLength`).
    - **Nullable Vogen properties** use the named converter, since `HasVogenConversion()` is for non-null ones: `.HasConversion<VogenEfCoreConverters.StoreNameEfCoreValueConverter>()`.
    - **Value objects with several values** are complex types (`ComplexProperty`, columns named `<property>_<part>`); `OwnsOne` only where EF needs it (`User.PhoneNumber`).
    - **Computed properties** are ignored (`builder.Ignore(list => list.Totals)`) or stored on purpose for SQL (`line_total`), with a comment.

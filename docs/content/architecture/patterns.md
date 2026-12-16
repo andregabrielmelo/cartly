@@ -31,7 +31,7 @@ Use cases return `Result` / `Result<T>`, C# 15 unions of a value (or `Success`) 
 
 ## Guard clauses
 
-Methods reject impossible input at their first line, with [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) (`Guard.Against.Null`, `Guard.Against.NullOrEmpty`, ...), as `User`, `EmailAddress` and `Money` do. Guards are for bugs only, never for user input. For a rule checked in several places, add your own `IGuardClause` extension, as eShopOnWeb's `GuardExtensions` does. [DevIQ: Guard clause](https://deviq.com/design-patterns/guard-clause).
+Methods reject impossible input at their first line, with [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) (`Guard.Against.Null`, `Guard.Against.NullOrEmpty`, ...), as `User` and `Money` do. Guards are for bugs only, never for user input. For a rule checked in several places, add your own `IGuardClause` extension, as eShopOnWeb's `GuardExtensions` does. [DevIQ: Guard clause](https://deviq.com/design-patterns/guard-clause).
 
 ## Entities, aggregates and value objects
 
