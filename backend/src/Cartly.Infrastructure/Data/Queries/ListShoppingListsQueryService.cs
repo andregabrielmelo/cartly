@@ -47,9 +47,10 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 userId.Value,
                 SearchPatterns.Literal(search)
             )
-            .AsNoTracking();
+            .AsNoTracking()
+            .ApplyOrdering(sort);
 
-        var pageOfLists = Ordered(lists, sort).Skip((page - 1) * perPage).Take(perPage);
+        var pageOfLists = lists.Skip((page - 1) * perPage).Take(perPage);
         // Every list has its owner: owner_id is a cascading foreign key to the profiles.
         var items = await (
             from list in pageOfLists
@@ -72,7 +73,8 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
 
         // The caller's lists only, counted with the same filter as the page. The page and the
         // count are two statements, which under Read Committed can see different snapshots, so a
-        // concurrent change can make the count off by one; that's accepted for a list page.
+        // concurrent change can make the count off by one; that's accepted for a list page. EF Core
+        // leaves the order out of a count.
         var totalCount = await lists.CountAsync(cancellationToken);
         var totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<ShoppingListSummaryDto>(
@@ -82,35 +84,5 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
             totalCount,
             totalPages
         );
-    }
-
-    /// <summary>
-    /// The lists in <paramref name="sort"/>'s order, ending with the id so pages are stable.
-    /// Lists without a store come last either way. Totals aren't sortable: lists can be in
-    /// different currencies (TODO.md).
-    /// </summary>
-    private static IQueryable<ShoppingList> Ordered(
-        IQueryable<ShoppingList> lists,
-        SortOrder<ShoppingListSortField> sort
-    )
-    {
-        var ordered = sort.Field switch
-        {
-            ShoppingListSortField.Name => lists.OrderBy(list => list.Name, sort.Descending),
-            ShoppingListSortField.Store => lists
-                .OrderBy(list => list.Store == null)
-                .ThenBy(list => list.Store, sort.Descending),
-            ShoppingListSortField.Updated => lists.OrderBy(
-                list => list.UpdatedAtUtc,
-                sort.Descending
-            ),
-            // Only a bug reaches this: the endpoint accepts only the enum's names.
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(sort),
-                sort.Field,
-                "Unknown sort field."
-            ),
-        };
-        return ordered.ThenBy(list => list.Id);
     }
 }

@@ -34,30 +34,16 @@ public class ListUsersQueryService(ApplicationDatabaseContext db) : IListUsersQu
                 """,
                 SearchPatterns.Literal(search)
             )
-            .AsNoTracking();
+            .AsNoTracking()
+            .ApplyOrdering(sort);
 
-        var ordered = sort.Field switch
-        {
-            UserSortField.Name => users.OrderBy(user => user.Name, sort.Descending),
-            UserSortField.Id => users.OrderBy(user => user.Id, sort.Descending),
-            // Only a bug reaches this: the endpoint accepts only the enum's names.
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(sort),
-                sort.Field,
-                "Unknown sort field."
-            ),
-        };
-
-        // Every order ends with the id, so pages never overlap or skip a user. EF Core leaves
-        // the second id out when the users are already sorted by it.
-        var items = await ordered
-            .ThenBy(user => user.Id)
+        var items = await users
             .Skip((page - 1) * perPage)
             .Take(perPage)
             .Select(user => new UserDto(user.Id, user.Name, user.PhoneNumber))
             .ToListAsync(cancellationToken);
 
-        // Counted with the same search as the page.
+        // Counted with the same search as the page. EF Core leaves the order out of a count.
         int totalCount = await users.CountAsync(cancellationToken);
         int totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<UserDto>(items, page, perPage, totalCount, totalPages);
