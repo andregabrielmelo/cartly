@@ -62,7 +62,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
        throw new TooManyItemsException();
    }
    ```
-7. **Exceptions:** `Exceptions/<Rule>Exception.cs`, one sealed class per rule deriving from `DomainException`, with a `public const string DefaultMessage` written for the user ([results and exceptions](results-and-exceptions.md)). The `Result`s handlers return go in `UseCases/<Aggregate>/<Name>Errors.cs`, not here.
+7. **Exceptions:** `Exceptions/<Rule>Exception.cs`, one sealed class per rule deriving from `DomainException` (Redakas.SharedKernel's, ADR 044), with a `public const string DefaultMessage` written for the user ([results and exceptions](results-and-exceptions.md)). The `Result`s handlers return go in `UseCases/<Aggregate>/<Name>Errors.cs`, not here.
 8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child; read-only ones end with `.AsNoTracking()`.
 9. **Persistence and tests:** a configuration, a migration and the Vogen converter ([persistence](persistence.md)); unit tests per method, `<Root><Method>` ([testing](testing.md)).
 
