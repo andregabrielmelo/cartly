@@ -253,10 +253,11 @@ public class ListProjectsQueryService(ApplicationDatabaseContext db) : IListProj
                 ownerId.Value,
                 SearchPatterns.Literal(search)
             )
-            .AsNoTracking();
+            .AsNoTracking()
+            .ApplyOrdering(sort);
 
         var totalCount = await owned.CountAsync(cancellationToken);
-        var items = await Ordered(owned, sort)
+        var items = await owned
             .Skip((page - 1) * perPage)
             .Take(perPage)
             .Select(project => new ProjectDto(
@@ -271,17 +272,38 @@ public class ListProjectsQueryService(ApplicationDatabaseContext db) : IListProj
         var totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<ProjectDto>(items, page, perPage, totalCount, totalPages);
     }
+}
+```
 
-    // Each order ends with the id, so pages neither repeat nor skip rows.
-    private static IQueryable<Project> Ordered(
-        IQueryable<Project> projects,
+**The sort order**, `Infrastructure/Data/Queries/ProjectQueryExtensions.cs`: one `ApplyOrdering` per entity, so another query over projects can sort the same way (mirrors `ShoppingListQueryExtensions.cs`):
+
+```csharp
+using Cartly.Core.Aggregates.ProjectAggregate;
+using Cartly.UseCases.Projects.ListProjects;
+using Cartly.UseCases.Sorting;
+
+namespace Cartly.Infrastructure.Data.Queries;
+
+/// <summary>Query steps over projects that any query service can reuse.</summary>
+internal static class ProjectQueryExtensions
+{
+    /// <summary>
+    /// The projects in <paramref name="sort"/>'s order, ending with the id so pages neither
+    /// repeat nor skip rows.
+    /// </summary>
+    public static IOrderedQueryable<Project> ApplyOrdering(
+        this IQueryable<Project> projects,
         SortOrder<ProjectSortField> sort
     )
     {
         var ordered = sort.Field switch
         {
-            ProjectSortField.Name => projects.OrderBy(p => p.Name, sort.Descending),
-            ProjectSortField.Updated => projects.OrderBy(p => p.UpdatedAtUtc, sort.Descending),
+            ProjectSortField.Name => sort.Descending
+                ? projects.OrderByDescending(p => p.Name)
+                : projects.OrderBy(p => p.Name),
+            ProjectSortField.Updated => sort.Descending
+                ? projects.OrderByDescending(p => p.UpdatedAtUtc)
+                : projects.OrderBy(p => p.UpdatedAtUtc),
             // Only a bug reaches this: the endpoint accepts only the enum's names.
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort.Field, "Unknown sort field."),
         };

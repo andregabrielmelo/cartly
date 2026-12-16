@@ -35,7 +35,7 @@ Alternatives considered:
   - Totals aren't sortable: lists can be in different currencies, and a total leaves unpriced items out. The open question is in `TODO.md`.
   - `q=<text>`, at most 100 characters: case- and accent-insensitive, and literal (`%` and `_` are escaped). The query services filter with `unaccent(column) ILIKE '%' || unaccent({0}) || '%' ESCAPE '\'` inside their `FromSqlRaw`, so the count matches the filter.
   - The use cases get a typed `SortOrder<TField>` over an enum of the sortable fields, and the search text.
-  - Each query service maps its own fields with a `switch`, using `OrderBy` and `ThenBy` overloads that take the direction (`Data/Queries/OrderingExtensions`), and adds the id once, after the `switch`. Only the direction is shared: which fields sort, and where missing values go, differs per list.
+  - Each entity has its own `ApplyOrdering(SortOrder<TField>)` extension (`Data/Queries/UserQueryExtensions`, `ShoppingListQueryExtensions`), which the query services chain and other queries can reuse. It maps each field with a `switch` and adds the id once, after it. There's no generic sorting helper: which fields sort, and where missing values go, differs per entity.
   - [API design]({{< relref "guides/api-design#sorting-and-searching-collections" >}}) has the convention.
 - **The table shows the URL's state and asks to change it.**
   - Pages keep `page`, `size`, `sort` and `q` in the URL, bound as inputs.
