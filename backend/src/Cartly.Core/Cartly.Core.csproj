@@ -13,7 +13,8 @@
     <PackageReference Include="Mediator.Abstractions" />
     <!-- The results (ADR 040, 041). -->
     <PackageReference Include="Redakas.Results" />
-    <!-- Entities, value objects, domain events and their dispatch, and the repositories (ADR 041). -->
+    <!-- Entities, value objects, DomainException, domain events and their dispatch, and the
+         repositories (ADR 041, 044). -->
     <PackageReference Include="Redakas.SharedKernel" />
     <PackageReference Include="Vogen" />
   </ItemGroup>
