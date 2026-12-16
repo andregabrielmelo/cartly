@@ -1255,7 +1255,7 @@ export interface operations {
     parameters: {
       query: {
         /**
-         * @description 1-based page index (default 1)
+         * @description 1-based page index, at most 21474836 (default 1)
          * @example 1
          */
         page: number;
@@ -1585,7 +1585,7 @@ export interface operations {
   CartlyWebEndpointsShoppingListsListListShoppingListsEndpoint: {
     parameters: {
       query: {
-        /** @description 1-based page index (default 1) */
+        /** @description 1-based page index, at most 21474836 (default 1) */
         page: number;
         per_page: number;
         /** @description Order: name, -name, store, -store, updated, -updated (default -updated); lists without a store come last; ties by id */
