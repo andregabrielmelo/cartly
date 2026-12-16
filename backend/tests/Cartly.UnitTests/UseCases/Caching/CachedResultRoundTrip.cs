@@ -55,11 +55,14 @@ public class CachedResultRoundTrip
     [Fact]
     public async Task KeepsTheCurrentUser()
     {
-        var user = new CurrentUserDto(UserId.From(1), TestUsers.Name, TestUsers.Email);
+        var email = EmailAddress.From("Ada.Lovelace@example.com");
+        var user = new CurrentUserDto(UserId.From(1), TestUsers.Name, email);
 
         var cached = await RoundTripAsync<Result<CurrentUserDto>>(user);
 
         cached.ShouldSucceed().ShouldBe(user);
+        // Equality ignores case, and the address must keep it.
+        cached.ShouldSucceed().Email.Address.ShouldBe("Ada.Lovelace@example.com");
     }
 
     [Fact]

@@ -102,7 +102,8 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
 
     protected static User NewUser() => User.Create(UserName.From("Ada Lovelace"));
 
-    protected static EmailAddress NewEmail() => new($"user-{Guid.NewGuid():N}@example.com");
+    protected static EmailAddress NewEmail() =>
+        EmailAddress.From($"user-{Guid.NewGuid():N}@example.com");
 
     /// <summary>
     /// Confirms the account's email directly, as the development seed does, without a code or

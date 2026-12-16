@@ -29,18 +29,11 @@ public class ListInvitationCreate
     [Fact]
     public void MakesAnEmailInvitationSingleUse()
     {
-        var invitation = ListInvitation.Create(
-            TokenHash,
-            ListId,
-            Owner,
-            new EmailAddress("Bea@Example.com"),
-            null,
-            5,
-            Now
-        );
+        var bea = EmailAddress.From("bea@example.com");
+        var invitation = ListInvitation.Create(TokenHash, ListId, Owner, bea, null, 5, Now);
 
         invitation.MaxUses.ShouldBe(1);
-        invitation.InviteeEmail.ShouldBe("bea@example.com");
+        invitation.InviteeEmail.ShouldBe(bea);
     }
 
     [Theory]

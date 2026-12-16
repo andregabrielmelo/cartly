@@ -54,7 +54,7 @@ public class ResetPasswordEndpoint(IMediator mediator)
     {
         var result = await mediator.Send(
             new ResetPasswordCommand(
-                new EmailAddress(request.Email),
+                EmailAddress.From(request.Email),
                 request.Code,
                 request.NewPassword
             ),

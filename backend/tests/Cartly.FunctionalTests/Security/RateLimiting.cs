@@ -59,7 +59,7 @@ public class RateLimitingPerUser(LowRateLimitsFactory factory) : IClassFixture<L
         var user = await factory.CreateUserAsync();
         var session = new TestSession(factory);
         (
-            await session.LoginAsync(user.Email.Value, fetchAntiforgeryToken: false)
+            await session.LoginAsync(user.Email.Address, fetchAntiforgeryToken: false)
         ).EnsureSuccessStatusCode();
         return session;
     }

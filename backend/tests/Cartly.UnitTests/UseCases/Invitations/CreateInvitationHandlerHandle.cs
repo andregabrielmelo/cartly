@@ -85,7 +85,7 @@ public class CreateInvitationHandlerHandle
     [Fact]
     public async Task AsksForTheInvitationEmailWithTheListAndTheToken()
     {
-        var created = await Create(new EmailAddress("bea@example.com"));
+        var created = await Create(EmailAddress.From("bea@example.com"));
 
         created.ShouldSucceed().EmailSent.ShouldBeTrue();
         await _emails
@@ -120,7 +120,7 @@ public class CreateInvitationHandlerHandle
             .SendAsync(Arg.Any<InvitationEmail>(), Arg.Any<CancellationToken>())
             .Returns(Task.FromException(new InvalidOperationException("SMTP is down")));
 
-        var created = await Create(new EmailAddress("bea@example.com"));
+        var created = await Create(EmailAddress.From("bea@example.com"));
 
         created.ShouldSucceed().EmailSent.ShouldBeFalse();
     }

@@ -58,7 +58,7 @@ public class RegisterEndpoint(IMediator mediator)
         var result = await mediator.Send(
             new RegisterUserCommand(
                 UserName.From(request.Name),
-                new EmailAddress(request.Email),
+                EmailAddress.From(request.Email),
                 request.Password
             ),
             cancellationToken

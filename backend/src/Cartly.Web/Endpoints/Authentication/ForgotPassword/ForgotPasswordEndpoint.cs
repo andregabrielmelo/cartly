@@ -48,7 +48,7 @@ public class ForgotPasswordEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new ForgotPasswordCommand(new EmailAddress(request.Email)),
+            new ForgotPasswordCommand(EmailAddress.From(request.Email)),
             cancellationToken
         );
         return result.ToAcceptedResult();

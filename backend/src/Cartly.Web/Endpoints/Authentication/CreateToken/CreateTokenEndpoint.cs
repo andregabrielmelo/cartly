@@ -57,7 +57,7 @@ public class CreateTokenEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new CreateTokenCommand(new EmailAddress(request.Email), request.Password),
+            new CreateTokenCommand(EmailAddress.From(request.Email), request.Password),
             cancellationToken
         );
         return result.ToOkResult(token => new TokenResponse

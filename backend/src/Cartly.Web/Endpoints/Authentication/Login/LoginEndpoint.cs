@@ -56,7 +56,7 @@ public class LoginEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new LoginCommand(new EmailAddress(request.Email), request.Password),
+            new LoginCommand(EmailAddress.From(request.Email), request.Password),
             cancellationToken
         );
         return result.ToNoContentResult();

@@ -53,8 +53,8 @@ public sealed class IdentityService(
             Profile = profile,
             // The email is the user name, as Identity's own endpoints do; its unique index
             // stops two concurrent registrations with one address.
-            UserName = email.Value,
-            Email = email.Value,
+            UserName = email.Address,
+            Email = email.Address,
         };
 
         try
@@ -113,7 +113,7 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     )
     {
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null)
         {
             return AccountErrors.WrongCredentials;
@@ -129,7 +129,7 @@ public sealed class IdentityService(
             var roles = await _userManager.GetRolesAsync(account);
             return new AccountDto(
                 account.ProfileId,
-                new EmailAddress(account.Email!),
+                EmailAddress.From(account.Email!),
                 account.EmailConfirmed,
                 roles.Order(StringComparer.Ordinal).ToList()
             );
@@ -194,7 +194,7 @@ public sealed class IdentityService(
         var roles = await _userManager.GetRolesAsync(account);
         return new AccountDto(
             account.ProfileId,
-            new EmailAddress(account.Email!),
+            EmailAddress.From(account.Email!),
             account.EmailConfirmed,
             roles.Order(StringComparer.Ordinal).ToList()
         );
@@ -215,7 +215,7 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     ) =>
         await SendEmailConfirmationAsync(
-            await _userManager.FindByEmailAsync(email.Value),
+            await _userManager.FindByEmailAsync(email.Address),
             cancellationToken
         );
 
@@ -259,7 +259,7 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     )
     {
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null || !account.EmailConfirmed)
         {
             return;
@@ -294,7 +294,7 @@ public sealed class IdentityService(
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null)
         {
             return AccountErrors.InvalidCode;

@@ -53,7 +53,7 @@ public class CreateInvitationEndpoint(IMediator mediator)
         var result = await mediator.Send(
             new CreateInvitationCommand(
                 ShoppingListId.From(request.Id),
-                string.IsNullOrWhiteSpace(request.Email) ? null : new EmailAddress(request.Email),
+                string.IsNullOrWhiteSpace(request.Email) ? null : EmailAddress.From(request.Email),
                 request.ExpiresInDays,
                 request.MaxUses
             ),

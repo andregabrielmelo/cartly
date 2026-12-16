@@ -72,6 +72,21 @@ public class AuthRegisterPost(CustomWebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task SendsToTheEmailAsTypedAndSignsInWithAnyCase()
+    {
+        var name = $"Ada.Lovelace-{Guid.NewGuid():N}";
+        var email = $"{name}@example.com";
+
+        await new TestSession(factory).RegisterAsync($"{name}@Example.COM");
+
+        factory.EmailSender.Sent.ShouldContain(sent => sent.To == email);
+        // The right password on an unconfirmed account is a 403, so the account was found.
+        (await new TestSession(factory).LoginAsync(email.ToUpperInvariant())).StatusCode.ShouldBe(
+            HttpStatusCode.Forbidden
+        );
+    }
+
+    [Fact]
     public async Task ReturnsConflictGivenATakenEmailInAnyCase()
     {
         var email = NewEmail();

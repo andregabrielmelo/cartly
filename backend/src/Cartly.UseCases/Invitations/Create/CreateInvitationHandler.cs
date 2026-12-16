@@ -96,7 +96,7 @@ public class CreateInvitationHandler(
             {
                 await emailSender.SendAsync(
                     new InvitationEmail(
-                        email.Value,
+                        email.Address,
                         inviter.Name.Value ?? "Someone",
                         list.Name.Value,
                         token,

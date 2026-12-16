@@ -49,7 +49,7 @@ public static class SharingApi
     {
         var user = await factory.CreateUserAsync(email: email);
         var session = new TestSession(factory);
-        (await session.LoginAsync(user.Email.Value)).EnsureSuccessStatusCode();
+        (await session.LoginAsync(user.Email.Address)).EnsureSuccessStatusCode();
         return (user, session);
     }
 }

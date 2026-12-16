@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.ValueObjects;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Cartly.Infrastructure.Data.Configurations;
@@ -15,7 +16,8 @@ public class ListInvitationConfiguration : IEntityTypeConfiguration<ListInvitati
         builder.Property(invitation => invitation.InvitedBy).HasVogenConversion().IsRequired();
         builder
             .Property(invitation => invitation.InviteeEmail)
-            .HasMaxLength(DataSchemaConstants.EmailMaxLength);
+            .HasConversion(email => email!.Address, address => EmailAddress.From(address))
+            .HasMaxLength(EmailAddress.MaxLength);
 
         // Only the token's SHA-256 hash is stored; it's how an invitation is found.
         builder.Property(invitation => invitation.TokenHash).HasMaxLength(32).IsRequired();

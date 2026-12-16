@@ -48,7 +48,7 @@ public class ResendConfirmationEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new ResendConfirmationCommand(new EmailAddress(request.Email)),
+            new ResendConfirmationCommand(EmailAddress.From(request.Email)),
             cancellationToken
         );
         return result.ToAcceptedResult();

@@ -104,7 +104,7 @@ public class CsrfProtection(CustomWebApplicationFactory<Program> factory)
         var session = new TestSession(factory);
         await session.FetchAntiforgeryTokenAsync();
         var anonymousToken = session.AntiforgeryToken;
-        await session.LoginAsync(user.Email.Value, fetchAntiforgeryToken: false);
+        await session.LoginAsync(user.Email.Address, fetchAntiforgeryToken: false);
 
         var response = await session.Client.SendAsync(
             Rename(user, RenameBody(), anonymousToken),
@@ -121,7 +121,7 @@ public class CsrfProtection(CustomWebApplicationFactory<Program> factory)
         var user = await factory.CreateUserAsync();
 
         var response = await new TestSession(factory).LoginAsync(
-            user.Email.Value,
+            user.Email.Address,
             fetchAntiforgeryToken: false
         );
 

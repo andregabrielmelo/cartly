@@ -32,8 +32,8 @@ public class ListInvitation
 
     public UserId InvitedBy { get; private set; }
 
-    /// <summary>For an email invitation, the only address that may accept it (lower-cased).</summary>
-    public string? InviteeEmail { get; private set; }
+    /// <summary>For an email invitation, the only address that may accept it.</summary>
+    public EmailAddress? InviteeEmail { get; private set; }
 
     public byte[] TokenHash { get; private set; } = [];
 
@@ -85,7 +85,7 @@ public class ListInvitation
             Id = ListInvitationId.New(),
             ShoppingListId = listId,
             InvitedBy = invitedBy,
-            InviteeEmail = inviteeEmail?.Value,
+            InviteeEmail = inviteeEmail,
             TokenHash = tokenHash,
             CreatedAtUtc = now,
             ExpiresAtUtc = now + validFor,
@@ -98,10 +98,7 @@ public class ListInvitation
 
     /// <summary>Whether <paramref name="email"/> may accept it: any address for a link, the invitee's for an email.</summary>
     public bool AllowsEmail(EmailAddress? email) =>
-        InviteeEmail is null
-        || (
-            email is not null && string.Equals(email.Value, InviteeEmail, StringComparison.Ordinal)
-        );
+        InviteeEmail is null || InviteeEmail.Equals(email);
 
     /// <summary>Uses the invitation once; one that's no longer open throws <see cref="InvitationNotUsableException"/>.</summary>
     public void Use(DateTimeOffset now)

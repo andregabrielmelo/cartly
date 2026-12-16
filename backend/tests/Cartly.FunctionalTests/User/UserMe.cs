@@ -14,7 +14,7 @@ public class UserMe(CustomWebApplicationFactory<Program> factory)
         var me = await session.Client.GetAndDeserializeAsync<MeBody>("/users/me");
 
         me.Id.ShouldBe(user.Id.Value);
-        me.Email.ShouldBe(user.Email.Value);
+        me.Email.ShouldBe(user.Email.Address);
         me.Permissions.ShouldBeEmpty();
     }
 
