@@ -209,7 +209,7 @@ Let the Mediator pipeline cache a query ([ADR 017]({{< relref "architecture-deci
 
 1. Implement `ICacheable` on the query: a `CacheKey` of the query's name and everything the result depends on (`$"{nameof(GetUserQuery)}-{UserId.Value}"`, `$"{nameof(ListUsersQuery)}-{EffectivePage}-{EffectivePerPage}-{EffectiveSort}-{EffectiveSearch}"`), and `CacheTags` (`CacheTags.User(id)` for data about one user, a list tag such as `CacheTags.UserList` for pages that depend on many, or a tag of your own). `CachingBehavior` then caches successful results in HybridCache; failures always reach the handler.
 2. To cache for another lifetime than the default, override `CacheProfile` (`CacheProfile.Short` or `CacheProfile.Long`). A new profile is a `CacheProfile` value plus its default lifetimes in `CachingSettings.Profiles`, overridable under `Caching:Profiles:{Name}`.
-3. Keep the result JSON round-trippable (records, Vogen types, value objects with a public constructor, as `PhoneNumber`, or a `JsonConverter` of their own, as `EmailAddress`), and check it like `CachedResultRoundTrip`.
+3. Keep the result JSON round-trippable (records, Vogen types, value objects with a public constructor, as `PhoneNumber`, or a private one marked `[JsonConstructor]`, as `EmailAddress`), and check it like `CachedResultRoundTrip`.
 4. In every write that changes the result, inject `HybridCache` and call `RemoveByTagAsync(tag)` after saving.
 5. Add a functional test that reads, writes and reads again (`Caching/UserCaching`).
 

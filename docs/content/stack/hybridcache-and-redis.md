@@ -86,7 +86,7 @@ Today three queries are cached:
 
 **What isn't cached.** Shopping list queries are never cached. Their handlers decide per caller whether the list exists for them (`list.RoleOf`), so a cached list could be shown to someone it was never shared with.
 
-**Keys when a cached shape changes.** A release that changes how a cached result is serialized needs a new key (`GetCurrentUserQuery-v2-{id}`): entries the old release wrote do not deserialize, and reading one fails the request until it expires.
+**Keys when a cached shape changes.** A release that changes how a cached result is serialized needs a new key (`GetCurrentUserQuery-v2-{id}`): entries the old release wrote fail to deserialize, or come back with missing values, until they expire.
 
 **Keys for per-caller data.** When a result depends on who asks, the caller's id is part of the key (`GetCurrentUserQuery-v2-{id}`), or the query isn't cached. Never cache a caller-dependent result under a key without the caller.
 

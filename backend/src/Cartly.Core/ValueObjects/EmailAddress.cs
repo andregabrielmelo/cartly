@@ -1,4 +1,3 @@
-using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Ardalis.GuardClauses;
@@ -24,7 +23,6 @@ namespace Cartly.Core.ValueObjects;
 /// and <see href="https://www.rfc-editor.org/errata/eid1690">RFC 3696's erratum 1690</see> for the
 /// lengths, and <see href="https://www.rfc-editor.org/rfc/rfc5321#section-2.4">2.4</see> for case.
 /// </remarks>
-[JsonConverter(typeof(AddressJsonConverter))]
 public sealed partial class EmailAddress : ValueObject
 {
     /// <summary>The longest address SMTP can carry: a 256-octet path without its angle brackets.</summary>
@@ -34,6 +32,9 @@ public sealed partial class EmailAddress : ValueObject
 
     public const string InvalidMessage = "The email address is invalid.";
 
+    // For System.Text.Json, which reads cached results back (ADR 017). It checks nothing: the cache
+    // only holds addresses that were valid when written.
+    [JsonConstructor]
     private EmailAddress(string localPart, string domain)
     {
         LocalPart = localPart;
@@ -101,24 +102,4 @@ public sealed partial class EmailAddress : ValueObject
         @"\A([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+(?![0-9]+\z)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\z"
     )]
     private static partial Regex DomainPattern();
-
-    // Written as one string, so cached results read back through the same rules.
-    private sealed class AddressJsonConverter : JsonConverter<EmailAddress>
-    {
-        public override EmailAddress Read(
-            ref Utf8JsonReader reader,
-            Type typeToConvert,
-            JsonSerializerOptions options
-        )
-        {
-            var created = Create(reader.GetString());
-            return created.IsSuccess ? created.GetValue() : throw new JsonException(InvalidMessage);
-        }
-
-        public override void Write(
-            Utf8JsonWriter writer,
-            EmailAddress value,
-            JsonSerializerOptions options
-        ) => writer.WriteStringValue(value.Address);
-    }
 }
