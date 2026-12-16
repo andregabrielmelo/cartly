@@ -60,7 +60,7 @@ A list's `Version` is a concurrency token: EF adds it to the `UPDATE`'s `WHERE`,
 
 ## Sort and search as data
 
-A table's order is a `SortOrder<TField>` (`UseCases/Sorting`), whose field is an enum of what that list may be sorted by (`ShoppingListSortField`). The endpoint parses `sort=-updated` with `SortParameter`, and the query service maps each field to a LINQ `OrderBy` ending with the id, so no request value ever reaches the SQL. A search is a parameter to `unaccent(...) ILIKE`, escaped by `SearchPatterns.Literal`. [ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}).
+A table's order is a `SortOrder<TField>` (`UseCases/Sorting`), whose field is an enum of what that list may be sorted by (`ShoppingListSortField`). The endpoint parses `sort=-updated` with `SortParameter`, and the entity's `ApplyOrdering` extension (`ShoppingListQueryExtensions`) maps each field to a LINQ `OrderBy` ending with the id, so no request value ever reaches the SQL. A search is a parameter to `unaccent(...) ILIKE`, escaped by `SearchPatterns.Literal`. [ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}}).
 
 ## Smart enums
 

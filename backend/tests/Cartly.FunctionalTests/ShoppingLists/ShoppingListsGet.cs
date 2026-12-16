@@ -1,3 +1,4 @@
+using Cartly.UseCases.Constants;
 using Cartly.Web.Endpoints.ShoppingLists.List;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
@@ -63,12 +64,34 @@ public class ShoppingListsGet(CustomWebApplicationFactory<Program> factory)
         page.TotalPages.ShouldBe(2);
     }
 
-    [Fact]
-    public async Task ReturnsBadRequestGivenAnInvalidPage()
+    [Theory]
+    [InlineData(0)]
+    [InlineData(PaginationConstants.MaxPage + 1)]
+    [InlineData(int.MaxValue)]
+    public async Task ReturnsBadRequestGivenAnInvalidPage(int page)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
 
-        await session.Client.GetAndEnsureBadRequestAsync("/shopping-lists?page=0");
+        var response = await session.Client.GetAsync(
+            $"/shopping-lists?page={page}",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["page"]);
+    }
+
+    [Fact]
+    public async Task ReturnsAnEmptyPageGivenTheHighestPage()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        await CreateAsync(session, "Groceries");
+
+        var page = await session.Client.GetAndDeserializeAsync<ShoppingListListResponse>(
+            $"/shopping-lists?page={PaginationConstants.MaxPage}&per_page={PaginationConstants.MaxPageSize}"
+        );
+
+        page.Items.ShouldBeEmpty();
+        page.TotalCount.ShouldBe(1);
     }
 
     [Fact]

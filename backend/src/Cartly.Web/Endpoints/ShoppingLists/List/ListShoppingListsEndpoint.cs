@@ -18,7 +18,8 @@ public class ListShoppingListsEndpoint(IMediator mediator)
                 "A page of the lists you own or that are shared with you, with their totals, "
                 + "sorted (most recently changed first by default) and optionally searched by "
                 + "name and store; sorting and searching apply before paging.";
-            s.Params["page"] = "1-based page index (default 1)";
+            s.Params["page"] =
+                $"1-based page index, at most {PaginationConstants.MaxPage} (default 1)";
             s.Params["per_page"] =
                 $"Page size 1–{PaginationConstants.MaxPageSize} (default {PaginationConstants.DefaultPageSize})";
             s.Params[PaginationConstants.SortParameter] =

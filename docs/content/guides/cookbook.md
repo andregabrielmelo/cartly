@@ -35,7 +35,7 @@ A paged collection is sorted and searched by the API, never by the browser ([ADR
     AND ({1} = '' OR unaccent(name) ILIKE '%' || unaccent({1}) || '%' ESCAPE '\')
     ```
     with `SearchPatterns.Literal(search)` as the parameter, which escapes `\`, `%` and `_` so they match themselves. An empty search matches every row. Never build SQL text from a request value.
-4. **Sort in LINQ:** a `switch` over `(sort.Field, sort.Descending)` to a fixed `OrderBy`, each ending with the id (`.ThenBy(list => list.Id)`) so pages neither repeat nor skip rows (`ListShoppingListsQueryService.Ordered`).
+4. **Sort in LINQ:** an `ApplyOrdering(sort)` extension for the entity (`Data/Queries/ShoppingListQueryExtensions`), chained after `AsNoTracking()`. It's a `switch` over `sort.Field` to a fixed `OrderBy` or `OrderByDescending`, then one `.ThenBy(list => list.Id)` after the `switch`, so pages neither repeat nor skip rows. A nullable field first sorts by whether it's missing (`OrderBy(list => list.Store == null)`), so missing values come last either way. The count can run on the ordered query: EF Core leaves the order out of it.
 5. **Cache key:** if the query is `ICacheable`, its key includes the sort and the search, as `ListUsersQuery`'s does.
 6. **The frontend:** the table's state lives in the URL through `injectTableQuery`, and `app-data-table` sends `sort` and `q` ([A table]({{< relref "guides/frontend#a-table" >}})).
 7. **Tests:** the query service in integration tests (`ListShoppingListsQueryServiceList`: each order, the search with accents and wildcards), and the endpoint's 400 for an unknown field in functional tests.

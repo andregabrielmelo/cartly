@@ -31,7 +31,8 @@ public class ListUsersEndpoint(IMediator mediator)
                 1
             );
 
-            s.Params["page"] = "1-based page index (default 1)";
+            s.Params["page"] =
+                $"1-based page index, at most {PaginationConstants.MaxPage} (default 1)";
             s.Params["per_page"] =
                 $"Page size 1–{PaginationConstants.MaxPageSize} (default {PaginationConstants.DefaultPageSize})";
             s.Params[PaginationConstants.SortParameter] =

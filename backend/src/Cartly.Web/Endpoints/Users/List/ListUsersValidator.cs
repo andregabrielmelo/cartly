@@ -7,7 +7,9 @@ public sealed class ListUsersValidator : Validator<ListUsersRequest>
 {
     public ListUsersValidator()
     {
-        RuleFor(x => x.Page).GreaterThanOrEqualTo(1).WithMessage("page must be >= 1");
+        RuleFor(x => x.Page)
+            .InclusiveBetween(1, PaginationConstants.MaxPage)
+            .WithMessage($"page must be between 1 and {PaginationConstants.MaxPage}");
 
         RuleFor(x => x.PerPage)
             .InclusiveBetween(1, PaginationConstants.MaxPageSize)

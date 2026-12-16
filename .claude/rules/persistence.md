@@ -66,7 +66,7 @@ builder
 ## Query services
 For lists, pages and read models that don't need the aggregate (AGENTS.md §4):
 - The interface is in the use case's folder (`IListShoppingListsQueryService`); the class is `Data/Queries/<Name>QueryService.cs`, registered as scoped in `InfrastructureServiceExtensions`, keeping the context in `private readonly ApplicationDatabaseContext _db = db;`.
-- `FromSqlRaw` selects **every mapped column** by its snake_case name and filters with `WHERE`; input goes only through `{0}` placeholders, never interpolated. Ordering, paging, the DTO projection and the count are LINQ on top, with a stable order.
+- `FromSqlRaw` selects **every mapped column** by its snake_case name and filters with `WHERE`; input goes only through `{0}` placeholders, never interpolated. Ordering, paging, the DTO projection and the count are LINQ on top, with a stable order: the entity's `ApplyOrdering(sort)` extension (`Data/Queries/UserQueryExtensions.cs`), which ends with the id.
 - `AsNoTracking()`, the request's `CancellationToken`, and a bounded page size.
 
 ## Migrations

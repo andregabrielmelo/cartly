@@ -244,7 +244,7 @@
             "name": "page",
             "in": "query",
             "required": true,
-            "description": "1-based page index (default 1)",
+            "description": "1-based page index, at most 21474836 (default 1)",
             "schema": {
               "type": "integer",
               "format": "int32"
@@ -671,7 +671,7 @@
             "name": "page",
             "in": "query",
             "required": true,
-            "description": "1-based page index (default 1)",
+            "description": "1-based page index, at most 21474836 (default 1)",
             "schema": {
               "type": "integer",
               "format": "int32"
