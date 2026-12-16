@@ -39,9 +39,9 @@ The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInv
 
 It also holds the base types every layer shares, in three parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
 
-- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, the repository interfaces (`IRepository<T>`, `IReadRepository<T>`) and `Optional<T>`.
+- **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `DomainException`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, the repository interfaces (`IRepository<T>`, `IReadRepository<T>`) and `Optional<T>`.
 - **From the `Redakas.Results` package**, with no dependencies: the results (`Result<T>`, `Result`, `Error`, `ErrorType`, `Success`; [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})).
-- **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference) and `DomainException` (`Exceptions/`). There's no separate shared kernel project: every project that uses these types references Core anyway.
+- **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference). There's no separate shared kernel project: every project that uses these types references Core anyway.
 
 Its own dependencies are the `Redakas.SharedKernel` and `Redakas.Results` packages, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
 

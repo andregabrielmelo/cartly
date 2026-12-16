@@ -1,6 +1,6 @@
 using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
-using Cartly.Core.Exceptions;
+using Redakas.SharedKernel;
 
 namespace Cartly.Web.Middleware;
 
