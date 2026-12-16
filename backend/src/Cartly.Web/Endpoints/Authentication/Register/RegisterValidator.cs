@@ -1,6 +1,5 @@
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases.Constants;
-using Cartly.Web.Validation;
 
 namespace Cartly.Web.Endpoints.Authentication.Register;
 
@@ -15,7 +14,7 @@ public sealed class RegisterValidator : Validator<RegisterRequest>
             .WithMessage("Name must be at least 2 characters")
             .MaximumLength(UserName.MaxLength)
             .WithMessage($"User name must not exceed {UserName.MaxLength} characters");
-        RuleFor(x => x.Email).ValidEmailAddress();
+        RuleFor(x => x.Email).EmailAddress().WithMessage("The email address is invalid.");
         RuleFor(x => x.Password)
             .NotEmpty()
             .WithMessage("The password is required.")

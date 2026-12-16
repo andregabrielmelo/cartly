@@ -97,8 +97,7 @@ public class ListInvitation
         RevokedAtUtc is null && now < ExpiresAtUtc && Uses < MaxUses;
 
     /// <summary>Whether <paramref name="email"/> may accept it: any address for a link, the invitee's for an email.</summary>
-    public bool AllowsEmail(EmailAddress? email) =>
-        InviteeEmail is null || InviteeEmail.Equals(email);
+    public bool AllowsEmail(EmailAddress? email) => InviteeEmail is null || InviteeEmail == email;
 
     /// <summary>Uses the invitation once; one that's no longer open throws <see cref="InvitationNotUsableException"/>.</summary>
     public void Use(DateTimeOffset now)

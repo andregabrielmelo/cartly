@@ -1,4 +1,3 @@
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ResendConfirmation;
 using Cartly.Web.Configurations;
 
@@ -48,7 +47,7 @@ public class ResendConfirmationEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new ResendConfirmationCommand(EmailAddress.From(request.Email)),
+            new ResendConfirmationCommand(request.Email),
             cancellationToken
         );
         return result.ToAcceptedResult();

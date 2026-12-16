@@ -36,7 +36,7 @@ public class AccountEmailHandlersHandle
         var result = await new ResendConfirmationHandler(
             _identity,
             NullLogger<ResendConfirmationHandler>.Instance
-        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email.Address), Cancellation);
 
         result.ShouldSucceed();
         await _identity
@@ -50,7 +50,7 @@ public class AccountEmailHandlersHandle
         var result = await new ForgotPasswordHandler(
             _identity,
             NullLogger<ForgotPasswordHandler>.Instance
-        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email.Address), Cancellation);
 
         result.ShouldSucceed();
         await _identity
@@ -68,7 +68,7 @@ public class AccountEmailHandlersHandle
         var result = await new ResendConfirmationHandler(
             _identity,
             NullLogger<ResendConfirmationHandler>.Instance
-        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email.Address), Cancellation);
 
         result.ShouldSucceed();
     }
@@ -83,7 +83,7 @@ public class AccountEmailHandlersHandle
         var result = await new ForgotPasswordHandler(
             _identity,
             NullLogger<ForgotPasswordHandler>.Instance
-        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email.Address), Cancellation);
 
         result.ShouldSucceed();
     }
@@ -101,7 +101,7 @@ public class AccountEmailHandlersHandle
             .Returns(Result.Success);
 
         var result = await new ResetPasswordHandler(_identity).Handle(
-            new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),
+            new ResetPasswordCommand(TestUsers.Email.Address, "code", "new-password"),
             Cancellation
         );
 
@@ -122,7 +122,7 @@ public class AccountEmailHandlersHandle
             .Returns(rejected);
 
         var result = await new ResetPasswordHandler(_identity).Handle(
-            new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),
+            new ResetPasswordCommand(TestUsers.Email.Address, "code", "new-password"),
             Cancellation
         );
 

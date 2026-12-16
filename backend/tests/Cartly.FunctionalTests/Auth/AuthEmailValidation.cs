@@ -4,8 +4,9 @@ using Cartly.Core.ValueObjects;
 namespace Cartly.FunctionalTests.Auth;
 
 /// <summary>
-/// Every anonymous endpoint that takes an email refuses a malformed one as its own field, through
-/// the one rule in <c>EmailValidatorExtensions</c>, before it reaches <c>EmailAddress.From</c>.
+/// Every anonymous endpoint that takes an email refuses a malformed one. The request validators'
+/// <c>EmailAddress()</c> only looks for an <c>@</c>; what it lets through, the use case refuses
+/// with <c>EmailAddress.Create</c>'s error.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class AuthEmailValidation(CustomWebApplicationFactory<Program> factory)
@@ -35,19 +36,15 @@ public class AuthEmailValidation(CustomWebApplicationFactory<Program> factory)
     [InlineData("/auth/forgot-password")]
     [InlineData("/auth/resend-confirmation")]
     [InlineData("/auth/reset-password")]
-    public async Task NamesTheEmailFieldOnEveryRoute(string route)
+    public async Task RefusesWhatTheValidatorLetsThroughOnEveryRoute(string route)
     {
-        // Valid to FluentValidation's own EmailAddress(), which only looks for the @.
         var response = await PostAsync(route, "ada@localhost");
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(
             TestContext.Current.CancellationToken
         );
-        body.GetProperty("errors")
-            .GetProperty("email")[0]
-            .GetString()
-            .ShouldBe(EmailAddress.InvalidMessage);
+        body.GetProperty("detail").GetString().ShouldBe(EmailAddress.InvalidMessage);
     }
 
     [Theory]

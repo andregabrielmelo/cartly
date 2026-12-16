@@ -1,4 +1,3 @@
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.ForgotPassword;
 using Cartly.Web.Configurations;
 
@@ -48,7 +47,7 @@ public class ForgotPasswordEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new ForgotPasswordCommand(EmailAddress.From(request.Email)),
+            new ForgotPasswordCommand(request.Email),
             cancellationToken
         );
         return result.ToAcceptedResult();

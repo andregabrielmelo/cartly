@@ -5,6 +5,7 @@ using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Interfaces;
+using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
 using Microsoft.Extensions.Logging;
@@ -54,6 +55,17 @@ public class CreateInvitationHandler(
             return ShoppingListErrors.OwnerOnlyInvite;
         }
 
+        EmailAddress? inviteeEmail = null;
+        if (command.InviteeEmail is not null)
+        {
+            var email = EmailAddress.Create(command.InviteeEmail);
+            if (!email.IsSuccess)
+            {
+                return email.Error;
+            }
+            inviteeEmail = email.GetValue();
+        }
+
         var now = time.GetUtcNow();
         var openInvitationsCount = await listInvitations.CountAsync(
             new OpenInvitationsForListSpecification(list.Id, now),
@@ -72,7 +84,7 @@ public class CreateInvitationHandler(
             tokenHash,
             list.Id,
             userId.Value,
-            command.InviteeEmail,
+            inviteeEmail,
             command.ExpiresInDays is not null
                 ? TimeSpan.FromDays(command.ExpiresInDays.Value)
                 : null,
@@ -83,9 +95,8 @@ public class CreateInvitationHandler(
         await listInvitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
-        if (command.InviteeEmail is not null)
+        if (inviteeEmail is not null)
         {
-            var email = command.InviteeEmail;
             var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
             if (inviter is null)
             {
@@ -96,7 +107,7 @@ public class CreateInvitationHandler(
             {
                 await emailSender.SendAsync(
                     new InvitationEmail(
-                        email.Address,
+                        inviteeEmail.Address,
                         inviter.Name.Value ?? "Someone",
                         list.Name.Value,
                         token,

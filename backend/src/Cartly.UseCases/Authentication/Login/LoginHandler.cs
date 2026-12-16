@@ -1,3 +1,5 @@
+using Cartly.Core.ValueObjects;
+
 namespace Cartly.UseCases.Authentication.Login;
 
 /// <summary>
@@ -10,8 +12,14 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
 {
     public async ValueTask<Result> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
+        var email = EmailAddress.Create(command.Email);
+        if (!email.IsSuccess)
+        {
+            return email.Error;
+        }
+
         var account = await identity.CheckPasswordAsync(
-            command.Email,
+            email.GetValue(),
             command.Password,
             cancellationToken
         );

@@ -71,7 +71,7 @@ public sealed partial class EmailAddress : ValueObject
     }
 
     /// <summary>
-    /// An address already known to be valid, such as a stored or validated one. An invalid one is
+    /// An address already known to be valid, such as a stored one. An invalid one is
     /// a programming error, so it throws.
     /// </summary>
     public static EmailAddress From(string address)

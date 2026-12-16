@@ -20,7 +20,7 @@ public class RegisterUserHandlerHandle
 
     private static readonly RegisterUserCommand Command = new(
         TestUsers.Name,
-        TestUsers.Email,
+        TestUsers.Email.Address,
         "secret-password"
     );
 
@@ -41,14 +41,14 @@ public class RegisterUserHandlerHandle
             )
             .Returns(result);
 
-    private Task<Result<UserId>> Register() =>
+    private Task<Result<UserId>> Register(RegisterUserCommand? command = null) =>
         new RegisterUserHandler(
             _identity,
             _mediator,
             _cache,
             NullLogger<RegisterUserHandler>.Instance
         )
-            .Handle(Command, TestContext.Current.CancellationToken)
+            .Handle(command ?? Command, TestContext.Current.CancellationToken)
             .AsTask();
 
     [Fact]
@@ -59,6 +59,22 @@ public class RegisterUserHandlerHandle
         var result = await Register();
 
         result.ShouldSucceed().ShouldBe(UserId.From(5));
+    }
+
+    [Fact]
+    public async Task CreatesNoAccountGivenAnInvalidEmail()
+    {
+        var result = await Register(Command with { Email = "ada@localhost" });
+
+        result.ShouldFailWith(ErrorType.Invalid);
+        await _identity
+            .DidNotReceiveWithAnyArgs()
+            .CreateUserAsync(
+                TestUsers.Name,
+                default!,
+                default!,
+                TestContext.Current.CancellationToken
+            );
     }
 
     [Fact]

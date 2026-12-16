@@ -1,4 +1,3 @@
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication.Login;
 using Cartly.Web.Configurations;
 
@@ -56,7 +55,7 @@ public class LoginEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new LoginCommand(EmailAddress.From(request.Email), request.Password),
+            new LoginCommand(request.Email, request.Password),
             cancellationToken
         );
         return result.ToNoContentResult();

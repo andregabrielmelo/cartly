@@ -1,5 +1,4 @@
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Users.Register;
 using Cartly.Web.Configurations;
 
@@ -56,11 +55,7 @@ public class RegisterEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new RegisterUserCommand(
-                UserName.From(request.Name),
-                EmailAddress.From(request.Email),
-                request.Password
-            ),
+            new RegisterUserCommand(UserName.From(request.Name), request.Email, request.Password),
             cancellationToken
         );
         return result switch
