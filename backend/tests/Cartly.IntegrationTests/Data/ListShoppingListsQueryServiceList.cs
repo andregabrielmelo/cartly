@@ -189,8 +189,10 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
         descending.Items.Select(list => list.Id).ShouldBe([newer.Id, older.Id]);
     }
 
-    [Fact]
-    public async Task PagesEqualValuesWithoutRepeatsOrGaps()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PagesEqualValuesWithoutRepeatsOrGaps(bool descending)
     {
         var owner = await AddOwnerAsync();
         var lists = new List<ShoppingList>();
@@ -198,7 +200,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
         {
             lists.Add(await AddListAsync(owner, "Same name"));
         }
-        var byName = new SortOrder<ShoppingListSortField>(ShoppingListSortField.Name);
+        var byName = new SortOrder<ShoppingListSortField>(ShoppingListSortField.Name, descending);
 
         var seen = new List<ShoppingListId>();
         for (var page = 1; page <= 3; page++)
@@ -226,19 +228,21 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
     }
 
     [Fact]
-    public async Task SortsByName()
+    public async Task SortsByNameBothWays()
     {
         var owner = await AddOwnerAsync();
         var bread = await AddListAsync(owner, "Bread");
         var apples = await AddListAsync(owner, "Apples");
 
-        var page = await ListAsync(
+        var ascending = await ListAsync(owner, new(ShoppingListSortField.Name), string.Empty);
+        var descending = await ListAsync(
             owner,
             new(ShoppingListSortField.Name, Descending: true),
             string.Empty
         );
 
-        page.Items.Select(list => list.Id).ShouldBe([bread.Id, apples.Id]);
+        ascending.Items.Select(list => list.Id).ShouldBe([apples.Id, bread.Id]);
+        descending.Items.Select(list => list.Id).ShouldBe([bread.Id, apples.Id]);
     }
 
     private async Task<User> AddOwnerAsync()

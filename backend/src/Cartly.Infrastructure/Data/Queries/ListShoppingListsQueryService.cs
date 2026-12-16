@@ -92,29 +92,18 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
     private static IQueryable<ShoppingList> Ordered(
         IQueryable<ShoppingList> lists,
         SortOrder<ShoppingListSortField> sort
-    ) =>
-        (sort.Field, sort.Descending) switch
+    )
+    {
+        var ordered = sort.Field switch
         {
-            (ShoppingListSortField.Name, false) => lists
-                .OrderBy(list => list.Name)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Name, true) => lists
-                .OrderByDescending(list => list.Name)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Store, false) => lists
+            ShoppingListSortField.Name => lists.OrderBy(list => list.Name, sort.Descending),
+            ShoppingListSortField.Store => lists
                 .OrderBy(list => list.Store == null)
-                .ThenBy(list => list.Store)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Store, true) => lists
-                .OrderBy(list => list.Store == null)
-                .ThenByDescending(list => list.Store)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Updated, false) => lists
-                .OrderBy(list => list.UpdatedAtUtc)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Updated, true) => lists
-                .OrderByDescending(list => list.UpdatedAtUtc)
-                .ThenBy(list => list.Id),
+                .ThenBy(list => list.Store, sort.Descending),
+            ShoppingListSortField.Updated => lists.OrderBy(
+                list => list.UpdatedAtUtc,
+                sort.Descending
+            ),
             // Only a bug reaches this: the endpoint accepts only the enum's names.
             _ => throw new ArgumentOutOfRangeException(
                 nameof(sort),
@@ -122,4 +111,6 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 "Unknown sort field."
             ),
         };
+        return ordered.ThenBy(list => list.Id);
+    }
 }

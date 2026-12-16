@@ -36,15 +36,10 @@ public class ListUsersQueryService(ApplicationDatabaseContext db) : IListUsersQu
             )
             .AsNoTracking();
 
-        // Every order ends with the id, so pages never overlap or skip a user.
-        var ordered = (sort.Field, sort.Descending) switch
+        var ordered = sort.Field switch
         {
-            (UserSortField.Name, false) => users.OrderBy(user => user.Name).ThenBy(user => user.Id),
-            (UserSortField.Name, true) => users
-                .OrderByDescending(user => user.Name)
-                .ThenBy(user => user.Id),
-            (UserSortField.Id, false) => users.OrderBy(user => user.Id),
-            (UserSortField.Id, true) => users.OrderByDescending(user => user.Id),
+            UserSortField.Name => users.OrderBy(user => user.Name, sort.Descending),
+            UserSortField.Id => users.OrderBy(user => user.Id, sort.Descending),
             // Only a bug reaches this: the endpoint accepts only the enum's names.
             _ => throw new ArgumentOutOfRangeException(
                 nameof(sort),
@@ -53,7 +48,10 @@ public class ListUsersQueryService(ApplicationDatabaseContext db) : IListUsersQu
             ),
         };
 
+        // Every order ends with the id, so pages never overlap or skip a user. EF Core leaves
+        // the second id out when the users are already sorted by it.
         var items = await ordered
+            .ThenBy(user => user.Id)
             .Skip((page - 1) * perPage)
             .Take(perPage)
             .Select(user => new UserDto(user.Id, user.Name, user.PhoneNumber))
