@@ -276,22 +276,17 @@ public class ListProjectsQueryService(ApplicationDatabaseContext db) : IListProj
     private static IQueryable<Project> Ordered(
         IQueryable<Project> projects,
         SortOrder<ProjectSortField> sort
-    ) =>
-        (sort.Field, sort.Descending) switch
+    )
+    {
+        var ordered = sort.Field switch
         {
-            (ProjectSortField.Name, false) => projects.OrderBy(p => p.Name).ThenBy(p => p.Id),
-            (ProjectSortField.Name, true) => projects
-                .OrderByDescending(p => p.Name)
-                .ThenBy(p => p.Id),
-            (ProjectSortField.Updated, false) => projects
-                .OrderBy(p => p.UpdatedAtUtc)
-                .ThenBy(p => p.Id),
-            (ProjectSortField.Updated, true) => projects
-                .OrderByDescending(p => p.UpdatedAtUtc)
-                .ThenBy(p => p.Id),
+            ProjectSortField.Name => projects.OrderBy(p => p.Name, sort.Descending),
+            ProjectSortField.Updated => projects.OrderBy(p => p.UpdatedAtUtc, sort.Descending),
             // Only a bug reaches this: the endpoint accepts only the enum's names.
             _ => throw new ArgumentOutOfRangeException(nameof(sort), sort.Field, "Unknown sort field."),
         };
+        return ordered.ThenBy(p => p.Id);
+    }
 }
 ```
 
@@ -840,7 +835,9 @@ public sealed class ListProjectsValidator : Validator<ListProjectsRequest>
 {
     public ListProjectsValidator()
     {
-        RuleFor(x => x.Page).GreaterThanOrEqualTo(1).WithMessage("page must be >= 1");
+        RuleFor(x => x.Page)
+            .InclusiveBetween(1, PaginationConstants.MaxPage)
+            .WithMessage($"page must be between 1 and {PaginationConstants.MaxPage}");
         RuleFor(x => x.PerPage)
             .InclusiveBetween(1, PaginationConstants.MaxPageSize)
             .WithMessage($"per_page must be between 1 and {PaginationConstants.MaxPageSize}");
