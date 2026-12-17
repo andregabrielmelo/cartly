@@ -5,7 +5,7 @@ paths:
 
 # Result or exception?
 
-Extends [AGENTS.md](../../AGENTS.md) §4 and the design principles ("Fail fast"); when they disagree, AGENTS.md wins. Decisions: ADR 009 (problem details), ADR 020 and 024 (concurrency), ADR 032 (domain exceptions), ADR 040 (results as union types). Background: [The domain toolkit](../../docs/content/stack/domain-toolkit.md).
+Extends [AGENTS.md](../../AGENTS.md) §4 and the design principles ("Fail fast"); when they disagree, AGENTS.md wins. Decisions: ADR 009 (problem details), ADR 020 and 024 (concurrency), ADR 032 (domain exceptions), ADR 040 (results as union types), ADR 045 (value objects throw). Background: [The domain toolkit](../../docs/content/stack/domain-toolkit.md).
 
 ## When this applies
 Whenever code can fail: a validator, a value object, an aggregate method, a handler, a repository, an adapter.
@@ -15,7 +15,7 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | Situation | Tool | Where | HTTP |
 |---|---|---|---|
 | The request's shape is wrong: missing, too long, not a number, unknown unit | FastEndpoints `Validator<TRequest>` | Web, the endpoint's folder | 400, `errors` by field |
-| A value from the outside breaks a value object's rule (negative price, too many decimals) | an `Invalid` error from `Create`, passed on by the use case | Core value object, then UseCases | 400, `detail` and `code` |
+| A value from the outside breaks a value object's rule (negative price, too many decimals) | `TryCreate` is false, and the handler returns an `Invalid` error from `<Aggregate>Errors` | Core value object, then UseCases | 400, `detail` |
 | An aggregate's business rule refuses the action (list full, owner can't leave) | a sealed `DomainException` from the aggregate's `Exceptions/` folder | Core, thrown by the aggregate → `DomainExceptionMiddleware` | 409 (404 for the not-found exceptions the middleware lists (`ShoppingListItemNotFoundException`, `InvitationNotUsableException`)) |
 | A rule the handler checks itself (too many open invitations, wrong email) | a ready-made `Error` on `<Aggregate>Errors` | UseCases handler | 409, 403, … |
 | The resource doesn't exist, or the caller mustn't know it does | `<Aggregate>Errors.NotFound` (UseCases) | UseCases handler | 404 |
@@ -24,10 +24,11 @@ Whenever code can fail: a validator, a value object, an aggregate method, a hand
 | A stale `If-Match` | `ConcurrencyErrors.StaleVersion` | UseCases handler | 412 |
 | A dependency failed in a way the caller can retry | a `Result.Unavailable(description)`, logged first | UseCases handler | 503, generic detail |
 | Something went wrong the caller can't fix | a `Result.Unexpected(description)`, logged first, or let the exception propagate | UseCases handler | 500, generic detail |
+| Code builds a value object from an invalid value it should have checked | `Create` (or Vogen's `From`) throws | Core value object | 500 |
 | A bug: a null that can't happen, a zero quantity reaching `Money.PerUnit` | `Guard.Against.*` (throws) | Core, Infrastructure | 500 |
 | Two writes raced | EF Core's `DbUpdateConcurrencyException`, thrown by the repository's save | Infrastructure → `ConcurrencyConflictMiddleware` | 409 |
 
-Rule of thumb: **anything a user can cause is an `Error` in a `Result`, except a rule an aggregate refuses, which is a `DomainException`; anything only a bug can cause is a `Guard`.**
+Rule of thumb: **anything a user can cause is an `Error` in a `Result`, except a rule an aggregate refuses, which is a `DomainException`; anything only a bug can cause throws (a `Guard`, or a value object's `Create`).**
 
 ## How to write each
 
@@ -57,29 +58,34 @@ Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` w
 
 **Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the description. A use case with nothing to return answers `Result.Success`.
 
-**Value objects** return an `Invalid` error from `Create`, written where the rule is checked (`Core/ValueObjects/Money.cs`):
+**Value objects** never return a `Result` (ADR 045). `Create` throws an `ArgumentException` for an invalid value, and `TryCreate`, for input a user gave, is a `bool`. Both check the same private rules, so they never disagree:
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
-if (amount < 0)
+public static Money Create(decimal amount, Currency currency)
 {
-    return Result.Invalid("An amount can't be negative.");
+    var brokenRule = BrokenRule(amount, currency);
+    return brokenRule is null
+        ? new Money(amount, currency)
+        : throw new ArgumentException(brokenRule, nameof(amount));
 }
 ```
 
-**The use case passes the error on:** check `IsSuccess`, return `Error` when it fails, and read the value with `GetValue()` (a union's own `Value` is an `object`):
+Never put personal data in the exception's message: exceptions are logged (`EmailAddress.Create` leaves the address out).
+
+**The handler checks user input with `TryCreate`** and returns the `Error`, whose message is written for the user on `<Aggregate>Errors` or `AccountErrors`:
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
-var created = Money.Create(command.UnitPrice.Value, list.Currency);
-if (!created.IsSuccess)
+if (!Quantity.TryCreate(command.Quantity.Value, unit, out quantity))
 {
-    return created.Error;
+    return ShoppingListErrors.ItemQuantityInvalid(unit);
 }
-unitPrice = created.GetValue();
 ```
 
-Errors name no request field: the client gets the description as `detail` and the code as `code`. Only request validators answer with `errors` by field, so check what a client can fix in a form in the validator too.
+**Another `Result`,** such as `IIdentityService`'s, is passed on: check `IsSuccess`, return `Error` when it fails, and read the value with `GetValue()` (a union's own `Value` is an `object`).
+
+Errors name no request field: the client gets the description as `detail`. Only request validators answer with `errors` by field, so check what a client can fix in a form in the validator too.
 
 **A lost race is the one save failure with an answer of its own.** UseCases never names EF Core's exception: it propagates, and Web's middleware answers it with 409:
 
@@ -110,7 +116,7 @@ An identity failure goes through `IdentityResultExtensions.ToApplicationResult` 
 - **`Unexpected` and `Unavailable` show a generic detail;** log the cause in the handler before returning them, with ids only.
 - **One error, one home:** each message is written once: an aggregate rule's in its exception's `DefaultMessage` (a handler's `<Aggregate>Errors` that checks the same rule reuses it), a handler's in `<Aggregate>Errors`, the account flows' in `UseCases/Authentication/AccountErrors`. Don't repeat the string.
 - **Hide before refusing:** a resource the caller isn't on is `NotFound`, never `Forbidden`.
-- **Guards are for programmer errors only,** never for user input; validators and `Result`s handle input.
+- **Guards and a value object's `Create` are for programmer errors only,** never for user input nothing has checked; validators, `TryCreate` and `Result`s handle input. Never catch the exception of a `Create`: call `TryCreate`.
 - **Don't swallow exceptions.** No empty `catch`, no `catch (Exception)` that returns success. Rethrow with `throw;`, never `throw ex;` (CA2200 is an error).
 - **Concurrency:** a save that loses a race throws, the middleware answers 409, and nothing retries (ADR 024). Don't catch the save's exception in a handler.
 - **Endpoints never switch on `ErrorType`** or build a problem by hand; a switch on the result ends with `Error error => error.ToProblem()`.
