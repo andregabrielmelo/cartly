@@ -572,6 +572,40 @@ describe('ShoppingListDetailPage', () => {
       const share = dialog(`Share ${shopping.name}`);
       expect(share?.querySelector('form[aria-label="Invite by email"]')).not.toBeNull();
     });
+
+    it('loads the list again after inviting, so its next change has the new version', async () => {
+      const { fixture, element, httpMock } = await setup(shopping);
+      button(element, 'Share')!.click();
+      fixture.detectChanges();
+      httpMock.expectOne('api/shopping-lists/list-1/invitations').flush([]);
+      await fixture.whenStable();
+
+      button(dialog(`Share ${shopping.name}`)!, 'Create link')!.click();
+      httpMock
+        .expectOne({ method: 'POST', url: 'api/shopping-lists/list-1/invitations' })
+        .flush({ invitation: {}, token: 'abc', emailSent: false });
+      await settle();
+      TestBed.tick();
+      httpMock.expectOne('api/shopping-lists/list-1/invitations').flush([]);
+      httpMock
+        .expectOne('api/shopping-lists/list-1')
+        .flush({ ...shopping, version: shopping.version + 1 });
+      await fixture.whenStable();
+
+      // The dialog stays open, with the link that's shown only once.
+      const link = dialog(`Share ${shopping.name}`)?.querySelector<HTMLInputElement>(
+        '#invitation-link',
+      );
+      expect(link?.value).toMatch(/\/invite#t=abc$/);
+
+      button(element, 'More list actions')!.click();
+      await fixture.whenStable();
+      menuItem('Delete list')!.click();
+      await fixture.whenStable();
+      button(dialog(`Delete ${shopping.name}?`)!, 'Delete list')!.click();
+      const request = httpMock.expectOne({ method: 'DELETE', url: 'api/shopping-lists/list-1' });
+      expect(request.request.headers.get('If-Match')).toBe(`"${shopping.version + 1}"`);
+    });
   });
 
   describe('as a member', () => {

@@ -250,7 +250,10 @@ export class ShoppingListDetailPage {
     this.list.set(withKnownUsers(list, this.list()));
   }
 
-  /** A dialog's write was refused: load the list as the server has it now. */
+  /**
+   * A dialog's write was refused, or changed the list without answering with it (an invitation):
+   * load the list as the server has it now.
+   */
   reload(): void {
     this.loaded.reload();
   }

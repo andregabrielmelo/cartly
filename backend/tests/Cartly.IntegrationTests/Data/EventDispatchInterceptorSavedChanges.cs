@@ -1,7 +1,5 @@
 using System.Security.Cryptography;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Enumerations;
+using Cartly.Core.Aggregates.InvitationAggregate;
 
 namespace Cartly.IntegrationTests.Data;
 
@@ -43,25 +41,16 @@ public class EventDispatchInterceptorSavedChanges(PostgresDatabaseFixture databa
             );
     }
 
-    private async Task<ListInvitation> NewInvitationAsync()
+    private async Task<Invitation> NewInvitationAsync()
     {
         var owner = NewUser();
         DbContext.Add(owner);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
-        var list = ShoppingList.Create(
-            owner.Id,
-            ShoppingListName.From("Groceries"),
-            Currency.BRL,
-            null
-        );
-        DbContext.Add(list);
-        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Dispatcher.ClearReceivedCalls();
 
-        var invitation = ListInvitation.Create(
+        var invitation = Invitation.Create(
             "t0ken",
             RandomNumberGenerator.GetBytes(32),
-            list.Id,
             owner.Id,
             null,
             null,

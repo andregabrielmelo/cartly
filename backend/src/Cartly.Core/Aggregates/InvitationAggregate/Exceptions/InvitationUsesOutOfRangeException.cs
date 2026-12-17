@@ -1,8 +1,8 @@
-namespace Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
+namespace Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 
 /// <summary>
 /// An invitation was created to be used fewer than once or more than
-/// <see cref="ListInvitation.MaxUsesLimit"/> times. The request validator refuses the same input
+/// <see cref="Invitation.MaxUsesLimit"/> times. The request validator refuses the same input
 /// first, with its field.
 /// </summary>
 public sealed class InvitationUsesOutOfRangeException : DomainException

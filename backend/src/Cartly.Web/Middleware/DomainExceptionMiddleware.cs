@@ -1,4 +1,4 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
+using Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using Redakas.SharedKernel;
 

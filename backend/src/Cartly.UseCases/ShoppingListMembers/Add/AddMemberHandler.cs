@@ -1,5 +1,5 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Authentication;
@@ -15,7 +15,7 @@ namespace Cartly.UseCases.ShoppingListMembers.Add;
 /// acceptances racing on the list.
 /// </summary>
 public class AddMemberHandler(
-    IRepository<ListInvitation> listInvitations,
+    IRepository<Invitation> invitations,
     IRepository<ShoppingList> shoppingLists,
     IIdentityService identityService,
     ICurrentUser currentUser,
@@ -34,22 +34,23 @@ public class AddMemberHandler(
         }
         var userId = currentUser.Id.Value;
         var now = time.GetUtcNow();
-        var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByTokenHashSpecification(tokenHasher.Hash(command.Token)),
+        var invitation = await invitations.FirstOrDefaultAsync(
+            new InvitationByTokenHashSpecification(tokenHasher.Hash(command.Token)),
             cancellationToken
         );
-        if (invitation is null || invitation.ShoppingListId != command.ListId)
+        if (invitation is null)
         {
-            return ListInvitationErrors.NotUsable;
+            return InvitationErrors.NotUsable;
         }
 
         var shoppingList = await shoppingLists.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(invitation.ShoppingListId),
+            new ShoppingListWithInvitationsSpecification(command.ListId),
             cancellationToken
         );
-        if (shoppingList is null)
+        // A token for another list is as unusable as an unknown one.
+        if (shoppingList is null || !shoppingList.HasInvitation(invitation.Id))
         {
-            return ListInvitationErrors.NotUsable;
+            return InvitationErrors.NotUsable;
         }
 
         // Already on the list: nothing changes, and the invitation stays for someone else.
@@ -61,7 +62,7 @@ public class AddMemberHandler(
 
         if (!invitation.IsOpen(now))
         {
-            return ListInvitationErrors.NotUsable;
+            return InvitationErrors.NotUsable;
         }
 
         if (invitation.InviteeEmail is not null)
@@ -70,7 +71,7 @@ public class AddMemberHandler(
             var confirmedEmail = account is { EmailConfirmed: true } ? account.Email : null;
             if (!invitation.AllowsEmail(confirmedEmail))
             {
-                return ListInvitationErrors.WrongEmail;
+                return InvitationErrors.WrongEmail;
             }
         }
 
@@ -79,7 +80,7 @@ public class AddMemberHandler(
         shoppingList.AddMember(userId, now);
 
         // Both are tracked by the request's one unit of work, so this saves them together.
-        await listInvitations.SaveChangesAsync(cancellationToken);
+        await invitations.SaveChangesAsync(cancellationToken);
         return new AcceptedInvitationDto(shoppingList.Id, userId, ShoppingListRole.Member);
     }
 }

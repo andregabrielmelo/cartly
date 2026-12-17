@@ -1,35 +1,35 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Handlers;
+using Ardalis.Specification;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Events;
+using Cartly.Core.Aggregates.InvitationAggregate.Handlers;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Interfaces;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
-namespace Cartly.UnitTests.Core.ListInvitationAggregate;
+namespace Cartly.UnitTests.Core.InvitationAggregate;
 
-public class ListInvitationCreatedEventHandlerHandle
+public class InvitationCreatedEventHandlerHandle
 {
     private readonly IRepository<User> _users = Substitute.For<IRepository<User>>();
     private readonly IRepository<ShoppingList> _lists = Substitute.For<IRepository<ShoppingList>>();
     private readonly IEmailSender _emails = Substitute.For<IEmailSender>();
     private readonly ShoppingList _list = New();
 
-    public ListInvitationCreatedEventHandlerHandle()
+    public InvitationCreatedEventHandlerHandle()
     {
         _users.GetByIdAsync(Owner, Arg.Any<CancellationToken>()).Returns(TestUsers.Saved(1));
-        _lists.GetByIdAsync(_list.Id, Arg.Any<CancellationToken>()).Returns(_list);
+        _lists
+            .FirstOrDefaultAsync(
+                Arg.Any<ShoppingListByInvitationIdSpecification>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns(_list);
     }
 
     private async Task Handle(EmailAddress? inviteeEmail) =>
-        await new ListInvitationCreatedEventHandler(_users, _lists, _emails).Handle(
-            new ListInvitationCreatedEvent(
-                ListInvitationId.New(),
-                _list.Id,
-                Owner,
-                inviteeEmail,
-                "t0ken",
-                Now
-            ),
+        await new InvitationCreatedEventHandler(_users, _lists, _emails).Handle(
+            new InvitationCreatedEvent(InvitationId.New(), Owner, inviteeEmail, "t0ken", Now),
             TestContext.Current.CancellationToken
         );
 
@@ -41,7 +41,7 @@ public class ListInvitationCreatedEventHandlerHandle
     [Fact]
     public async Task EmailsTheInviteeWithTheInviterTheListAndTheToken()
     {
-        await Handle(EmailAddress.From("bea@example.com"));
+        await Handle(EmailAddress.Create("bea@example.com"));
 
         await _emails
             .Received(1)
@@ -68,9 +68,14 @@ public class ListInvitationCreatedEventHandlerHandle
     [Fact]
     public async Task SendsNothingWhenTheListIsGone()
     {
-        _lists.GetByIdAsync(_list.Id, Arg.Any<CancellationToken>()).Returns((ShoppingList?)null);
+        _lists
+            .FirstOrDefaultAsync(
+                Arg.Any<ISingleResultSpecification<ShoppingList>>(),
+                Arg.Any<CancellationToken>()
+            )
+            .Returns((ShoppingList?)null);
 
-        await Handle(EmailAddress.From("bea@example.com"));
+        await Handle(EmailAddress.Create("bea@example.com"));
 
         await SentNothing();
     }

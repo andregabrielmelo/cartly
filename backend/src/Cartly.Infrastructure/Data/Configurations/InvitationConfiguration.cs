@@ -1,18 +1,17 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.ValueObjects;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Cartly.Infrastructure.Data.Configurations;
 
-public class ListInvitationConfiguration : IEntityTypeConfiguration<ListInvitation>
+public class InvitationConfiguration : IEntityTypeConfiguration<Invitation>
 {
-    public void Configure(EntityTypeBuilder<ListInvitation> builder)
+    public void Configure(EntityTypeBuilder<Invitation> builder)
     {
-        builder.ToTable("list_invitations");
+        builder.ToTable("invitations");
 
         builder.Property(invitation => invitation.Id).ValueGeneratedNever().HasVogenConversion();
-        builder.Property(invitation => invitation.ShoppingListId).HasVogenConversion().IsRequired();
         builder.Property(invitation => invitation.InvitedBy).HasVogenConversion().IsRequired();
         builder
             .Property(invitation => invitation.InviteeEmail)
@@ -27,11 +26,11 @@ public class ListInvitationConfiguration : IEntityTypeConfiguration<ListInvitati
         // (ADRs 021 and 024).
         builder.Property(invitation => invitation.Version).IsConcurrencyToken();
 
-        // Deleting the list makes its invitations useless at once.
+        // Deleting a user deletes the invitations they made, as it deletes their lists.
         builder
-            .HasOne<ShoppingList>()
+            .HasOne<User>()
             .WithMany()
-            .HasForeignKey(invitation => invitation.ShoppingListId)
+            .HasForeignKey(invitation => invitation.InvitedBy)
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

@@ -58,7 +58,7 @@ builder
     .OnDelete(DeleteBehavior.Cascade);
 ```
 
-- **Cascade** when the row means nothing without the other aggregate (a list without its owner, a membership without its user, an invitation without its list).
+- **Cascade** when the row means nothing without the other aggregate (a list without its owner, a membership without its user, a list's link without its invitation). A cascade only reaches rows that hold the key: deleting a list deletes its links, and the use case deletes the invitations.
 - **No foreign key, a plain id** when the row must outlive the other aggregate (`ShoppingListItem.AddedBy`/`CheckedBy`: an item stays when its author leaves, shown as a former member), with a comment.
 - **A join entity** (a person on a list) is a child of the aggregate that owns the relation, with a composite key (`HasKey(member => new { member.ShoppingListId, member.UserId })`), not a many-to-many skip navigation.
 - Never a navigation from one root to another, and never `Include` across aggregates.

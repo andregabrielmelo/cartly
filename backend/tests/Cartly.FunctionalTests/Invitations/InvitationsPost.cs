@@ -122,7 +122,37 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         problem
             .GetProperty("detail")
             .GetString()
-            .ShouldBe(Cartly.UseCases.Invitations.ListInvitationErrors.NotFound.Description);
+            .ShouldBe(Cartly.UseCases.Invitations.InvitationErrors.NotFound.Description);
+    }
+
+    [Fact]
+    public async Task ReturnsNotFoundWhenRevokingAnotherListsInvitation()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+        var other = await CreateAsync(owner);
+        var invitation = await InviteAsync(owner, list.Id, new { });
+
+        await owner.Client.DeleteAndEnsureNotFoundAsync(
+            $"/shopping-lists/{other.Id}/invitations/{invitation.Invitation.Id}"
+        );
+
+        (
+            await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
+                $"/shopping-lists/{list.Id}/invitations"
+            )
+        ).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task ChangesTheListsVersion()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        await InviteAsync(owner, list.Id, new { });
+
+        (await GetAsync(owner, list.Id)).Version.ShouldBe(list.Version + 1);
     }
 
     [Fact]

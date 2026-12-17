@@ -1,4 +1,4 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.ValueObjects;
 
@@ -6,7 +6,7 @@ namespace Cartly.UseCases.Invitations;
 
 /// <summary>An open invitation, as its list's owner sees it. Never carries the token.</summary>
 public sealed record InvitationDto(
-    ListInvitationId Id,
+    InvitationId Id,
     EmailAddress? InviteeEmail,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset ExpiresAtUtc,
@@ -14,7 +14,7 @@ public sealed record InvitationDto(
     int Uses
 )
 {
-    public static InvitationDto From(ListInvitation invitation) =>
+    public static InvitationDto From(Invitation invitation) =>
         new(
             invitation.Id,
             invitation.InviteeEmail,

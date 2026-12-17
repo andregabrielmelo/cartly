@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Email.Templates;

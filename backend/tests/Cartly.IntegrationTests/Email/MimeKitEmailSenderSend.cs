@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Email.Templates;
 using DotNet.Testcontainers.Builders;

@@ -1,7 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.ValueObjects;
@@ -11,13 +11,13 @@ using Cartly.UseCases.ShoppingLists;
 namespace Cartly.UseCases.Invitations.Create;
 
 /// <summary>
-/// Saves the invitation and returns its token, for the owner to share. Emailing an email
-/// invitation's link is a reaction to it, in Core's <c>ListInvitationCreatedEventHandler</c>
-/// (ADR 046).
+/// Saves the invitation and the list's link to it together, and returns its token, for the owner
+/// to share. Emailing an email invitation's link is a reaction to it, in Core's
+/// <c>InvitationCreatedEventHandler</c> (ADR 046).
 /// </summary>
 public class CreateInvitationHandler(
     IRepository<ShoppingList> shoppingLists,
-    IRepository<ListInvitation> listInvitations,
+    IRepository<Invitation> invitations,
     ICurrentUser currentUser,
     ITokenHasher tokenHasher,
     TimeProvider time
@@ -37,7 +37,7 @@ public class CreateInvitationHandler(
             return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(command.ListId),
+            new ShoppingListWithInvitationsSpecification(command.ListId),
             cancellationToken
         );
         // Someone not on the list never learns it exists.
@@ -60,23 +60,25 @@ public class CreateInvitationHandler(
         }
 
         var now = time.GetUtcNow();
-        var openInvitationsCount = await listInvitations.CountAsync(
-            new OpenInvitationsForListSpecification(list.Id, now),
+        var openInvitationsCount = await invitations.CountAsync(
+            new OpenInvitationsByIdsSpecification(
+                [.. list.Invitations.Select(link => link.InvitationId)],
+                now
+            ),
             cancellationToken
         );
-        if (openInvitationsCount >= ListInvitation.MaxOpenPerList)
+        if (openInvitationsCount >= ShoppingList.MaxOpenInvitations)
         {
-            return ListInvitationErrors.TooManyOpen;
+            return ShoppingListErrors.TooManyOpenInvitations;
         }
 
         // Only the hash is stored; the token exists once, in this response and the event that emails it.
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
         var tokenHash = tokenHasher.Hash(token);
         // A lifetime or a number of uses out of range throws (the request validator refuses it first).
-        var invitation = ListInvitation.Create(
+        var invitation = Invitation.Create(
             token,
             tokenHash,
-            list.Id,
             userId.Value,
             inviteeEmail,
             command.ExpiresInDays is not null
@@ -86,7 +88,10 @@ public class CreateInvitationHandler(
             now
         );
 
-        await listInvitations.AddAsync(invitation, cancellationToken);
+        // Both are tracked by the request's one unit of work, so this saves them together. The list's
+        // version makes two invitations racing for its last place conflict (409).
+        list.AddInvitation(invitation.Id);
+        await invitations.AddAsync(invitation, cancellationToken);
 
         return new CreatedInvitationDto(InvitationDto.From(invitation), token);
     }

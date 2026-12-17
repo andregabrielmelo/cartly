@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
@@ -98,27 +98,25 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     }
 
     [Fact]
-    public async Task LeavesTheListAloneWhenItsInvitationChanges()
+    public async Task LeavesTheListAloneWhenItsInvitationIsRevoked()
     {
         var list = await SavedListAsync();
-        var invitation = ListInvitation.Create(
+        var invitation = Invitation.Create(
             "t0ken",
             RandomNumberGenerator.GetBytes(32),
-            list.Id,
             list.OwnerId,
             null,
             null,
             null,
             DateTimeOffset.UtcNow
         );
-        await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
+        await GetRepository<Invitation>().AddAsync(invitation, CancellationToken);
+        await ChangeAsync(list.Id, loaded => loaded.AddInvitation(invitation.Id));
         var original = await ReloadAsync(list.Id);
 
         using (var scope = NewScope())
         {
-            var invitations = scope.ServiceProvider.GetRequiredService<
-                IRepository<ListInvitation>
-            >();
+            var invitations = scope.ServiceProvider.GetRequiredService<IRepository<Invitation>>();
             var loaded = await invitations.GetByIdAsync(invitation.Id, CancellationToken);
             loaded!.Revoke(DateTimeOffset.UtcNow);
             await invitations.SaveChangesAsync(CancellationToken);

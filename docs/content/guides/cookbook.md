@@ -52,7 +52,7 @@ Everything about email is in `Infrastructure/Email/` ([Email]({{< relref "stack/
 Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what was sent.
 
 1. **The record:** a `sealed record` implementing `IEmail` (`Core/Interfaces`) with what the email says, the data only, never a link or any wording.
-    - An email about an aggregate goes next to it in Core, like `Core/Aggregates/ListInvitationAggregate/InvitationEmail.cs`.
+    - An email about an aggregate goes next to it in Core, like `Core/Aggregates/InvitationAggregate/InvitationEmail.cs`.
     - An email only Infrastructure sends goes next to its template, like `EmailConfirmationEmail`.
 2. **The template class:** a folder `Infrastructure/Email/Templates/<Name>/` (PascalCase) with an `internal sealed` class implementing `IEmailTemplate<TEmail>` (like `InvitationEmailTemplate`).
     - `Name` is the folder.
@@ -62,7 +62,7 @@ Open the `mailpit` resource's http endpoint in the Aspire dashboard to read what
     - `Text.liquid`: the plain-text body, with the link on a line of its own.
     - `Html.liquid`: a heading and paragraphs, then `{% render 'Shared/Button.liquid', label: '…', url: link %}` and `{% render 'Shared/Footer.liquid', text: "…" %}`. The renderer puts it inside `Shared/Layout.liquid` and HTML-encodes every value. Never use `raw`.
 4. **Register the template** in `InfrastructureServiceExtensions`: `.AddSingleton<IEmailTemplate<YourEmail>, YourEmailTemplate>()`.
-5. **The sender** injects `IEmailSender` and calls `SendAsync(new YourEmail(...), cancellationToken)`. An email that follows a change is sent by a [domain event handler](#react-to-a-domain-event) ([ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}})), as `ListInvitationCreatedEventHandler` does: a failed send is logged and the request still succeeds, so make sure the user has another way (the owner always gets the invitation's link). Its unit test substitutes `IEmailSender` (`ListInvitationCreatedEventHandlerHandle`).
+5. **The sender** injects `IEmailSender` and calls `SendAsync(new YourEmail(...), cancellationToken)`. An email that follows a change is sent by a [domain event handler](#react-to-a-domain-event) ([ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}})), as `InvitationCreatedEventHandler` does: a failed send is logged and the request still succeeds, so make sure the user has another way (the owner always gets the invitation's link). Its unit test substitutes `IEmailSender` (`InvitationCreatedEventHandlerHandle`).
 6. **Tests:**
     - Add the email's subject, text, HTML and link to `LiquidEmailRendererRender` (integration). That class also fails when an `IEmail` has no registered template or a template doesn't parse.
     - In functional tests the factory replaces `IEmailSender` with `FakeEmailSender`, which renders the email for real; assert on `factory.EmailSender.Sent`.
@@ -88,7 +88,7 @@ Never log the link, the code or the address. The codes are protected with Data P
 
 ## React to a domain event
 
-A domain event lets one part of the system react to something without the aggregate knowing who listens. Cartly has two, end to end: inviting someone raises `ListInvitationCreatedEvent`, whose handler in Core emails the invitation, and registering publishes `UserRegisteredDomainEvent`, whose handler logs it.
+A domain event lets one part of the system react to something without the aggregate knowing who listens. Cartly has two, end to end: inviting someone raises `InvitationCreatedEvent`, whose handler in Core emails the invitation, and registering publishes `UserRegisteredDomainEvent`, whose handler logs it.
 
 ```csharp
 // Core/Aggregates/UserAggregate/Events/UserRegisteredDomainEvent.cs
@@ -232,7 +232,7 @@ Under the AppHost, locally and in production, the `migrations` resource (`AddEFM
 
 ## Version an aggregate
 
-Give an aggregate optimistic concurrency, as `ShoppingList` and `ListInvitation` have ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})):
+Give an aggregate optimistic concurrency, as `ShoppingList` and `Invitation` have ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})):
 
 1. **The root** implements `IHasOptimisticLock` (`Core/Interfaces`) and declares `public int Version { get; private set; } = 1;`. The domain never changes it.
 2. **The configuration** marks it `builder.Property(x => x.Version).IsConcurrencyToken();`, so EF checks it in the root's `UPDATE` and `DELETE`. `OptimisticLockInterceptor` raises it on every save that changes the aggregate, its children included, with nothing else to register.

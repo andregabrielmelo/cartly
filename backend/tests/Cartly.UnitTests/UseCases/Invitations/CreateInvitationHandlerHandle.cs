@@ -1,10 +1,9 @@
 using System.Buffers.Text;
 using System.Text;
 using Ardalis.Specification;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Events;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
-using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
@@ -16,8 +15,8 @@ namespace Cartly.UnitTests.UseCases.Invitations;
 public class CreateInvitationHandlerHandle
 {
     private readonly IRepository<ShoppingList> _lists = Substitute.For<IRepository<ShoppingList>>();
-    private readonly IRepository<ListInvitation> _invitations = Substitute.For<
-        IRepository<ListInvitation>
+    private readonly IRepository<Invitation> _invitations = Substitute.For<
+        IRepository<Invitation>
     >();
     private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
     private readonly ITokenHasher _tokenHasher = Substitute.For<ITokenHasher>();
@@ -70,11 +69,29 @@ public class CreateInvitationHandlerHandle
         await _invitations
             .Received(1)
             .AddAsync(
-                Arg.Is<ListInvitation>(invitation =>
-                    invitation.TokenHash.SequenceEqual(HashOf(token))
-                ),
+                Arg.Is<Invitation>(invitation => invitation.TokenHash.SequenceEqual(HashOf(token))),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task LinksTheInvitationToTheList()
+    {
+        var created = (await Create(null)).ShouldSucceed();
+
+        _list.HasInvitation(created.Invitation.Id).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task RefusesMoreThanTheMaximumOfOpenInvitations()
+    {
+        _invitations
+            .CountAsync(Arg.Any<ISpecification<Invitation>>(), Arg.Any<CancellationToken>())
+            .Returns(ShoppingList.MaxOpenInvitations);
+
+        (await Create(null)).ShouldFailWith(ErrorType.Conflict);
+
+        _list.Invitations.ShouldBeEmpty();
     }
 
     [Fact]
@@ -85,9 +102,9 @@ public class CreateInvitationHandlerHandle
         await _invitations
             .Received(1)
             .AddAsync(
-                Arg.Is<ListInvitation>(invitation =>
-                    invitation.InviteeEmail == EmailAddress.From("bea@example.com")
-                    && invitation.DomainEvents.OfType<ListInvitationCreatedEvent>().Single().Token
+                Arg.Is<Invitation>(invitation =>
+                    invitation.InviteeEmail == EmailAddress.Create("bea@example.com")
+                    && invitation.DomainEvents.OfType<InvitationCreatedEvent>().Single().Token
                         == token
                 ),
                 Arg.Any<CancellationToken>()

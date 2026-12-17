@@ -1,28 +1,30 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
+using Cartly.Core.Aggregates.InvitationAggregate.Events;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Aggregates.UserAggregate;
 using Mediator;
 
-namespace Cartly.Core.Aggregates.ListInvitationAggregate.Handlers;
+namespace Cartly.Core.Aggregates.InvitationAggregate.Handlers;
 
 /// <summary>
 /// Emails an email invitation's link to its invitee; a link invitation is the owner's to share. It
-/// runs after the invitation is saved, so a failed send is logged by the dispatcher
+/// runs after the invitation and the list's link to it are saved, so it finds the list through the
+/// link (ADR 047). A failed send is logged by the dispatcher
 /// (<see cref="MediatorDomainEventDispatcher"/>) and never fails the request: the owner has the
 /// link either way (ADR 046).
 /// </summary>
-public class ListInvitationCreatedEventHandler(
+public class InvitationCreatedEventHandler(
     IRepository<User> users,
     IRepository<ShoppingList> shoppingLists,
     IEmailSender emailSender
-) : INotificationHandler<ListInvitationCreatedEvent>
+) : INotificationHandler<InvitationCreatedEvent>
 {
     private readonly IRepository<User> _users = users;
     private readonly IRepository<ShoppingList> _shoppingLists = shoppingLists;
     private readonly IEmailSender _emailSender = emailSender;
 
     public async ValueTask Handle(
-        ListInvitationCreatedEvent notification,
+        InvitationCreatedEvent notification,
         CancellationToken cancellationToken
     )
     {
@@ -32,8 +34,8 @@ public class ListInvitationCreatedEventHandler(
         }
 
         var inviter = await _users.GetByIdAsync(notification.InvitedBy, cancellationToken);
-        var list = await _shoppingLists.GetByIdAsync(
-            notification.ShoppingListId,
+        var list = await _shoppingLists.FirstOrDefaultAsync(
+            new ShoppingListByInvitationIdSpecification(notification.InvitationId),
             cancellationToken
         );
         // Deleted since the invitation was saved: it no longer works, so there's nothing to send.

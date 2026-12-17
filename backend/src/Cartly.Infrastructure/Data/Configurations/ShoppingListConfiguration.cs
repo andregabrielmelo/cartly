@@ -52,6 +52,15 @@ public class ShoppingListConfiguration : IEntityTypeConfiguration<ShoppingList>
             .OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(list => list.Members).UsePropertyAccessMode(PropertyAccessMode.Field);
 
+        builder
+            .HasMany(list => list.Invitations)
+            .WithOne()
+            .HasForeignKey(link => link.ShoppingListId)
+            .OnDelete(DeleteBehavior.Cascade);
+        builder
+            .Navigation(list => list.Invitations)
+            .UsePropertyAccessMode(PropertyAccessMode.Field);
+
         builder.HasIndex(list => list.OwnerId);
     }
 }

@@ -35,7 +35,7 @@ Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when o
 
 ## Core
 
-The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
+The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `InvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
 
 It also holds the base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
 
@@ -105,7 +105,7 @@ What happens, and in what order, when a use case changes data and something else
 
 **Domain events are in-process and best-effort.**
 
-- An entity registers one with `RegisterDomainEvent` (`ListInvitation.Create` registers `ListInvitationCreatedEvent`). `EventDispatchInterceptor` publishes it through Mediator **right after the save succeeds**, in the same request.
+- An entity registers one with `RegisterDomainEvent` (`Invitation.Create` registers `InvitationCreatedEvent`). `EventDispatchInterceptor` publishes it through Mediator **right after the save succeeds**, in the same request.
 - **A failing handler then doesn't fail the request.** The change is already saved, so `MediatorDomainEventDispatcher` logs the error and the request carries on: a 500 for a committed write would invite the client to repeat it.
 - **A use case can also publish an event itself** after saving, with `IMediator.Publish`. `RegisterUserHandler` does, because `UserRegisteredDomainEvent` carries the id the insert assigned. That publish isn't wrapped, so a failing handler fails the request, after the save.
 - **Inside an explicit transaction, handlers run before the commit,** so they also run when it later rolls back.

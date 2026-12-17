@@ -76,6 +76,8 @@ export class ShoppingListShareDialog {
   protected readonly list = signal<ShoppingList | null>(null);
   /** The list after a member change, to show instead of the one passed in. */
   readonly changed = output<ShoppingList>();
+  /** Someone was invited, which changed the list's version: the one passed in is stale. */
+  readonly invited = output();
 
   open(list: ShoppingList): void {
     this.list.set(list);
@@ -134,6 +136,7 @@ export class ShoppingListShareDialog {
             expiresInDays: null,
           }),
         );
+        this.invited.emit();
         this.emailForm().reset({ email: '' });
         this.emailed.set({
           id: created.invitation.id,
@@ -189,6 +192,7 @@ export class ShoppingListShareDialog {
         next: (created) => {
           this.creatingLink.set(false);
           this.newLink.set(invitationLink(created.token));
+          this.invited.emit();
           this.invitations.reload();
         },
         error: (error: HttpErrorResponse) => {

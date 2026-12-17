@@ -63,7 +63,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    }
    ```
 7. **Exceptions:** `Exceptions/<Rule>Exception.cs`, one sealed class per rule deriving from `DomainException` (Redakas.SharedKernel's, ADR 044), with a `public const string DefaultMessage` written for the user ([results and exceptions](results-and-exceptions.md)). The `Result`s handlers return go in `UseCases/<Aggregate>/<Name>Errors.cs`, not here.
-8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child; read-only ones end with `.AsNoTracking()`.
+8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child it may change (a child most writes don't need gets a specification of its own, as `ShoppingListWithInvitationsSpecification`); read-only ones end with `.AsNoTracking()`.
 9. **Persistence and tests:** a configuration, a migration and the Vogen converter ([persistence](persistence.md)); unit tests per method, `<Root><Method>` ([testing](testing.md)).
 
 ## Child entities
@@ -77,10 +77,10 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - A child belongs to exactly one root and is never loaded, saved or referenced on its own: no repository, specification or endpoint of its own outside the root's routes.
 
 ## Relations between aggregates
-- **Reference another aggregate by its id only** (`ShoppingList.OwnerId : UserId`, `ShoppingListMember.UserId`, `ListInvitation.ShoppingListId`), never by a navigation property or a collection of the other root. Each aggregate is loaded and saved on its own, and a save never changes two aggregates.
+- **Reference another aggregate by its id only** (`ShoppingList.OwnerId : UserId`, `ShoppingListMember.UserId`, `ShoppingListInvitation.InvitationId`), never by a navigation property or a collection of the other root. Each aggregate is loaded and saved on its own, and a save never changes two aggregates, except where half of the change would be wrong: creating an invitation with its list's link, and accepting one, which adds a member (ADR 045).
 - **A rule across aggregates** ("the invitation's list must still exist", "fill in the members' names") goes in the use case, which loads each through its own specification (`UsersByIdsSpecification`), or, when it's a real domain rule over several objects, in a domain service.
 - **What happens on delete** is chosen per reference and written in the configuration with a comment (cascade from the owner, or keep a plain id that may dangle, as `ShoppingListItem.AddedBy` does) ([persistence](persistence.md#relations)).
-- **A child that represents a relation** (a person on a list) is a child entity of the root that owns the relation (`ShoppingListMember` inside `ShoppingList`), with an idempotent add and a limit.
+- **A child that represents a relation** (a person on a list) is a child entity of the root that owns the relation (`ShoppingListMember` inside `ShoppingList`), with an idempotent add and a limit. So is a link to another aggregate that has its own life (`ShoppingListInvitation`, two ids and nothing else).
 
 ## Value objects
 - **One primitive with an invariant** (a name, a note, an id) → a Vogen `readonly partial struct` with `public const int MaxLength`, a `Validate` that returns `Validation.Invalid("<message for the user>")`, and a `NormalizeInput` when input is trimmed. The converter goes in `VogenEfCoreConverters` ([persistence](persistence.md)).
@@ -113,8 +113,8 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - Renaming a value is a data migration and an API change.
 
 ## Domain events
-- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data or secrets it doesn't need; never log one that carries them), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`ListInvitation.Create` registers `ListInvitationCreatedEvent`); it's published after `SaveChanges` succeeds.
-- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only repositories, Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). An email that follows a change is sent here (`ListInvitationCreatedEventHandler`, ADR 046). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
+- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data or secrets it doesn't need; never log one that carries them), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`Invitation.Create` registers `InvitationCreatedEvent`); it's published after `SaveChanges` succeeds.
+- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only repositories, Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). An email that follows a change is sent here (`InvitationCreatedEventHandler`, ADR 046). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
 - Add an event only when something reacts to it.
 
 ## Domain services
