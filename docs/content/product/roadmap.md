@@ -104,7 +104,7 @@ Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrent
 - **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
 - **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
-- **Email delivery:** after the save, the use case sends an `InvitationEmail` through `IEmailSender`; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
+- **Email delivery:** after the save, a domain event handler (`ListInvitationCreatedEventHandler`) sends an `InvitationEmail` through `IEmailSender`; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged, and the owner always gets the link to share. The token is never logged.
 
 ### Removing a member
 

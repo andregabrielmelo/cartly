@@ -40,7 +40,7 @@ Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catch
 
 ## Usage in Cartly
 **An email is a record** that implements `IEmail` (`string To`) and carries data only: names, ids, codes, tokens, never a link or any wording.
-- `CreateInvitationHandler` sends `InvitationEmail` (`UseCases/Invitations/Create`).
+- `ListInvitationCreatedEventHandler` sends `InvitationEmail` (both in Core, next to the invitation).
 - `IdentityService` sends `EmailConfirmationEmail` and `PasswordResetEmail`, which live next to their templates since only Infrastructure sends them.
 - Whoever sends one calls the same port: `await emailSender.SendAsync(new InvitationEmail(...), cancellationToken)`.
 
@@ -88,7 +88,7 @@ public string Name => "Invitation";
 
 **A link with a secret** (a confirmation or reset code, an invitation token) carries it in the fragment, through `WebAppSettings.LinkWithFragment` (`/invite#t=…`), which browsers never send to a server, so no server or proxy logs it. The Angular page reads it with `takeFragmentParams`, which also clears the address bar.
 
-**A failed send never fails the request** after the data is saved. Registration, resend-confirmation and forgot-password log the failure with the user's id and still succeed; an invitation answers `emailSent: false`, and the owner can share the link instead.
+**A failed send never fails the request** after the data is saved. Registration, resend-confirmation and forgot-password log the failure with the user's id and still succeed. An invitation's email is sent by a domain event handler, so the dispatcher logs the failure, and the owner always gets the link to share.
 
 **Reading the emails locally:** open Mailpit from the Aspire dashboard.
 

@@ -90,7 +90,7 @@ Adding or changing what the application does for one request. Model on `backend/
 
 ## Rules
 - **Mediator only** (martinothamar/Mediator, source-generated), never MediatR. A handler never sends another command; shared steps are a private method, a specification or a domain method.
-- **Domain event handlers don't live here** (they're in Core, `Handlers/`). A reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does.
+- **Domain event handlers don't live here** (they're in Core, `Handlers/`). An email that follows a change is sent by one, not by the use case (ADR 046). A reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does.
 - **Resource-based authorization lives here,** through `ICurrentUser`, checked against freshly loaded data every time.
 - **No business rule** that belongs to an aggregate or value object; the handler orchestrates.
 - **Async with the `CancellationToken`** passed to every call.

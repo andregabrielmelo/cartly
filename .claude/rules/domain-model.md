@@ -113,8 +113,8 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - Renaming a value is a data migration and an API change.
 
 ## Domain events
-- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data it doesn't need), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`this.RegisterDomainEvent(new UserNameUpdatedEvent(Id, newName))`); it's published after `SaveChanges` succeeds.
-- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
+- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data or secrets it doesn't need; never log one that carries them), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`ListInvitation.Create` registers `ListInvitationCreatedEvent`); it's published after `SaveChanges` succeeds.
+- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only repositories, Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). An email that follows a change is sent here (`ListInvitationCreatedEventHandler`, ADR 046). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
 - Add an event only when something reacts to it.
 
 ## Domain services

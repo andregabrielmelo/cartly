@@ -142,7 +142,7 @@ public class ProjectByIdSpecification : SingleResultSpecification<Project>
 
 A specification that only reads ends with `.AsNoTracking()`; the one a write loads with includes every child the write may change (`.Include(list => list.Items)`).
 
-If something elsewhere should react when a project is created, raise a domain event with `RegisterDomainEvent`, as `User.UpdateName` does with `UserNameUpdatedEvent`, and handle it in Core (`Core/Aggregates/<Aggregate>/Handlers/`). See the [cookbook]({{< relref "guides/cookbook#react-to-a-domain-event" >}}).
+If something elsewhere should react when a project is created, raise a domain event with `RegisterDomainEvent`, as `ListInvitation.Create` does with `ListInvitationCreatedEvent`, and handle it in Core (`Core/Aggregates/<Aggregate>/Handlers/`). See the [cookbook]({{< relref "guides/cookbook#react-to-a-domain-event" >}}).
 
 ## 3. Infrastructure: the database
 
