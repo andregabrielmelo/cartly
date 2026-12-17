@@ -2,12 +2,12 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 
 public class EmailAddressEquals
 {
-    private static readonly EmailAddress Ada = EmailAddress.From("ada@example.com");
+    private static readonly EmailAddress Ada = EmailAddress.Create("ada@example.com");
 
     [Fact]
     public void IgnoresCase()
     {
-        var typedDifferently = EmailAddress.From("ADA@Example.com");
+        var typedDifferently = EmailAddress.Create("ADA@Example.com");
 
         typedDifferently.ShouldBe(Ada);
         typedDifferently.GetHashCode().ShouldBe(Ada.GetHashCode());
@@ -20,6 +20,6 @@ public class EmailAddressEquals
     [InlineData("a.da@example.com")]
     public void TellsMailboxesApart(string other)
     {
-        EmailAddress.From(other).ShouldNotBe(Ada);
+        EmailAddress.Create(other).ShouldNotBe(Ada);
     }
 }

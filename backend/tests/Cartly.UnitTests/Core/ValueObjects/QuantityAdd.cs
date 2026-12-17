@@ -3,8 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Adding quantities of the same kind, in the finer of the two units.</summary>
 public class QuantityAdd
 {
-    private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).ShouldSucceed();
+    private static Quantity Of(decimal value, MeasurementUnit unit) => Quantity.Create(value, unit);
 
     [Fact]
     public void AddsQuantitiesInTheSameUnit()

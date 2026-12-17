@@ -27,21 +27,24 @@ public sealed class ExchangeRate : ValueObject
 
     public decimal Rate { get; }
 
-    /// <summary>
-    /// A rate from the outside world: a validation error (<see cref="ExchangeRateErrors"/>) unless
-    /// it's more than zero and between two different currencies.
-    /// </summary>
-    public static Result<ExchangeRate> Create(Currency from, Currency to, decimal rate)
+    /// <summary>A rate more than zero, between two different currencies.</summary>
+    /// <exception cref="ArgumentException">
+    /// The currencies are the same, or the rate isn't more than zero.
+    /// </exception>
+    public static ExchangeRate Create(Currency from, Currency to, decimal rate)
     {
         Guard.Against.Null(from);
         Guard.Against.Null(to);
         if (from == to)
         {
-            return Result.Invalid("An exchange rate must be between two different currencies.");
+            throw new ArgumentException(
+                "An exchange rate must be between two different currencies.",
+                nameof(to)
+            );
         }
         if (rate <= 0)
         {
-            return Result.Invalid("An exchange rate must be more than zero.");
+            throw new ArgumentException("An exchange rate must be more than zero.", nameof(rate));
         }
         return new ExchangeRate(from, to, rate);
     }

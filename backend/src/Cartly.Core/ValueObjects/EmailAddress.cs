@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -50,37 +51,39 @@ public sealed partial class EmailAddress : ValueObject
     public string Address => $"{LocalPart}@{Domain}";
 
     /// <summary>
-    /// An address from the outside world, without the spaces around it, or a validation error.
+    /// An address already known to be valid, such as a stored one. Input nothing has checked goes
+    /// through <see cref="TryCreate"/> (ADR 045).
     /// </summary>
-    public static Result<EmailAddress> Create(string? input)
+    /// <exception cref="ArgumentException">The address is invalid.</exception>
+    public static EmailAddress Create(string address)
     {
+        // The address itself stays out of the message: exceptions are logged.
+        return TryCreate(Guard.Against.Null(address), out var email)
+            ? email
+            : throw new ArgumentException(InvalidMessage, nameof(address));
+    }
+
+    /// <summary>
+    /// An address a user typed, without the spaces around it: false when it's missing or invalid.
+    /// </summary>
+    public static bool TryCreate(string? input, [NotNullWhen(true)] out EmailAddress? email)
+    {
+        email = null;
         var address = input?.Trim() ?? string.Empty;
         var at = address.IndexOf('@', StringComparison.Ordinal);
         if (address.Length > MaxLength || at < 0 || at > MaxLocalPartLength)
         {
-            return Result.Invalid(InvalidMessage);
+            return false;
         }
 
         var localPart = address[..at];
         var domain = address[(at + 1)..].ToLowerInvariant();
         if (!LocalPartPattern().IsMatch(localPart) || !DomainPattern().IsMatch(domain))
         {
-            return Result.Invalid(InvalidMessage);
+            return false;
         }
-        return new EmailAddress(localPart, domain);
-    }
-
-    /// <summary>
-    /// An address already known to be valid, such as a stored one. An invalid one is
-    /// a programming error, so it throws.
-    /// </summary>
-    public static EmailAddress From(string address)
-    {
-        var created = Create(Guard.Against.Null(address));
-        // The address itself stays out of the message: exceptions are logged.
-        return created.IsSuccess
-            ? created.GetValue()
-            : throw new ArgumentException(InvalidMessage, nameof(address));
+        email = new EmailAddress(localPart, domain);
+        return true;
     }
 
     public override string ToString() => Address;
@@ -109,11 +112,10 @@ public sealed partial class EmailAddress : ValueObject
             ref Utf8JsonReader reader,
             Type typeToConvert,
             JsonSerializerOptions options
-        )
-        {
-            var created = Create(reader.GetString());
-            return created.IsSuccess ? created.GetValue() : throw new JsonException(InvalidMessage);
-        }
+        ) =>
+            TryCreate(reader.GetString(), out var email)
+                ? email
+                : throw new JsonException(InvalidMessage);
 
         public override void Write(
             Utf8JsonWriter writer,

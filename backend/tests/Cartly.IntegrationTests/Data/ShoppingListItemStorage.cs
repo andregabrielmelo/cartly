@@ -16,8 +16,8 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
     [Fact]
     public async Task RoundTripsAQuantityAndAUnitPrice()
     {
-        var quantity = Quantity.Create(1.5m, MeasurementUnit.Kilogram).ShouldSucceed();
-        var price = Money.Create(12.99m, Currency.BRL).ShouldSucceed();
+        var quantity = Quantity.Create(1.5m, MeasurementUnit.Kilogram);
+        var price = Money.Create(12.99m, Currency.BRL);
 
         var listId = await SavedListWithItemAsync(quantity, price);
 
@@ -26,7 +26,7 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
         item.UnitPrice.ShouldBe(price);
         item.UnitPrice!.Currency.ShouldBe(Currency.BRL);
         item.LineTotalAmount.ShouldBe(19.49m);
-        item.LineTotal.ShouldBe(Money.Create(19.49m, Currency.BRL).ShouldSucceed());
+        item.LineTotal.ShouldBe(Money.Create(19.49m, Currency.BRL));
     }
 
     [Fact]
@@ -44,7 +44,7 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
     [Fact]
     public async Task KeepsAStoredPriceWhenTheListIsSavedAgain()
     {
-        var price = Money.Create(4.50m, Currency.BRL).ShouldSucceed();
+        var price = Money.Create(4.50m, Currency.BRL);
         var listId = await SavedListWithItemAsync(null, price);
 
         using (var scope = NewScope())
@@ -59,7 +59,7 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
                 ShoppingListItemName.From("Eggs"),
                 null,
                 null,
-                Money.Create(12m, Currency.BRL).ShouldSucceed(),
+                Money.Create(12m, Currency.BRL),
                 list.OwnerId,
                 DateTimeOffset.UtcNow
             );

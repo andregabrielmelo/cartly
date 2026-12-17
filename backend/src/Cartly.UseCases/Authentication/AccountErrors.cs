@@ -1,3 +1,5 @@
+using Cartly.Core.ValueObjects;
+
 namespace Cartly.UseCases.Authentication;
 
 /// <summary>
@@ -19,6 +21,12 @@ public static class AccountErrors
     public static readonly Error EmailNotConfirmed = Result.Forbidden(
         "Confirm your email address before signing in."
     );
+
+    /// <summary>
+    /// An email address <see cref="EmailAddress"/> refuses. Request validators only look for an
+    /// <c>@</c>, so a handler that takes one answers this.
+    /// </summary>
+    public static readonly Error InvalidEmail = Result.Invalid(EmailAddress.InvalidMessage);
 
     /// <summary>A confirmation or reset code that's wrong, expired or malformed.</summary>
     public static readonly Error InvalidCode = Result.Invalid(
