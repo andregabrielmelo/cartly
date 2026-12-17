@@ -134,7 +134,7 @@
 
   @if (isOwner()) {
     <app-shopping-list-form-dialog (saved)="replaceList($event)" (failed)="reload()" />
-    <app-shopping-list-share-dialog (changed)="replaceList($event)" />
+    <app-shopping-list-share-dialog (changed)="replaceList($event)" (invited)="reload()" />
 
     <hlm-alert-dialog #deleteDialog="hlmAlertDialog">
       <hlm-alert-dialog-content *hlmAlertDialogPortal="let ctx">
