@@ -58,7 +58,7 @@ Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` w
 
 **Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the description. A use case with nothing to return answers `Result.Success`.
 
-**Value objects** never return a `Result` (ADR 045). `Create` throws an `ArgumentException` for an invalid value, and `TryCreate`, for input a user gave, is a `bool`. Both check the same private rules, so they never disagree:
+**Value objects** never return a `Result` (ADR 045). `Create` throws an `ArgumentException` for an invalid value, and `TryCreate`, for input a user gave, is a `bool`. `Create` never calls `TryCreate`: both use the same private checks, so they never disagree:
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp

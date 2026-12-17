@@ -104,7 +104,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
   public static Money Create(decimal amount, Currency currency)
   ```
-- **A value a user gives that the request validator can't fully check** → a `TryCreate` beside `Create`: a `bool` with the value as an `out` parameter (`[NotNullWhen(true)]`), the same rules in one private method, and no message; the handler returns the `Error`. Add it only when a handler needs it (`ExchangeRate` has none). `Create` is for values already known to be valid: stored ones, seed data, tests.
+- **A value a user gives that the request validator can't fully check** → a `TryCreate` beside `Create`: a `bool` with the value as an `out` parameter (`[NotNullWhen(true)]`), the same rules in private methods both use (`Create` never calls `TryCreate`), and no message; the handler returns the `Error`. Add it only when a handler needs it (`ExchangeRate` has none). `Create` is for values already known to be valid: stored ones, seed data, tests.
 - Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`, one file each (namespace `Cartly.Core.ValueObjects`). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)
