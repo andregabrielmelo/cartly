@@ -16,6 +16,20 @@ public sealed class ExchangeRate : ValueObject
 {
     private ExchangeRate(Currency from, Currency to, decimal rate)
     {
+        Guard.Against.Null(from);
+        Guard.Against.Null(to);
+        if (from == to)
+        {
+            throw new ArgumentException(
+                "An exchange rate must be between two different currencies.",
+                nameof(to)
+            );
+        }
+        if (rate <= 0)
+        {
+            throw new ArgumentException("An exchange rate must be more than zero.", nameof(rate));
+        }
+
         From = from;
         To = to;
         Rate = rate;
@@ -31,23 +45,8 @@ public sealed class ExchangeRate : ValueObject
     /// <exception cref="ArgumentException">
     /// The currencies are the same, or the rate isn't more than zero.
     /// </exception>
-    public static ExchangeRate Create(Currency from, Currency to, decimal rate)
-    {
-        Guard.Against.Null(from);
-        Guard.Against.Null(to);
-        if (from == to)
-        {
-            throw new ArgumentException(
-                "An exchange rate must be between two different currencies.",
-                nameof(to)
-            );
-        }
-        if (rate <= 0)
-        {
-            throw new ArgumentException("An exchange rate must be more than zero.", nameof(rate));
-        }
-        return new ExchangeRate(from, to, rate);
-    }
+    public static ExchangeRate Create(Currency from, Currency to, decimal rate) =>
+        new(from, to, rate);
 
     /// <summary>
     /// <paramref name="money"/> in <see cref="To"/>, rounded to its minor units, halves away from

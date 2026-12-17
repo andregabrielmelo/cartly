@@ -21,6 +21,14 @@ public class EmailAddressCreate
     [Theory]
     [InlineData("")]
     [InlineData("not-an-email")]
+    public void ThrowsGivenNoAtSign(string address)
+    {
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldStartWith("An email address must have an @.");
+    }
+
+    [Theory]
     [InlineData("@example.com")]
     [InlineData("ada..b@example.com")]
     public void ThrowsGivenNoValidLocalPart(string address)

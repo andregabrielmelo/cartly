@@ -23,8 +23,19 @@ namespace Cartly.Core.ValueObjects;
 /// </remarks>
 public sealed class Money : ValueObject, IComparable<Money>
 {
+    // Every amount comes through here, computed and stored ones too, so it only has the rules all
+    // of them follow. A difference may be negative; Create refuses a negative given amount.
     private Money(decimal amount, Currency currency)
     {
+        Guard.Against.Null(currency);
+        if (!currency.Fits(amount))
+        {
+            throw new ArgumentException(
+                $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places.",
+                nameof(amount)
+            );
+        }
+
         Amount = amount;
         Currency = currency;
     }
@@ -37,7 +48,7 @@ public sealed class Money : ValueObject, IComparable<Money>
 
     public bool IsNegative => Amount < 0m;
 
-    public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
+    public static Money Zero(Currency currency) => new(0m, currency);
 
     /// <summary>
     /// An amount the code knows is valid. Input nothing has checked goes through
@@ -46,10 +57,11 @@ public sealed class Money : ValueObject, IComparable<Money>
     /// <exception cref="ArgumentException">The amount is negative or too precise.</exception>
     public static Money Create(decimal amount, Currency currency)
     {
-        var brokenRule = BrokenRule(amount, currency);
-        return brokenRule is null
-            ? new Money(amount, currency)
-            : throw new ArgumentException(brokenRule, nameof(amount));
+        if (amount < 0)
+        {
+            throw new ArgumentException("An amount can't be negative.", nameof(amount));
+        }
+        return new Money(amount, currency);
     }
 
     /// <summary>An amount a user gave: false when it's negative or too precise.</summary>
@@ -59,8 +71,19 @@ public sealed class Money : ValueObject, IComparable<Money>
         [NotNullWhen(true)] out Money? money
     )
     {
-        money = BrokenRule(amount, currency) is null ? new Money(amount, currency) : null;
-        return money is not null;
+        // A missing currency is a bug, not a user's input, so it still throws.
+        Guard.Against.Null(currency);
+
+        try
+        {
+            money = Create(amount, currency);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            money = null;
+            return false;
+        }
     }
 
     /// <summary>An amount computed from valid amounts, rounded to the currency as receipts are.</summary>
@@ -180,18 +203,6 @@ public sealed class Money : ValueObject, IComparable<Money>
     {
         yield return Amount;
         yield return Currency;
-    }
-
-    private static string? BrokenRule(decimal amount, Currency currency)
-    {
-        Guard.Against.Null(currency);
-        if (amount < 0)
-        {
-            return "An amount can't be negative.";
-        }
-        return currency.Fits(amount)
-            ? null
-            : $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places.";
     }
 
     private static int Compare(Money? left, Money? right) =>

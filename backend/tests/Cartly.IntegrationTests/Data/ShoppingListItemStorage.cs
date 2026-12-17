@@ -72,6 +72,21 @@ public class ShoppingListItemStorage(PostgresDatabaseFixture database)
             .ShouldBe([4.50m, 12m], ignoreOrder: true);
     }
 
+    [Fact]
+    public async Task RefusesAStoredQuantityThatBreaksItsRules()
+    {
+        // EF Core builds the stored value with the value object's own constructor (ADR 045).
+        var listId = await SavedListWithItemAsync(Quantity.Create(1m, MeasurementUnit.Piece), null);
+        await DbContext.Database.ExecuteSqlAsync(
+            $"UPDATE shopping_list_items SET quantity_value = 1.5 WHERE shopping_list_id = {listId.Value}",
+            CancellationToken
+        );
+
+        var exception = await Should.ThrowAsync<ArgumentException>(() => ReloadAsync(listId));
+
+        exception.Message.ShouldContain("must be a whole number");
+    }
+
     private async Task<ShoppingListId> SavedListWithItemAsync(Quantity? quantity, Money? price)
     {
         var owner = NewUser();

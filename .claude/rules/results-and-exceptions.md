@@ -58,17 +58,17 @@ Return it directly: `return ShoppingListErrors.NotFound;`, never a new `Error` w
 
 **Make an error** with `Result`'s factory for its type: `Result.Invalid`, `Result.Unauthorized`, `Result.Forbidden`, `Result.NotFound`, `Result.Conflict`, `Result.PreconditionFailed`, `Result.Unavailable`, `Result.Unexpected`, each taking the description. A use case with nothing to return answers `Result.Success`.
 
-**Value objects** never return a `Result` (ADR 045). `Create` throws an `ArgumentException` for an invalid value, and `TryCreate`, for input a user gave, is a `bool`. `Create` never calls `TryCreate`: both use the same private checks, so they never disagree:
+**Value objects** never return a `Result` (ADR 045). The private constructor validates and throws an `ArgumentException` for an invalid value, so nothing can build one that breaks the rules, EF Core included. `Create` calls it, and `TryCreate`, for input a user gave, is a `bool`: it catches that exception and answers `false`. Write each rule once, in the constructor; only a rule that some instances may break goes in `Create` (a given `Money` is never negative, a difference may be):
 
-`backend/src/Cartly.Core/ValueObjects/Money.cs`:
+`backend/src/Cartly.Core/ValueObjects/Quantity.cs`:
 ```csharp
-public static Money Create(decimal amount, Currency currency)
+private Quantity(decimal value, MeasurementUnit unit)
 {
-    var brokenRule = BrokenRule(amount, currency);
-    return brokenRule is null
-        ? new Money(amount, currency)
-        : throw new ArgumentException(brokenRule, nameof(amount));
-}
+    ArgumentNullException.ThrowIfNull(unit);
+    if (value <= 0)
+    {
+        throw new ArgumentException("A quantity must be more than zero.", nameof(value));
+    }
 ```
 
 Never put personal data in the exception's message: exceptions are logged (`EmailAddress.Create` leaves the address out).
@@ -116,7 +116,7 @@ An identity failure goes through `IdentityResultExtensions.ToApplicationResult` 
 - **`Unexpected` and `Unavailable` show a generic detail;** log the cause in the handler before returning them, with ids only.
 - **One error, one home:** each message is written once: an aggregate rule's in its exception's `DefaultMessage` (a handler's `<Aggregate>Errors` that checks the same rule reuses it), a handler's in `<Aggregate>Errors`, the account flows' in `UseCases/Authentication/AccountErrors`. Don't repeat the string.
 - **Hide before refusing:** a resource the caller isn't on is `NotFound`, never `Forbidden`.
-- **Guards and a value object's `Create` are for programmer errors only,** never for user input nothing has checked; validators, `TryCreate` and `Result`s handle input. Never catch the exception of a `Create`: call `TryCreate`.
+- **Guards and a value object's `Create` are for programmer errors only,** never for user input nothing has checked; validators, `TryCreate` and `Result`s handle input. Only `TryCreate` catches the exception of a `Create`; a handler calls `TryCreate`.
 - **Don't swallow exceptions.** No empty `catch`, no `catch (Exception)` that returns success. Rethrow with `throw;`, never `throw ex;` (CA2200 is an error).
 - **Concurrency:** a save that loses a race throws, the middleware answers 409, and nothing retries (ADR 024). Don't catch the save's exception in a handler.
 - **Endpoints never switch on `ErrorType`** or build a problem by hand; a switch on the result ends with `Error error => error.ToProblem()`.

@@ -74,7 +74,9 @@ Guards check arguments that only a bug could get wrong, and throw. They're used 
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
-public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
+public static Money PerUnit(decimal total, decimal quantity, Currency currency)
+{
+    Guard.Against.NegativeOrZero(quantity);
 ```
 
 ### Ardalis.Specification

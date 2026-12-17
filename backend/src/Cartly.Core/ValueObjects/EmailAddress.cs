@@ -35,8 +35,42 @@ public sealed partial class EmailAddress : ValueObject
 
     public const string InvalidMessage = "The email address is invalid.";
 
-    private EmailAddress(string localPart, string domain)
+    // The only place the rules are: Create, TryCreate and the JSON converter all come through here.
+    // No message repeats the address, since exceptions are logged.
+    private EmailAddress(string address)
     {
+        Guard.Against.Null(address);
+
+        var trimmed = address.Trim();
+        if (trimmed.Length > MaxLength)
+        {
+            throw new ArgumentException(
+                $"An email address can't have more than {MaxLength} characters.",
+                nameof(address)
+            );
+        }
+
+        var at = trimmed.IndexOf('@', StringComparison.Ordinal);
+        if (at < 0)
+        {
+            throw new ArgumentException("An email address must have an @.", nameof(address));
+        }
+
+        var localPart = trimmed[..at];
+        if (localPart.Length > MaxLocalPartLength || !LocalPartPattern().IsMatch(localPart))
+        {
+            throw new ArgumentException(
+                "The part before the @ is missing or invalid.",
+                nameof(address)
+            );
+        }
+
+        var domain = trimmed[(at + 1)..].ToLowerInvariant();
+        if (!DomainPattern().IsMatch(domain))
+        {
+            throw new ArgumentException("The domain is missing or invalid.", nameof(address));
+        }
+
         LocalPart = localPart;
         Domain = domain;
     }
@@ -55,47 +89,30 @@ public sealed partial class EmailAddress : ValueObject
     /// through <see cref="TryCreate"/> (ADR 045).
     /// </summary>
     /// <exception cref="ArgumentException">
-    /// The address is invalid. The message names the broken rule and leaves the address out:
-    /// exceptions are logged.
+    /// The address is invalid. The message names the broken rule and leaves the address out.
     /// </exception>
-    public static EmailAddress Create(string address)
-    {
-        Guard.Against.Null(address);
-
-        var (localPart, domain) = Split(address);
-        if (!FitsMaxLength(localPart, domain))
-        {
-            throw new ArgumentException(
-                $"An email address can't have more than {MaxLength} characters.",
-                nameof(address)
-            );
-        }
-        if (!IsLocalPart(localPart))
-        {
-            throw new ArgumentException(
-                "The part before the @ is missing or invalid.",
-                nameof(address)
-            );
-        }
-        if (!IsDomain(domain))
-        {
-            throw new ArgumentException("The domain is missing or invalid.", nameof(address));
-        }
-
-        return new EmailAddress(localPart, domain);
-    }
+    public static EmailAddress Create(string address) => new(address);
 
     /// <summary>
     /// An address a user typed, without the spaces around it: false when it's missing or invalid.
     /// </summary>
     public static bool TryCreate(string? input, [NotNullWhen(true)] out EmailAddress? email)
     {
-        var (localPart, domain) = Split(input ?? string.Empty);
-        email =
-            FitsMaxLength(localPart, domain) && IsLocalPart(localPart) && IsDomain(domain)
-                ? new EmailAddress(localPart, domain)
-                : null;
-        return email is not null;
+        email = null;
+        if (input is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            email = new EmailAddress(input);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     public override string ToString() => Address;
@@ -105,25 +122,6 @@ public sealed partial class EmailAddress : ValueObject
         yield return LocalPart.ToUpperInvariant();
         yield return Domain;
     }
-
-    // At the first @, without the spaces around the address. With no @ there's no local part, which
-    // IsLocalPart refuses.
-    private static (string LocalPart, string Domain) Split(string address)
-    {
-        var trimmed = address.Trim();
-        var at = trimmed.IndexOf('@', StringComparison.Ordinal);
-        return at < 0
-            ? (string.Empty, trimmed.ToLowerInvariant())
-            : (trimmed[..at], trimmed[(at + 1)..].ToLowerInvariant());
-    }
-
-    private static bool FitsMaxLength(string localPart, string domain) =>
-        localPart.Length + 1 + domain.Length <= MaxLength;
-
-    private static bool IsLocalPart(string localPart) =>
-        localPart.Length <= MaxLocalPartLength && LocalPartPattern().IsMatch(localPart);
-
-    private static bool IsDomain(string domain) => DomainPattern().IsMatch(domain);
 
     // RFC 5321's Dot-string: atoms of RFC 5322's atext, joined by single dots.
     [GeneratedRegex(@"\A[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*\z")]

@@ -17,8 +17,29 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
 {
     public const int MaxDecimals = 3;
 
+    // The only place the rules are: every quantity comes through here, computed and stored ones too.
     private Quantity(decimal value, MeasurementUnit unit)
     {
+        ArgumentNullException.ThrowIfNull(unit);
+        if (value <= 0)
+        {
+            throw new ArgumentException("A quantity must be more than zero.", nameof(value));
+        }
+        if (Math.Round(value, MaxDecimals) != value)
+        {
+            throw new ArgumentException(
+                $"A quantity can't have more than {MaxDecimals} decimal places.",
+                nameof(value)
+            );
+        }
+        if (!unit.AllowsFraction && decimal.Truncate(value) != value)
+        {
+            throw new ArgumentException(
+                $"A quantity in {unit.Name} must be a whole number.",
+                nameof(value)
+            );
+        }
+
         Value = value;
         Unit = unit;
     }
@@ -32,13 +53,7 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     /// <see cref="TryCreate"/> (ADR 045).
     /// </summary>
     /// <exception cref="ArgumentException">The value breaks a quantity's rules.</exception>
-    public static Quantity Create(decimal value, MeasurementUnit unit)
-    {
-        var brokenRule = BrokenRule(value, unit);
-        return brokenRule is null
-            ? new Quantity(value, unit)
-            : throw new ArgumentException(brokenRule, nameof(value));
-    }
+    public static Quantity Create(decimal value, MeasurementUnit unit) => new(value, unit);
 
     /// <summary>A quantity a user gave: false when it breaks a quantity's rules.</summary>
     public static bool TryCreate(
@@ -47,8 +62,19 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
         [NotNullWhen(true)] out Quantity? quantity
     )
     {
-        quantity = BrokenRule(value, unit) is null ? new Quantity(value, unit) : null;
-        return quantity is not null;
+        // A missing unit is a bug, not a user's input, so it still throws.
+        ArgumentNullException.ThrowIfNull(unit);
+
+        try
+        {
+            quantity = new Quantity(value, unit);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            quantity = null;
+            return false;
+        }
     }
 
     /// <summary>This quantity in <paramref name="unit"/>: 1.5 kg is 1500 g.</summary>
@@ -63,7 +89,7 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
         {
             throw new InvalidOperationException($"Can't convert {Unit.Name} to {unit.Name}.");
         }
-        return Create(InBaseUnit / unit.ToBaseFactor, unit);
+        return new Quantity(InBaseUnit / unit.ToBaseFactor, unit);
     }
 
     /// <summary>
@@ -85,7 +111,7 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     /// <exception cref="ArgumentException">
     /// The result breaks a quantity's rules (1.5 times 3 pieces).
     /// </exception>
-    public Quantity Times(decimal factor) => Create(Value * factor, Unit);
+    public Quantity Times(decimal factor) => new(Value * factor, Unit);
 
     /// <summary>
     /// Orders quantities by amount, whatever their units (500 g is less than 1 kg). Comparing
@@ -126,22 +152,6 @@ public sealed class Quantity : ValueObject, IComparable<Quantity>
     }
 
     private decimal InBaseUnit => Value * Unit.ToBaseFactor;
-
-    private static string? BrokenRule(decimal value, MeasurementUnit unit)
-    {
-        ArgumentNullException.ThrowIfNull(unit);
-        if (value <= 0)
-        {
-            return "A quantity must be more than zero.";
-        }
-        if (Math.Round(value, MaxDecimals) != value)
-        {
-            return $"A quantity can't have more than {MaxDecimals} decimal places.";
-        }
-        return unit.AllowsFraction || decimal.Truncate(value) == value
-            ? null
-            : $"A quantity in {unit.Name} must be a whole number.";
-    }
 
     private static int Compare(Quantity? left, Quantity? right) =>
         left is null ? (right is null ? 0 : -1) : left.CompareTo(right);
