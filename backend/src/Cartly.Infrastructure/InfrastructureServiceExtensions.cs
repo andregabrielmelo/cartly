@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Ardalis.GuardClauses;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Data;
@@ -14,7 +15,6 @@ using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
-using Cartly.UseCases.Invitations.Create;
 using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Users.List;
 using Microsoft.AspNetCore.Authentication.JwtBearer;

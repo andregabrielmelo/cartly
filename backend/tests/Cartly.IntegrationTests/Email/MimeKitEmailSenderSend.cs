@@ -1,7 +1,7 @@
 using System.Text.Json;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Email.Templates;
-using Cartly.UseCases.Invitations.Create;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using MailKit.Security;

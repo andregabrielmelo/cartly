@@ -1,11 +1,12 @@
 using System.Text.RegularExpressions;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Email.Templates;
 using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
 using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.IntegrationTests.Data;
-using Cartly.UseCases.Invitations.Create;
+using Cartly.UseCases.Interfaces;
 using Fluid;
 
 namespace Cartly.IntegrationTests.Email;
@@ -133,7 +134,7 @@ public partial class LiquidEmailRendererRender(PostgresDatabaseFixture database)
         var emails = new[]
         {
             typeof(IEmail).Assembly,
-            typeof(InvitationEmail).Assembly,
+            typeof(ICurrentUser).Assembly,
             typeof(LiquidEmailRenderer).Assembly,
         }
             .SelectMany(assembly => assembly.GetTypes())

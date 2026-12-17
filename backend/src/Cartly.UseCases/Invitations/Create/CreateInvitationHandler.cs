@@ -4,27 +4,22 @@ using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
-using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.ShoppingLists;
-using Microsoft.Extensions.Logging;
 
 namespace Cartly.UseCases.Invitations.Create;
 
 /// <summary>
-/// Saves the invitation, then emails an email invitation's link. Sending is the use case's own
-/// reaction, after the save: a failed send is logged (never with the token) and reported as
-/// <c>EmailSent = false</c>, and the owner still gets the link to share another way.
+/// Saves the invitation and returns its token, for the owner to share. Emailing an email
+/// invitation's link is a reaction to it, in Core's <c>ListInvitationCreatedEventHandler</c>
+/// (ADR 046).
 /// </summary>
 public class CreateInvitationHandler(
     IRepository<ShoppingList> shoppingLists,
     IRepository<ListInvitation> listInvitations,
-    IRepository<User> users,
     ICurrentUser currentUser,
-    IEmailSender emailSender,
     ITokenHasher tokenHasher,
-    ILogger<CreateInvitationHandler> logger,
     TimeProvider time
 ) : ICommandHandler<CreateInvitationCommand, Result<CreatedInvitationDto>>
 {
@@ -76,11 +71,12 @@ public class CreateInvitationHandler(
             return ListInvitationErrors.TooManyOpen;
         }
 
-        // Only the hash is stored; the token exists once, in this response (and the email).
+        // Only the hash is stored; the token exists once, in this response and the event that emails it.
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
         var tokenHash = tokenHasher.Hash(token);
         // A lifetime or a number of uses out of range throws (the request validator refuses it first).
         var invitation = ListInvitation.Create(
+            token,
             tokenHash,
             list.Id,
             userId.Value,
@@ -94,39 +90,6 @@ public class CreateInvitationHandler(
 
         await listInvitations.AddAsync(invitation, cancellationToken);
 
-        var emailSent = false;
-        if (inviteeEmail is not null)
-        {
-            var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
-            if (inviter is null)
-            {
-                return ListInvitationErrors.InviterNotFound;
-            }
-
-            try
-            {
-                await emailSender.SendAsync(
-                    new InvitationEmail(
-                        inviteeEmail.Address,
-                        inviter.Name.Value ?? "Someone",
-                        list.Name.Value,
-                        token,
-                        invitation.ExpiresAtUtc
-                    ),
-                    cancellationToken
-                );
-                emailSent = true;
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                logger.LogWarning(
-                    "Could not email invitation {InvitationId} for list {ListId}: {Error}",
-                    invitation.Id.Value,
-                    list.Id.Value,
-                    exception.Message
-                );
-            }
-        }
-        return new CreatedInvitationDto(InvitationDto.From(invitation), token, emailSent);
+        return new CreatedInvitationDto(InvitationDto.From(invitation), token);
     }
 }

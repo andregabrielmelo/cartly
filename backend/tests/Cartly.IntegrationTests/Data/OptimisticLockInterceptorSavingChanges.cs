@@ -172,6 +172,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     {
         var list = await SavedListAsync();
         var invitation = ListInvitation.Create(
+            "t0ken",
             RandomNumberGenerator.GetBytes(32),
             list.Id,
             list.OwnerId,
