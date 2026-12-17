@@ -232,7 +232,7 @@ Under the AppHost, locally and in production, the `migrations` resource (`AddEFM
 
 ## Version an aggregate
 
-Give an aggregate optimistic concurrency, as `ShoppingList` and `ListInvitation` have ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})):
+Give an aggregate optimistic concurrency, as `ShoppingList` and `Invitation` have ([ADR 024]({{< relref "architecture-decisions/adr-024-application-managed-aggregate-versions" >}}), [ADR 038]({{< relref "architecture-decisions/adr-038-one-save-per-write" >}})):
 
 1. **The root** implements `IHasOptimisticLock` (`Core/Interfaces`) and declares `public int Version { get; private set; } = 1;`. The domain never changes it.
 2. **The configuration** marks it `builder.Property(x => x.Version).IsConcurrencyToken();`, so EF checks it in the root's `UPDATE` and `DELETE`. `OptimisticLockInterceptor` raises it on every save that changes the aggregate, its children included, with nothing else to register.

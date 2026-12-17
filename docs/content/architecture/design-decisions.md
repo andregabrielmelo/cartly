@@ -35,7 +35,7 @@ Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when o
 
 ## Core
 
-The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
+The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `InvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
 
 It also holds the base types every layer shares, in three parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
 

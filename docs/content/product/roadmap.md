@@ -35,7 +35,7 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 
 ### Primitives
 
-- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `ListInvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100, plain text until stores become an aggregate, see `TODO.md`), `ShoppingListItemNote` (≤ 500).
+- **Vogen** for IDs and single values: `ShoppingListId`, `ShoppingListItemId`, `InvitationId` (UUIDv7 `Guid`s, so a client can make an item ID itself and lists can't be enumerated), `ShoppingListName` (1–100 chars), `ShoppingListItemName` (1–100), `StoreName` (≤ 100, plain text until stores become an aggregate, see `TODO.md`), `ShoppingListItemNote` (≤ 500).
 - **Closed sets, stored by name** (ADR 019): SmartEnums where each value carries data, `Currency` and `MeasurementUnit`. `ShoppingListRole` (Owner, Member) is never stored: the owner is the list's `OwnerId`, and anyone in its members is a Member.
 
 ### Money, quantity and price
@@ -93,10 +93,11 @@ Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrent
 | Leave | — (delete instead) | ✓ | 404 |
 
 - Membership is checked against the database on every request. List queries are never cached.
-- Deleting a user deletes the lists they own and their memberships (foreign keys with cascade).
+- Deleting a user deletes the lists they own, their memberships and the invitations they made (foreign keys with cascade).
 
-### Invitations (`ListInvitation` aggregate)
+### Invitations (`Invitation` aggregate)
 
+- **Its list:** an invitation doesn't know which list it opens; the list links it (`ShoppingListInvitation`, ADR 045). Deleting the list deletes its invitations.
 - **Token:** 32 random bytes, base64url, made by the create use case. Only its keyed hash (HMAC-SHA256 under `TokenHashing:Key`, through `ITokenHasher`) is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
 - **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
