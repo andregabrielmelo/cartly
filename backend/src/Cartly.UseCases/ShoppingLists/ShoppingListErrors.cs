@@ -48,4 +48,8 @@ public static class ShoppingListErrors
     public static readonly Error OwnerOnlyRevokeInvitation = Result.Forbidden(
         "Only the list's owner can revoke its invitations."
     );
+
+    public static readonly Error TooManyOpenInvitations = Result.Conflict(
+        "A list can't have more than 20 open invitations. Revoke some first."
+    );
 }

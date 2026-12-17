@@ -1,4 +1,4 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 using Vogen;
@@ -13,5 +13,5 @@ namespace Cartly.Infrastructure.Data.Configurations;
 [EfCoreConverter<ShoppingListItemName>]
 [EfCoreConverter<StoreName>]
 [EfCoreConverter<ShoppingListItemNote>]
-[EfCoreConverter<ListInvitationId>]
+[EfCoreConverter<InvitationId>]
 internal sealed partial class VogenEfCoreConverters;

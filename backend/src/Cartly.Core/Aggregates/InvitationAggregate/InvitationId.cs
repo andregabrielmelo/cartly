@@ -1,9 +1,9 @@
-namespace Cartly.Core.Aggregates.ListInvitationAggregate;
+namespace Cartly.Core.Aggregates.InvitationAggregate;
 
 [ValueObject<Guid>]
-public readonly partial struct ListInvitationId
+public readonly partial struct InvitationId
 {
-    public static ListInvitationId New() => From(Guid.CreateVersion7());
+    public static InvitationId New() => From(Guid.CreateVersion7());
 
     private static Validation Validate(Guid value) =>
         value == Guid.Empty

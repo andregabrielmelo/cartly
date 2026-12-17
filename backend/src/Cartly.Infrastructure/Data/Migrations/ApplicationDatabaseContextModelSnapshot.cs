@@ -17,7 +17,7 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216002745_ShortenInviteeEmail";
+    public override string LastMigrationId => "20261217012141_SplitInvitationsFromLists";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -29,7 +29,7 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "unaccent");
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("Cartly.Core.Aggregates.ListInvitationAggregate.ListInvitation", b =>
+        modelBuilder.Entity("Cartly.Core.Aggregates.InvitationAggregate.Invitation", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
@@ -60,10 +60,6 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("revoked_at_utc");
 
-                b.Property<Guid>("ShoppingListId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("shopping_list_id");
-
                 b.Property<byte[]>("TokenHash")
                     .IsRequired()
                     .HasMaxLength(32)
@@ -80,16 +76,16 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                     .HasColumnName("version");
 
                 b.HasKey("Id")
-                    .HasName("pk_list_invitations");
+                    .HasName("pk_invitations");
 
-                b.HasIndex("ShoppingListId")
-                    .HasDatabaseName("ix_list_invitations_shopping_list_id");
+                b.HasIndex("InvitedBy")
+                    .HasDatabaseName("ix_invitations_invited_by");
 
                 b.HasIndex("TokenHash")
                     .IsUnique()
-                    .HasDatabaseName("ix_list_invitations_token_hash");
+                    .HasDatabaseName("ix_invitations_token_hash");
 
-                b.ToTable("list_invitations");
+                b.ToTable("invitations");
             });
 
         modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
@@ -139,6 +135,26 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_shopping_lists_owner_id");
 
                 b.ToTable("shopping_lists");
+            });
+
+        modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListInvitation", b =>
+            {
+                b.Property<Guid>("ShoppingListId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("shopping_list_id");
+
+                b.Property<Guid>("InvitationId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("invitation_id");
+
+                b.HasKey("ShoppingListId", "InvitationId")
+                    .HasName("pk_shopping_list_invitations");
+
+                b.HasIndex("InvitationId")
+                    .IsUnique()
+                    .HasDatabaseName("ix_shopping_list_invitations_invitation_id");
+
+                b.ToTable("shopping_list_invitations");
             });
 
         modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem", b =>
@@ -572,14 +588,14 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                 b.ToTable("asp_net_user_tokens");
             });
 
-        modelBuilder.Entity("Cartly.Core.Aggregates.ListInvitationAggregate.ListInvitation", b =>
+        modelBuilder.Entity("Cartly.Core.Aggregates.InvitationAggregate.Invitation", b =>
             {
-                b.HasOne("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", null)
+                b.HasOne("Cartly.Core.Aggregates.UserAggregate.User", null)
                     .WithMany()
-                    .HasForeignKey("ShoppingListId")
+                    .HasForeignKey("InvitedBy")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
-                    .HasConstraintName("fk_list_invitations_shopping_lists_shopping_list_id");
+                    .HasConstraintName("fk_invitations_users_invited_by");
             });
 
         modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
@@ -590,6 +606,23 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired()
                     .HasConstraintName("fk_shopping_lists_users_owner_id");
+            });
+
+        modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListInvitation", b =>
+            {
+                b.HasOne("Cartly.Core.Aggregates.InvitationAggregate.Invitation", null)
+                    .WithMany()
+                    .HasForeignKey("InvitationId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_list_invitations_invitations_invitation_id");
+
+                b.HasOne("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", null)
+                    .WithMany("Invitations")
+                    .HasForeignKey("ShoppingListId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_shopping_list_invitations_shopping_lists_shopping_list_id");
             });
 
         modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingListItem", b =>
@@ -724,6 +757,8 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Cartly.Core.Aggregates.ShoppingListAggregate.ShoppingList", b =>
             {
+                b.Navigation("Invitations");
+
                 b.Navigation("Items");
 
                 b.Navigation("Members");

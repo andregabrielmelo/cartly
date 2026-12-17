@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
@@ -168,25 +168,62 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     }
 
     [Fact]
-    public async Task StoresAHigherInvitationVersionWhenItIsUsed()
+    public async Task ConflictsWhenAStaleCopyAddsAnInvitation()
     {
+        // Two invitations racing for the list's last place: only one is saved, link and all.
         var list = await SavedListAsync();
-        var invitation = ListInvitation.Create(
+        using var first = NewScope();
+        using var second = NewScope();
+        var (_, firstCopy) = await LoadAsync(first, list.Id);
+        var (_, secondCopy) = await LoadAsync(second, list.Id);
+
+        var firstInvitation = await InviteAsync(first, firstCopy);
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
+            InviteAsync(second, secondCopy)
+        );
+        using var check = NewScope();
+        var stored = await check
+            .ServiceProvider.GetRequiredService<IRepository<ShoppingList>>()
+            .FirstOrDefaultAsync(
+                new ShoppingListWithInvitationsSpecification(list.Id),
+                CancellationToken
+            );
+        stored!.Version.ShouldBe(2);
+        stored.Invitations.ShouldHaveSingleItem().InvitationId.ShouldBe(firstInvitation.Id);
+    }
+
+    /// <summary>Links a new invitation to the list and saves both at once, as the use case does.</summary>
+    private static async Task<Invitation> InviteAsync(IServiceScope scope, ShoppingList list)
+    {
+        var invitation = NewInvitation(list.OwnerId);
+        list.AddInvitation(invitation.Id);
+        await scope
+            .ServiceProvider.GetRequiredService<IRepository<Invitation>>()
+            .AddAsync(invitation, CancellationToken);
+        return invitation;
+    }
+
+    private static Invitation NewInvitation(UserId invitedBy) =>
+        Invitation.Create(
             RandomNumberGenerator.GetBytes(32),
-            list.Id,
-            list.OwnerId,
+            invitedBy,
             null,
             null,
             2,
             DateTimeOffset.UtcNow
         );
-        await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
+
+    [Fact]
+    public async Task StoresAHigherInvitationVersionWhenItIsUsed()
+    {
+        var list = await SavedListAsync();
+        var invitation = NewInvitation(list.OwnerId);
+        await GetRepository<Invitation>().AddAsync(invitation, CancellationToken);
 
         using (var scope = NewScope())
         {
-            var invitations = scope.ServiceProvider.GetRequiredService<
-                IRepository<ListInvitation>
-            >();
+            var invitations = scope.ServiceProvider.GetRequiredService<IRepository<Invitation>>();
             var loaded = await invitations.GetByIdAsync(invitation.Id, CancellationToken);
             loaded!.Use(DateTimeOffset.UtcNow);
             await invitations.SaveChangesAsync(CancellationToken);
@@ -194,7 +231,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
 
         using var check = NewScope();
         var stored = await check
-            .ServiceProvider.GetRequiredService<IRepository<ListInvitation>>()
+            .ServiceProvider.GetRequiredService<IRepository<Invitation>>()
             .GetByIdAsync(invitation.Id, CancellationToken);
         stored!.Version.ShouldBe(2);
         stored.Uses.ShouldBe(1);

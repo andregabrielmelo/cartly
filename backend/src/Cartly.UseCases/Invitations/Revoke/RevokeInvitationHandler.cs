@@ -1,5 +1,4 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Authentication;
@@ -10,7 +9,7 @@ namespace Cartly.UseCases.Invitations.Revoke;
 public class RevokeInvitationHandler(
     IRepository<ShoppingList> shoppingLists,
     ICurrentUser currentUser,
-    IRepository<ListInvitation> listInvitations,
+    IRepository<Invitation> invitations,
     TimeProvider time
 ) : ICommandHandler<RevokeInvitationCommand, Result>
 {
@@ -25,7 +24,7 @@ public class RevokeInvitationHandler(
             return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(command.ListId),
+            new ShoppingListWithInvitationsSpecification(command.ListId),
             cancellationToken
         );
         // Someone not on the list never learns it exists.
@@ -38,19 +37,19 @@ public class RevokeInvitationHandler(
             return ShoppingListErrors.OwnerOnlyRevokeInvitation;
         }
 
-        var invitation = await listInvitations.FirstOrDefaultAsync(
-            new ListInvitationByIdSpecification(command.ListId, command.InvitationId),
-            cancellationToken
-        );
+        // Another list's invitation is as unknown here as one that doesn't exist.
+        var invitation = list.HasInvitation(command.InvitationId)
+            ? await invitations.GetByIdAsync(command.InvitationId, cancellationToken)
+            : null;
         if (invitation is null)
         {
-            return ListInvitationErrors.NotFound;
+            return InvitationErrors.NotFound;
         }
 
         invitation.Revoke(time.GetUtcNow());
 
         // A revoke racing a use can lose to it (409); either way the invitation is then spent or revoked.
-        await listInvitations.SaveChangesAsync(cancellationToken);
+        await invitations.SaveChangesAsync(cancellationToken);
 
         return Result.Success;
     }

@@ -1,5 +1,8 @@
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.FunctionalTests.ShoppingLists;
+using Cartly.Infrastructure.Data;
 using Cartly.Web.Endpoints.Invitations.Create;
+using Microsoft.EntityFrameworkCore;
 
 namespace Cartly.FunctionalTests.Invitations;
 
@@ -15,6 +18,25 @@ public static class SharingApi
             $"/shopping-lists/{listId}/invitations",
             ShoppingListApi.Body(invitation)
         );
+
+    /// <summary>
+    /// Whether the invitation is still stored. The API answers the same for one that's gone as for
+    /// one whose list is, so this asks the database.
+    /// </summary>
+    public static async Task<bool> InvitationExistsAsync(
+        CustomWebApplicationFactory<Program> factory,
+        Guid invitationId
+    )
+    {
+        using var scope = factory.Services.CreateScope();
+        var id = InvitationId.From(invitationId);
+        return await scope
+            .ServiceProvider.GetRequiredService<ApplicationDatabaseContext>()
+            .Invitations.AnyAsync(
+                invitation => invitation.Id == id,
+                TestContext.Current.CancellationToken
+            );
+    }
 
     /// <summary>Accepts an invitation: joins the list, which creates the caller's membership.</summary>
     public static Task<HttpResponseMessage> AcceptAsync(

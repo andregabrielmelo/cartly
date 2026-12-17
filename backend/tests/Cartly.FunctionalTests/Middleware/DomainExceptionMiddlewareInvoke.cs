@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
+using Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using Cartly.Web.Middleware;
 using Microsoft.AspNetCore.Http;

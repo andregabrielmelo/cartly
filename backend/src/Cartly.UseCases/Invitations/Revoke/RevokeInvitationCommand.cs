@@ -1,8 +1,8 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 
 namespace Cartly.UseCases.Invitations.Revoke;
 
 /// <summary>Makes an invitation unusable at once. Owner only; idempotent.</summary>
-public record RevokeInvitationCommand(ShoppingListId ListId, ListInvitationId InvitationId)
+public record RevokeInvitationCommand(ShoppingListId ListId, InvitationId InvitationId)
     : ICommand<Result>;

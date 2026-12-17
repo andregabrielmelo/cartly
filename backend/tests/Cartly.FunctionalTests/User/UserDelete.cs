@@ -1,3 +1,6 @@
+using Cartly.FunctionalTests.Invitations;
+using Cartly.FunctionalTests.ShoppingLists;
+
 namespace Cartly.FunctionalTests.User;
 
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -13,6 +16,19 @@ public class UserDelete(CustomWebApplicationFactory<Program> factory)
         await admin.Client.DeleteAndEnsureNoContentAsync($"/users/{target.Id.Value}");
 
         await admin.Client.GetAndEnsureNotFoundAsync($"/users/{target.Id.Value}");
+    }
+
+    [Fact]
+    public async Task DeletesTheirListsInvitations()
+    {
+        var (target, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await ShoppingListApi.CreateAsync(owner);
+        var invitation = await SharingApi.InviteAsync(owner, list.Id, new { });
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        await admin.Client.DeleteAndEnsureNoContentAsync($"/users/{target.Id.Value}");
+
+        (await SharingApi.InvitationExistsAsync(factory, invitation.Invitation.Id)).ShouldBeFalse();
     }
 
     [Fact]

@@ -1,5 +1,5 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.UseCases.Authentication;
@@ -10,7 +10,7 @@ namespace Cartly.UseCases.Invitations.List;
 public class ListInvitationsHandler(
     IRepository<ShoppingList> shoppingLists,
     ICurrentUser currentUser,
-    IRepository<ListInvitation> invitations,
+    IRepository<Invitation> invitations,
     TimeProvider time
 ) : IQueryHandler<ListInvitationsQuery, Result<IReadOnlyList<InvitationDto>>>
 {
@@ -25,7 +25,7 @@ public class ListInvitationsHandler(
             return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(query.ListId),
+            new ShoppingListWithInvitationsSpecification(query.ListId),
             cancellationToken
         );
         // Someone not on the list never learns it exists.
@@ -39,7 +39,10 @@ public class ListInvitationsHandler(
         }
 
         var openInvitations = await invitations.ListAsync(
-            new OpenInvitationsForListSpecification(query.ListId, time.GetUtcNow()),
+            new OpenInvitationsByIdsSpecification(
+                [.. list.Invitations.Select(link => link.InvitationId)],
+                time.GetUtcNow()
+            ),
             cancellationToken
         );
         IReadOnlyList<InvitationDto> dtos = [.. openInvitations.Select(InvitationDto.From)];

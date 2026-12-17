@@ -1,3 +1,4 @@
+using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
 
 namespace Cartly.FunctionalTests.ShoppingLists;
@@ -15,6 +16,22 @@ public class ShoppingListDelete(CustomWebApplicationFactory<Program> factory)
         await session.Client.DeleteAndEnsureNoContentAsync($"/shopping-lists/{list.Id}");
 
         await session.Client.GetAndEnsureNotFoundAsync($"/shopping-lists/{list.Id}");
+    }
+
+    [Fact]
+    public async Task DeletesItsInvitationsAndNoOthers()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+        var other = await CreateAsync(owner);
+        var email = $"bea-{Guid.NewGuid():N}@example.com";
+        var deleted = await InviteAsync(owner, list.Id, new { email });
+        var kept = await InviteAsync(owner, other.Id, new { });
+
+        await owner.Client.DeleteAndEnsureNoContentAsync($"/shopping-lists/{list.Id}");
+
+        (await InvitationExistsAsync(factory, deleted.Invitation.Id)).ShouldBeFalse();
+        (await InvitationExistsAsync(factory, kept.Invitation.Id)).ShouldBeTrue();
     }
 
     [Fact]

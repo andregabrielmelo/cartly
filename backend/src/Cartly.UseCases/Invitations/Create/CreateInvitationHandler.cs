@@ -1,7 +1,7 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Specifications;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Specifications;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Interfaces;
@@ -13,13 +13,14 @@ using Microsoft.Extensions.Logging;
 namespace Cartly.UseCases.Invitations.Create;
 
 /// <summary>
-/// Saves the invitation, then emails an email invitation's link. Sending is the use case's own
-/// reaction, after the save: a failed send is logged (never with the token) and reported as
-/// <c>EmailSent = false</c>, and the owner still gets the link to share another way.
+/// Saves the invitation and the list's link to it together, then emails an email invitation's
+/// link. Sending is the use case's own reaction, after the save: a failed send is logged (never
+/// with the token) and reported as <c>EmailSent = false</c>, and the owner still gets the link to
+/// share another way.
 /// </summary>
 public class CreateInvitationHandler(
     IRepository<ShoppingList> shoppingLists,
-    IRepository<ListInvitation> listInvitations,
+    IRepository<Invitation> invitations,
     IRepository<User> users,
     ICurrentUser currentUser,
     IEmailSender emailSender,
@@ -42,7 +43,7 @@ public class CreateInvitationHandler(
             return AuthenticationErrors.NotSignedIn;
         }
         var list = await shoppingLists.FirstOrDefaultAsync(
-            new ShoppingListByIdSpecification(command.ListId),
+            new ShoppingListWithInvitationsSpecification(command.ListId),
             cancellationToken
         );
         // Someone not on the list never learns it exists.
@@ -67,22 +68,24 @@ public class CreateInvitationHandler(
         }
 
         var now = time.GetUtcNow();
-        var openInvitationsCount = await listInvitations.CountAsync(
-            new OpenInvitationsForListSpecification(list.Id, now),
+        var openInvitationsCount = await invitations.CountAsync(
+            new OpenInvitationsByIdsSpecification(
+                [.. list.Invitations.Select(link => link.InvitationId)],
+                now
+            ),
             cancellationToken
         );
-        if (openInvitationsCount >= ListInvitation.MaxOpenPerList)
+        if (openInvitationsCount >= ShoppingList.MaxOpenInvitations)
         {
-            return ListInvitationErrors.TooManyOpen;
+            return ShoppingListErrors.TooManyOpenInvitations;
         }
 
         // Only the hash is stored; the token exists once, in this response (and the email).
         var token = Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(TokenBytes));
         var tokenHash = tokenHasher.Hash(token);
         // A lifetime or a number of uses out of range throws (the request validator refuses it first).
-        var invitation = ListInvitation.Create(
+        var invitation = Invitation.Create(
             tokenHash,
-            list.Id,
             userId.Value,
             inviteeEmail,
             command.ExpiresInDays is not null
@@ -92,7 +95,10 @@ public class CreateInvitationHandler(
             now
         );
 
-        await listInvitations.AddAsync(invitation, cancellationToken);
+        // Both are tracked by the request's one unit of work, so this saves them together. The list's
+        // version makes two invitations racing for its last place conflict (409).
+        list.AddInvitation(invitation.Id);
+        await invitations.AddAsync(invitation, cancellationToken);
 
         var emailSent = false;
         if (inviteeEmail is not null)
@@ -100,7 +106,7 @@ public class CreateInvitationHandler(
             var inviter = await users.GetByIdAsync(userId.Value, cancellationToken);
             if (inviter is null)
             {
-                return ListInvitationErrors.InviterNotFound;
+                return InvitationErrors.InviterNotFound;
             }
 
             try

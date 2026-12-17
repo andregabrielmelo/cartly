@@ -1,4 +1,4 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Invitations.Revoke;
 
@@ -39,7 +39,7 @@ public class RevokeInvitationEndpoint(IMediator mediator)
         var result = await mediator.Send(
             new RevokeInvitationCommand(
                 ShoppingListId.From(request.Id),
-                ListInvitationId.From(request.InvitationId)
+                InvitationId.From(request.InvitationId)
             ),
             cancellationToken
         );

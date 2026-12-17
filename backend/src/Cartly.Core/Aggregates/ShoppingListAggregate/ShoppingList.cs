@@ -1,4 +1,5 @@
 using Ardalis.GuardClauses;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.Core.Enumerations;
@@ -25,6 +26,12 @@ public class ShoppingList
     public const int MaxItems = 500;
 
     public const int MaxMembers = 50;
+
+    /// <summary>
+    /// How many open invitations the list may have. Whether one is open is the invitation's own
+    /// state, so the use case that adds one counts them.
+    /// </summary>
+    public const int MaxOpenInvitations = 20;
 
     // For EF Core.
     private ShoppingList() { }
@@ -72,9 +79,17 @@ public class ShoppingList
 
     private readonly List<ShoppingListMember> _members = [];
 
+    private readonly List<ShoppingListInvitation> _invitations = [];
+
     public IReadOnlyCollection<ShoppingListItem> Items => _items.AsReadOnly();
 
     public IReadOnlyCollection<ShoppingListMember> Members => _members.AsReadOnly();
+
+    /// <summary>
+    /// Every invitation made to the list, open or not. Loaded only by
+    /// <c>ShoppingListWithInvitationsSpecification</c>.
+    /// </summary>
+    public IReadOnlyCollection<ShoppingListInvitation> Invitations => _invitations.AsReadOnly();
 
     public ShoppingListTotals Totals => ShoppingListTotals.For(_items, Currency);
 
@@ -139,6 +154,21 @@ public class ShoppingList
             _members.Remove(member);
         }
     }
+
+    /// <summary>
+    /// Makes an invitation open this list. Idempotent: one already linked stays as it is.
+    /// </summary>
+    public void AddInvitation(InvitationId invitationId)
+    {
+        if (!HasInvitation(invitationId))
+        {
+            _invitations.Add(new ShoppingListInvitation(Id, invitationId));
+        }
+    }
+
+    /// <summary>Whether the invitation opens this list.</summary>
+    public bool HasInvitation(InvitationId invitationId) =>
+        _invitations.Any(invitation => invitation.InvitationId == invitationId);
 
     public void Rename(ShoppingListName name) => Name = name;
 

@@ -1,13 +1,13 @@
 using Ardalis.GuardClauses;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.UserAggregate;
 
-namespace Cartly.Core.Aggregates.ListInvitationAggregate;
+namespace Cartly.Core.Aggregates.InvitationAggregate;
 
 /// <summary>
-/// An invitation to a shopping list, by email (single use, bound to that address) or by a link
-/// (up to <see cref="MaxUses"/> people). It keeps only its token's hash, so a database leak
+/// An invitation, by email (single use, bound to that address) or by a link (up to
+/// <see cref="MaxUses"/> people). It doesn't know what it opens: a shopping list links its own
+/// (<c>ShoppingListInvitation</c>, ADR 045). It keeps only its token's hash, so a database leak
 /// doesn't leak working invitations; making the token and hashing it is the use case's job
 /// (a keyed hash through UseCases' <c>ITokenHasher</c>), and the token itself is shown once,
 /// when it's made.
@@ -15,20 +15,14 @@ namespace Cartly.Core.Aggregates.ListInvitationAggregate;
 /// people racing for the last use of a token conflict, so it's never used more than
 /// <see cref="MaxUses"/> times (ADRs 021 and 024).
 /// </summary>
-public class ListInvitation
-    : EntityBase<ListInvitation, ListInvitationId>,
-        IAggregateRoot,
-        IHasOptimisticLock
+public class Invitation : EntityBase<Invitation, InvitationId>, IAggregateRoot, IHasOptimisticLock
 {
-    public const int MaxOpenPerList = 20;
     public const int MaxUsesLimit = 20;
     public static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(7);
     public static readonly TimeSpan MaxLifetime = TimeSpan.FromDays(30);
 
     // For EF Core.
-    private ListInvitation() { }
-
-    public ShoppingListId ShoppingListId { get; private set; }
+    private Invitation() { }
 
     public UserId InvitedBy { get; private set; }
 
@@ -56,9 +50,8 @@ public class ListInvitation
     /// </summary>
     /// <exception cref="InvitationLifetimeOutOfRangeException">The lifetime is out of range.</exception>
     /// <exception cref="InvitationUsesOutOfRangeException">The number of uses is out of range.</exception>
-    public static ListInvitation Create(
+    public static Invitation Create(
         byte[] tokenHash,
-        ShoppingListId listId,
         UserId invitedBy,
         EmailAddress? inviteeEmail,
         TimeSpan? lifetime,
@@ -80,10 +73,9 @@ public class ListInvitation
             throw new InvitationUsesOutOfRangeException();
         }
 
-        return new ListInvitation
+        return new Invitation
         {
-            Id = ListInvitationId.New(),
-            ShoppingListId = listId,
+            Id = InvitationId.New(),
             InvitedBy = invitedBy,
             InviteeEmail = inviteeEmail,
             TokenHash = tokenHash,

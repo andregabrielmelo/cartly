@@ -1,16 +1,15 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
-using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
-using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
-namespace Cartly.UnitTests.Core.ListInvitationAggregate;
+namespace Cartly.UnitTests.Core.InvitationAggregate;
 
-public class ListInvitationUse
+public class InvitationUse
 {
     private static readonly byte[] TokenHash = [1, 2, 3];
 
-    private static ListInvitation Link(int maxUses = 1) =>
-        ListInvitation.Create(TokenHash, ShoppingListId.New(), Owner, null, null, maxUses, Now);
+    private static Invitation Link(int maxUses = 1) =>
+        Invitation.Create(TokenHash, Owner, null, null, maxUses, Now);
 
     [Fact]
     public void CanBeUsedUpToItsMaximum()
@@ -42,9 +41,8 @@ public class ListInvitationUse
     [Fact]
     public void AllowsOnlyTheInviteesEmail()
     {
-        var invitation = ListInvitation.Create(
+        var invitation = Invitation.Create(
             TokenHash,
-            ShoppingListId.New(),
             Owner,
             EmailAddress.From("bea@example.com"),
             null,
