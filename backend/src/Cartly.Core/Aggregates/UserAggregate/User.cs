@@ -1,5 +1,4 @@
 ﻿using Ardalis.GuardClauses;
-using Cartly.Core.Aggregates.UserAggregate.Events;
 
 namespace Cartly.Core.Aggregates.UserAggregate;
 
@@ -25,7 +24,6 @@ public class User(UserName name) : EntityBase<User, UserId>, IAggregateRoot
             return;
         }
         Name = newName;
-        this.RegisterDomainEvent(new UserNameUpdatedEvent(Id, newName));
     }
 
     public void UpdatePhoneNumber(PhoneNumber newPhoneNumber) =>

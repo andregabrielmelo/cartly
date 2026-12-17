@@ -2,13 +2,13 @@ using System.Buffers.Text;
 using System.Text;
 using Ardalis.Specification;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Interfaces;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
-using Microsoft.Extensions.Logging.Abstractions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.UseCases.Invitations;
@@ -19,9 +19,7 @@ public class CreateInvitationHandlerHandle
     private readonly IRepository<ListInvitation> _invitations = Substitute.For<
         IRepository<ListInvitation>
     >();
-    private readonly IRepository<User> _users = Substitute.For<IRepository<User>>();
     private readonly ICurrentUser _currentUser = Substitute.For<ICurrentUser>();
-    private readonly IEmailSender _emails = Substitute.For<IEmailSender>();
     private readonly ITokenHasher _tokenHasher = Substitute.For<ITokenHasher>();
     private readonly ShoppingList _list = New();
 
@@ -34,7 +32,6 @@ public class CreateInvitationHandlerHandle
                 Arg.Any<CancellationToken>()
             )
             .Returns(_list);
-        _users.GetByIdAsync(Owner, Arg.Any<CancellationToken>()).Returns(TestUsers.Saved(1));
         _tokenHasher.Hash(Arg.Any<string>()).Returns(call => HashOf(call.Arg<string>()));
     }
 
@@ -45,11 +42,8 @@ public class CreateInvitationHandlerHandle
         new CreateInvitationHandler(
             _lists,
             _invitations,
-            _users,
             _currentUser,
-            _emails,
             _tokenHasher,
-            NullLogger<CreateInvitationHandler>.Instance,
             TimeProvider.System
         )
             .Handle(
@@ -84,20 +78,17 @@ public class CreateInvitationHandlerHandle
     }
 
     [Fact]
-    public async Task AsksForTheInvitationEmailWithTheListAndTheToken()
+    public async Task InvitesTheEmailWithTheTokenItReturns()
     {
-        var created = await Create("bea@example.com");
+        var token = (await Create("bea@example.com")).ShouldSucceed().Token;
 
-        created.ShouldSucceed().EmailSent.ShouldBeTrue();
-        await _emails
+        await _invitations
             .Received(1)
-            .SendAsync(
-                Arg.Is<InvitationEmail>(email =>
-                    email.To == "bea@example.com"
-                    && email.InviterName == TestUsers.Name.Value
-                    && email.ListName == _list.Name.Value
-                    && email.Token == created.ShouldSucceed().Token
-                    && email.ExpiresAtUtc == created.ShouldSucceed().Invitation.ExpiresAtUtc
+            .AddAsync(
+                Arg.Is<ListInvitation>(invitation =>
+                    invitation.InviteeEmail == EmailAddress.From("bea@example.com")
+                    && invitation.DomainEvents.OfType<ListInvitationCreatedEvent>().Single().Token
+                        == token
                 ),
                 Arg.Any<CancellationToken>()
             );
@@ -109,28 +100,5 @@ public class CreateInvitationHandlerHandle
         var created = await Create("bea@localhost");
 
         created.ShouldFailWith(AccountErrors.InvalidEmail);
-    }
-
-    [Fact]
-    public async Task SendsNoEmailForALinkInvitation()
-    {
-        var created = await Create(null);
-
-        created.ShouldSucceed().EmailSent.ShouldBeFalse();
-        await _emails
-            .DidNotReceiveWithAnyArgs()
-            .SendAsync<InvitationEmail>(default!, TestContext.Current.CancellationToken);
-    }
-
-    [Fact]
-    public async Task ReportsAFailedSendWithoutFailingTheInvitation()
-    {
-        _emails
-            .SendAsync(Arg.Any<InvitationEmail>(), Arg.Any<CancellationToken>())
-            .Returns(Task.FromException(new InvalidOperationException("SMTP is down")));
-
-        var created = await Create("bea@example.com");
-
-        created.ShouldSucceed().EmailSent.ShouldBeFalse();
     }
 }

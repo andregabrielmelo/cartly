@@ -20,10 +20,9 @@ function anInvitation(overrides: Partial<Invitation> = {}): Invitation {
   };
 }
 
-const created = (invitation: Invitation, emailSent = false) => ({
+const created = (invitation: Invitation) => ({
   invitation,
   token: 'abc_DEF-123',
-  emailSent,
 });
 
 describe('ShoppingListShareDialog', () => {
@@ -107,7 +106,7 @@ describe('ShoppingListShareDialog', () => {
         maxUses: null,
         expiresInDays: null,
       });
-      request.flush(created(anInvitation({ inviteeEmail: 'grace@example.com' }), true));
+      request.flush(created(anInvitation({ inviteeEmail: 'grace@example.com' })));
       await reloadInvitations();
 
       expect(toastTitles()).toEqual(['Invited grace@example.com']);
@@ -125,21 +124,54 @@ describe('ShoppingListShareDialog', () => {
       );
     });
 
-    it("offers the invite link to copy when the email couldn't be sent", async () => {
+    it("offers the invite link to copy in case the email doesn't arrive", async () => {
       const { element, httpMock, typeEmail, submitEmail, reloadInvitations } = await setup(shared);
 
       typeEmail('grace@example.com');
       submitEmail();
       httpMock
         .expectOne({ method: 'POST', url: invitationsUrl })
-        .flush(created(anInvitation({ inviteeEmail: 'grace@example.com' }), false));
+        .flush(created(anInvitation({ inviteeEmail: 'grace@example.com' })));
       await reloadInvitations();
 
-      expect(element.textContent).toContain("We couldn't send the email.");
-      expect(element.querySelector<HTMLInputElement>('#unsent-email-link')?.value).toMatch(
+      expect(element.textContent).toContain("If the email doesn't reach grace@example.com");
+      expect(element.querySelector<HTMLInputElement>('#emailed-link')?.value).toMatch(
         /\/invite#t=abc_DEF-123$/,
       );
       expect(button(element, 'Copy invite link')).toBeDefined();
+    });
+
+    it("drops the emailed invite's link once it's cancelled", async () => {
+      const { element, httpMock, typeEmail, submitEmail, reloadInvitations } = await setup(shared);
+      const pending = anInvitation({ id: 'inv-9', inviteeEmail: 'grace@example.com' });
+      typeEmail('grace@example.com');
+      submitEmail();
+      httpMock.expectOne({ method: 'POST', url: invitationsUrl }).flush(created(pending));
+      await reloadInvitations([pending]);
+
+      button(element, 'Cancel the invite to grace@example.com')!.click();
+      httpMock
+        .expectOne({ method: 'DELETE', url: `${invitationsUrl}/inv-9` })
+        .flush(null, { status: 204, statusText: 'No Content' });
+      await reloadInvitations();
+
+      expect(element.querySelector('#emailed-link')).toBeNull();
+    });
+
+    it("doesn't show one list's invite link when sharing another", async () => {
+      const { fixture, httpMock, element, render, typeEmail, submitEmail, reloadInvitations } =
+        await setup(shared);
+      typeEmail('grace@example.com');
+      submitEmail();
+      httpMock
+        .expectOne({ method: 'POST', url: invitationsUrl })
+        .flush(created(anInvitation({ inviteeEmail: 'grace@example.com' })));
+      await reloadInvitations();
+
+      fixture.componentInstance.open(shared);
+      await render();
+
+      expect(element.querySelector('#emailed-link')).toBeNull();
     });
 
     it('lists a pending invite, which can be cancelled', async () => {

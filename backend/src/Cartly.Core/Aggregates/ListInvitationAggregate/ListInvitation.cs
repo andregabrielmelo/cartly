@@ -1,4 +1,5 @@
 using Ardalis.GuardClauses;
+using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Exceptions;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
@@ -52,11 +53,13 @@ public class ListInvitation
 
     /// <summary>
     /// A new invitation, found later by <paramref name="tokenHash"/>. An email invitation is
-    /// single use.
+    /// single use. It raises <see cref="ListInvitationCreatedEvent"/>, the only place
+    /// <paramref name="token"/> goes: the invitation itself never keeps it.
     /// </summary>
     /// <exception cref="InvitationLifetimeOutOfRangeException">The lifetime is out of range.</exception>
     /// <exception cref="InvitationUsesOutOfRangeException">The number of uses is out of range.</exception>
     public static ListInvitation Create(
+        string token,
         byte[] tokenHash,
         ShoppingListId listId,
         UserId invitedBy,
@@ -66,6 +69,7 @@ public class ListInvitation
         DateTimeOffset now
     )
     {
+        Guard.Against.NullOrEmpty(token);
         Guard.Against.NullOrEmpty(tokenHash);
 
         var validFor = lifetime ?? DefaultLifetime;
@@ -80,7 +84,7 @@ public class ListInvitation
             throw new InvitationUsesOutOfRangeException();
         }
 
-        return new ListInvitation
+        var invitation = new ListInvitation
         {
             Id = ListInvitationId.New(),
             ShoppingListId = listId,
@@ -91,6 +95,17 @@ public class ListInvitation
             ExpiresAtUtc = now + validFor,
             MaxUses = uses,
         };
+        invitation.RegisterDomainEvent(
+            new ListInvitationCreatedEvent(
+                invitation.Id,
+                listId,
+                invitedBy,
+                inviteeEmail,
+                token,
+                invitation.ExpiresAtUtc
+            )
+        );
+        return invitation;
     }
 
     public bool IsOpen(DateTimeOffset now) =>

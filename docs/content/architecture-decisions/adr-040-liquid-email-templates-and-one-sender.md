@@ -8,6 +8,8 @@ weight: 400
 ## Status
 Accepted. Supersedes [ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}).
 
+**Update:** since [ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}}), `InvitationEmail` lives in Core and is sent by a domain event handler.
+
 ## Context
 ADR 031 kept every email in C#. Each email was an `internal static` class with a `Subject`, a plain-text `Body(...)` and an `Html(...)`, and the HTML was a raw string in `EmailLayout`. Three classes sent email, each repeating the same steps: pick the template, build the link, read `Mailserver:FromAddress`, then send.
 - `MimeKitEmailSender` was Core's `IEmailSender`. It took five positional strings and only delivered them; the other two called it.

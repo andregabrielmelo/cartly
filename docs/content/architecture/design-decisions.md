@@ -105,13 +105,13 @@ What happens, and in what order, when a use case changes data and something else
 
 **Domain events are in-process and best-effort.**
 
-- An entity registers one with `RegisterDomainEvent` (`User.UpdateName` registers `UserNameUpdatedEvent`). `EventDispatchInterceptor` publishes it through Mediator **right after the save succeeds**, in the same request.
+- An entity registers one with `RegisterDomainEvent` (`ListInvitation.Create` registers `ListInvitationCreatedEvent`). `EventDispatchInterceptor` publishes it through Mediator **right after the save succeeds**, in the same request.
 - **A failing handler then doesn't fail the request.** The change is already saved, so `MediatorDomainEventDispatcher` logs the error and the request carries on: a 500 for a committed write would invite the client to repeat it.
 - **A use case can also publish an event itself** after saving, with `IMediator.Publish`. `RegisterUserHandler` does, because `UserRegisteredDomainEvent` carries the id the insert assigned. That publish isn't wrapped, so a failing handler fails the request, after the save.
 - **Inside an explicit transaction, handlers run before the commit,** so they also run when it later rolls back.
 - **Nothing retries them,** and a crash right after the commit loses them.
 
-So a domain event handler that sends an email works, but the email can be lost, and it adds its latency to the request. The confirmation email is sent by the registration use case itself (it needs `IIdentityService`, which Core's handlers can't see), with the same trade-off: acceptable, since the user can ask for another (`POST /auth/resend-confirmation`). The same goes for invitation emails: a failed send is `emailSent: false`, and the owner can share the link instead. Work that must happen needs a transactional outbox: the full template's ADR 016 and its `Infrastructure/Outbox/` are the reference.
+So a domain event handler that sends an email works, but the email can be lost, and it adds its latency to the request. That's good enough for an invitation, since the owner always gets its link to share ([ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}})). The confirmation email is sent by the registration use case itself (it needs `IIdentityService`, which Core's handlers can't see), with the same trade-off: acceptable, since the user can ask for another (`POST /auth/resend-confirmation`). Work that must happen needs a transactional outbox: the full template's ADR 016 and its `Infrastructure/Outbox/` are the reference.
 
 # Shopping Lists
 

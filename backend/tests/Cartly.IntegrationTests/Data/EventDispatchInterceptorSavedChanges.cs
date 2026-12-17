@@ -1,3 +1,8 @@
+using System.Security.Cryptography;
+using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Enumerations;
+
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
@@ -13,39 +18,57 @@ public class EventDispatchInterceptorSavedChanges(PostgresDatabaseFixture databa
     [Fact]
     public async Task DispatchesAfterAnAsynchronousSave()
     {
-        var user = await SavedUserWithANameChangeAsync();
+        var invitation = await NewInvitationAsync();
 
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == user)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == invitation)
             );
     }
 
     [Fact]
     public async Task DispatchesAfterASynchronousSave()
     {
-        var user = await SavedUserWithANameChangeAsync();
+        var invitation = await NewInvitationAsync();
 
         DbContext.SaveChanges();
 
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == user)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == invitation)
             );
     }
 
-    private async Task<User> SavedUserWithANameChangeAsync()
+    private async Task<ListInvitation> NewInvitationAsync()
     {
-        var user = NewUser();
-        DbContext.Add(user);
+        var owner = NewUser();
+        DbContext.Add(owner);
+        await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var list = ShoppingList.Create(
+            owner.Id,
+            ShoppingListName.From("Groceries"),
+            Currency.BRL,
+            null
+        );
+        DbContext.Add(list);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Dispatcher.ClearReceivedCalls();
 
-        user.UpdateName(UserName.From("Grace Hopper"));
-        return user;
+        var invitation = ListInvitation.Create(
+            "t0ken",
+            RandomNumberGenerator.GetBytes(32),
+            list.Id,
+            owner.Id,
+            null,
+            null,
+            null,
+            DateTimeOffset.UtcNow
+        );
+        DbContext.Add(invitation);
+        return invitation;
     }
 }
