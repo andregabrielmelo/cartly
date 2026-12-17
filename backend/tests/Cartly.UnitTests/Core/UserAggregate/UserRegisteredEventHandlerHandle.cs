@@ -15,7 +15,7 @@ public class UserRegisteredEventHandlerHandle
         var registered = new UserRegisteredDomainEvent(
             UserId.From(5),
             UserName.From("Ada Lovelace"),
-            EmailAddress.From("ada@example.com")
+            EmailAddress.Create("ada@example.com")
         );
 
         await new UserRegisteredEventHandler(_logger).Handle(

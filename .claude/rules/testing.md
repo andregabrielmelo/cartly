@@ -61,7 +61,7 @@ Every backend change: a change in observable behavior changes or adds tests in t
 ## What to cover
 - **Aggregate methods:** success, each refusal (`Should.Throw<TooManyItemsException>(...)`), limits at the boundary, idempotent repeats.
 - **Value objects:** valid, each invalid input, normalization (trimming), equality, rounding by currency.
-- **Handlers:** every result they can return, through `backend/tests/Shared/ResultAssertions.cs` (`ShouldSucceed()` returns the value, `ShouldFailWith(error or type)` the `Error`): success, `NotSignedIn`, hidden `NotFound` for a caller not on the resource, the named `Forbidden` for a non-owner, the permission that overrides ownership, a value object's `Invalid` error, stale version.
+- **Handlers:** every result they can return, through `backend/tests/Shared/ResultAssertions.cs` (`ShouldSucceed()` returns the value, `ShouldFailWith(error or type)` the `Error`): success, `NotSignedIn`, hidden `NotFound` for a caller not on the resource, the named `Forbidden` for a non-owner, the permission that overrides ownership, the `Invalid` error for a value `TryCreate` refuses, stale version.
 - **Endpoints:** the success status and body, a 400 with the field name, each failure status, 401 signed out, and for a public route its entry in `EndpointAuthorization`.
 - **Persistence:** constraints, cascades, the concurrency token, a query service's paging, filtering and ordering.
 

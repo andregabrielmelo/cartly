@@ -30,7 +30,7 @@ public class SeedDataInitialize(PostgresDatabaseFixture database) : BaseEfRepoTe
             await Services
                 .GetRequiredService<IIdentityService>()
                 .CheckPasswordAsync(
-                    EmailAddress.From(SeedData.AdminEmail),
+                    EmailAddress.Create(SeedData.AdminEmail),
                     SeedData.AdminPassword,
                     cancellationToken
                 )

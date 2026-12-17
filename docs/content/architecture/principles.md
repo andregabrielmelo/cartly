@@ -16,8 +16,8 @@ The rules are in [`AGENTS.md`](https://github.com/andregabrielmelo/cartly/blob/m
 | **DRY** | One home per piece of knowledge, not per look-alike line. | Each refusal's message lives once, in its exception's `DefaultMessage` (`TooManyItemsException`). Request validators stay separate per endpoint even when they look alike (ADR 023), because they change for different reasons. |
 | **SOLID** | Clean Architecture's boundaries. | Ports (`IEmailSender`, `IIdentityService`) only for external resources, defined by the layer that needs them and implemented by Infrastructure (DIP); no endpoint base classes. |
 | **CQS** | Commands change state, queries answer. | Aggregate actions return `void`, never `this` (`User.UpdateName`). |
-| **Fail fast** | Programming errors throw at once; what a user can cause is a result, or a domain exception when an aggregate refuses it. | `Money.Add` throws on mixed currencies, which only a bug can cause; a 501st item is a `TooManyItemsException` the API answers with 409 (ADR 032); a missing list is `ShoppingListErrors.NotFound`. |
-| **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money.Create` refuses 3 decimals although the request validator already does; the use case passes its `Error` on. |
+| **Fail fast** | Programming errors throw at once; what a user can cause is a result, or a domain exception when an aggregate refuses it. | `Money.Add` throws on mixed currencies, which only a bug can cause, and so does `Money.Create` for an invalid amount, which is why handlers check user input with `Money.TryCreate` (ADR 045); a 501st item is a `TooManyItemsException` the API answers with 409 (ADR 032); a missing list is `ShoppingListErrors.NotFound`. |
+| **Invariants where they live** | The domain checks its own rules even when a validator repeats them. | `Money` refuses 3 decimals although the request validator already does; the handler checks with `Money.TryCreate` and returns an `Error`. |
 
 ## When principles collide
 

@@ -10,7 +10,7 @@ Four small libraries and one language feature shape how Core and UseCases are wr
 
 | Library | What it gives Cartly | Referenced by |
 |---|---|---|
-| [Redakas.Results](https://github.com/andregabrielmelo/Redakas.Results) (C# 15 unions, ADR 040) | A `Result<T>` and `Result` that hold a value or an `Error` (a description and a type), for expected failures instead of exceptions | Core (value objects' `Create`), UseCases (handlers), Web (`ResultExtensions`) |
+| [Redakas.Results](https://github.com/andregabrielmelo/Redakas.Results) (C# 15 unions, ADR 040) | A `Result<T>` and `Result` that hold a value or an `Error` (a description and a type), for expected failures instead of exceptions | UseCases (handlers), Infrastructure (Identity's answers), Web (`ResultExtensions`) |
 | [Ardalis.SmartEnum](https://github.com/ardalis/SmartEnum) | Enums as classes, with behavior and data per value | Core (`Currency`, `MeasurementUnit`), UseCases (`Permission`, `Role`, `CacheProfile`) |
 | [Ardalis.GuardClauses](https://github.com/ardalis/GuardClauses) | One-line argument checks that throw on programmer errors | Core, Infrastructure, Web |
 | [Ardalis.Specification](https://github.com/ardalis/Specification) | Named, reusable queries, and the generic repository that runs them | Redakas.SharedKernel (`IRepository<T>`) and Core's specifications; Infrastructure's `EntityFrameworkRepository` (with `.EntityFrameworkCore`) |
@@ -46,19 +46,15 @@ public static readonly Error NotFound = Result.NotFound(
 );
 ```
 
-Value objects validate input from the outside world with `Create` methods that return a `Result<T>`, with an `Invalid` error (`Result.Invalid(description)`, written where the rule is checked) when the input breaks a rule. The use case passes the error on, and the client gets its description as the 400's `detail`.
+Value objects don't use results ([ADR 045]({{< relref "architecture-decisions/adr-045-value-objects-throw" >}})). Their `Create` throws an `ArgumentException` for an invalid value, since only a bug passes one. For input a user gave, the handler calls `TryCreate`, which is false instead, and returns the error the client gets as the 400's `detail`.
 
 `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemHandler.cs`:
 ```csharp
-var created = Quantity.Create(
-    command.Quantity.Value,
-    command.Unit ?? MeasurementUnit.Piece
-);
-if (!created.IsSuccess)
+var unit = command.Unit ?? MeasurementUnit.Piece;
+if (!Quantity.TryCreate(command.Quantity.Value, unit, out quantity))
 {
-    return created.Error;
+    return ShoppingListErrors.ItemQuantityInvalid(unit);
 }
-quantity = created.GetValue();
 ```
 
 ### Ardalis.SmartEnum
@@ -78,7 +74,9 @@ Guards check arguments that only a bug could get wrong, and throw. They're used 
 
 `backend/src/Cartly.Core/ValueObjects/Money.cs`:
 ```csharp
-public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
+public static Money PerUnit(decimal total, decimal quantity, Currency currency)
+{
+    Guard.Against.NegativeOrZero(quantity);
 ```
 
 ### Ardalis.Specification
@@ -107,9 +105,9 @@ public readonly partial struct ShoppingListId
 
 ## Project conventions
 - **Pick the tool by who made the mistake:**
-  - a user's bad input is a validator in Web, then an `Invalid` error from the domain;
+  - a user's bad input is a validator in Web, then `TryCreate` in the handler, which returns an `Invalid` error;
   - a broken rule the caller can act on is another `Error` (`NotFound`, `Forbidden`, `Conflict`), from `<Aggregate>Errors`;
-  - a bug is a guard that throws.
+  - a bug throws: a guard, or a value object's `Create`.
 - **An error is its message and type,** with no code: tests compare it with the ready-made error (`ShouldFailWith(UserErrors.NotFound)`), and clients decide by the status, never the text.
 - **Every id and constrained primitive is a Vogen type** (`UserId`, `ShoppingListName`), and its converter goes in `VogenEfCoreConverters`.
 - **A plain `enum` by default** (`ShoppingListRole`); **a SmartEnum only when each value carries data** (`Currency` with its minor units, `MeasurementUnit` with its dimension). ADR 019 has the rule. Renaming a value of either is a data migration and an API change, since the name is stored and sent.

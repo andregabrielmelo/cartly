@@ -6,7 +6,7 @@ weight: 410
 # ADR 041: A small shared kernel as a package
 
 ## Status
-Accepted. Amends [ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}}) (the base types and domain event dispatch come from a package, Cartly's own move into Core, and there is no `Cartly.SharedKernel` project) and [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}) (the results come from a package). Amended by [ADR 044]({{< relref "architecture-decisions/adr-044-domain-exception-from-the-shared-kernel" >}}) (`DomainException` comes from the package too).
+Accepted. Amends [ADR 001]({{< relref "architecture-decisions/adr-001-clean-architecture-layering" >}}) (the base types and domain event dispatch come from a package, Cartly's own move into Core, and there is no `Cartly.SharedKernel` project) and [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}}) (the results come from a package). Amended by [ADR 044]({{< relref "architecture-decisions/adr-044-domain-exception-from-the-shared-kernel" >}}) (`DomainException` comes from the package too). Amended by [ADR 045]({{< relref "architecture-decisions/adr-045-value-objects-throw" >}}) (UseCases references `Redakas.Results`, and Core doesn't).
 
 ## Context
 `Cartly.SharedKernel` held two kinds of types:

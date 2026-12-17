@@ -4,6 +4,8 @@ using Ardalis.Specification;
 using Cartly.Core.Aggregates.ListInvitationAggregate;
 using Cartly.Core.Aggregates.ListInvitationAggregate.Events;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Interfaces;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
@@ -97,6 +99,6 @@ public class CreateInvitationHandlerHandle
     {
         var created = await Create("bea@localhost");
 
-        created.ShouldFailWith(ErrorType.Invalid);
+        created.ShouldFailWith(AccountErrors.InvalidEmail);
     }
 }

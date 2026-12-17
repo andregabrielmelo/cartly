@@ -111,11 +111,10 @@ public class UpdateShoppingListItemHandler(
         {
             return ShoppingListErrors.ItemNeedsQuantity;
         }
-        var merged = Quantity.Create(
-            value.Value,
-            command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece
-        );
-        return merged.IsSuccess ? new Optional<Quantity?>(merged.GetValue()) : merged.Error;
+        var unit = command.Unit ?? current.Quantity?.Unit ?? MeasurementUnit.Piece;
+        return Quantity.TryCreate(value.Value, unit, out var merged)
+            ? new Optional<Quantity?>(merged)
+            : ShoppingListErrors.ItemQuantityInvalid(unit);
     }
 
     private static Result<Optional<Money?>> UnitPriceChange(
@@ -132,7 +131,8 @@ public class UpdateShoppingListItemHandler(
             return default(Optional<Money?>);
         }
         // Always in the list's currency.
-        var unitPrice = Money.Create(command.UnitPrice.Value, currency);
-        return unitPrice.IsSuccess ? new Optional<Money?>(unitPrice.GetValue()) : unitPrice.Error;
+        return Money.TryCreate(command.UnitPrice.Value, currency, out var unitPrice)
+            ? new Optional<Money?>(unitPrice)
+            : ShoppingListErrors.ItemPriceInvalid(currency);
     }
 }

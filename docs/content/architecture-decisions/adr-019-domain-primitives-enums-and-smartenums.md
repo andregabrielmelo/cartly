@@ -6,7 +6,7 @@ weight: 190
 # ADR 019: Domain primitives: Vogen for ids and values, enums for closed sets, SmartEnum only when values carry data
 
 ## Status
-Accepted. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus`, `Dimension` and `PriceBasis` are gone, and `ShoppingListRole` (Owner, Member) is no longer stored. The rules below still apply to `Currency`, `MeasurementUnit` and any closed set that comes back from the backlog.
+Accepted. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): `ShoppingListStatus`, `ShoppingListItemState`, `ShoppingListItemCategory`, `BudgetStatus`, `Dimension` and `PriceBasis` are gone, and `ShoppingListRole` (Owner, Member) is no longer stored. The rules below still apply to `Currency`, `MeasurementUnit` and any closed set that comes back from the backlog. Amended by [ADR 045]({{< relref "architecture-decisions/adr-045-value-objects-throw" >}}) (a value object's `Create` throws, and `EmailAddress.From` is gone).
 
 **Update (Money and Quantity completed):** `MeasurementUnit` converts again, with each unit's `BaseUnit` (kilograms to grams, liters to milliliters, pieces and packs only to themselves) and `ToBaseFactor`, for `Quantity.ConvertTo`, `Add` and comparison. Two units convert when they share a base unit, so `Dimension` stays gone: the base unit already says which kind a unit is.
 

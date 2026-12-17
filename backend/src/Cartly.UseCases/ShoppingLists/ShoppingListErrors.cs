@@ -1,4 +1,6 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
+using Cartly.Core.Enumerations;
+using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.ShoppingLists;
 
@@ -24,6 +26,32 @@ public static class ShoppingListErrors
     );
 
     public static readonly Error ItemNeedsQuantity = Result.Invalid("A unit needs a quantity.");
+
+    /// <summary>
+    /// A quantity <see cref="Quantity"/> refuses in <paramref name="unit"/>. The request validator
+    /// checks the rest, but when no unit is sent only the handler knows the item's.
+    /// </summary>
+    public static Error ItemQuantityInvalid(MeasurementUnit unit)
+    {
+        ArgumentNullException.ThrowIfNull(unit);
+        return Result.Invalid(
+            unit.AllowsFraction
+                ? $"A quantity must be more than zero, with at most {Quantity.MaxDecimals} decimal places."
+                : $"A quantity in {unit.Name} must be a whole number."
+        );
+    }
+
+    /// <summary>
+    /// A unit price <see cref="Money"/> refuses in the list's <paramref name="currency"/>, which
+    /// the request validator doesn't know.
+    /// </summary>
+    public static Error ItemPriceInvalid(Currency currency)
+    {
+        ArgumentNullException.ThrowIfNull(currency);
+        return Result.Invalid(
+            $"An amount in {currency.Code} can't be negative or have more than {currency.MinorUnits} decimal places."
+        );
+    }
 
     public static readonly Error OwnerOnlyUpdate = Result.Forbidden(
         "Only the list's owner can rename it or change its store."

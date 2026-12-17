@@ -7,26 +7,26 @@ public class ExchangeRateCreate
     {
         var rate = ExchangeRate.Create(Currency.USD, Currency.BRL, 5.4321m);
 
-        rate.ShouldSucceed().Rate.ShouldBe(5.4321m);
+        rate.Rate.ShouldBe(5.4321m);
     }
 
     [Theory]
     [InlineData("0")]
     [InlineData("-1.5")]
-    public void RejectsARateThatIsNotMoreThanZero(string rate)
+    public void ThrowsForARateThatIsNotMoreThanZero(string rate)
     {
-        ExchangeRate
-            .Create(
+        Should.Throw<ArgumentException>(() =>
+            ExchangeRate.Create(
                 Currency.USD,
                 Currency.BRL,
                 decimal.Parse(rate, System.Globalization.CultureInfo.InvariantCulture)
             )
-            .ShouldFailWith(ErrorType.Invalid);
+        );
     }
 
     [Fact]
-    public void RejectsARateFromACurrencyToItself()
+    public void ThrowsForARateFromACurrencyToItself()
     {
-        ExchangeRate.Create(Currency.BRL, Currency.BRL, 1m).ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() => ExchangeRate.Create(Currency.BRL, Currency.BRL, 1m));
     }
 }

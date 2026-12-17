@@ -1,124 +1,87 @@
 namespace Cartly.UnitTests.Core.ValueObjects;
 
+/// <summary>
+/// Building an address already known to be valid. <see cref="EmailAddressTryCreate"/> covers the
+/// syntax in full; these check that each rule throws here too.
+/// </summary>
 public class EmailAddressCreate
 {
     [Fact]
-    public void SplitsTheLocalPartFromTheDomain()
+    public void ReadsAValidAddress()
     {
-        var email = EmailAddress.Create("ada@mail.example.com").ShouldSucceed();
-
-        email.LocalPart.ShouldBe("ada");
-        email.Domain.ShouldBe("mail.example.com");
-        email.Address.ShouldBe("ada@mail.example.com");
-        email.ToString().ShouldBe("ada@mail.example.com");
-    }
-
-    [Fact]
-    public void KeepsTheLocalPartAsTypedAndLowerCasesTheDomain()
-    {
-        EmailAddress
-            .Create("Ada.Lovelace+Lists@Example.COM")
-            .ShouldSucceed()
-            .Address.ShouldBe("Ada.Lovelace+Lists@example.com");
+        EmailAddress.Create("ada@example.com").Address.ShouldBe("ada@example.com");
     }
 
     [Fact]
     public void DropsTheSpacesAroundTheAddress()
     {
-        EmailAddress
-            .Create(" ada@example.com ")
-            .ShouldSucceed()
-            .Address.ShouldBe("ada@example.com");
+        EmailAddress.Create(" ada@example.com ").Address.ShouldBe("ada@example.com");
     }
 
     [Theory]
-    [InlineData("a@b.co")]
-    [InlineData("o'brien@example.com")]
-    [InlineData("!#$%&'*+/=?^_`{|}~-@example.com")]
-    [InlineData("ada@my-shop.com.br")]
-    [InlineData("ada@1and1.com")]
-    [InlineData("ada@xn--exmple-cua.com")]
-    [InlineData("ada@example.xn--p1ai")]
-    public void AcceptsWhatMailServersDo(string address)
-    {
-        EmailAddress.Create(address).ShouldSucceed().Address.ShouldBe(address);
-    }
-
-    [Theory]
-    [InlineData(null)]
     [InlineData("")]
-    [InlineData("   ")]
     [InlineData("not-an-email")]
+    public void ThrowsGivenNoAtSign(string address)
+    {
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldStartWith("An email address must have an @.");
+    }
+
+    [Theory]
     [InlineData("@example.com")]
-    [InlineData("ada@")]
-    [InlineData("ada@@example.com")]
-    [InlineData("ada@bob@example.com")]
-    [InlineData("<ada@example.com")]
-    [InlineData("ada,bob@example.com")]
-    [InlineData("a b@example.com")]
-    [InlineData(".ada@example.com")]
-    [InlineData("ada.@example.com")]
     [InlineData("ada..b@example.com")]
-    [InlineData("ada@example.com\r\nBcc: eve@example.com")]
-    [InlineData("ada\n@example.com")]
-    public void RejectsAMalformedLocalPartOrNone(string? address)
+    public void ThrowsGivenNoValidLocalPart(string address)
     {
-        EmailAddress.Create(address).ShouldFailWith(ErrorType.Invalid);
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldStartWith("The part before the @ is missing or invalid.");
+    }
+
+    [Fact]
+    public void ThrowsGivenATooLongLocalPart()
+    {
+        var tooLong = new string('a', EmailAddress.MaxLocalPartLength + 1);
+
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create($"{tooLong}@example.com"))
+            .Message.ShouldStartWith("The part before the @ is missing or invalid.");
     }
 
     [Theory]
+    [InlineData("ada@")]
     [InlineData("ada@localhost")]
-    [InlineData("ada@example..com")]
-    [InlineData("ada@.example.com")]
-    [InlineData("ada@example.com.")]
-    [InlineData("ada@-example.com")]
-    [InlineData("ada@example-.com")]
-    [InlineData("ada@my_shop.com")]
-    [InlineData("ada@127.0.0.1")]
-    public void RejectsADomainThatIsNoFullName(string address)
+    [InlineData("ada@bob@example.com")]
+    public void ThrowsGivenNoValidDomain(string address)
     {
-        EmailAddress.Create(address).ShouldFailWith(ErrorType.Invalid);
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldStartWith("The domain is missing or invalid.");
+    }
+
+    [Fact]
+    public void ThrowsGivenATooLongAddress()
+    {
+        var address = $"ada@{new string('a', EmailAddress.MaxLength)}.com";
+
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldStartWith("An email address can't have more than 254 characters.");
     }
 
     [Theory]
-    [InlineData("\"ada lovelace\"@example.com")]
-    [InlineData("ada(work)@example.com")]
-    [InlineData("ada@[192.0.2.1]")]
-    [InlineData("adã@example.com")]
-    [InlineData("ada@exämple.com")]
-    public void RejectsTheSyntaxItLeavesOut(string address)
+    [InlineData("not-an-email")]
+    [InlineData("ada@localhost")]
+    public void LeavesTheAddressOutOfTheMessage(string address)
     {
-        EmailAddress.Create(address).ShouldFailWith(ErrorType.Invalid);
+        Should
+            .Throw<ArgumentException>(() => EmailAddress.Create(address))
+            .Message.ShouldNotContain(address);
     }
 
     [Fact]
-    public void LimitsTheLocalPart()
+    public void ThrowsGivenNoAddress()
     {
-        var longest = new string('a', EmailAddress.MaxLocalPartLength);
-
-        EmailAddress.Create($"{longest}@example.com").ShouldSucceed();
-        EmailAddress.Create($"a{longest}@example.com").ShouldFailWith(ErrorType.Invalid);
-    }
-
-    [Fact]
-    public void LimitsALabelOfTheDomain()
-    {
-        var longest = new string('a', 63);
-
-        EmailAddress.Create($"ada@{longest}.com").ShouldSucceed();
-        EmailAddress.Create($"ada@a{longest}.com").ShouldFailWith(ErrorType.Invalid);
-    }
-
-    [Fact]
-    public void LimitsTheWholeAddress()
-    {
-        // 64 + 1 + 3 * 60 + 9 = 254.
-        var label = new string('b', 59);
-        var domain = $"{label}.{label}.{label}.{new string('c', 5)}.com";
-        var longest = $"{new string('a', EmailAddress.MaxLocalPartLength)}@{domain}";
-        longest.Length.ShouldBe(EmailAddress.MaxLength);
-
-        EmailAddress.Create(longest).ShouldSucceed();
-        EmailAddress.Create($"{longest}m").ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentNullException>(() => EmailAddress.Create(null!));
     }
 }

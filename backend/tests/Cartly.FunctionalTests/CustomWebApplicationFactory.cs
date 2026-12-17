@@ -115,7 +115,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     public async Task<TestUser> CreateUserAsync(Role? role = null, string? email = null)
     {
         using var scope = Services.CreateScope();
-        var address = EmailAddress.From(email ?? $"user-{Guid.NewGuid():N}@example.com");
+        var address = EmailAddress.Create(email ?? $"user-{Guid.NewGuid():N}@example.com");
         var name = UserName.From("Ada Lovelace");
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
         var created = await identity.CreateUserAsync(
