@@ -29,7 +29,7 @@ public class ListInvitationCreate
     [Fact]
     public void MakesAnEmailInvitationSingleUse()
     {
-        var bea = EmailAddress.From("bea@example.com");
+        var bea = EmailAddress.Create("bea@example.com");
         var invitation = ListInvitation.Create(TokenHash, ListId, Owner, bea, null, 5, Now);
 
         invitation.MaxUses.ShouldBe(1);

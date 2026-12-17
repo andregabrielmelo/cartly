@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -34,8 +35,42 @@ public sealed partial class EmailAddress : ValueObject
 
     public const string InvalidMessage = "The email address is invalid.";
 
-    private EmailAddress(string localPart, string domain)
+    // The only place the rules are: Create, TryCreate and the JSON converter all come through here.
+    // No message repeats the address, since exceptions are logged.
+    private EmailAddress(string address)
     {
+        Guard.Against.Null(address);
+
+        var trimmed = address.Trim();
+        if (trimmed.Length > MaxLength)
+        {
+            throw new ArgumentException(
+                $"An email address can't have more than {MaxLength} characters.",
+                nameof(address)
+            );
+        }
+
+        var at = trimmed.IndexOf('@', StringComparison.Ordinal);
+        if (at < 0)
+        {
+            throw new ArgumentException("An email address must have an @.", nameof(address));
+        }
+
+        var localPart = trimmed[..at];
+        if (localPart.Length > MaxLocalPartLength || !LocalPartPattern().IsMatch(localPart))
+        {
+            throw new ArgumentException(
+                "The part before the @ is missing or invalid.",
+                nameof(address)
+            );
+        }
+
+        var domain = trimmed[(at + 1)..].ToLowerInvariant();
+        if (!DomainPattern().IsMatch(domain))
+        {
+            throw new ArgumentException("The domain is missing or invalid.", nameof(address));
+        }
+
         LocalPart = localPart;
         Domain = domain;
     }
@@ -50,37 +85,34 @@ public sealed partial class EmailAddress : ValueObject
     public string Address => $"{LocalPart}@{Domain}";
 
     /// <summary>
-    /// An address from the outside world, without the spaces around it, or a validation error.
+    /// An address already known to be valid, such as a stored one. Input nothing has checked goes
+    /// through <see cref="TryCreate"/> (ADR 045).
     /// </summary>
-    public static Result<EmailAddress> Create(string? input)
-    {
-        var address = input?.Trim() ?? string.Empty;
-        var at = address.IndexOf('@', StringComparison.Ordinal);
-        if (address.Length > MaxLength || at < 0 || at > MaxLocalPartLength)
-        {
-            return Result.Invalid(InvalidMessage);
-        }
-
-        var localPart = address[..at];
-        var domain = address[(at + 1)..].ToLowerInvariant();
-        if (!LocalPartPattern().IsMatch(localPart) || !DomainPattern().IsMatch(domain))
-        {
-            return Result.Invalid(InvalidMessage);
-        }
-        return new EmailAddress(localPart, domain);
-    }
+    /// <exception cref="ArgumentException">
+    /// The address is invalid. The message names the broken rule and leaves the address out.
+    /// </exception>
+    public static EmailAddress Create(string address) => new(address);
 
     /// <summary>
-    /// An address already known to be valid, such as a stored one. An invalid one is
-    /// a programming error, so it throws.
+    /// An address a user typed, without the spaces around it: false when it's missing or invalid.
     /// </summary>
-    public static EmailAddress From(string address)
+    public static bool TryCreate(string? input, [NotNullWhen(true)] out EmailAddress? email)
     {
-        var created = Create(Guard.Against.Null(address));
-        // The address itself stays out of the message: exceptions are logged.
-        return created.IsSuccess
-            ? created.GetValue()
-            : throw new ArgumentException(InvalidMessage, nameof(address));
+        email = null;
+        if (input is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            email = new EmailAddress(input);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     public override string ToString() => Address;
@@ -109,11 +141,10 @@ public sealed partial class EmailAddress : ValueObject
             ref Utf8JsonReader reader,
             Type typeToConvert,
             JsonSerializerOptions options
-        )
-        {
-            var created = Create(reader.GetString());
-            return created.IsSuccess ? created.GetValue() : throw new JsonException(InvalidMessage);
-        }
+        ) =>
+            TryCreate(reader.GetString(), out var email)
+                ? email
+                : throw new JsonException(InvalidMessage);
 
         public override void Write(
             Utf8JsonWriter writer,

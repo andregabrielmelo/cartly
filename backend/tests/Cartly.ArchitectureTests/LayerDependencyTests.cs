@@ -64,6 +64,11 @@ public class LayerDependencyTests
         );
 
     [Fact]
+    public void Core_ThrowsInsteadOfReturningResults() =>
+        // Value objects and aggregates throw (ADR 032, 045); results are for handlers.
+        AssertNoDependencies(Layers.Core, "Redakas.Results");
+
+    [Fact]
     public void UseCases_DependOnNeitherInfrastructureNorWeb() =>
         AssertNoDependencies(
             Layers.UseCases,

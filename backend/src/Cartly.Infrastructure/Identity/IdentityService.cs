@@ -129,7 +129,7 @@ public sealed class IdentityService(
             var roles = await _userManager.GetRolesAsync(account);
             return new AccountDto(
                 account.ProfileId,
-                EmailAddress.From(account.Email!),
+                EmailAddress.Create(account.Email!),
                 account.EmailConfirmed,
                 roles.Order(StringComparer.Ordinal).ToList()
             );
@@ -194,7 +194,7 @@ public sealed class IdentityService(
         var roles = await _userManager.GetRolesAsync(account);
         return new AccountDto(
             account.ProfileId,
-            EmailAddress.From(account.Email!),
+            EmailAddress.Create(account.Email!),
             account.EmailConfirmed,
             roles.Order(StringComparer.Ordinal).ToList()
         );

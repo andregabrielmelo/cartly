@@ -25,7 +25,7 @@ Cartly started from the simple variant of [dotnet-angular-aspire-template](https
 Validation happens in two places by design:
 
 - **Web:** each endpoint's FluentValidation validator checks the request's shape (missing, too long, not a number, an unknown unit) and answers 400 with the errors by field.
-- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity` and `EmailAddress`, whose `Create` returns a `Result<T>`, the value or an `Error`) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
+- **Core:** domain primitives (`UserName`, `ShoppingListName`, [Vogen](https://github.com/SteveDunn/Vogen) value objects with a `Validate` method), value objects (`Money`, `Quantity` and `EmailAddress`, whose `Create` throws for an invalid value; handlers check user input with `TryCreate`, [ADR 045]({{< relref "architecture-decisions/adr-045-value-objects-throw" >}})) and aggregates (`ShoppingList.AddItem` refuses a 501st item) enforce their own rules, so they can never exist in an invalid state, whoever calls them.
 
 This is some duplication, but it's cheap, and it keeps the domain safe when the caller isn't an HTTP endpoint: a seed, a test, a future job. Who answers which failure, and with what, is in [The domain toolkit]({{< relref "stack/domain-toolkit" >}}) and [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}}).
 
@@ -37,17 +37,18 @@ Dependencies point inward, and `Cartly.ArchitectureTests` fails the build when o
 
 The domain model: aggregates (`UserAggregate`, `ShoppingListAggregate`, `ListInvitationAggregate`) with their specifications, events, event handlers and exceptions; shared value objects (`Money`, `Quantity`, `EmailAddress`) and smart enums (`Currency`, `MeasurementUnit`); and the ports to external resources (`Core/Interfaces`, such as `IEmailSender`).
 
-It also holds the base types every layer shares, in three parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
+It also holds the base types every layer shares, in two parts ([ADR 041]({{< relref "architecture-decisions/adr-041-a-small-shared-kernel-package" >}})):
 
 - **From the `Redakas.SharedKernel` package**, shared with other projects and depending on `Mediator.Abstractions`, `Ardalis.Specification` and the logging abstractions: `EntityBase`, `ValueObject`, `IAggregateRoot`, `DomainException`, `IDomainEvent`, `DomainEventBase`, `HasDomainEventsBase`, the `IDomainEventDispatcher` port, Mediator's dispatcher (`MediatorDomainEventDispatcher`) and `IDomainEventHandler<T>`, the repository interfaces (`IRepository<T>`, `IReadRepository<T>`) and `Optional<T>`.
-- **From the `Redakas.Results` package**, with no dependencies: the results (`Result<T>`, `Result`, `Error`, `ErrorType`, `Success`; [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})).
 - **Cartly's own, in Core itself:** `IHasTimestamps` and `IHasOptimisticLock` (`Interfaces/`; the package keeps its own in `Redakas.EntityFrameworkCore`, which Core can't reference). There's no separate shared kernel project: every project that uses these types references Core anyway.
 
-Its own dependencies are the `Redakas.SharedKernel` and `Redakas.Results` packages, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
+Core uses no results: its value objects and aggregates throw ([ADR 045]({{< relref "architecture-decisions/adr-045-value-objects-throw" >}}), [ADR 032]({{< relref "architecture-decisions/adr-032-domain-exceptions" >}})).
+
+Its own dependencies are the `Redakas.SharedKernel` package, `Ardalis.GuardClauses`, `Ardalis.SmartEnum`, `Ardalis.Specification`, `Mediator.Abstractions` and Vogen; it references no other project.
 
 ## UseCases
 
-One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`), are interfaces here, implemented outside; emails go through Core's `IEmailSender`. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`). It depends on Core, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
+One folder per use case, `<Aggregate>/<VerbNoun>/`, holding its command or query and its handler, dispatched through [Mediator](https://github.com/martinothamar/Mediator) (source-generated, not MediatR). Handlers load and save through `IRepository<T>` and read lists through query services; both, and the ports for the caller (`ICurrentUser`), accounts (`IIdentityService`), are interfaces here, implemented outside; emails go through Core's `IEmailSender`. It also holds the authorization smart enums (`Permission`, `Role`) and the ready-made errors handlers return (`ShoppingListErrors`, `AccountErrors`), which are results from the `Redakas.Results` package (`Result<T>`, `Result`, `Error`; [ADR 040]({{< relref "architecture-decisions/adr-040-results-as-union-types" >}})). It depends on Core, `Redakas.Results`, `Ardalis.SmartEnum` and HybridCache's abstraction, to drop cache entries after a write.
 
 ## Infrastructure
 

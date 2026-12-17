@@ -207,10 +207,6 @@ public static class SeedData
                             * (product.MaxPrice - product.MinPrice)
                     ) * (currency == Currency.BRL ? 1m : 0.2m);
                 var unitPrice = Money.Create(Math.Max(currency.Round(price), 0.01m), currency);
-                if (!quantity.IsSuccess || !unitPrice.IsSuccess)
-                {
-                    throw new InvalidOperationException($"Seeding the item {product.Name} failed.");
-                }
 
                 var itemId = ShoppingListItemId.New();
                 list.AddItem(
@@ -219,8 +215,8 @@ public static class SeedData
                     Random.Shared.Next(5) == 0
                         ? ShoppingListItemNote.From(Notes[Random.Shared.Next(Notes.Length)])
                         : null,
-                    quantity.GetValue(),
-                    Random.Shared.Next(10) < 7 ? unitPrice.GetValue() : null,
+                    quantity,
+                    Random.Shared.Next(10) < 7 ? unitPrice : null,
                     owner.Id,
                     now
                 );

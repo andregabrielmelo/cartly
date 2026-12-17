@@ -56,14 +56,12 @@ public class CreateInvitationHandler(
         }
 
         EmailAddress? inviteeEmail = null;
-        if (command.InviteeEmail is not null)
+        if (
+            command.InviteeEmail is not null
+            && !EmailAddress.TryCreate(command.InviteeEmail, out inviteeEmail)
+        )
         {
-            var email = EmailAddress.Create(command.InviteeEmail);
-            if (!email.IsSuccess)
-            {
-                return email.Error;
-            }
-            inviteeEmail = email.GetValue();
+            return AccountErrors.InvalidEmail;
         }
 
         var now = time.GetUtcNow();

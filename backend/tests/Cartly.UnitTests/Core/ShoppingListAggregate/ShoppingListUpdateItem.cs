@@ -47,10 +47,7 @@ public class ShoppingListUpdateItem
 
         list.UpdateItem(
             item.Id,
-            new ShoppingListItemChanges
-            {
-                Quantity = Quantity.Create(3m, MeasurementUnit.Piece).ShouldSucceed(),
-            }
+            new ShoppingListItemChanges { Quantity = Quantity.Create(3m, MeasurementUnit.Piece) }
         );
 
         item.LineTotal!.Amount.ShouldBe(13.50m);
@@ -104,10 +101,7 @@ public class ShoppingListUpdateItem
         Should.Throw<InvalidOperationException>(() =>
             list.UpdateItem(
                 item.Id,
-                new ShoppingListItemChanges
-                {
-                    UnitPrice = Money.Create(1m, Currency.USD).ShouldSucceed(),
-                }
+                new ShoppingListItemChanges { UnitPrice = Money.Create(1m, Currency.USD) }
             )
         );
     }

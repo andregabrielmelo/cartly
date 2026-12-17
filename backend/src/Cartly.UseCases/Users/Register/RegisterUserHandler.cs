@@ -1,5 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate.Events;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Caching;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -31,15 +32,14 @@ public class RegisterUserHandler(
         CancellationToken cancellationToken
     )
     {
-        var email = EmailAddress.Create(command.Email);
-        if (!email.IsSuccess)
+        if (!EmailAddress.TryCreate(command.Email, out var email))
         {
-            return email.Error;
+            return AccountErrors.InvalidEmail;
         }
 
         var created = await identity.CreateUserAsync(
             command.Name,
-            email.GetValue(),
+            email,
             command.Password,
             cancellationToken
         );
@@ -69,7 +69,7 @@ public class RegisterUserHandler(
         }
 
         await mediator.Publish(
-            new UserRegisteredDomainEvent(userId, command.Name, email.GetValue()),
+            new UserRegisteredDomainEvent(userId, command.Name, email),
             cancellationToken
         );
 

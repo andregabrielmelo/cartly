@@ -46,15 +46,15 @@ public class ListInvitationUse
             TokenHash,
             ShoppingListId.New(),
             Owner,
-            EmailAddress.From("bea@example.com"),
+            EmailAddress.Create("bea@example.com"),
             null,
             null,
             Now
         );
 
-        invitation.AllowsEmail(EmailAddress.From("BEA@example.com")).ShouldBeTrue();
-        invitation.AllowsEmail(EmailAddress.From("eve@example.com")).ShouldBeFalse();
+        invitation.AllowsEmail(EmailAddress.Create("BEA@example.com")).ShouldBeTrue();
+        invitation.AllowsEmail(EmailAddress.Create("eve@example.com")).ShouldBeFalse();
         invitation.AllowsEmail(null).ShouldBeFalse();
-        Link().AllowsEmail(EmailAddress.From("anyone@example.com")).ShouldBeTrue();
+        Link().AllowsEmail(EmailAddress.Create("anyone@example.com")).ShouldBeTrue();
     }
 }

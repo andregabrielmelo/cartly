@@ -1115,7 +1115,6 @@
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Ardalis.Specification": "[10.0.0, )",
           "Mediator.Abstractions": "[3.0.2, )",
-          "Redakas.Results": "[1.0.0, )",
           "Redakas.SharedKernel": "[2.2.0, )",
           "Vogen": "[8.0.7, )"
         }
@@ -1159,7 +1158,8 @@
         "dependencies": {
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Cartly.Core": "[1.0.0, )",
-          "Microsoft.Extensions.Caching.Hybrid": "[11.1.0, )"
+          "Microsoft.Extensions.Caching.Hybrid": "[11.1.0, )",
+          "Redakas.Results": "[1.0.0, )"
         }
       },
       "cartly.web": {

@@ -11,14 +11,13 @@ public class ResetPasswordHandler(IIdentityService identity)
         CancellationToken cancellationToken
     )
     {
-        var email = EmailAddress.Create(command.Email);
-        if (!email.IsSuccess)
+        if (!EmailAddress.TryCreate(command.Email, out var email))
         {
-            return email.Error;
+            return AccountErrors.InvalidEmail;
         }
 
         return await identity.ResetPasswordAsync(
-            email.GetValue(),
+            email,
             command.Code,
             command.NewPassword,
             cancellationToken

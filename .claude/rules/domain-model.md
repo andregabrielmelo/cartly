@@ -96,15 +96,15 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
       private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
   ```
-- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` (the value or an `Invalid` error, `Result.Invalid(description)`) for input from the outside world.
+- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that throws an `ArgumentException` for an invalid value (ADR 045). Never a `Result`: Core doesn't reference them.
 
   `backend/src/Cartly.Core/ValueObjects/Money.cs`:
   ```csharp
   public sealed class Money : ValueObject
   // ...
-  public static Result<Money> Create(decimal amount, Currency currency)
+  public static Money Create(decimal amount, Currency currency)
   ```
-- **A value read back from storage** → a `From` beside `Create` that throws (`EmailAddress.From`), never for input nothing has checked.
+- **A value a user gives that the request validator can't fully check** → a `TryCreate` beside `Create`: a `bool` with the value as an `out` parameter (`[NotNullWhen(true)]`), which builds the value and turns the constructor's `ArgumentException` into `false`, and no message; the handler returns the `Error`. Add it only when a handler needs it (`ExchangeRate` has none). `Create` is for values already known to be valid: stored ones, seed data, tests.
 - Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`, one file each (namespace `Cartly.Core.ValueObjects`). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)

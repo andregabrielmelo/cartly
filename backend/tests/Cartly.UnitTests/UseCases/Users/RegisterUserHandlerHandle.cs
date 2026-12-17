@@ -66,7 +66,7 @@ public class RegisterUserHandlerHandle
     {
         var result = await Register(Command with { Email = "ada@localhost" });
 
-        result.ShouldFailWith(ErrorType.Invalid);
+        result.ShouldFailWith(AccountErrors.InvalidEmail);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .CreateUserAsync(
