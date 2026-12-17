@@ -12,7 +12,7 @@ Adding or changing what the application does for one request. Model on `backend/
 
 ## Steps
 1. **Folder** `UseCases/<Feature>/<Verb>/`: `<Feature>` is the plural noun: the root's (`ShoppingLists`, `Users`, `Invitations`), a child collection with use cases of its own (`ShoppingListItems`, `ShoppingListMembers`; no repository of its own) or a feature without an aggregate (`Authentication`); `<Verb>` is only the verb (`Add`, `Create`, `GetCurrent`), the type inside keeps the full name (`AddShoppingListItemCommand`). The endpoint folder is the same.
-2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail (`decimal? Quantity`, built in the handler, which returns the value object's `Error`). An XML comment says what's not obvious (idempotency, who may call it).
+2. **The message,** `<VerbNoun>Command.cs` or `<VerbNoun>Query.cs`: a `record` implementing `ICommand<Result<T>>` / `ICommand<Result>` for a change, or `IQuery<Result<T>>` for a read (CQS: a query changes nothing). Its properties are value objects and ids where the endpoint can build them safely (`ShoppingListId`, `ShoppingListItemName`), and raw primitives where building the value can fail (`decimal? Quantity`, built in the handler with `TryCreate`). An XML comment says what's not obvious (idempotency, who may call it).
 
    `backend/src/Cartly.UseCases/ShoppingListItems/Add/AddShoppingListItemCommand.cs`:
    ```csharp
@@ -29,7 +29,7 @@ Adding or changing what the application does for one request. Model on `backend/
    2. **Load** the aggregate through its specification (`FirstOrDefaultAsync(new ShoppingListByIdSpecification(id), cancellationToken)`), whole, children included.
    3. **Access:** hide what the caller may not see with the aggregate's `NotFound` (never 403, which would reveal it exists); refuse what they may see but not do with a `Forbidden` error on `<Aggregate>Errors` that names the action (`ShoppingListErrors.OwnerOnlyDelete`: "Only the list's owner can delete it."). A permission that overrides ownership is checked with `currentUser.HasPermission(Permission.X)`.
    4. **Preconditions** the request carries: `If-Match` through `ConcurrencyErrors.Matches` (412).
-   5. **Build** values that can fail: `var price = Money.Create(...); if (!price.IsSuccess) return price.Error;`, then `price.GetValue()`.
+   5. **Build** values that can fail: `if (!Money.TryCreate(amount, list.Currency, out var price)) return ShoppingListErrors.ItemPriceInvalid(list.Currency);`. `Create` throws, so it's never for what a user sent (ADR 045).
    6. **Change** the aggregate through its methods. A refused rule throws a `DomainException`, which `DomainExceptionMiddleware` answers (ADR 032); don't catch it.
    7. **Save once:** `await repository.SaveChangesAsync(cancellationToken)` for a tracked aggregate (`AddAsync` for a new one, `DeleteAsync` to remove). A lost race throws (Web answers 409); don't catch it and don't retry (ADR 024).
    8. **After saving:** invalidate cache tags, publish an event that needs a database-assigned id, ask a port for an email.
@@ -90,7 +90,7 @@ Adding or changing what the application does for one request. Model on `backend/
 
 ## Rules
 - **Mediator only** (martinothamar/Mediator, source-generated), never MediatR. A handler never sends another command; shared steps are a private method, a specification or a domain method.
-- **Domain event handlers don't live here** (they're in Core, `Handlers/`). A reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does.
+- **Domain event handlers don't live here** (they're in Core, `Handlers/`). An email that follows a change is sent by one, not by the use case (ADR 046). A reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does.
 - **Resource-based authorization lives here,** through `ICurrentUser`, checked against freshly loaded data every time.
 - **No business rule** that belongs to an aggregate or value object; the handler orchestrates.
 - **Async with the `CancellationToken`** passed to every call.

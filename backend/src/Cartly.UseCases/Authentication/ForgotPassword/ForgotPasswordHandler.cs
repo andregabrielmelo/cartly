@@ -16,15 +16,14 @@ public class ForgotPasswordHandler(IIdentityService identity, ILogger<ForgotPass
         CancellationToken cancellationToken
     )
     {
-        var email = EmailAddress.Create(command.Email);
-        if (!email.IsSuccess)
+        if (!EmailAddress.TryCreate(command.Email, out var email))
         {
-            return email.Error;
+            return AccountErrors.InvalidEmail;
         }
 
         try
         {
-            await identity.SendPasswordResetAsync(email.GetValue(), cancellationToken);
+            await identity.SendPasswordResetAsync(email, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

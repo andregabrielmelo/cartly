@@ -15,7 +15,7 @@ public class InvitationConfiguration : IEntityTypeConfiguration<Invitation>
         builder.Property(invitation => invitation.InvitedBy).HasVogenConversion().IsRequired();
         builder
             .Property(invitation => invitation.InviteeEmail)
-            .HasConversion(email => email!.Address, address => EmailAddress.From(address))
+            .HasConversion(email => email!.Address, address => EmailAddress.Create(address))
             .HasMaxLength(EmailAddress.MaxLength);
 
         // Only the token's SHA-256 hash is stored; it's how an invitation is found.

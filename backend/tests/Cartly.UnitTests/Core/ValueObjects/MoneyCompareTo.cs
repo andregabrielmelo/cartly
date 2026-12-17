@@ -3,7 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Ordering money: by amount, and only within one currency.</summary>
 public class MoneyCompareTo
 {
-    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).ShouldSucceed();
+    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL);
 
     [Fact]
     public void OrdersByAmount()
@@ -47,7 +47,7 @@ public class MoneyCompareTo
     [Fact]
     public void ThrowsWhenComparingDifferentCurrencies()
     {
-        var dollars = Money.Create(1m, Currency.USD).ShouldSucceed();
+        var dollars = Money.Create(1m, Currency.USD);
 
         Should.Throw<InvalidOperationException>(() => Brl(2m).CompareTo(dollars));
         Should.Throw<InvalidOperationException>(() => Brl(2m) < dollars);

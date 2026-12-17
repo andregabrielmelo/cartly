@@ -47,19 +47,21 @@
             They get an email with a link; only their account can use it. It expires in 7 days.
           </p>
 
-          @if (unsentEmailLink(); as link) {
+          @if (emailed(); as invite) {
             <div class="bg-muted grid grid-cols-1 gap-2 rounded-lg p-3" role="status">
-              <p>We couldn't send the email. Copy their invite link and send it yourself:</p>
+              <p class="break-words">
+                If the email doesn't reach {{ invite.address }}, send them this link yourself:
+              </p>
               <div class="flex gap-2">
-                <label class="sr-only" for="unsent-email-link">Invite link</label>
+                <label class="sr-only" for="emailed-link">Invite link</label>
                 <input
                   hlmInput
-                  id="unsent-email-link"
+                  id="emailed-link"
                   readonly
-                  [value]="link"
+                  [value]="invite.link"
                   class="min-w-0 flex-1"
                 />
-                <button hlmBtn variant="outline" type="button" (click)="copy(link)">
+                <button hlmBtn variant="outline" type="button" (click)="copy(invite.link)">
                   <ng-icon name="lucideCopy" aria-hidden="true" />
                   Copy invite link
                 </button>

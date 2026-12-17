@@ -26,8 +26,7 @@ public sealed record InvitationDto(
 }
 
 /// <summary>A new invitation with its token: the only time the token is ever returned.</summary>
-/// <param name="EmailSent">For an email invitation, whether the email went out; share the link otherwise.</param>
-public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token, bool EmailSent);
+public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token);
 
 /// <summary>What someone holding a token may see before accepting: no more than this.</summary>
 public sealed record InvitationPreviewDto(

@@ -3,8 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Ordering quantities by amount, across units of the same kind.</summary>
 public class QuantityCompareTo
 {
-    private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).ShouldSucceed();
+    private static Quantity Of(decimal value, MeasurementUnit unit) => Quantity.Create(value, unit);
 
     [Fact]
     public void ComparesAcrossUnitsOfTheSameKind()

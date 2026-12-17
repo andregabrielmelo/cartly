@@ -3,7 +3,7 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Subtracting money: within one currency, and the difference may be negative.</summary>
 public class MoneySubtract
 {
-    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL).ShouldSucceed();
+    private static Money Brl(decimal amount) => Money.Create(amount, Currency.BRL);
 
     [Fact]
     public void SubtractsAmountsInTheSameCurrency()
@@ -23,7 +23,7 @@ public class MoneySubtract
     [Fact]
     public void ThrowsWhenSubtractingDifferentCurrencies()
     {
-        var dollars = Money.Create(1m, Currency.USD).ShouldSucceed();
+        var dollars = Money.Create(1m, Currency.USD);
 
         Should.Throw<InvalidOperationException>(() => Brl(1m).Subtract(dollars));
     }

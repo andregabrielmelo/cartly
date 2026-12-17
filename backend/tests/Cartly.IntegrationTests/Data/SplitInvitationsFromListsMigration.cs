@@ -5,7 +5,7 @@ using Npgsql;
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
-/// <c>SplitInvitationsFromLists</c> (ADR 045) is written by hand to keep the invitations already
+/// <c>SplitInvitationsFromLists</c> (ADR 047) is written by hand to keep the invitations already
 /// made, and moves their list to a link and back. <see cref="MigrationDrift"/> only compares schemas.
 /// </summary>
 public class SplitInvitationsFromListsMigration(PostgresDatabaseFixture database)

@@ -283,7 +283,7 @@ export interface paths {
     put?: never;
     /**
      * Invite someone to a list
-     * @description Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now; share it as /invite#t={token}. Owner only.
+     * @description Creates an invitation by email (single use, only for that confirmed address, and emailed to it) or a link for up to maxUses people. The token is returned only now, so it can be shared as /invite#t={token} if the email doesn't arrive. Owner only.
      */
     post: operations['CartlyWebEndpointsInvitationsCreateCreateInvitationEndpoint'];
     delete?: never;
@@ -894,7 +894,6 @@ export interface components {
     CreatedInvitationResponse: {
       invitation: components['schemas']['InvitationRecord'];
       token: string;
-      emailSent: boolean;
     };
     /**
      * @example {

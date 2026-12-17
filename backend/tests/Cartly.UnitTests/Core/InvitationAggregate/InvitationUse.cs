@@ -9,7 +9,7 @@ public class InvitationUse
     private static readonly byte[] TokenHash = [1, 2, 3];
 
     private static Invitation Link(int maxUses = 1) =>
-        Invitation.Create(TokenHash, Owner, null, null, maxUses, Now);
+        Invitation.Create("t0ken", TokenHash, Owner, null, null, maxUses, Now);
 
     [Fact]
     public void CanBeUsedUpToItsMaximum()
@@ -42,17 +42,18 @@ public class InvitationUse
     public void AllowsOnlyTheInviteesEmail()
     {
         var invitation = Invitation.Create(
+            "t0ken",
             TokenHash,
             Owner,
-            EmailAddress.From("bea@example.com"),
+            EmailAddress.Create("bea@example.com"),
             null,
             null,
             Now
         );
 
-        invitation.AllowsEmail(EmailAddress.From("BEA@example.com")).ShouldBeTrue();
-        invitation.AllowsEmail(EmailAddress.From("eve@example.com")).ShouldBeFalse();
+        invitation.AllowsEmail(EmailAddress.Create("BEA@example.com")).ShouldBeTrue();
+        invitation.AllowsEmail(EmailAddress.Create("eve@example.com")).ShouldBeFalse();
         invitation.AllowsEmail(null).ShouldBeFalse();
-        Link().AllowsEmail(EmailAddress.From("anyone@example.com")).ShouldBeTrue();
+        Link().AllowsEmail(EmailAddress.Create("anyone@example.com")).ShouldBeTrue();
     }
 }

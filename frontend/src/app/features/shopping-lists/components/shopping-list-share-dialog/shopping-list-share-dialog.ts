@@ -42,7 +42,8 @@ export const LinkDays = [1, 7, 30] as const;
  * and Google Docs' sharing (`open(list)`; `changed` gives the list after a member change, with
  * the names it already knew):
  * - **Invite by email:** one address at a time; the invitation is emailed, and only that
- *   address's account can accept it.
+ *   address's account can accept it. The API doesn't say whether the email went out, so its link
+ *   is shown too, to copy in case it doesn't arrive.
  * - **People with access:** the owner, the members (removing one is confirmed first) and the
  *   pending email invitations, which can be cancelled.
  * - **Invite link:** a link anyone can join with, for up to a number of people until it
@@ -80,6 +81,9 @@ export class ShoppingListShareDialog {
 
   open(list: ShoppingList): void {
     this.list.set(list);
+    // The links shown once belong to the last list shared.
+    this.emailed.set(null);
+    this.newLink.set(null);
     this.dialog().open();
   }
 
@@ -109,8 +113,8 @@ export class ShoppingListShareDialog {
 
   // Invite by email
 
-  /** The invite link of an email that couldn't be sent, to copy instead (shown once). */
-  protected readonly unsentEmailLink = signal<string | null>(null);
+  /** The invitation just emailed: its link, to copy if the email doesn't arrive (shown once). */
+  protected readonly emailed = signal<{ id: string; address: string; link: string } | null>(null);
 
   protected readonly emailModel = signal({ email: '' });
   protected readonly emailForm = form(this.emailModel, (path) => {
@@ -123,7 +127,7 @@ export class ShoppingListShareDialog {
     return submit(this.emailForm, async () => {
       const address = this.emailModel().email.trim();
       this.error.set(null);
-      this.unsentEmailLink.set(null);
+      this.emailed.set(null);
       try {
         const created = await firstValueFrom(
           this.service.invite(this.current().id, {
@@ -134,11 +138,12 @@ export class ShoppingListShareDialog {
         );
         this.invited.emit();
         this.emailForm().reset({ email: '' });
-        if (created.emailSent) {
-          toast.success(`Invited ${address}`);
-        } else {
-          this.unsentEmailLink.set(invitationLink(created.token));
-        }
+        this.emailed.set({
+          id: created.invitation.id,
+          address,
+          link: invitationLink(created.token),
+        });
+        toast.success(`Invited ${address}`);
         this.invitations.reload();
         return undefined;
       } catch (error) {
@@ -227,6 +232,9 @@ export class ShoppingListShareDialog {
             ? `Cancelled the invite to ${invitation.inviteeEmail}`
             : 'Revoked the link',
         );
+        if (this.emailed()?.id === invitation.id) {
+          this.emailed.set(null);
+        }
         this.invitations.reload();
       },
       error: (error: HttpErrorResponse) => this.failed(error),

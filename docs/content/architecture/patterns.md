@@ -68,7 +68,7 @@ Closed sets with behavior are [Ardalis.SmartEnum](https://github.com/ardalis/Sma
 
 ## Domain events
 
-An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/Interceptors/EventDispatchInterceptor`, Redakas.SharedKernel's `MediatorDomainEventDispatcher`). Handlers live in Core next to their aggregate (`Core/Aggregates/UserAggregate/Handlers`) and use only Core ports; a reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does. Best-effort and in-process: see [Transactions and side effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
+An aggregate records what happened (`RegisterDomainEvent`), and handlers react after `SaveChanges` succeeds (`Infrastructure/Data/Interceptors/EventDispatchInterceptor`, Redakas.SharedKernel's `MediatorDomainEventDispatcher`). Handlers live in Core next to their aggregate (`InvitationCreatedEventHandler`, which emails an invitation) and use only Core ports; a reaction that needs a UseCases port (an account email through `IIdentityService`) is done by the use case itself, as `RegisterUserHandler` does. Best-effort and in-process: see [Transactions and side effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}). [DevIQ: Domain events](https://deviq.com/design-patterns/domain-events-pattern).
 
 ## Domain services
 

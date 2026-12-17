@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Ardalis.GuardClauses;
 using Cartly.Core.Enumerations;
 
@@ -5,8 +6,8 @@ namespace Cartly.Core.ValueObjects;
 
 /// <summary>
 /// An amount in a currency, never with more decimals than the currency has (its ISO 4217 minor
-/// units, <see cref="Currency.MinorUnits"/>). An amount from outside (<see cref="Create"/>) is
-/// never negative, and one with too many decimals is rejected, not rounded. Arithmetic may go
+/// units, <see cref="Currency.MinorUnits"/>). A given amount (<see cref="Create"/>,
+/// <see cref="TryCreate"/>) is never negative, and one with too many decimals is rejected, not rounded. Arithmetic may go
 /// below zero (<see cref="Subtract"/>, <see cref="Negate"/>): a difference, such as how far a
 /// total is over a budget, can be negative. Amounts this computes (<see cref="Times"/>,
 /// <see cref="PerUnit"/>) are rounded as receipts are: to the currency's minor units, halves away
@@ -22,8 +23,19 @@ namespace Cartly.Core.ValueObjects;
 /// </remarks>
 public sealed class Money : ValueObject, IComparable<Money>
 {
+    // Every amount comes through here, computed and stored ones too, so it only has the rules all
+    // of them follow. A difference may be negative; Create refuses a negative given amount.
     private Money(decimal amount, Currency currency)
     {
+        Guard.Against.Null(currency);
+        if (!currency.Fits(amount))
+        {
+            throw new ArgumentException(
+                $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places.",
+                nameof(amount)
+            );
+        }
+
         Amount = amount;
         Currency = currency;
     }
@@ -36,26 +48,42 @@ public sealed class Money : ValueObject, IComparable<Money>
 
     public bool IsNegative => Amount < 0m;
 
-    public static Money Zero(Currency currency) => new(0m, Guard.Against.Null(currency));
+    public static Money Zero(Currency currency) => new(0m, currency);
 
     /// <summary>
-    /// An amount from the outside world: a validation error (<see cref="MoneyErrors"/>) when
-    /// negative or too precise.
+    /// An amount the code knows is valid. Input nothing has checked goes through
+    /// <see cref="TryCreate"/> (ADR 045).
     /// </summary>
-    public static Result<Money> Create(decimal amount, Currency currency)
+    /// <exception cref="ArgumentException">The amount is negative or too precise.</exception>
+    public static Money Create(decimal amount, Currency currency)
     {
-        Guard.Against.Null(currency);
         if (amount < 0)
         {
-            return Result.Invalid("An amount can't be negative.");
-        }
-        if (!currency.Fits(amount))
-        {
-            return Result.Invalid(
-                $"An amount in {currency.Code} can't have more than {currency.MinorUnits} decimal places."
-            );
+            throw new ArgumentException("An amount can't be negative.", nameof(amount));
         }
         return new Money(amount, currency);
+    }
+
+    /// <summary>An amount a user gave: false when it's negative or too precise.</summary>
+    public static bool TryCreate(
+        decimal amount,
+        Currency currency,
+        [NotNullWhen(true)] out Money? money
+    )
+    {
+        // A missing currency is a bug, not a user's input, so it still throws.
+        Guard.Against.Null(currency);
+
+        try
+        {
+            money = Create(amount, currency);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            money = null;
+            return false;
+        }
     }
 
     /// <summary>An amount computed from valid amounts, rounded to the currency as receipts are.</summary>

@@ -206,6 +206,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
 
     private static Invitation NewInvitation(UserId invitedBy) =>
         Invitation.Create(
+            "t0ken",
             RandomNumberGenerator.GetBytes(32),
             invitedBy,
             null,

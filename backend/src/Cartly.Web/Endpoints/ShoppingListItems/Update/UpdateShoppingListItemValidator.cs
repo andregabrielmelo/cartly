@@ -54,7 +54,7 @@ public sealed class UpdateShoppingListItemValidator : Validator<UpdateShoppingLi
                 $"Must be one of: {string.Join(", ", MeasurementUnit.List.Select(value => value.Name))}."
             );
         // The most decimals any supported currency has (ISO 4217 minor units); the list's own
-        // currency may allow fewer, which the domain checks (Money.Create).
+        // currency may allow fewer, which the handler checks (Money.TryCreate).
         RuleFor(x => x.UnitPrice)
             .GreaterThanOrEqualTo(0)
             .LessThan(10_000_000_000m)

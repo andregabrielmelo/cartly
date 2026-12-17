@@ -17,6 +17,12 @@
           "Microsoft.Extensions.Caching.Memory": "11.0.1"
         }
       },
+      "Redakas.Results": {
+        "type": "Direct",
+        "requested": "[1.0.0, )",
+        "resolved": "1.0.0",
+        "contentHash": "IED8UhNkcDRrRwXuIHTak2BlIObZg0RQhvwb97laknp4cceyN5jxnLOhFBONQM1V2OWFRR0X1ryIJoTz6w7qIQ=="
+      },
       "Microsoft.Extensions.Caching.Memory": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -29,7 +35,6 @@
           "Ardalis.SmartEnum": "[9.0.0, )",
           "Ardalis.Specification": "[10.0.0, )",
           "Mediator.Abstractions": "[3.0.2, )",
-          "Redakas.Results": "[1.0.0, )",
           "Redakas.SharedKernel": "[2.2.0, )",
           "Vogen": "[8.0.7, )"
         }
@@ -51,12 +56,6 @@
         "requested": "[3.0.2, )",
         "resolved": "3.0.2",
         "contentHash": "TytjnyN8gLObZBxkM7HHPFJF3LHtk6Y8mHW56ONuXRuVEK6Fmed3f0z79H9TpmoZQP2zQAIS4/0O9R2w0v02qw=="
-      },
-      "Redakas.Results": {
-        "type": "CentralTransitive",
-        "requested": "[1.0.0, )",
-        "resolved": "1.0.0",
-        "contentHash": "IED8UhNkcDRrRwXuIHTak2BlIObZg0RQhvwb97laknp4cceyN5jxnLOhFBONQM1V2OWFRR0X1ryIJoTz6w7qIQ=="
       },
       "Redakas.SharedKernel": {
         "type": "CentralTransitive",

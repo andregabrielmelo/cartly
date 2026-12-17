@@ -8,7 +8,7 @@ using Cartly.UseCases.Concurrency;
 namespace Cartly.UseCases.ShoppingLists.Delete;
 
 /// <summary>
-/// Deletes the list, then its invitations, which open nothing without it (ADR 045). A stale
+/// Deletes the list, then its invitations, which open nothing without it (ADR 047). A stale
 /// <c>If-Match</c> is 412; losing a race to another write throws from the save, and Web answers
 /// 409 (ADR 020).
 /// </summary>

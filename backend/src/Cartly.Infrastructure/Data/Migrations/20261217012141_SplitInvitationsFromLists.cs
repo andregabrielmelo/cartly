@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Cartly.Infrastructure.Data.Migrations;
 
 /// <summary>
-/// Moves an invitation's list out of its row into <c>shopping_list_invitations</c> (ADR 045).
+/// Moves an invitation's list out of its row into <c>shopping_list_invitations</c> (ADR 047).
 /// Written by hand: EF scaffolds the renamed entity as a dropped and a created table, which would
 /// lose the open invitations. The previous release can't use invitations on this schema; revert
 /// this migration before rolling back to it.

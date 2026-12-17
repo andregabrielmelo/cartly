@@ -4,7 +4,7 @@ namespace Cartly.Core.Aggregates.ShoppingListAggregate;
 
 /// <summary>
 /// An invitation to the list. The invitation itself (its token, expiry and uses) is its own
-/// aggregate; this only says which list it opens (ADR 045).
+/// aggregate; this only says which list it opens (ADR 047).
 /// </summary>
 public class ShoppingListInvitation
 {

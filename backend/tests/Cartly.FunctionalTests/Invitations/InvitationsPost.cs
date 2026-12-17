@@ -17,7 +17,6 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
 
         var created = await InviteAsync(owner, list.Id, new { email });
 
-        created.EmailSent.ShouldBeTrue();
         created.Invitation.MaxUses.ShouldBe(1);
         var sent = factory.EmailSender.Sent.Last(message => message.To == email);
         sent.Subject.ShouldContain("Party");
@@ -71,7 +70,6 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         {
             var created = await InviteAsync(owner, list.Id, new { email = "nobody@example.com" });
 
-            created.EmailSent.ShouldBeFalse();
             created.Token.ShouldNotBeNullOrEmpty();
         }
         finally

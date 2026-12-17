@@ -102,6 +102,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     {
         var list = await SavedListAsync();
         var invitation = Invitation.Create(
+            "t0ken",
             RandomNumberGenerator.GetBytes(32),
             list.OwnerId,
             null,

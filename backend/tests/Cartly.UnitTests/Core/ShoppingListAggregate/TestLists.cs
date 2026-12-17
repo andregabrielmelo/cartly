@@ -17,8 +17,7 @@ public static class TestLists
             StoreName.From("Market")
         );
 
-    public static Money UnitPrice(decimal amount) =>
-        Money.Create(amount, Currency.BRL).ShouldSucceed();
+    public static Money UnitPrice(decimal amount) => Money.Create(amount, Currency.BRL);
 
     public static ShoppingListItem Add(
         ShoppingList list,
@@ -35,7 +34,7 @@ public static class TestLists
             ShoppingListItemName.From(name),
             null,
             quantity is not null
-                ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece).ShouldSucceed()
+                ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece)
                 : null,
             price is not null ? UnitPrice(price.Value) : null,
             Owner,

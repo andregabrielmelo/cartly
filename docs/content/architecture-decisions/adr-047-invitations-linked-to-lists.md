@@ -1,12 +1,12 @@
 ---
-title: "ADR 045: Invitations don't know their list; the list links them"
-weight: 450
+title: "ADR 047: Invitations don't know their list; the list links them"
+weight: 470
 ---
 
-# ADR 045: Invitations don't know their list; the list links them
+# ADR 047: Invitations don't know their list; the list links them
 
 ## Status
-Accepted. Decided on 2026-12-16. Amends [ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}}): the `ListInvitation` aggregate is now `Invitation`, without a list, and `ShoppingListInvitation` links the two. ADR 021's rules for tokens, limits, emails and answers stand. Where older ADRs say `ListInvitation` and `ListInvitationErrors`, read `Invitation` and `InvitationErrors`.
+Accepted. Decided on 2026-12-16. Amends [ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}}): the `ListInvitation` aggregate is now `Invitation`, without a list, and `ShoppingListInvitation` links the two. ADR 021's rules for tokens, limits, emails and answers stand. Amends [ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}}): the event that emails an invitation no longer names its list. Where older ADRs say `ListInvitation`, `ListInvitationErrors` and `ListInvitationCreatedEvent`, read `Invitation`, `InvitationErrors` and `InvitationCreatedEvent`.
 
 ## Context
 `ListInvitation` mixed two things. Its token, expiry, uses, invitee and revocation are what any invitation has, and they change together under its own version. Which list it opens is a fact about the list, as who's on it is. The list aggregate held its members but knew nothing of its invitations.
@@ -20,6 +20,7 @@ Alternatives considered:
 - **`ShoppingListInvitation` is a child of `ShoppingList`** (`shopping_list_invitations`): the two ids and nothing else, like `ShoppingListMember`. `ShoppingList.AddInvitation` adds one and `HasInvitation` asks. An invitation belongs to one list (a unique index on `invitation_id`).
 - **The limit of 20 open invitations is the list's** (`ShoppingList.MaxOpenInvitations`). Whether one is open is the invitation's state, so `CreateInvitationHandler` counts them.
 - **Invitations are loaded only where they're needed.** `ShoppingListWithInvitationsSpecification` loads the list with its members and links, without items. `ShoppingListByIdSpecification`, which every item write uses, leaves the links out.
+- **The email still follows the save (ADR 046).** `Invitation.Create` raises `InvitationCreatedEvent`, which carries the token but no list. `InvitationCreatedEventHandler` finds the list through its link (`ShoppingListByInvitationIdSpecification`), saved in the same save, so it's there when the event is dispatched.
 - **Two use cases save two aggregates at once,** an exception to "a save never changes two aggregates": creating an invitation (it and its link) and accepting one (its use and the new member). Half of either would be wrong, and both are in one database.
 - **Deleting a list deletes its invitations in the use case,** after the list, since no cascade reaches them through the link. If the second save fails, what stays behind opens nothing. Deleting a user deletes the invitations they made by cascade (`invited_by`); only a list's owner invites, so that covers their lists' invitations.
 - **One migration, not two.** `SplitInvitationsFromLists` renames the table, copies each invitation's list to a link and drops the column. The deployment guide asks for migrations the previous release can run on, and this one isn't: invitations fail in the old release until the migration is reverted, while lists and items work. Keeping the old table name and a nullable column for a release wasn't worth it for that.

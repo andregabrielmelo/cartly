@@ -8,24 +8,21 @@ public class MoneyCreate
     [InlineData("12.99")]
     public void AcceptsAmountsWithinTheCurrencysDecimals(string amount)
     {
-        var money = Money.Create(
-            decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture),
-            Currency.BRL
-        );
+        var value = decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture);
 
-        money.ShouldSucceed();
+        Money.Create(value, Currency.BRL).Amount.ShouldBe(value);
     }
 
     [Fact]
-    public void RejectsMoreDecimalsThanTheCurrencyHasInsteadOfRounding()
+    public void ThrowsForMoreDecimalsThanTheCurrencyHasInsteadOfRounding()
     {
-        Money.Create(12.999m, Currency.BRL).ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() => Money.Create(12.999m, Currency.BRL));
     }
 
     [Fact]
-    public void RejectsANegativeAmount()
+    public void ThrowsForANegativeAmount()
     {
-        Money.Create(-1m, Currency.BRL).ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() => Money.Create(-1m, Currency.BRL));
     }
 
     [Fact]

@@ -3,36 +3,34 @@ namespace Cartly.UnitTests.Core.ValueObjects;
 /// <summary>Scaling a quantity, which must still be a valid quantity.</summary>
 public class QuantityTimes
 {
-    private static Quantity Of(decimal value, MeasurementUnit unit) =>
-        Quantity.Create(value, unit).ShouldSucceed();
+    private static Quantity Of(decimal value, MeasurementUnit unit) => Quantity.Create(value, unit);
 
     [Fact]
     public void ScalesAQuantity()
     {
-        Of(0.75m, MeasurementUnit.Kilogram)
-            .Times(2m)
-            .Value.ShouldBe(Of(1.5m, MeasurementUnit.Kilogram));
+        Of(0.75m, MeasurementUnit.Kilogram).Times(2m).ShouldBe(Of(1.5m, MeasurementUnit.Kilogram));
     }
 
     [Fact]
-    public void RejectsAFractionOfPieces()
+    public void ThrowsForAFractionOfPieces()
     {
-        Of(3m, MeasurementUnit.Piece).Times(1.5m).ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() => Of(3m, MeasurementUnit.Piece).Times(1.5m));
     }
 
     [Theory]
     [InlineData("0")]
     [InlineData("-1")]
-    public void RejectsAFactorThatIsNotMoreThanZero(string factor)
+    public void ThrowsForAFactorThatIsNotMoreThanZero(string factor)
     {
-        Of(1m, MeasurementUnit.Liter)
-            .Times(decimal.Parse(factor, System.Globalization.CultureInfo.InvariantCulture))
-            .ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() =>
+            Of(1m, MeasurementUnit.Liter)
+                .Times(decimal.Parse(factor, System.Globalization.CultureInfo.InvariantCulture))
+        );
     }
 
     [Fact]
-    public void RejectsAResultTooPrecise()
+    public void ThrowsForAResultTooPrecise()
     {
-        Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m).ShouldFailWith(ErrorType.Invalid);
+        Should.Throw<ArgumentException>(() => Of(0.001m, MeasurementUnit.Kilogram).Times(0.5m));
     }
 }

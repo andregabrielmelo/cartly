@@ -6,7 +6,7 @@ namespace Cartly.FunctionalTests.Auth;
 /// <summary>
 /// Every anonymous endpoint that takes an email refuses a malformed one. The request validators'
 /// <c>EmailAddress()</c> only looks for an <c>@</c>; what it lets through, the use case refuses
-/// with <c>EmailAddress.Create</c>'s error.
+/// with <c>AccountErrors.InvalidEmail</c>.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class AuthEmailValidation(CustomWebApplicationFactory<Program> factory)

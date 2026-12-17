@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.InvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate.Events;
 using Cartly.Core.Aggregates.InvitationAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
@@ -6,10 +7,12 @@ namespace Cartly.UnitTests.Core.InvitationAggregate;
 
 public class InvitationCreate
 {
+    private const string Token = "t0ken";
+
     private static readonly byte[] TokenHash = [1, 2, 3];
 
     private static Invitation Link(int? maxUses = null) =>
-        Invitation.Create(TokenHash, Owner, null, null, maxUses, Now);
+        Invitation.Create(Token, TokenHash, Owner, null, null, maxUses, Now);
 
     [Fact]
     public void KeepsTheTokenHashItIsGiven()
@@ -26,11 +29,30 @@ public class InvitationCreate
     [Fact]
     public void MakesAnEmailInvitationSingleUse()
     {
-        var bea = EmailAddress.From("bea@example.com");
-        var invitation = Invitation.Create(TokenHash, Owner, bea, null, 5, Now);
+        var bea = EmailAddress.Create("bea@example.com");
+        var invitation = Invitation.Create(Token, TokenHash, Owner, bea, null, 5, Now);
 
         invitation.MaxUses.ShouldBe(1);
         invitation.InviteeEmail.ShouldBe(bea);
+    }
+
+    [Fact]
+    public void RaisesInvitationCreatedWithTheToken()
+    {
+        var bea = EmailAddress.Create("bea@example.com");
+
+        var invitation = Invitation.Create(Token, TokenHash, Owner, bea, null, 1, Now);
+
+        invitation
+            .DomainEvents.ShouldHaveSingleItem()
+            .ShouldBeOfType<InvitationCreatedEvent>()
+            .ShouldSatisfyAllConditions(
+                raised => raised.InvitationId.ShouldBe(invitation.Id),
+                raised => raised.InvitedBy.ShouldBe(Owner),
+                raised => raised.InviteeEmail.ShouldBe(bea),
+                raised => raised.Token.ShouldBe(Token),
+                raised => raised.ExpiresAtUtc.ShouldBe(invitation.ExpiresAtUtc)
+            );
     }
 
     [Theory]
@@ -39,7 +61,7 @@ public class InvitationCreate
     public void RefusesALifetimeOutsideOneToThirtyDays(int days)
     {
         Should.Throw<InvitationLifetimeOutOfRangeException>(() =>
-            Invitation.Create(TokenHash, Owner, null, TimeSpan.FromDays(days), null, Now)
+            Invitation.Create(Token, TokenHash, Owner, null, TimeSpan.FromDays(days), null, Now)
         );
     }
 
@@ -47,7 +69,7 @@ public class InvitationCreate
     public void RefusesMoreThanTwentyUses()
     {
         Should.Throw<InvitationUsesOutOfRangeException>(() =>
-            Invitation.Create(TokenHash, Owner, null, null, 21, Now)
+            Invitation.Create(Token, TokenHash, Owner, null, null, 21, Now)
         );
     }
 }

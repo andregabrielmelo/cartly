@@ -12,17 +12,12 @@ public class LoginHandler(IIdentityService identity) : ICommandHandler<LoginComm
 {
     public async ValueTask<Result> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var email = EmailAddress.Create(command.Email);
-        if (!email.IsSuccess)
+        if (!EmailAddress.TryCreate(command.Email, out var email))
         {
-            return email.Error;
+            return AccountErrors.InvalidEmail;
         }
 
-        var account = await identity.CheckPasswordAsync(
-            email.GetValue(),
-            command.Password,
-            cancellationToken
-        );
+        var account = await identity.CheckPasswordAsync(email, command.Password, cancellationToken);
         // A wrong password, an unknown email or a locked-out account is AccountErrors.WrongCredentials,
         // and an unconfirmed email AccountErrors.EmailNotConfirmed.
         if (!account.IsSuccess)

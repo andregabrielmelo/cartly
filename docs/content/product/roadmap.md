@@ -41,10 +41,10 @@ Cartly starts as a **simple shopping list**: create lists, share them, edit them
 ### Money, quantity and price
 
 - `Currency`: `BRL`, `USD`, `EUR`, each with `Code`, `MinorUnits` (2) and `Symbol`. A list's currency is chosen when it's created (the form offers BRL first) and fixed from then on; every price on it is in that currency.
-- `Money(Amount, Currency)`: never more decimals than the currency allows (too many is rejected, not rounded). An amount from outside (`Money.Create`) is ≥ 0; a difference (`Subtract`, `Negate`) may be negative. `Add`, `Subtract` and comparison (`CompareTo`, `<`, `>`) across currencies throw. `Allocate(ratios)` splits an amount without losing a minor unit (Fowler's allocate).
+- `Money(Amount, Currency)`: never more decimals than the currency allows (too many is rejected, not rounded). A given amount (`Money.Create`, `TryCreate`) is ≥ 0; a difference (`Subtract`, `Negate`) may be negative. `Add`, `Subtract` and comparison (`CompareTo`, `<`, `>`) across currencies throw. `Allocate(ratios)` splits an amount without losing a minor unit (Fowler's allocate).
 - `ExchangeRate(From, To, Rate)`: a rate more precise than either currency, so a type of its own; `Convert(money)` rounds to the target currency. A list's currency still never changes.
 - `MeasurementUnit`: `Piece`, `Pack`, `Kilogram`, `Gram`, `Liter`, `Milliliter`; pieces and packs are counted whole (`AllowsFraction`). Kilograms convert to grams and liters to milliliters through each unit's `BaseUnit` and `ToBaseFactor`; pieces and packs convert to nothing else.
-- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals. `ConvertTo`, `Add` (in the finer unit) and comparison work within a unit's kind and throw across kinds; `ConvertTo` and `Times` go through `Create`, so a result too precise or a fraction of pieces is rejected, not rounded.
+- `Quantity(Value, Unit)`: > 0, at most 3 decimals, a whole number for pieces and packs. Optional on an item; a missing quantity counts as 1 in totals. `ConvertTo`, `Add` (in the finer unit) and comparison work within a unit's kind and throw across kinds; `ConvertTo` and `Times` go through `Create`, so a result too precise or a fraction of pieces throws, and is never rounded.
 - **Prices follow a fiscal receipt** (NFC-e: QTD, UN, VL UNIT, VL TOTAL).
   - An item's optional `UnitPrice` is a plain `Money`: the price of one unit of its measurement unit ("Milk 2 pc × R$ 5.99 = R$ 11.98", "Potato 2.083 kg × R$ 5.99/kg = R$ 12.48").
   - The line total is always calculated, never entered on its own: unit price × quantity, rounded to the currency's minor units, halves away from zero (`Money.Times`).
@@ -97,7 +97,7 @@ Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrent
 
 ### Invitations (`Invitation` aggregate)
 
-- **Its list:** an invitation doesn't know which list it opens; the list links it (`ShoppingListInvitation`, ADR 045). Deleting the list deletes its invitations.
+- **Its list:** an invitation doesn't know which list it opens; the list links it (`ShoppingListInvitation`, ADR 047). Deleting the list deletes its invitations.
 - **Token:** 32 random bytes, base64url, made by the create use case. Only its keyed hash (HMAC-SHA256 under `TokenHashing:Key`, through `ITokenHasher`) is stored, so the link is shown once. The link puts it in the URL fragment, `https://…/invite#t=<token>`, which never reaches servers, logs or `Referer`.
 - **Limits:** expiry 7 days by default, at most 30. An email invite is single use; a link invite allows `MaxUses` 1–20 (default 1). At most 20 open invitations and 50 members per list.
 - **Email binding:** an email invite can only be accepted by a user whose **confirmed** Identity email matches the invitee address (case-insensitive); otherwise 403.
@@ -105,7 +105,7 @@ Enforced in each use case (`ShoppingList.RoleOf` and `IsOwnedBy`, with `ICurrent
 - **Preview:** `POST /invitations/preview { token }` returns only the list's id and name and the inviter's name.
 - **Errors:** an invalid, expired, revoked or used-up token, or one for a deleted list, all give the same 404.
 - **Rate limits:** one `invitations` policy on create, preview and accept, partitioned by user.
-- **Email delivery:** after the save, the use case sends an `InvitationEmail` through `IEmailSender`; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged and answered as `emailSent: false`, and the owner can still share the link. The token is never logged.
+- **Email delivery:** after the save, a domain event handler (`InvitationCreatedEventHandler`) sends an `InvitationEmail` through `IEmailSender`; Infrastructure builds the link, renders the template and sends it. There is no outbox in this base: a failed send is logged, and the owner always gets the link to share. The token is never logged.
 
 ### Removing a member
 

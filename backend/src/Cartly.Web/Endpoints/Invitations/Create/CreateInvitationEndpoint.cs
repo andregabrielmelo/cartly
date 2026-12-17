@@ -21,7 +21,8 @@ public class CreateInvitationEndpoint(IMediator mediator)
             s.Description =
                 "Creates an invitation by email (single use, only for that confirmed address, and "
                 + "emailed to it) or a link for up to maxUses people. The token is returned only "
-                + "now; share it as /invite#t={token}. Owner only.";
+                + "now, so it can be shared as /invite#t={token} if the email doesn't arrive. "
+                + "Owner only.";
             s.ExampleRequest = new CreateInvitationRequest { Email = "bea@example.com" };
             s.Responses[201] = "The invitation and its token";
             s.Responses[400] = "Invalid request data";
@@ -62,8 +63,7 @@ public class CreateInvitationEndpoint(IMediator mediator)
             created => $"/shopping-lists/{request.Id}/invitations/{created.Invitation.Id.Value}",
             created => new CreatedInvitationResponse(
                 InvitationRecord.From(created.Invitation),
-                created.Token,
-                created.EmailSent
+                created.Token
             )
         );
     }
