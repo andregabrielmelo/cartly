@@ -6,7 +6,7 @@ weight: 390
 # ADR 039: Migrations through Aspire's EF Core integration
 
 ## Status
-Proposed. Supersedes [ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}}) once accepted. Blocked until an Aspire release after 17.0.1 includes [microsoft/aspire#20198](https://github.com/microsoft/aspire/pull/20198) (see Consequences).
+Proposed. Supersedes [ADR 034]({{< relref "architecture-decisions/adr-034-migrations-in-a-worker" >}}) once accepted. Blocked until an Aspire release after 17.0.2 (planned: 17.1) includes [microsoft/aspire#20198](https://github.com/microsoft/aspire/pull/20198) (see Consequences).
 
 ## Context
 ADR 034 put the migrations in a worker of our own, `Cartly.MigrationService`, and chose it over Aspire's `AddEFMigrations()` (`Aspire.Hosting.EntityFrameworkCore`). The worker is a project to keep, an image to build and push, and a second registration of the database context. `AddEFMigrations()` runs EF Core's own tools instead: `dotnet ef database update` locally, and a [migration bundle](https://learn.microsoft.com/ef/core/managing-schemas/migrations/applying#bundles) in a container when publishing, which is the form EF Core's docs recommend for deployments. A spike on 2026-12-11 checked what ADR 034 left open:

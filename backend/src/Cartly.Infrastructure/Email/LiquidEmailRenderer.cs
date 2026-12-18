@@ -66,20 +66,23 @@ public sealed class LiquidEmailRenderer
         IReadOnlyDictionary<string, string> values
     )
     {
-        var subject = (
-            await RenderAsync($"{name}/Subject.liquid", email, values, encoder: null)
-        ).Trim();
+        var subject = await RenderAsync($"{name}/Subject.liquid", email, values, encoder: null);
+        subject = subject.Trim();
         if (subject.Contains('\n', StringComparison.Ordinal))
         {
             throw new InvalidOperationException($"The subject of the {name} email isn't one line.");
         }
-        var text = (await RenderAsync($"{name}/Text.liquid", email, values, encoder: null)).Trim();
+
+        var text = await RenderAsync($"{name}/Text.liquid", email, values, encoder: null);
+        text = text.Trim();
+
         var body = await RenderAsync($"{name}/Html.liquid", email, values, HtmlEncoder);
 
         var layout = new TemplateContext(_options);
         layout.SetValue("title", subject);
         // Already rendered and encoded: written as it is.
         layout.SetValue("body", StringValue.Create(body, encode: false));
+
         var html = await Template("Shared/Layout.liquid").RenderAsync(layout, HtmlEncoder);
 
         return new RenderedEmail(subject, html, text);

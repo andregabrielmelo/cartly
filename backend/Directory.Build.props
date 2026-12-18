@@ -12,9 +12,9 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <!-- Compile the XML documentation comments: broken crefs and malformed comments are reported,
          and IDE0005 (unused usings) can run in the build. Missing comments (CS1591) and records
-         documenting only some parameters (CS1573) are fine. -->
+         documenting only some parameters (CS1573) are reported as warnings, which don't fail the
+         build. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
   </PropertyGroup>
 
   <!-- The API's container image (aspire publish, .NET container publishing) restores Cartly.Web

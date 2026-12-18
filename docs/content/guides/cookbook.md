@@ -88,36 +88,32 @@ Never log the link, the code or the address. The codes are protected with Data P
 
 ## React to a domain event
 
-A domain event lets one part of the system react to something without the aggregate knowing who listens. Cartly has two, end to end: inviting someone raises `InvitationCreatedEvent`, whose handler in Core emails the invitation, and registering publishes `UserRegisteredDomainEvent`, whose handler logs it.
+A domain event lets one part of the system react to something without the aggregate knowing who listens. Cartly's example, end to end: inviting someone raises `InvitationCreatedEvent`, whose handler in Core emails the invitation.
 
 ```csharp
-// Core/Aggregates/UserAggregate/Events/UserRegisteredDomainEvent.cs
-public sealed record UserRegisteredDomainEvent(UserId UserId, UserName Name, EmailAddress Email)
-    : DomainEventBase;
-
-// Core/Aggregates/UserAggregate/Handlers/UserRegisteredEventHandler.cs
-public class UserRegisteredEventHandler(ILogger<UserRegisteredEventHandler> logger)
-    : INotificationHandler<UserRegisteredDomainEvent>
+// Core/Aggregates/InvitationAggregate/Handlers/InvitationCreatedEventHandler.cs
+public class InvitationCreatedEventHandler(
+    IRepository<User> users,
+    IRepository<ShoppingList> shoppingLists,
+    IEmailSender emailSender
+) : INotificationHandler<InvitationCreatedEvent>
 {
-    private readonly ILogger<UserRegisteredEventHandler> _logger = logger;
+    private readonly IRepository<User> _users = users;
+    private readonly IRepository<ShoppingList> _shoppingLists = shoppingLists;
+    private readonly IEmailSender _emailSender = emailSender;
 
-    public ValueTask Handle(
-        UserRegisteredDomainEvent notification,
+    public async ValueTask Handle(
+        InvitationCreatedEvent notification,
         CancellationToken cancellationToken
     )
-    {
-        _logger.LogInformation("User {UserId} registered", notification.UserId);
-        return ValueTask.CompletedTask;
-    }
-}
 ```
 
-`UserRegisteredEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<UserRegisteredDomainEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
+`InvitationCreatedEventHandlerHandle` (unit tests) covers it. **Handlers live in Core**, next to their aggregate, and use only Core ports and `ILogger<T>`; `ConventionTests.DomainEventHandlers_LiveInCore` fails the build otherwise. A reaction that needs a UseCases port belongs in the use case: `RegisterUserHandler` sends the confirmation email itself, because that needs `IIdentityService` (`AuthRegisterPost` checks it arrives). To add a second reaction, add another `INotificationHandler<InvitationCreatedEvent>` in Core. A handler must be `public`: Mediator's source generator registers it from the Web project.
 
 **How this works:**
 
 - **Registration is automatic.** Mediator's source generator finds every handler.
-- **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder (`DomainEventBase` comes from `Redakas.SharedKernel`, and its events are Mediator `INotification`s, ADR 041), carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, as `RegisterUserHandler` does with `IMediator.Publish`.
+- **To raise your own event,** create a record deriving from `DomainEventBase` in the aggregate's `Events/` folder (`DomainEventBase` comes from `Redakas.SharedKernel`, and its events are Mediator `INotification`s, ADR 041), carrying ids and values rather than the aggregate itself, and call `RegisterDomainEvent(new YourEvent(...))` in the aggregate method where it happens. An event that needs the database-assigned id is published by the use case once the entity is saved, with `IMediator.Publish`.
 - **When the handler runs:** after `SaveChanges` succeeds, in the same request (`EventDispatchInterceptor`); if it throws, the error is logged and the request still succeeds. Or when the use case publishes it itself right after saving (`RegisterUserHandler`); then a throwing handler fails the request, after the user was saved. Inside an explicit transaction, it runs before the commit. See [Transactions And Side Effects]({{< relref "architecture/design-decisions#transactions-and-side-effects" >}}).
 - **Keep handlers short.** They add to the request's time.
 

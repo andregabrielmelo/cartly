@@ -54,7 +54,7 @@ Log.Logger = new LoggerConfiguration()
 
 `Log.Logger` also writes the startup lines, before the host exists: `Program.cs` wraps it in a logger factory and passes an `ILogger<Program>` to each `Add...Configurations` method.
 
-**Ordinary logging** is a message template with PascalCase placeholders, never interpolation, so each value becomes a field the dashboard can filter on: `_logger.LogInformation("User {UserId} registered", notification.UserId)` (`UserRegisteredEventHandler`).
+**Ordinary logging** is a message template with PascalCase placeholders, never interpolation, so each value becomes a field the dashboard can filter on: `_logger.LogInformation("Sent an email via {Host}", _mailserver.Hostname)` (`MimeKitEmailSender`).
 
 **Hot paths,** what runs on every request or query, use source-generated messages, grouped per project in an `internal static partial class LogMessages`. Each has an event id from its project's range: Core 2000s, UseCases 3000s, Infrastructure 4000s, Web 5000s.
 
@@ -73,7 +73,7 @@ Log.Logger = new LoggerConfiguration()
 
 **The dashboard.** Locally, it opens with the AppHost (its URL is in the AppHost's output). On the server it's the Compose file's `compose-dashboard` service, reached through an SSH tunnel ([Deploying]({{< relref "guides/deploying" >}})). To diagnose a failed request: find it under **Traces** by its route and time, or filter **Structured logs** on its path. The trace shows every span, the failing one marked, with its logs and any exception attached. Error responses carry no trace id ([ADR 009]({{< relref "architecture-decisions/adr-009-problem-details-error-contract" >}})).
 
-**In tests,** handlers get `NullLogger<T>.Instance`, and a test that asserts what was logged uses `FakeLogger<T>` from Microsoft.Extensions.Diagnostics.Testing (`UserRegisteredEventHandlerHandle`).
+**In tests,** handlers get `NullLogger<T>.Instance`, and a test that asserts what was logged uses `FakeLogger<T>` from Microsoft.Extensions.Diagnostics.Testing.
 
 ## Project conventions
 - **Inject `ILogger<T>`,** where `T` is the class that logs. Never the static `Serilog.Log`, outside startup.

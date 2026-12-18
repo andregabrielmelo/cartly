@@ -1,4 +1,3 @@
-using Cartly.Core.Aggregates.UserAggregate.Events;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
@@ -10,19 +9,17 @@ namespace Cartly.UseCases.Users.Register;
 
 /// <summary>
 /// Creates the profile and its account (<see cref="IIdentityService"/>), adds the account to
-/// <see cref="Role.Member"/>, emails the confirmation link, then announces the registration
-/// (<see cref="UserRegisteredDomainEvent"/>, handled in Core). The email is sent here rather than
+/// <see cref="Role.Member"/> and emails the confirmation link. The email is sent here rather than
 /// from a domain event handler because it needs <see cref="IIdentityService"/>, a UseCases port
 /// that Core's handlers can't see. A failed send is logged and the registration still succeeds:
 /// the account is saved by then, and the user can ask for another link
 /// (<c>POST /auth/resend-confirmation</c>). Joining the role is a second save: if it
-/// fails, the account stays without a role (and so without permissions), and nothing is sent or
-/// announced. Last, it drops the cached user list (<see cref="CacheTags.UserList"/>), which the new
-/// user now belongs to.
+/// fails, the account stays without a role (and so without permissions), and nothing is sent.
+/// Last, it drops the cached user list (<see cref="CacheTags.UserList"/>), which the new user now
+/// belongs to.
 /// </summary>
 public class RegisterUserHandler(
     IIdentityService identity,
-    IMediator mediator,
     HybridCache cache,
     ILogger<RegisterUserHandler> logger
 ) : ICommandHandler<RegisterUserCommand, Result<UserId>>
@@ -67,11 +64,6 @@ public class RegisterUserHandler(
                 exception.Message
             );
         }
-
-        await mediator.Publish(
-            new UserRegisteredDomainEvent(userId, command.Name, email),
-            cancellationToken
-        );
 
         await cache.RemoveByTagAsync(CacheTags.UserList, cancellationToken);
 
