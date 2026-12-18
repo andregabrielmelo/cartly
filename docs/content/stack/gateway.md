@@ -61,7 +61,7 @@ A request passes two proxies before the API: nginx, which overwrites any `X-Forw
 
 YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
 
-So the API gets `X-Forwarded-For: <client>, 172.30.0.1` and `X-Forwarded-Proto: https, http`. It honors them only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})), and walks back through every hop it trusts (`ForwardLimit = null`): the gateway, then the network's gateway address, then the client, with `https`. It stops at the first address it doesn't trust, so a client can't pick its own address (and with it, its rate-limit partition) even through a proxy that kept what it sent. The gateway can't decide this itself: the YARP image's only switch, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, trusts every peer. The AppHost pins the Compose network's subnet to the `compose-subnet` parameter (`COMPOSE_SUBNET` in `.env`, `WithNetworkSubnet`) and passes the same value to `web` as `ForwardedHeaders__KnownNetworks__0`, since the gateway's address on that network isn't fixed. It also removes Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED` from `web`, which would add a second forwarded-headers middleware. Without the subnet, the API sees every request as plain HTTP from the gateway: antiforgery, whose cookie is always `Secure`, refuses to issue tokens (a 500 on `/auth/antiforgery-token`), every anonymous client shares the gateway's rate-limit partition, and the API reference's links miss the `/api` prefix.
+So the API gets `X-Forwarded-For: <client>, 172.30.0.1` and `X-Forwarded-Proto: https, http`. It honors them only from the proxies and networks in `ForwardedHeaders:KnownProxies` and `ForwardedHeaders:KnownNetworks` ([ADR 014]({{< relref "architecture-decisions/adr-014-rate-limiting-and-security-headers" >}})), and walks back through every hop it trusts (`ForwardLimit = null`): the gateway, then the network's gateway address, then the client, with `https`. It stops at the first address it doesn't trust, so a client can't pick its own address (and with it, its rate-limit partition) even through a proxy that kept what it sent. The gateway can't decide this itself: the YARP image's only switch, `ASPNETCORE_FORWARDEDHEADERS_ENABLED`, trusts every peer. The AppHost pins the Compose network's subnet to the `compose-subnet` parameter (`COMPOSE_SUBNET` in `.env`, `ConfigureComposeFile`) and passes the same value to `web` as `ForwardedHeaders__KnownNetworks__0`, since the gateway's address on that network isn't fixed. It also removes Aspire's `ASPNETCORE_FORWARDEDHEADERS_ENABLED` from `web`, which would add a second forwarded-headers middleware. Without the subnet, the API sees every request as plain HTTP from the gateway: antiforgery, whose cookie is always `Secure`, refuses to issue tokens (a 500 on `/auth/antiforgery-token`), every anonymous client shares the gateway's rate-limit partition, and the API reference's links miss the `/api` prefix.
 
 ### Security headers
 `WithSecurityHeaders` sets the same five headers on every route, the app and the API alike, on every response (`ResponseCondition.Always`, errors included), replacing any the destination sent, such as the API's own HSTS:
@@ -86,13 +86,7 @@ The gateway serves plain HTTP on YARP's own port, 5000, published as the server'
 `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 return gateway.PublishAsDockerComposeService(
-    (_, service) =>
-        service.Ports = [
-            string.Create(
-                CultureInfo.InvariantCulture,
-                $"127.0.0.1:{hostPort}:{containerPort}"
-            ),
-        ]
+    (_, service) => service.Ports = [$"127.0.0.1:{hostPort}:{containerPort}"]
 );
 ```
 

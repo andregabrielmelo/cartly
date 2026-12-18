@@ -1,4 +1,3 @@
-using System.Globalization;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using Yarp.ReverseProxy.Transforms;
@@ -77,13 +76,7 @@ internal static class GatewayExtensions
         var containerPort = http.TargetPort
             ?? throw new InvalidOperationException("The gateway's http endpoint has no port.");
         return gateway.PublishAsDockerComposeService(
-            (_, service) =>
-                service.Ports = [
-                    string.Create(
-                        CultureInfo.InvariantCulture,
-                        $"127.0.0.1:{hostPort}:{containerPort}"
-                    ),
-                ]
+            (_, service) => service.Ports = [$"127.0.0.1:{hostPort}:{containerPort}"]
         );
     }
 }

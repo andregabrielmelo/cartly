@@ -26,7 +26,7 @@ Locally, the AppHost starts [Mailpit](https://mailpit.axllent.org/), which catch
 - **Settings:** `backend/src/Cartly.Infrastructure/Email/MailserverConfiguration.cs`, the `Mailserver` section: `Hostname`, `Port`, `Security` (MailKit's `SecureSocketOptions`, `Auto` by default), `FromAddress`, and an optional `Username` and `Password`. They're validated at startup in `backend/src/Cartly.Web/Configurations/OptionConfigurations.cs`.
 - **The links' base:** `WebApp:Url`, read through `backend/src/Cartly.Infrastructure/WebAppSettings.cs`.
 - **Locally:** the AppHost adds Mailpit in run mode and passes its host and port to the API as `Mailserver__Hostname` and `Mailserver__Port`; `appsettings.Development.json` holds the development `FromAddress`.
-- **In production:** the AppHost's `mailserver-*` parameters (`MailServerExtensions.WithMailServerParameters`) become the Compose file's settings. For Resend: host `smtp.resend.com`, port 465, `Security` `SslOnConnect`, user name `resend`, and an API key as the password ([Deploying]({{< relref "guides/deploying" >}})).
+- **In production:** the AppHost's `mailserver-*` parameters (`AppHost.cs`) become the Compose file's settings. For Resend: host `smtp.resend.com`, port 465, `Security` `SslOnConnect`, user name `resend`, and an API key as the password ([Deploying]({{< relref "guides/deploying" >}})).
 
 **A password only ever travels over TLS.** With a login, startup validation requires `Security` to be `SslOnConnect` (port 465) or `StartTls` (port 587), which make MailKit refuse a server that offers no TLS; `Auto`, `None` and `StartTlsWhenAvailable` would fall back to plain text.
 
