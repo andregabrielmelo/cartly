@@ -26,6 +26,7 @@ public sealed class Currency : SmartEnum<Currency>
     /// <summary>How many decimal places an amount may have: 2 for cents.</summary>
     public int MinorUnits { get; }
 
+    /// <summary>Graphic sign used to represent a monetary unit, such as <c>R$</c>.</summary>
     public string Symbol { get; }
 
     /// <summary>Rounds as receipts do: to the minor unit, halves away from zero.</summary>
