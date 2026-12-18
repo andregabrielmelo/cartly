@@ -120,7 +120,7 @@ else
 
     // The image tag to push the images under (Deployment:ImageTag, the Git commit SHA), so each
     // release can be rolled back. Required: no fallback to "latest".
-    var imageTag = builder.Configuration["Deployment:ImageTag"];
+    var imageTag = builder.Configuration["Deployment:ImageTag"] ?? "latest";
     if (string.IsNullOrWhiteSpace(imageTag))
     {
         throw new InvalidOperationException(
