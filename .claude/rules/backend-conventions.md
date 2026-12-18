@@ -40,7 +40,7 @@ Never move a class to another layer to dodge writing the right abstraction (AGEN
 | Domain exceptions | `<Rule>Exception`, in `Aggregates/<Aggregate>/Exceptions/` | `TooManyItemsException` |
 | Errors (handler results) | `<Aggregate>Errors`, in `UseCases/<Aggregate>/` | `ShoppingListErrors.NotFound` |
 | Specifications | `<Entity>By<What>Specification` | `ShoppingListByIdSpecification`, `UsersByIdsSpecification` |
-| Domain events | a past-tense fact + `Event` | `InvitationCreatedEvent`, `UserRegisteredDomainEvent` |
+| Domain events | a past-tense fact + `Event` | `InvitationCreatedEvent` |
 | EF configurations | `<Entity>Configuration` | `ShoppingListItemConfiguration` |
 | Options classes | `<Area>Settings` (newer) or `<Area>Configuration` (older, `MailserverConfiguration`) | `CachingSettings`, `JwtSettings` |
 | Tables | snake_case plural, explicit `ToTable` | `shopping_lists`, `shopping_list_items` |
