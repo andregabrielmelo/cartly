@@ -2,7 +2,6 @@ using Aspire.Hosting.EntityFrameworkCore;
 using Aspire.Hosting.Yarp;
 using Aspire.Hosting.Yarp.Transforms;
 using Cartly.AppHost.Extensions;
-using Yarp.ReverseProxy.Transforms;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
@@ -189,32 +188,28 @@ else
     // server: plain HTTP on the host's 127.0.0.1:8080 only, where nginx proxies
     // cartly.andremelo.me. The routes and the security headers stay here. Proxying the app too,
     // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
-    // only proxied responses. The order makes /api win, and only extensionless paths (the app's
-    // routes) fall back to index.html, so a missing file stays a 404.
+    // only proxied responses. The order makes the API reference win over /api, /api win over the
+    // app, and only extensionless paths (the app's routes) fall back to index.html, so a missing
+    // file stays a 404.
     builder
         .AddYarp("gateway")
         .PublishOnLoopback(hostPort: 8080)
         .WithConfiguration(yarp =>
         {
-            yarp.AddRoute("/api/{**catch-all}", api)
-                .WithTransformPathRemovePrefix("/api")
-                // Appended to what nginx set (the client and https), so the API walks back
-                // through both hops on the Compose network to the client. YARP's own prefix is the
-                // request's PathBase, empty here: send the stripped one.
-                .WithTransformXForwarded(
-                    "X-Forwarded-",
-                    ForwardedTransformActions.Append,
-                    xPrefix: ForwardedTransformActions.Off
-                )
-                // Set, not appended to a prefix the client sent.
-                .WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false)
-                .WithSecurityHeaders()
+            // Scalar's page runs an inline script, which the app's CSP blocks.
+            yarp.AddRoute("/api/scalar/{**catch-all}", api)
+                .WithApiForwarding()
+                .WithApiReferenceSecurityHeaders()
                 .WithOrder(0);
+            yarp.AddRoute("/api/{**catch-all}", api)
+                .WithApiForwarding()
+                .WithSecurityHeaders()
+                .WithOrder(1);
             yarp.AddRoute("/{**path:nonfile}", frontend)
                 .WithTransformPathSet("/index.html")
                 .WithSecurityHeaders()
-                .WithOrder(1);
-            yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
+                .WithOrder(2);
+            yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(3);
         });
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
 }
