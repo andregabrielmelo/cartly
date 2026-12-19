@@ -206,7 +206,9 @@ public class UpdateUserHandlerHandle
     [Fact]
     public async Task ReturnsNotFoundGivenAnUnknownId()
     {
-        _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns((User?)null);
+        _repository
+            .GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>())
+            .Returns(default(User));
 
         (await Update()).ShouldFailWith(ErrorType.NotFound);
     }

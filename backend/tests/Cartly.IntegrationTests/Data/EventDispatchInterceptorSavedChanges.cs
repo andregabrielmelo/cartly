@@ -23,7 +23,9 @@ public class EventDispatchInterceptorSavedChanges(PostgresDatabaseFixture databa
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == invitation)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities =>
+                    ReferenceEquals(entities.Single(), invitation)
+                )
             );
     }
 
@@ -37,7 +39,9 @@ public class EventDispatchInterceptorSavedChanges(PostgresDatabaseFixture databa
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == invitation)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities =>
+                    ReferenceEquals(entities.Single(), invitation)
+                )
             );
     }
 

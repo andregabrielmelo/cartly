@@ -44,7 +44,8 @@ public class RateLimitingAuthenticationPolicy(LowRateLimitsFactory factory)
             );
         }
 
-        last!.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        last.ShouldNotBeNull();
+        last.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
         last.Headers.RetryAfter.ShouldNotBeNull();
         last.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
