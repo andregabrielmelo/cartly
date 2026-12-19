@@ -199,7 +199,7 @@ else
             // Scalar's page runs an inline script, which the app's CSP blocks.
             yarp.AddRoute("/api/scalar/{**catch-all}", api)
                 .WithApiForwarding()
-                .WithApiReferenceSecurityHeaders()
+                .WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)
                 .WithOrder(0);
             yarp.AddRoute("/api/{**catch-all}", api)
                 .WithApiForwarding()
