@@ -83,7 +83,7 @@ export type ShoppingList = ApiSchema<'ShoppingListRecord'>;
 - **Operation ids come from namespaces.** Moving or renaming an endpoint's folder changes its operation id in `v1.json`. The Angular app uses only schema names, so that change is harmless, but it shows up in the diff.
 - **Two types with one name collide.** With `ShortSchemaNames`, two request or response types of the same name in different namespaces get one schema. Name types after their endpoint (`AddShoppingListItemRequest`) and it can't happen.
 - **OpenAPI 3.0 only.** NSwag generates OpenAPI 3.0.x; the specification has moved on to 3.1 and 3.2. Getting 3.1 means switching to .NET's own `Microsoft.AspNetCore.OpenApi`, which doesn't read FastEndpoints' metadata the same way, so Cartly doesn't.
-- **Scalar behind the gateway.** Scalar's page starts with an inline script, which the app's CSP on the gateway's `/api` route blocks, and the API doesn't trust the gateway's forwarded headers yet, so the prefix is lost there too. The document itself is unaffected ([The gateway]({{< relref "stack/gateway" >}}), Gotchas).
+- **Scalar needs its own CSP.** Scalar's page starts with an inline script, which the app's CSP blocks, so the gateway gives `/api/scalar/` a route with a CSP of its own ([The gateway]({{< relref "stack/gateway" >}}), Security headers). Any other host in front of the API needs the same exception.
 - **The cookies don't follow the prefix.** The session and antiforgery cookies set `Path=/` explicitly, or they'd be scoped to `/api` once `PathBase` is set.
 
 ## Further reading
