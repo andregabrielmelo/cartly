@@ -21,7 +21,7 @@ The deployment used to do all of this in nginx on the server, with every contain
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithApiForwarding` (the `/api` routes' prefix and forwarded headers), `WithSecurityHeaders` and `WithApiReferenceSecurityHeaders` (the headers, per route) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithApiForwarding` (the `/api` routes' prefix and forwarded headers), `WithSecurityHeaders` (the headers, per route, with the app's CSP or the one given) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
 - **The edge:** the shared nginx, installed on the server itself, with a file per site in `/etc/nginx/sites-available` and certificates from certbot. [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) has Cartly's site, `cartly.andremelo.me.conf`, the default site, and how to install them.
 - **In `.env`:** `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
@@ -34,7 +34,7 @@ Four routes, tried in their `Order`. `/api/scalar/` (the API reference's page) a
 ```csharp
 yarp.AddRoute("/api/scalar/{**catch-all}", api)
     .WithApiForwarding()
-    .WithApiReferenceSecurityHeaders()
+    .WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)
     .WithOrder(0);
 yarp.AddRoute("/api/{**catch-all}", api)
     .WithApiForwarding()
@@ -75,7 +75,7 @@ So the API gets `X-Forwarded-For: <client>, 172.30.0.1` and `X-Forwarded-Proto: 
 public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
     route.WithSecurityHeaders(ContentSecurityPolicy);
 // ...
-private static YarpRoute WithSecurityHeaders(
+public static YarpRoute WithSecurityHeaders(
     this YarpRoute route,
     string contentSecurityPolicy
 ) =>
@@ -88,7 +88,7 @@ private static YarpRoute WithSecurityHeaders(
         )
 ```
 
-The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. The one exception is the API reference: Scalar's page at `/api/scalar/v1` starts with an inline module script, and its bundle uses `data:` fonts and `blob:` workers, so its route gets `WithApiReferenceSecurityHeaders`, the same headers with a CSP that also allows `'unsafe-inline'` scripts, `data:` fonts and `blob:` workers. Only that route gets it, so the app's own CSP stays strict. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
+The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. The one exception is the API reference: Scalar's page at `/api/scalar/v1` starts with an inline module script, and its bundle uses `data:` fonts and `blob:` workers, so its route passes `ApiReferenceContentSecurityPolicy` to `WithSecurityHeaders`: the same headers with a CSP that also allows `'unsafe-inline'` scripts, `data:` fonts and `blob:` workers. Only that route gets it, so the app's own CSP stays strict. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
 
 ### The host port
 The gateway serves plain HTTP on YARP's own port, 5000, published as the server's `127.0.0.1:8080` only, where nginx proxies to it. Aspire's Compose publisher has no host address for a published port (an external endpoint comes out as `"port:targetPort"`, on every interface, which Docker opens past ufw), so `PublishOnLoopback` writes the service's ports itself:
@@ -104,7 +104,7 @@ The published file has `ports: ["127.0.0.1:8080:5000"]` for `gateway`. nginx's c
 
 ## Project conventions
 - **Change the gateway in the AppHost,** then publish and copy the Compose file. The server's `docker-compose.yaml` is never edited by hand.
-- **Every route gets `WithSecurityHeaders()`,** or `WithApiReferenceSecurityHeaders()` for the API reference's page. A route without either serves responses without the CSP or HSTS. Never loosen the app's CSP for one page: give that page a route of its own.
+- **Every route gets `WithSecurityHeaders()`,** or `WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)` for the API reference's page. A route without it serves responses without the CSP or HSTS. Never loosen the app's CSP for one page: give that page a route of its own.
 - **New public routes** under `/api` need nothing in the gateway. A route that must not be public is refused by the API itself, not hidden at the edge.
 - **Codes and tokens go in link fragments** (`/invite#t=…`, `/auth/reset-password#email=…&code=…`). Browsers never send the fragment, so no proxy or server log records it.
 

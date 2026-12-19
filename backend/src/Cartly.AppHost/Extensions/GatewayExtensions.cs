@@ -26,7 +26,7 @@ internal static class GatewayExtensions
     /// script, and its bundle uses <c>data:</c> fonts and <c>blob:</c> workers. Only its route
     /// gets it, so the app's policy stays strict.
     /// </summary>
-    private const string ApiReferenceContentSecurityPolicy =
+    public const string ApiReferenceContentSecurityPolicy =
         "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
         + "img-src 'self' data:; font-src 'self' data:; connect-src 'self'; "
         + "worker-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'";
@@ -57,13 +57,11 @@ internal static class GatewayExtensions
         route.WithSecurityHeaders(ContentSecurityPolicy);
 
     /// <summary>
-    /// Sets the security headers as <see cref="WithSecurityHeaders(YarpRoute)"/> does, with the
-    /// API reference's Content Security Policy, which allows Scalar's inline script.
+    /// Sets the security headers as <see cref="WithSecurityHeaders(YarpRoute)"/> does, with
+    /// <paramref name="contentSecurityPolicy"/> in place of the app's, for a page the app's
+    /// policy would block.
     /// </summary>
-    public static YarpRoute WithApiReferenceSecurityHeaders(this YarpRoute route) =>
-        route.WithSecurityHeaders(ApiReferenceContentSecurityPolicy);
-
-    private static YarpRoute WithSecurityHeaders(
+    public static YarpRoute WithSecurityHeaders(
         this YarpRoute route,
         string contentSecurityPolicy
     ) =>
