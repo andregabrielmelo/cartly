@@ -21,34 +21,38 @@ The deployment used to do all of this in nginx on the server, with every contain
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithSecurityHeaders` (the headers, per route) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithApiForwarding` (the `/api` routes' prefix and forwarded headers), `WithSecurityHeaders` and `WithApiReferenceSecurityHeaders` (the headers, per route) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
 - **The edge:** the shared nginx, installed on the server itself, with a file per site in `/etc/nginx/sites-available` and certificates from certbot. [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) has Cartly's site, `cartly.andremelo.me.conf`, the default site, and how to install them.
 - **In `.env`:** `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
 ## Usage in Cartly
 
 ### Routing
-Three routes, tried in their `Order`. `/api` goes to the API with the prefix removed; a path without a file extension is one of the app's routes and gets `index.html`; anything else (`/main-….js`, `/favicon.ico`) is a file of the static site, so a missing one stays a 404:
+Four routes, tried in their `Order`. `/api/scalar/` (the API reference's page) and `/api` go to the API with the prefix removed, the first with a CSP of its own ([Security headers](#security-headers)); a path without a file extension is one of the app's routes and gets `index.html`; anything else (`/main-….js`, `/favicon.ico`) is a file of the static site, so a missing one stays a 404:
 
 `backend/src/Cartly.AppHost/AppHost.cs`:
 ```csharp
-yarp.AddRoute("/api/{**catch-all}", api)
-    .WithTransformPathRemovePrefix("/api")
-// ...
+yarp.AddRoute("/api/scalar/{**catch-all}", api)
+    .WithApiForwarding()
+    .WithApiReferenceSecurityHeaders()
     .WithOrder(0);
+yarp.AddRoute("/api/{**catch-all}", api)
+    .WithApiForwarding()
+    .WithSecurityHeaders()
+    .WithOrder(1);
 yarp.AddRoute("/{**path:nonfile}", frontend)
     .WithTransformPathSet("/index.html")
     .WithSecurityHeaders()
-    .WithOrder(1);
-yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(2);
+    .WithOrder(2);
+yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(3);
 ```
 
 `nonfile` is an ASP.NET Core route constraint: it matches a path whose last segment has no extension. The gateway reaches `web` and `angular` by service discovery, by their Compose service names, so neither has a host port.
 
 ### Forwarded headers
-A request passes two proxies before the API: nginx, which overwrites any `X-Forwarded-For` the client sent with the client's address and sends `X-Forwarded-Proto: https`, then the gateway. nginx runs on the host and reaches the gateway through Docker's port mapping, so the gateway's peer is the Compose network's gateway address (`172.30.0.1` for `172.30.0.0/24`). On the `/api` route the gateway appends that peer and its own scheme, and sets the prefix it stripped:
+A request passes two proxies before the API: nginx, which overwrites any `X-Forwarded-For` the client sent with the client's address and sends `X-Forwarded-Proto: https`, then the gateway. nginx runs on the host and reaches the gateway through Docker's port mapping, so the gateway's peer is the Compose network's gateway address (`172.30.0.1` for `172.30.0.0/24`). On the `/api` routes, `WithApiForwarding` appends that peer and its own scheme, and sets the prefix it stripped:
 
-`backend/src/Cartly.AppHost/AppHost.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 .WithTransformXForwarded(
     "X-Forwarded-",
@@ -56,7 +60,7 @@ A request passes two proxies before the API: nginx, which overwrites any `X-Forw
     xPrefix: ForwardedTransformActions.Off
 )
 // Set, not appended to a prefix the client sent.
-.WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false)
+.WithTransformRequestHeader("X-Forwarded-Prefix", "/api", append: false);
 ```
 
 YARP's own `X-Forwarded-Prefix` would be the request's `PathBase`, which is empty at the gateway, so it's off and the route sets `/api` itself. The API turns it into its `PathBase`, so the API reference links under `/api` ([API Reference]({{< relref "stack/openapi" >}})).
@@ -69,16 +73,22 @@ So the API gets `X-Forwarded-For: <client>, 172.30.0.1` and `X-Forwarded-Proto: 
 `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 public static YarpRoute WithSecurityHeaders(this YarpRoute route) =>
+    route.WithSecurityHeaders(ContentSecurityPolicy);
+// ...
+private static YarpRoute WithSecurityHeaders(
+    this YarpRoute route,
+    string contentSecurityPolicy
+) =>
     route
         .WithTransformResponseHeader(
             "Content-Security-Policy",
-            ContentSecurityPolicy,
+            contentSecurityPolicy,
             append: false,
             ResponseCondition.Always
         )
 ```
 
-The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
+The CSP is the one the Angular dev server sends (`frontend/angular.json`), without its live-reload sources. The one exception is the API reference: Scalar's page at `/api/scalar/v1` starts with an inline module script, and its bundle uses `data:` fonts and `blob:` workers, so its route gets `WithApiReferenceSecurityHeaders`, the same headers with a CSP that also allows `'unsafe-inline'` scripts, `data:` fonts and `blob:` workers. Only that route gets it, so the app's own CSP stays strict. YARP's transforms reach only proxied responses, which is why the gateway proxies the app to the static-site container rather than serving its files itself: `index.html` gets the headers too.
 
 ### The host port
 The gateway serves plain HTTP on YARP's own port, 5000, published as the server's `127.0.0.1:8080` only, where nginx proxies to it. Aspire's Compose publisher has no host address for a published port (an external endpoint comes out as `"port:targetPort"`, on every interface, which Docker opens past ufw), so `PublishOnLoopback` writes the service's ports itself:
@@ -94,12 +104,12 @@ The published file has `ports: ["127.0.0.1:8080:5000"]` for `gateway`. nginx's c
 
 ## Project conventions
 - **Change the gateway in the AppHost,** then publish and copy the Compose file. The server's `docker-compose.yaml` is never edited by hand.
-- **Every route gets `WithSecurityHeaders()`.** A route without it serves responses without the CSP or HSTS.
+- **Every route gets `WithSecurityHeaders()`,** or `WithApiReferenceSecurityHeaders()` for the API reference's page. A route without either serves responses without the CSP or HSTS. Never loosen the app's CSP for one page: give that page a route of its own.
 - **New public routes** under `/api` need nothing in the gateway. A route that must not be public is refused by the API itself, not hidden at the edge.
 - **Codes and tokens go in link fragments** (`/invite#t=…`, `/auth/reset-password#email=…&code=…`). Browsers never send the fragment, so no proxy or server log records it.
 
 ## Gotchas and limitations
-- **Scalar's page is blocked by the CSP.** Scalar's page at `/api/scalar/v1` starts with an inline module script, and the `/api` route sends the app's CSP (`script-src 'self'`), so the browser refuses it. The OpenAPI document (`/api/openapi/v1.json`) is unaffected. Scalar needs a route of its own, ordered before `/api`, whose CSP allows `'unsafe-inline'` scripts, as the old nginx site had.
+- **Scalar's route must come before `/api`.** Without the `/api/scalar/` route, or ordered after `/api`, Scalar's page gets the app's CSP (`script-src 'self'`), the browser refuses its inline script, and the page stays blank.
 - **Check through nginx.** A request straight to `127.0.0.1:8080` on the server has no `X-Forwarded-Proto: https`, so the API sees plain HTTP and antiforgery won't issue tokens to it. `curl https://cartly.andremelo.me/...` is the real path.
 - **Port 8080 on the host's loopback is Cartly's.** Another site behind the same nginx needs a port of its own.
 - **The static site's endpoint needs `http` as its scheme.** `PublishAsStaticWebsite` declares it as `tcp`, and the gateway's routes then fail to resolve it ("Cannot find a http or https endpoint"); the AppHost sets the scheme.
