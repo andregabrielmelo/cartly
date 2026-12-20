@@ -25,4 +25,13 @@ public sealed class RateLimitSettings
 
     /// <summary>Invitations created, previewed or accepted per user and window.</summary>
     public int InvitationPermitLimit { get; set; } = 20;
+
+    /// <summary>
+    /// Guest accounts one client address may create per <see cref="GuestWindow"/> (ADR 048):
+    /// enough to try again, too few to fill the database.
+    /// </summary>
+    public int GuestPermitLimit { get; set; } = 3;
+
+    /// <summary>The window of <see cref="GuestPermitLimit"/>, longer than the others.</summary>
+    public TimeSpan GuestWindow { get; set; } = TimeSpan.FromHours(1);
 }

@@ -8,6 +8,7 @@ using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
 using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
+using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users;
 using Microsoft.AspNetCore.Identity;
@@ -74,6 +75,62 @@ public sealed class IdentityService(
             return UserErrors.EmailNotUnique;
         }
     }
+
+    public async Task<Result<UserId>> CreateGuestAsync(
+        UserName name,
+        CancellationToken cancellationToken
+    )
+    {
+        // The account and its role save separately in Identity, so they share a transaction: a
+        // guest outside the Guest role would never be cleaned up. It runs inside the retrying
+        // execution strategy, which a transaction of our own needs.
+        var strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(async Task<Result<UserId>> () =>
+        {
+            await using var transaction = await _db.Database.BeginTransactionAsync(
+                cancellationToken
+            );
+            var profile = User.Create(name);
+            var email = $"{Guid.CreateVersion7():N}@{GuestConstants.EmailDomain}";
+            var account = new ApplicationUser
+            {
+                ProfileId = profile.Id,
+                Profile = profile,
+                UserName = email,
+                Email = email,
+                // Nothing is ever sent to it, and with no password nobody can sign in with it.
+                EmailConfirmed = true,
+            };
+
+            var created = await _userManager.CreateAsync(account);
+            if (!created.Succeeded)
+            {
+                return created.ToError();
+            }
+            var inRole = await _userManager.AddToRoleAsync(account, Role.Guest.Name);
+            if (!inRole.Succeeded)
+            {
+                return inRole.ToError();
+            }
+
+            await transaction.CommitAsync(cancellationToken);
+            return profile.Id;
+        });
+    }
+
+    public async Task<IReadOnlyList<UserId>> ListUserIdsInRoleAsync(
+        Role role,
+        CancellationToken cancellationToken
+    ) =>
+        await _db
+            .UserRoles.Where(userRole => userRole.RoleId == role.Value)
+            .Join(
+                _db.Users,
+                userRole => userRole.UserId,
+                account => account.Id,
+                (_, account) => account.ProfileId
+            )
+            .ToListAsync(cancellationToken);
 
     public async Task<Result> AddToRolesAsync(
         UserId userId,

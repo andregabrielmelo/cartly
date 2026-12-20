@@ -85,6 +85,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
         builder.UseSetting("RateLimiting:AnonymousPermitLimit", "100000");
         builder.UseSetting("RateLimiting:AuthenticatedPermitLimit", "100000");
         builder.UseSetting("RateLimiting:AuthenticationPermitLimit", "100000");
+        builder.UseSetting("RateLimiting:GuestPermitLimit", "100000");
 
         builder.ConfigureServices(services =>
         {

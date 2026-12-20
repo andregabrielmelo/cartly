@@ -56,7 +56,12 @@ public class CachedResultRoundTrip
     public async Task KeepsTheCurrentUser()
     {
         var email = EmailAddress.Create("Ada.Lovelace@example.com");
-        var user = new CurrentUserDto(UserId.From(1), TestUsers.Name, email);
+        var user = new CurrentUserDto(
+            UserId.From(1),
+            TestUsers.Name,
+            email,
+            new DateTimeOffset(2026, 12, 21, 9, 30, 0, TimeSpan.Zero)
+        );
 
         var cached = await RoundTripAsync<Result<CurrentUserDto>>(user);
 
