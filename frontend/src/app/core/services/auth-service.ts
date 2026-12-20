@@ -37,6 +37,17 @@ export class AuthService {
   }
 
   /**
+   * Signs in as a new guest: the API makes a throwaway account with sample lists, deleted after
+   * a day, and sets its session cookie.
+   */
+  signInAsGuest(): Observable<void> {
+    return this.http.post<void>(`${AUTH_PATH}/guest`, null).pipe(
+      tap(() => this.currentUser.clear()),
+      switchMap(() => this.fetchAntiforgeryToken()),
+    );
+  }
+
+  /**
    * Creates an account. It doesn't sign in: the API emails a confirmation link, and the account
    * can sign in once it's confirmed.
    */
@@ -64,16 +75,17 @@ export class AuthService {
 
   /**
    * Signs out: the API deletes the session cookie. The app forgets the user whatever the API
-   * answers, so it never presents them as signed in afterwards.
+   * answers, so it never presents them as signed in afterwards, then goes to `next` (sign-in,
+   * or registration for a guest who wants an account of their own).
    */
-  logout(): void {
+  logout(next = '/auth/login'): void {
     this.http
       .post<void>(`${AUTH_PATH}/logout`, {})
       .pipe(
         catchError(() => of(null)),
         finalize(() => {
           this.clearSession();
-          this.router.navigate(['/auth/login']);
+          this.router.navigate([next]);
         }),
       )
       .subscribe();
