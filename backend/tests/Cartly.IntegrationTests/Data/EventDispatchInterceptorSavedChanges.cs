@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using Cartly.Core.Aggregates.InvitationAggregate;
+
 namespace Cartly.IntegrationTests.Data;
 
 /// <summary>
@@ -13,39 +16,52 @@ public class EventDispatchInterceptorSavedChanges(PostgresDatabaseFixture databa
     [Fact]
     public async Task DispatchesAfterAnAsynchronousSave()
     {
-        var user = await SavedUserWithANameChangeAsync();
+        var invitation = await NewInvitationAsync();
 
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == user)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities =>
+                    ReferenceEquals(entities.Single(), invitation)
+                )
             );
     }
 
     [Fact]
     public async Task DispatchesAfterASynchronousSave()
     {
-        var user = await SavedUserWithANameChangeAsync();
+        var invitation = await NewInvitationAsync();
 
         DbContext.SaveChanges();
 
         await Dispatcher
             .Received(1)
             .DispatchAndClearEvents(
-                Arg.Is<IEnumerable<IHasDomainEvents>>(entities => entities.Single() == user)
+                Arg.Is<IEnumerable<IHasDomainEvents>>(entities =>
+                    ReferenceEquals(entities.Single(), invitation)
+                )
             );
     }
 
-    private async Task<User> SavedUserWithANameChangeAsync()
+    private async Task<Invitation> NewInvitationAsync()
     {
-        var user = NewUser();
-        DbContext.Add(user);
+        var owner = NewUser();
+        DbContext.Add(owner);
         await DbContext.SaveChangesAsync(TestContext.Current.CancellationToken);
         Dispatcher.ClearReceivedCalls();
 
-        user.UpdateName(UserName.From("Grace Hopper"));
-        return user;
+        var invitation = Invitation.Create(
+            "t0ken",
+            RandomNumberGenerator.GetBytes(32),
+            owner.Id,
+            null,
+            null,
+            null,
+            DateTimeOffset.UtcNow
+        );
+        DbContext.Add(invitation);
+        return invitation;
     }
 }

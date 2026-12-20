@@ -2,7 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.UserAggregate;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
-using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Sorting;
 
 namespace Cartly.Infrastructure.Data.Queries;
@@ -47,9 +47,10 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
                 userId.Value,
                 SearchPatterns.Literal(search)
             )
-            .AsNoTracking();
+            .AsNoTracking()
+            .ApplyOrdering(sort);
 
-        var pageOfLists = Ordered(lists, sort).Skip((page - 1) * perPage).Take(perPage);
+        var pageOfLists = lists.Skip((page - 1) * perPage).Take(perPage);
         // Every list has its owner: owner_id is a cascading foreign key to the profiles.
         var items = await (
             from list in pageOfLists
@@ -72,7 +73,8 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
 
         // The caller's lists only, counted with the same filter as the page. The page and the
         // count are two statements, which under Read Committed can see different snapshots, so a
-        // concurrent change can make the count off by one; that's accepted for a list page.
+        // concurrent change can make the count off by one; that's accepted for a list page. EF Core
+        // leaves the order out of a count.
         var totalCount = await lists.CountAsync(cancellationToken);
         var totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<ShoppingListSummaryDto>(
@@ -83,43 +85,4 @@ public class ListShoppingListsQueryService(ApplicationDatabaseContext db)
             totalPages
         );
     }
-
-    /// <summary>
-    /// The lists in <paramref name="sort"/>'s order, ending with the id so pages are stable.
-    /// Lists without a store come last either way. Totals aren't sortable: lists can be in
-    /// different currencies (TODO.md).
-    /// </summary>
-    private static IQueryable<ShoppingList> Ordered(
-        IQueryable<ShoppingList> lists,
-        SortOrder<ShoppingListSortField> sort
-    ) =>
-        (sort.Field, sort.Descending) switch
-        {
-            (ShoppingListSortField.Name, false) => lists
-                .OrderBy(list => list.Name)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Name, true) => lists
-                .OrderByDescending(list => list.Name)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Store, false) => lists
-                .OrderBy(list => list.Store == null)
-                .ThenBy(list => list.Store)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Store, true) => lists
-                .OrderBy(list => list.Store == null)
-                .ThenByDescending(list => list.Store)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Updated, false) => lists
-                .OrderBy(list => list.UpdatedAtUtc)
-                .ThenBy(list => list.Id),
-            (ShoppingListSortField.Updated, true) => lists
-                .OrderByDescending(list => list.UpdatedAtUtc)
-                .ThenBy(list => list.Id),
-            // Only a bug reaches this: the endpoint accepts only the enum's names.
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(sort),
-                sort.Field,
-                "Unknown sort field."
-            ),
-        };
 }

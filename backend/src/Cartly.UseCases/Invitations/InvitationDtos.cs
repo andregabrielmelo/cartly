@@ -1,19 +1,20 @@
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.ValueObjects;
 
 namespace Cartly.UseCases.Invitations;
 
 /// <summary>An open invitation, as its list's owner sees it. Never carries the token.</summary>
 public sealed record InvitationDto(
-    ListInvitationId Id,
-    string? InviteeEmail,
+    InvitationId Id,
+    EmailAddress? InviteeEmail,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset ExpiresAtUtc,
     int MaxUses,
     int Uses
 )
 {
-    public static InvitationDto From(ListInvitation invitation) =>
+    public static InvitationDto From(Invitation invitation) =>
         new(
             invitation.Id,
             invitation.InviteeEmail,
@@ -25,8 +26,7 @@ public sealed record InvitationDto(
 }
 
 /// <summary>A new invitation with its token: the only time the token is ever returned.</summary>
-/// <param name="EmailSent">For an email invitation, whether the email went out; share the link otherwise.</param>
-public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token, bool EmailSent);
+public sealed record CreatedInvitationDto(InvitationDto Invitation, string Token);
 
 /// <summary>What someone holding a token may see before accepting: no more than this.</summary>
 public sealed record InvitationPreviewDto(

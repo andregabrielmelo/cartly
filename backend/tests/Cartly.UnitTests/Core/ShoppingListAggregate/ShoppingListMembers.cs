@@ -1,4 +1,5 @@
 using Cartly.Core.Aggregates.ShoppingListAggregate;
+using Cartly.Core.Aggregates.ShoppingListAggregate.Exceptions;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.Core.ShoppingListAggregate;
@@ -10,7 +11,7 @@ public class ShoppingListMembers
     {
         var list = New();
 
-        list.AddMember(Other, Now).IsSuccess.ShouldBeTrue();
+        list.AddMember(Other, Now);
 
         list.RoleOf(Other).ShouldBe(ShoppingListRole.Member);
         list.Members.ShouldHaveSingleItem().JoinedAtUtc.ShouldBe(Now);
@@ -22,8 +23,8 @@ public class ShoppingListMembers
         var list = New();
         list.AddMember(Other, Now);
 
-        list.AddMember(Other, Now.AddDays(1)).IsSuccess.ShouldBeTrue();
-        list.AddMember(Owner, Now).IsSuccess.ShouldBeTrue();
+        list.AddMember(Other, Now.AddDays(1));
+        list.AddMember(Owner, Now);
 
         list.Members.ShouldHaveSingleItem().JoinedAtUtc.ShouldBe(Now);
         list.RoleOf(Owner).ShouldBe(ShoppingListRole.Owner);
@@ -38,7 +39,7 @@ public class ShoppingListMembers
             list.AddMember(UserId.From(100 + i), Now);
         }
 
-        list.AddMember(UserId.From(999), Now).Status.ShouldBe(ResultStatus.Conflict);
+        Should.Throw<TooManyMembersException>(() => list.AddMember(UserId.From(999), Now));
     }
 
     [Fact]
@@ -47,7 +48,7 @@ public class ShoppingListMembers
         var list = New();
         list.AddMember(Other, Now);
 
-        list.RemoveMember(Other).IsSuccess.ShouldBeTrue();
+        list.RemoveMember(Other);
 
         list.RoleOf(Other).ShouldBeNull();
     }
@@ -55,7 +56,7 @@ public class ShoppingListMembers
     [Fact]
     public void NeverRemovesTheOwner()
     {
-        New().RemoveMember(Owner).Status.ShouldBe(ResultStatus.Conflict);
+        Should.Throw<OwnerCannotLeaveException>(() => New().RemoveMember(Owner));
     }
 
     [Fact]

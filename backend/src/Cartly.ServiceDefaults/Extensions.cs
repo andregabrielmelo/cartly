@@ -120,9 +120,10 @@ public static class Extensions
     }
 
     /// <summary>
-    /// Two probes, mapped in every environment. They are anonymous, excluded from rate
-    /// limiting and tracing, and answer with only the status word, so they reveal nothing about
-    /// the dependencies themselves:
+    /// Two probes, mapped only in the Development environment, as Aspire's template does (see
+    /// the comment below before mapping them elsewhere). They are anonymous, excluded from
+    /// tracing (but not from rate limiting), and answer with only the status word, so they
+    /// reveal nothing about the dependencies themselves:
     /// <list type="bullet">
     /// <item><c>/alive</c> (liveness): the process is up. Failing means "restart me".</item>
     /// <item><c>/health</c> (readiness): every required dependency (<c>ready</c>,

@@ -1,3 +1,5 @@
+using Cartly.FunctionalTests.ShoppingLists;
+using Cartly.UseCases.Constants;
 using Cartly.Web.Endpoints.Users;
 
 namespace Cartly.FunctionalTests.User;
@@ -60,6 +62,35 @@ public class UserList(CustomWebApplicationFactory<Program> factory)
         (
             await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
         ).ShouldContain($"\"{field}\"");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(PaginationConstants.MaxPage + 1)]
+    [InlineData(int.MaxValue)]
+    public async Task ReturnsBadRequestGivenAnInvalidPage(int page)
+    {
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var response = await admin.Client.GetAsync(
+            $"/users?page={page}",
+            TestContext.Current.CancellationToken
+        );
+
+        (await ErrorFields.OfAsync(response)).ShouldBe(["page"]);
+    }
+
+    [Fact]
+    public async Task ReturnsAnEmptyPageGivenTheHighestPage()
+    {
+        var (_, admin) = await factory.CreateSignedInSessionAsync(Role.Admin);
+
+        var page = await admin.Client.GetAndDeserializeAsync<UserPage>(
+            $"/users?page={PaginationConstants.MaxPage}&per_page={PaginationConstants.MaxPageSize}"
+        );
+
+        page.Items.ShouldBeEmpty();
+        page.TotalCount.ShouldBeGreaterThanOrEqualTo(1);
     }
 
     [Fact]

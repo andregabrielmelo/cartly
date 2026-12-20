@@ -2,7 +2,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Enumerations;
 using Cartly.UseCases;
 using Cartly.UseCases.ShoppingLists;
-using Cartly.UseCases.ShoppingLists.ListShoppingLists;
+using Cartly.UseCases.ShoppingLists.List;
 using Cartly.UseCases.Sorting;
 
 namespace Cartly.IntegrationTests.Data;
@@ -35,7 +35,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
             Currency.BRL,
             store: null
         );
-        shared.AddMember(owner.Id, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+        shared.AddMember(owner.Id, DateTimeOffset.UtcNow);
         await GetRepository<ShoppingList>().AddAsync(shared, CancellationToken);
 
         var page = await ListAsync(owner, new(ShoppingListSortField.Name), string.Empty);
@@ -189,8 +189,10 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
         descending.Items.Select(list => list.Id).ShouldBe([newer.Id, older.Id]);
     }
 
-    [Fact]
-    public async Task PagesEqualValuesWithoutRepeatsOrGaps()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PagesEqualValuesWithoutRepeatsOrGaps(bool descending)
     {
         var owner = await AddOwnerAsync();
         var lists = new List<ShoppingList>();
@@ -198,7 +200,7 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
         {
             lists.Add(await AddListAsync(owner, "Same name"));
         }
-        var byName = new SortOrder<ShoppingListSortField>(ShoppingListSortField.Name);
+        var byName = new SortOrder<ShoppingListSortField>(ShoppingListSortField.Name, descending);
 
         var seen = new List<ShoppingListId>();
         for (var page = 1; page <= 3; page++)
@@ -226,19 +228,21 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
     }
 
     [Fact]
-    public async Task SortsByName()
+    public async Task SortsByNameBothWays()
     {
         var owner = await AddOwnerAsync();
         var bread = await AddListAsync(owner, "Bread");
         var apples = await AddListAsync(owner, "Apples");
 
-        var page = await ListAsync(
+        var ascending = await ListAsync(owner, new(ShoppingListSortField.Name), string.Empty);
+        var descending = await ListAsync(
             owner,
             new(ShoppingListSortField.Name, Descending: true),
             string.Empty
         );
 
-        page.Items.Select(list => list.Id).ShouldBe([bread.Id, apples.Id]);
+        ascending.Items.Select(list => list.Id).ShouldBe([apples.Id, bread.Id]);
+        descending.Items.Select(list => list.Id).ShouldBe([bread.Id, apples.Id]);
     }
 
     private async Task<User> AddOwnerAsync()
@@ -265,20 +269,19 @@ public class ListShoppingListsQueryServiceList(PostgresDatabaseFixture database)
     {
         var id = ShoppingListItemId.New();
         list.AddItem(
-                id,
-                ShoppingListItemName.From("Item"),
-                null,
-                null,
-                price is null ? null : Money.Create(price.Value, list.Currency).Value,
-                owner.Id,
-                DateTimeOffset.UtcNow
-            )
-            .IsSuccess.ShouldBeTrue();
+            id,
+            ShoppingListItemName.From("Item"),
+            null,
+            null,
+            price is null ? null : Money.Create(price.Value, list.Currency),
+            owner.Id,
+            DateTimeOffset.UtcNow
+        );
         return id;
     }
 
     private static void Check(ShoppingList list, User owner, ShoppingListItemId id) =>
-        list.SetItemChecked(id, true, owner.Id, DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+        list.SetItemChecked(id, true, owner.Id, DateTimeOffset.UtcNow);
 
     private Task<PagedResult<ShoppingListSummaryDto>> ListAsync(
         User owner,

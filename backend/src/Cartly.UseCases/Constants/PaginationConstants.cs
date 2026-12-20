@@ -4,6 +4,13 @@ public static class PaginationConstants
 {
     public const int DefaultPageSize = 10;
     public const int MaxPageSize = 100;
+
+    /// <summary>
+    /// The highest page a collection accepts: at any page size, the rows to skip still fit in an
+    /// <c>int</c>.
+    /// </summary>
+    public const int MaxPage = int.MaxValue / MaxPageSize;
+
     public const string PageParameter = "page";
     public const string PageSizeParameter = "per_page";
 

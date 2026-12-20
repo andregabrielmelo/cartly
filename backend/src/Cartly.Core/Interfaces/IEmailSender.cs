@@ -1,13 +1,21 @@
 namespace Cartly.Core.Interfaces;
 
 /// <summary>
-/// Provides an abstraction for sending email messages.
+/// Sends emails, in one of two ways: an <see cref="IEmail"/>, rendered with its template, or a
+/// message given whole. The application's own emails are templates (ADR 040).
 /// </summary>
 public interface IEmailSender
 {
     /// <summary>
-    /// Sends one email: <paramref name="textBody"/> alone, or with <paramref name="htmlBody"/> as
-    /// the plain-text alternative for clients that don't show HTML.
+    /// Renders <paramref name="email"/> with its template and sends it from the application's
+    /// address.
+    /// </summary>
+    Task SendAsync<TEmail>(TEmail email, CancellationToken cancellationToken)
+        where TEmail : IEmail;
+
+    /// <summary>
+    /// Sends one email as given: <paramref name="textBody"/> alone, or with
+    /// <paramref name="htmlBody"/> as the plain-text alternative for clients that don't show HTML.
     /// </summary>
     Task SendAsync(
         string to,

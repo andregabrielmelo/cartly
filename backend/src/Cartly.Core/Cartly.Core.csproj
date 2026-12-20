@@ -8,12 +8,12 @@
 
   <ItemGroup>
     <PackageReference Include="Ardalis.GuardClauses" />
-    <PackageReference Include="Ardalis.Result" />
     <PackageReference Include="Ardalis.SmartEnum" />
+    <PackageReference Include="Ardalis.Specification" />
+    <PackageReference Include="Mediator.Abstractions" />
+    <!-- Entities, value objects, DomainException, domain events and their dispatch, and the
+         repositories (ADR 041, 044). -->
+    <PackageReference Include="Redakas.SharedKernel" />
     <PackageReference Include="Vogen" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\Cartly.SharedKernel\Cartly.SharedKernel.csproj" />
   </ItemGroup>
 </Project>

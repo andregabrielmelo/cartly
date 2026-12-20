@@ -17,12 +17,47 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
 
         var created = await InviteAsync(owner, list.Id, new { email });
 
-        created.EmailSent.ShouldBeTrue();
         created.Invitation.MaxUses.ShouldBe(1);
         var sent = factory.EmailSender.Sent.Last(message => message.To == email);
         sent.Subject.ShouldContain("Party");
         sent.Body.ShouldContain($"{CustomWebApplicationFactory<Program>.ClientUrl}/invite#t=");
         sent.Body.ShouldContain(created.Token);
+    }
+
+    [Fact]
+    public async Task KeepsTheInviteesEmailAsTypedAndAcceptsItInAnyCase()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+        var bea = await factory.CreateUserAsync();
+        var email = $"{bea.Email.LocalPart.ToUpperInvariant()}@{bea.Email.Domain}";
+
+        var created = await InviteAsync(owner, list.Id, new { email });
+
+        var open = await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
+            $"/shopping-lists/{list.Id}/invitations"
+        );
+        open.ShouldHaveSingleItem().InviteeEmail.ShouldBe(email);
+        var session = new TestSession(factory);
+        (await session.LoginAsync(bea.Email.Address)).EnsureSuccessStatusCode();
+        (await AcceptAsync(session, list.Id, created.Token)).EnsureSuccessStatusCode();
+    }
+
+    [Theory]
+    [InlineData("bea@localhost")]
+    [InlineData("bea..b@example.com")]
+    public async Task RefusesAMalformedEmail(string email)
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        var response = await owner.Client.PostAsJsonAsync(
+            $"/shopping-lists/{list.Id}/invitations",
+            new { email },
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -35,7 +70,6 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         {
             var created = await InviteAsync(owner, list.Id, new { email = "nobody@example.com" });
 
-            created.EmailSent.ShouldBeFalse();
             created.Token.ShouldNotBeNullOrEmpty();
         }
         finally
@@ -88,9 +122,37 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         problem
             .GetProperty("detail")
             .GetString()
-            .ShouldBe(
-                Cartly.Core.Aggregates.ListInvitationAggregate.Errors.ListInvitationErrors.NotFound.Errors.Single()
-            );
+            .ShouldBe(Cartly.UseCases.Invitations.InvitationErrors.NotFound.Description);
+    }
+
+    [Fact]
+    public async Task ReturnsNotFoundWhenRevokingAnotherListsInvitation()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+        var other = await CreateAsync(owner);
+        var invitation = await InviteAsync(owner, list.Id, new { });
+
+        await owner.Client.DeleteAndEnsureNotFoundAsync(
+            $"/shopping-lists/{other.Id}/invitations/{invitation.Invitation.Id}"
+        );
+
+        (
+            await owner.Client.GetAndDeserializeAsync<List<InvitationRecord>>(
+                $"/shopping-lists/{list.Id}/invitations"
+            )
+        ).ShouldHaveSingleItem();
+    }
+
+    [Fact]
+    public async Task ChangesTheListsVersion()
+    {
+        var (_, owner) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(owner);
+
+        await InviteAsync(owner, list.Id, new { });
+
+        (await GetAsync(owner, list.Id)).Version.ShouldBe(list.Version + 1);
     }
 
     [Fact]

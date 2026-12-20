@@ -5,7 +5,7 @@ namespace Cartly.Core.Enumerations;
 /// <summary>
 /// A currency Cartly supports, with how many decimals its amounts have and how they round.
 /// Amounts in different currencies are never added together: a shopping list, for one, has a
-/// single currency (ADR 019). Stored by <see cref="SmartEnum{T}.Name"/>, the ISO 4217 code.
+/// single currency (ADR 019). Stored by <see cref="SmartEnum{TEnum, TValue}.Name"/>, the ISO 4217 code.
 /// </summary>
 public sealed class Currency : SmartEnum<Currency>
 {
@@ -26,6 +26,7 @@ public sealed class Currency : SmartEnum<Currency>
     /// <summary>How many decimal places an amount may have: 2 for cents.</summary>
     public int MinorUnits { get; }
 
+    /// <summary>Graphic sign used to represent a monetary unit, such as <c>R$</c>.</summary>
     public string Symbol { get; }
 
     /// <summary>Rounds as receipts do: to the minor unit, halves away from zero.</summary>

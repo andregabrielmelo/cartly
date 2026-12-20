@@ -1,4 +1,4 @@
-using Cartly.UseCases.Users.DeleteUser;
+using Cartly.UseCases.Users.Delete;
 using Microsoft.Extensions.Caching.Hybrid;
 
 namespace Cartly.UnitTests.UseCases.Users;
@@ -21,7 +21,7 @@ public class DeleteUserHandlerHandle
         var user = TestUsers.Saved();
         _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns(user);
 
-        (await Delete()).IsSuccess.ShouldBeTrue();
+        (await Delete()).ShouldSucceed();
         Received.InOrder(() =>
         {
             _ = _repository.DeleteAsync(user, Arg.Any<CancellationToken>());
@@ -37,9 +37,11 @@ public class DeleteUserHandlerHandle
     [Fact]
     public async Task ReturnsNotFoundGivenAnUnknownId()
     {
-        _repository.GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>()).Returns((User?)null);
+        _repository
+            .GetByIdAsync(UserId.From(1), Arg.Any<CancellationToken>())
+            .Returns(default(User));
 
-        (await Delete()).Status.ShouldBe(ResultStatus.NotFound);
+        (await Delete()).ShouldFailWith(ErrorType.NotFound);
         await _repository
             .DidNotReceive()
             .DeleteAsync(Arg.Any<User>(), Arg.Any<CancellationToken>());

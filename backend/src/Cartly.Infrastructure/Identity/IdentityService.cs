@@ -1,17 +1,17 @@
-using System.Globalization;
 using System.Text;
 using Ardalis.GuardClauses;
-using Ardalis.Result;
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.Aggregates.UserAggregate.Errors;
+using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
+using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
+using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.UseCases.Authentication;
 using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
+using Cartly.UseCases.Users;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
-using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace Cartly.Infrastructure.Identity;
@@ -20,23 +20,21 @@ namespace Cartly.Infrastructure.Identity;
 /// <see cref="IIdentityService"/> over ASP.NET Core Identity: <see cref="UserManager{TUser}"/> for
 /// accounts, codes, passwords and roles, and <see cref="SignInManager{TUser}"/> for password checks
 /// with lockout and for the session cookie (ADR 015). Codes travel Base64Url-encoded in the
-/// fragment of the links in the account emails it sends through Identity's
-/// <see cref="IEmailSender{TUser}"/> (<c>/auth/confirm-email#userId=…&amp;code=…</c>), so they never
+/// fragment of the links in the account emails it sends through <see cref="IEmailSender"/>
+/// (<c>/auth/confirm-email#userId=…&amp;code=…</c>, built by the email's template), so they never
 /// reach a server's access log.
 /// </summary>
 public sealed class IdentityService(
     ApplicationDatabaseContext db,
     UserManager<ApplicationUser> userManager,
     SignInManager<ApplicationUser> signInManager,
-    IEmailSender<ApplicationUser> accountEmails,
-    IOptions<WebAppSettings> webApp
+    IEmailSender emails
 ) : IIdentityService
 {
     private readonly ApplicationDatabaseContext _db = db;
     private readonly UserManager<ApplicationUser> _userManager = userManager;
     private readonly SignInManager<ApplicationUser> _signInManager = signInManager;
-    private readonly IEmailSender<ApplicationUser> _accountEmails = accountEmails;
-    private readonly IOptions<WebAppSettings> _webApp = webApp;
+    private readonly IEmailSender _emails = emails;
 
     public async Task<Result<UserId>> CreateUserAsync(
         UserName name,
@@ -55,14 +53,14 @@ public sealed class IdentityService(
             Profile = profile,
             // The email is the user name, as Identity's own endpoints do; its unique index
             // stops two concurrent registrations with one address.
-            UserName = email.Value,
-            Email = email.Value,
+            UserName = email.Address,
+            Email = email.Address,
         };
 
         try
         {
             var created = await _userManager.CreateAsync(account, password);
-            return created.Succeeded ? profile.Id : created.ToApplicationResult();
+            return created.Succeeded ? profile.Id : created.ToError();
         }
         catch (DbUpdateException exception)
             when (exception.InnerException
@@ -86,7 +84,7 @@ public sealed class IdentityService(
         var roleList = roles.ToList();
         if (roleList.Distinct().Count() != roleList.Count)
         {
-            return Result.Error("Duplicate roles are not allowed.");
+            return AccountErrors.IdentityFailed(["Duplicate roles are not allowed."]);
         }
 
         var account = await _userManager.Users.SingleOrDefaultAsync(
@@ -95,14 +93,14 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return Result.NotFound();
+            return UserErrors.NotFound;
         }
 
         var current = await _userManager.GetRolesAsync(account);
         var missingRoles = roleList.Select(role => role.Name).Except(current).ToList();
         if (missingRoles.Count == 0)
         {
-            return Result.Success();
+            return Result.Success;
         }
 
         var added = await _userManager.AddToRolesAsync(account, missingRoles);
@@ -115,10 +113,10 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     )
     {
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null)
         {
-            return Result.Unauthorized();
+            return AccountErrors.WrongCredentials;
         }
 
         var signIn = await _signInManager.CheckPasswordSignInAsync(
@@ -131,7 +129,7 @@ public sealed class IdentityService(
             var roles = await _userManager.GetRolesAsync(account);
             return new AccountDto(
                 account.ProfileId,
-                new EmailAddress(account.Email!),
+                EmailAddress.Create(account.Email!),
                 account.EmailConfirmed,
                 roles.Order(StringComparer.Ordinal).ToList()
             );
@@ -143,20 +141,20 @@ public sealed class IdentityService(
             // only to someone who knows the password, and count a wrong one toward lockout.
             if (await _userManager.IsLockedOutAsync(account))
             {
-                return Result.Unauthorized();
+                return AccountErrors.WrongCredentials;
             }
 
             if (!await _userManager.CheckPasswordAsync(account, password))
             {
                 await _userManager.AccessFailedAsync(account);
-                return Result.Unauthorized();
+                return AccountErrors.WrongCredentials;
             }
 
-            return Result.Forbidden("Confirm your email address before signing in.");
+            return AccountErrors.EmailNotConfirmed;
         }
 
         // A wrong password or a locked-out account: the same answer for both.
-        return Result.Unauthorized();
+        return AccountErrors.WrongCredentials;
     }
 
     public async Task SignInAsync(UserId userId, CancellationToken cancellationToken)
@@ -196,7 +194,7 @@ public sealed class IdentityService(
         var roles = await _userManager.GetRolesAsync(account);
         return new AccountDto(
             account.ProfileId,
-            new EmailAddress(account.Email!),
+            EmailAddress.Create(account.Email!),
             account.EmailConfirmed,
             roles.Order(StringComparer.Ordinal).ToList()
         );
@@ -208,14 +206,18 @@ public sealed class IdentityService(
             candidate => candidate.ProfileId == userId,
             cancellationToken
         );
-        await SendEmailConfirmationAsync(account);
+        await SendEmailConfirmationAsync(account, cancellationToken);
     }
 
     // TODO: I think it should only work by passing userId instead of e-mail
     public async Task SendEmailConfirmationAsync(
         EmailAddress email,
         CancellationToken cancellationToken
-    ) => await SendEmailConfirmationAsync(await _userManager.FindByEmailAsync(email.Value));
+    ) =>
+        await SendEmailConfirmationAsync(
+            await _userManager.FindByEmailAsync(email.Address),
+            cancellationToken
+        );
 
     public async Task<Result> ConfirmEmailAsync(
         UserId userId,
@@ -230,12 +232,12 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         if (codeBytes is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
@@ -245,11 +247,11 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var confirmed = await _userManager.ConfirmEmailAsync(account, token);
-        return confirmed.Succeeded ? Result.Success() : AccountErrors.InvalidCodeResult;
+        return confirmed.Succeeded ? Result.Success : AccountErrors.InvalidCode;
     }
 
     public async Task SendPasswordResetAsync(
@@ -257,7 +259,7 @@ public sealed class IdentityService(
         CancellationToken cancellationToken
     )
     {
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null || !account.EmailConfirmed)
         {
             return;
@@ -266,12 +268,7 @@ public sealed class IdentityService(
         var passwordResetToken = await _userManager.GeneratePasswordResetTokenAsync(account);
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(passwordResetToken));
 
-        var link = _webApp.Value.LinkWithFragment(
-            "/auth/reset-password",
-            new Dictionary<string, string?> { ["email"] = account.Email, ["code"] = code }
-        );
-
-        await _accountEmails.SendPasswordResetLinkAsync(account, account.Email!, link);
+        await _emails.SendAsync(new PasswordResetEmail(account.Email!, code), cancellationToken);
     }
 
     public async Task<Result> ResetPasswordAsync(
@@ -288,19 +285,19 @@ public sealed class IdentityService(
         }
         catch (FormatException)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         if (codeBytes is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var token = Encoding.UTF8.GetString(codeBytes);
-        var account = await _userManager.FindByEmailAsync(email.Value);
+        var account = await _userManager.FindByEmailAsync(email.Address);
         if (account is null)
         {
-            return AccountErrors.InvalidCodeResult;
+            return AccountErrors.InvalidCode;
         }
 
         var reset = await _userManager.ResetPasswordAsync(account, token, newPassword);
@@ -312,7 +309,7 @@ public sealed class IdentityService(
         // Whoever can read the account's email may sign in again at once.
         await _userManager.ResetAccessFailedCountAsync(account);
         await _userManager.SetLockoutEndDateAsync(account, null);
-        return Result.Success();
+        return Result.Success;
     }
 
     public async Task<Result> ChangePasswordAsync(
@@ -328,14 +325,17 @@ public sealed class IdentityService(
         );
         if (account is null)
         {
-            return Result.NotFound();
+            return UserErrors.NotFound;
         }
 
         var changed = await _userManager.ChangePasswordAsync(account, currentPassword, newPassword);
         return changed.ToApplicationResult();
     }
 
-    private async Task SendEmailConfirmationAsync(ApplicationUser? account)
+    private async Task SendEmailConfirmationAsync(
+        ApplicationUser? account,
+        CancellationToken cancellationToken
+    )
     {
         if (account is null || account.EmailConfirmed)
         {
@@ -347,15 +347,9 @@ public sealed class IdentityService(
         );
         var code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(emailConfirmationToken));
 
-        var link = _webApp.Value.LinkWithFragment(
-            "/auth/confirm-email",
-            new Dictionary<string, string?>
-            {
-                ["userId"] = account.ProfileId.Value.ToString(CultureInfo.InvariantCulture),
-                ["code"] = code,
-            }
+        await _emails.SendAsync(
+            new EmailConfirmationEmail(account.Email!, account.ProfileId, code),
+            cancellationToken
         );
-
-        await _accountEmails.SendConfirmationLinkAsync(account, account.Email!, link);
     }
 }

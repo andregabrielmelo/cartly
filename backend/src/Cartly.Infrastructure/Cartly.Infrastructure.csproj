@@ -13,6 +13,7 @@
     <PackageReference Include="Aspire.StackExchange.Redis.DistributedCaching" />
     <PackageReference Include="Ardalis.Specification.EntityFrameworkCore" />
     <PackageReference Include="EFCore.NamingConventions" />
+    <PackageReference Include="Fluid.Core" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.EntityFrameworkCore" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
@@ -30,6 +31,11 @@
   <ItemGroup>
     <!-- SignInManager (password checks with lockout) lives in the ASP.NET Core shared framework. -->
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Each email's Liquid files (Email/Templates), read by LiquidEmailRenderer (ADR 040). -->
+    <EmbeddedResource Include="Email\Templates\**\*.liquid" />
   </ItemGroup>
 
   <ItemGroup>

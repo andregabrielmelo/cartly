@@ -152,6 +152,13 @@ public static class RateLimitingConfigurations
                         options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
                     }
 
+                    // Every trusted hop, not only the last: in production the shared nginx sets the
+                    // client's address, reaches the gateway through Docker's port mapping (from
+                    // the Compose network's gateway address), and the gateway appends that peer.
+                    // The walk stops at the first address that isn't trusted, so what a client
+                    // wrote is never read.
+                    options.ForwardLimit = null;
+
                     // With no known proxy at all, the middleware would trust every peer, so any
                     // client could pick its own address (and rate limit partition). Forward
                     // nothing then.

@@ -1,9 +1,9 @@
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Sorting;
-using Cartly.UseCases.Users.GetCurrentUser;
-using Cartly.UseCases.Users.GetUser;
-using Cartly.UseCases.Users.ListUsers;
+using Cartly.UseCases.Users.Get;
+using Cartly.UseCases.Users.GetCurrent;
+using Cartly.UseCases.Users.List;
 
 namespace Cartly.UnitTests.UseCases.Caching;
 
@@ -14,7 +14,7 @@ public class QueryCacheKeys
     public void NamesAUserByQueryAndId()
     {
         new GetUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetUserQuery-5");
-        new GetCurrentUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetCurrentUserQuery-5");
+        new GetCurrentUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetCurrentUserQuery-v2-5");
     }
 
     [Fact]

@@ -1,9 +1,8 @@
-using Ardalis.Result;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using System.Security.Cryptography;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
-using Cartly.UseCases.Invitations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cartly.IntegrationTests.Data;
@@ -12,7 +11,7 @@ namespace Cartly.IntegrationTests.Data;
 /// <c>OptimisticLockInterceptor</c> (ADR 024) against Postgres: a save that changes anything in an
 /// <see cref="IHasOptimisticLock"/> aggregate stores its version plus one on the root's row, even
 /// when only an item or member changed or the clock hasn't moved; a save that changes nothing
-/// leaves it; and a save from a stale copy is a <see cref="ConcurrencyConflictException"/>.
+/// leaves it; and a save from a stale copy is a <see cref="DbUpdateConcurrencyException"/>.
 /// </summary>
 public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture database)
     : BaseEfRepoTestFixture(database)
@@ -44,7 +43,6 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.RemoveItem(itemId);
-            return Result.Success();
         });
         (await ReloadAsync(list.Id)).Version.ShouldBe(4);
     }
@@ -57,7 +55,6 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            return Result.Success();
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
@@ -83,8 +80,8 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
-            return AddMilk(loaded, ShoppingListItemId.New());
+            AddMilk(loaded, ShoppingListItemId.New());
+            AddMilk(loaded, ShoppingListItemId.New());
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(2);
@@ -104,10 +101,8 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(loaded.Name);
-            loaded
-                .SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow)
-                .IsSuccess.ShouldBeTrue();
-            return AddMilk(loaded, itemId);
+            loaded.SetItemChecked(itemId, true, loaded.OwnerId, DateTimeOffset.UtcNow);
+            AddMilk(loaded, itemId);
         });
 
         (await ReloadAsync(list.Id)).Version.ShouldBe(3);
@@ -121,7 +116,6 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         );
         await using var services = await PostgresDatabaseFixture.ServicesForAsync(
             DbContext.Database.GetConnectionString()!,
-            new RecordingEmailSender(),
             services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(frozen))
         );
         var list = await SavedListAsync();
@@ -130,7 +124,7 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         {
             using var scope = services.CreateScope();
             var (lists, loaded) = await LoadAsync(scope, list.Id);
-            AddMilk(loaded, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+            AddMilk(loaded, ShoppingListItemId.New());
             await lists.SaveChangesAsync(CancellationToken);
         }
 
@@ -146,11 +140,11 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         var (firstLists, firstCopy) = await LoadAsync(first, list.Id);
         var (secondLists, secondCopy) = await LoadAsync(second, list.Id);
 
-        AddMilk(firstCopy, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
+        AddMilk(firstCopy, ShoppingListItemId.New());
         await firstLists.SaveChangesAsync(CancellationToken);
 
-        AddMilk(secondCopy, ShoppingListItemId.New()).IsSuccess.ShouldBeTrue();
-        await Should.ThrowAsync<ConcurrencyConflictException>(() =>
+        AddMilk(secondCopy, ShoppingListItemId.New());
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
             secondLists.SaveChangesAsync(CancellationToken)
         );
         (await ReloadAsync(list.Id)).Items.ShouldHaveSingleItem();
@@ -168,47 +162,83 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
         firstCopy.Rename(ShoppingListName.From("Party"));
         await firstLists.SaveChangesAsync(CancellationToken);
 
-        await Should.ThrowAsync<ConcurrencyConflictException>(() =>
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
             secondLists.DeleteAsync(secondCopy, CancellationToken)
         );
     }
 
     [Fact]
+    public async Task ConflictsWhenAStaleCopyAddsAnInvitation()
+    {
+        // Two invitations racing for the list's last place: only one is saved, link and all.
+        var list = await SavedListAsync();
+        using var first = NewScope();
+        using var second = NewScope();
+        var (_, firstCopy) = await LoadAsync(first, list.Id);
+        var (_, secondCopy) = await LoadAsync(second, list.Id);
+
+        var firstInvitation = await InviteAsync(first, firstCopy);
+
+        await Should.ThrowAsync<DbUpdateConcurrencyException>(() =>
+            InviteAsync(second, secondCopy)
+        );
+        using var check = NewScope();
+        var stored = await check
+            .ServiceProvider.GetRequiredService<IRepository<ShoppingList>>()
+            .FirstOrDefaultAsync(
+                new ShoppingListWithInvitationsSpecification(list.Id),
+                CancellationToken
+            );
+        stored!.Version.ShouldBe(2);
+        stored.Invitations.ShouldHaveSingleItem().InvitationId.ShouldBe(firstInvitation.Id);
+    }
+
+    /// <summary>Links a new invitation to the list and saves both at once, as the use case does.</summary>
+    private static async Task<Invitation> InviteAsync(IServiceScope scope, ShoppingList list)
+    {
+        var invitation = NewInvitation(list.OwnerId);
+        list.AddInvitation(invitation.Id);
+        await scope
+            .ServiceProvider.GetRequiredService<IRepository<Invitation>>()
+            .AddAsync(invitation, CancellationToken);
+        return invitation;
+    }
+
+    private static Invitation NewInvitation(UserId invitedBy) =>
+        Invitation.Create(
+            "t0ken",
+            RandomNumberGenerator.GetBytes(32),
+            invitedBy,
+            null,
+            null,
+            2,
+            DateTimeOffset.UtcNow
+        );
+
+    [Fact]
     public async Task StoresAHigherInvitationVersionWhenItIsUsed()
     {
         var list = await SavedListAsync();
-        var invitation = ListInvitation
-            .Create(
-                InvitationTokens.New().Hash,
-                list.Id,
-                list.OwnerId,
-                null,
-                null,
-                2,
-                DateTimeOffset.UtcNow
-            )
-            .Value;
-        await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
+        var invitation = NewInvitation(list.OwnerId);
+        await GetRepository<Invitation>().AddAsync(invitation, CancellationToken);
 
         using (var scope = NewScope())
         {
-            var invitations = scope.ServiceProvider.GetRequiredService<
-                IRepository<ListInvitation>
-            >();
+            var invitations = scope.ServiceProvider.GetRequiredService<IRepository<Invitation>>();
             var loaded = await invitations.GetByIdAsync(invitation.Id, CancellationToken);
-            loaded!.Use(DateTimeOffset.UtcNow).IsSuccess.ShouldBeTrue();
+            loaded!.Use(DateTimeOffset.UtcNow);
             await invitations.SaveChangesAsync(CancellationToken);
         }
 
         using var check = NewScope();
         var stored = await check
-            .ServiceProvider.GetRequiredService<IRepository<ListInvitation>>()
+            .ServiceProvider.GetRequiredService<IRepository<Invitation>>()
             .GetByIdAsync(invitation.Id, CancellationToken);
         stored!.Version.ShouldBe(2);
         stored.Uses.ShouldBe(1);
     }
 
-    private static Result AddMilk(ShoppingList list, ShoppingListItemId id) =>
+    private static void AddMilk(ShoppingList list, ShoppingListItemId id) =>
         list.AddItem(
             id,
             ShoppingListItemName.From("Milk"),
@@ -247,11 +277,11 @@ public class OptimisticLockInterceptorSavingChanges(PostgresDatabaseFixture data
     }
 
     /// <summary>Loads the list in another scope (another request), changes it and saves.</summary>
-    private async Task ChangeAsync(ShoppingListId id, Func<ShoppingList, Result> change)
+    private async Task ChangeAsync(ShoppingListId id, Action<ShoppingList> change)
     {
         using var scope = NewScope();
         var (lists, loaded) = await LoadAsync(scope, id);
-        change(loaded).IsSuccess.ShouldBeTrue();
+        change(loaded);
         await lists.SaveChangesAsync(CancellationToken);
     }
 

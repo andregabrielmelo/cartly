@@ -16,7 +16,7 @@ public class LoginHandlerHandle
     private Task<Result> Login() =>
         new LoginHandler(_identity)
             .Handle(
-                new LoginCommand(TestUsers.Email, "a-password"),
+                new LoginCommand(TestUsers.Email.Address, "a-password"),
                 TestContext.Current.CancellationToken
             )
             .AsTask();
@@ -28,16 +28,16 @@ public class LoginHandlerHandle
 
         var result = await Login();
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await _identity.Received(1).SignInAsync(UserId.From(7), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task ReturnsUnauthorizedWithoutSigningInWhenTheCredentialsAreRefused()
     {
-        PasswordCheckReturns(Result.Unauthorized());
+        PasswordCheckReturns(AccountErrors.WrongCredentials);
 
-        (await Login()).Status.ShouldBe(ResultStatus.Unauthorized);
+        (await Login()).ShouldFailWith(ErrorType.Unauthorized);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .SignInAsync(UserId.From(1), CancellationToken.None);
@@ -46,12 +46,11 @@ public class LoginHandlerHandle
     [Fact]
     public async Task PassesOnForbiddenForAnUnconfirmedEmail()
     {
-        PasswordCheckReturns(Result.Forbidden("Confirm your email address before signing in."));
+        PasswordCheckReturns(AccountErrors.EmailNotConfirmed);
 
         var result = await Login();
 
-        result.Status.ShouldBe(ResultStatus.Forbidden);
-        result.Errors.ShouldContain("Confirm your email address before signing in.");
+        result.ShouldFailWith(AccountErrors.EmailNotConfirmed);
         await _identity
             .DidNotReceiveWithAnyArgs()
             .SignInAsync(UserId.From(1), CancellationToken.None);

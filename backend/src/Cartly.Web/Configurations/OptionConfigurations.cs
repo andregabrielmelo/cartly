@@ -3,6 +3,7 @@ using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
 using Cartly.Web.Settings;
 using MailKit.Security;
@@ -40,7 +41,8 @@ public static class OptionConfigurations
             // StartTlsWhenAvailable fall back to plain text when STARTTLS isn't offered.
             .Validate(
                 mail =>
-                    !mail.HasCredentials
+                    string.IsNullOrEmpty(mail.Username)
+                    || string.IsNullOrEmpty(mail.Password)
                     || mail.Security
                         is SecureSocketOptions.SslOnConnect
                             or SecureSocketOptions.StartTls,
@@ -103,7 +105,9 @@ public static class OptionConfigurations
                         .List.Where(profile => profile != CacheProfile.None)
                         .All(profile =>
                             caching.Profiles.TryGetValue(profile.Name, out var lifetime)
-                            && lifetime.IsValid
+                            && lifetime.Expiration > TimeSpan.Zero
+                            && lifetime.LocalExpiration > TimeSpan.Zero
+                            && lifetime.LocalExpiration <= lifetime.Expiration
                         ),
                 $"Caching:Profiles needs every cache profile ({string.Join(", ", CacheProfile.List.Where(profile => profile != CacheProfile.None).Select(profile => profile.Name))}) with a positive Expiration and a LocalExpiration no longer than it."
             )
@@ -116,6 +120,17 @@ public static class OptionConfigurations
             .Bind(configuration.GetSection(JwtSettings.SectionName))
             .ValidateOnStart();
         services.AddSingleton<IValidateOptions<JwtSettings>, JwtSettingsValidator>();
+
+        // Invitation tokens are stored as their HMAC under this key (ADR 021), always required,
+        // passed like the JWT key.
+        services
+            .AddOptions<TokenHashingSettings>()
+            .Bind(configuration.GetSection(TokenHashingSettings.SectionName))
+            .Validate(
+                hashing => hashing.IsValid,
+                $"{TokenHashingSettings.SectionName}:Key must be set, with at least {TokenHashingSettings.MinimumKeyBytes} bytes (a random value: openssl rand -base64 32)."
+            )
+            .ValidateOnStart();
 
         logger.LogInformation("{Project} were configured", "Options");
 

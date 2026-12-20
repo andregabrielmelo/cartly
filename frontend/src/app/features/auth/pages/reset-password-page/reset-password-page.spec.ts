@@ -51,12 +51,39 @@ describe('ResetPasswordPage', () => {
 
   it('offers a new link when the code is wrong or expired', async () => {
     const { submit, text } = setup(
-      vi.fn().mockReturnValue(badRequest({ code: ['The link is invalid or has expired.'] })),
+      vi.fn().mockReturnValue(
+        throwError(
+          () =>
+            new HttpErrorResponse({
+              status: 400,
+              error: {
+                detail: 'The link is invalid or has expired. Ask for a new one.',
+              },
+            }),
+        ),
+      ),
     );
 
     await submit('a new passphrase');
 
     expect(text()).toContain('Send a new link');
+  });
+
+  it('keeps the form when the API fails for another reason', async () => {
+    const { submit, text } = setup(
+      vi
+        .fn()
+        .mockReturnValue(
+          throwError(
+            () => new HttpErrorResponse({ status: 500, error: { detail: 'Something broke.' } }),
+          ),
+        ),
+    );
+
+    await submit('a new passphrase');
+
+    expect(text()).toContain('Something broke.');
+    expect(text()).not.toContain('Send a new link');
   });
 
   it("shows every one of the API's password rules under the field", async () => {

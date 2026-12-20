@@ -12,6 +12,6 @@ public class LogoutHandler(IIdentityService identity) : ICommandHandler<LogoutCo
     )
     {
         await identity.SignOutAsync();
-        return Result.Success();
+        return Result.Success;
     }
 }

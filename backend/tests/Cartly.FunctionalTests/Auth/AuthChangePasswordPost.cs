@@ -1,3 +1,5 @@
+using Cartly.UseCases.Authentication;
+
 namespace Cartly.FunctionalTests.Auth;
 
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
@@ -23,28 +25,29 @@ public class AuthChangePasswordPost(CustomWebApplicationFactory<Program> factory
         (
             await session.Client.GetAsync("/users/me", TestContext.Current.CancellationToken)
         ).StatusCode.ShouldBe(HttpStatusCode.OK);
-        (await new TestSession(factory).LoginAsync(user.Email.Value)).StatusCode.ShouldBe(
+        (await new TestSession(factory).LoginAsync(user.Email.Address)).StatusCode.ShouldBe(
             HttpStatusCode.Unauthorized
         );
         (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     [Fact]
-    public async Task ReturnsBadRequestForCurrentPasswordGivenAWrongOne()
+    public async Task ReturnsBadRequestWithItsMessageGivenAWrongCurrentPassword()
     {
         var (user, session) = await factory.CreateSignedInSessionAsync();
 
         var response = await session.ChangePasswordAsync("not my password", NewPassword);
 
-        // Identity's PasswordMismatch maps to a 400 on currentPassword (IdentityResultExtensions).
+        // Identity's PasswordMismatch maps to AccountErrors.CurrentPasswordIncorrect
+        // (IdentityResultExtensions).
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await ProblemDetail.OfAsync(response)).ShouldBe(
+            AccountErrors.CurrentPasswordIncorrect.Description
+        );
         (
-            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)
-        ).ShouldContain("\"currentPassword\"");
-        (
-            await new TestSession(factory).LoginAsync(user.Email.Value, NewPassword)
+            await new TestSession(factory).LoginAsync(user.Email.Address, NewPassword)
         ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 

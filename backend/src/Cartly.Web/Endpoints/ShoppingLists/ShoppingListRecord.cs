@@ -1,5 +1,7 @@
 using System.Globalization;
 using Cartly.UseCases.ShoppingLists;
+using Cartly.Web.Endpoints.ShoppingListItems;
+using Cartly.Web.Endpoints.ShoppingListMembers;
 using Cartly.Web.Endpoints.Users;
 
 namespace Cartly.Web.Endpoints.ShoppingLists;
@@ -61,10 +63,11 @@ public sealed record ShoppingListRecord(
         HttpResponse response
     )
     {
+        ArgumentNullException.ThrowIfNull(response);
         if (result.IsSuccess)
         {
             response.Headers.ETag =
-                $"\"{result.Value.Version.ToString(CultureInfo.InvariantCulture)}\"";
+                $"\"{result.GetValue().Version.ToString(CultureInfo.InvariantCulture)}\"";
         }
         return result.ToOkResult(From);
     }

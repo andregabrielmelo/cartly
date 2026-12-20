@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Templates;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using MailKit.Security;
@@ -12,7 +14,8 @@ namespace Cartly.IntegrationTests.Email;
 /// The SMTP sender against a real Mailpit (Testcontainers): mail goes through without a login,
 /// and with one, secured as startup validation requires (<c>Mailserver:Security</c> SslOnConnect
 /// or StartTls, <c>OptionsValidationAtStartup</c>), it refuses to send the password where the
-/// server offers no TLS. An HTML body goes with its plain-text alternative.
+/// server offers no TLS. An HTML body goes with its plain-text alternative, and a templated email
+/// goes rendered, from <c>Mailserver:FromAddress</c>.
 /// </summary>
 [Trait(TestCategories.Name, TestCategories.RequiresDocker)]
 public class MimeKitEmailSenderSend
@@ -61,6 +64,31 @@ public class MimeKitEmailSenderSend
         );
         message.GetProperty("Text").GetString()!.Trim().ShouldBe("Plain body");
         message.GetProperty("HTML").GetString()!.ShouldContain("<p>HTML body</p>");
+    }
+
+    [Fact]
+    public async Task SendsATemplatedEmailRenderedFromTheFromAddress()
+    {
+        await using var mailpit = await StartMailpitAsync();
+        var sender = SenderFor(mailpit, username: null, password: null, SecureSocketOptions.Auto);
+
+        await sender.SendAsync(
+            new InvitationEmail("bea@example.com", "Ada", "Party", "token", DateTimeOffset.UtcNow),
+            TestContext.Current.CancellationToken
+        );
+
+        using var http = MailpitApi(mailpit);
+        var message = await http.GetFromJsonAsync<JsonElement>(
+            "/api/v1/message/latest",
+            TestContext.Current.CancellationToken
+        );
+        message
+            .GetProperty("Subject")
+            .GetString()
+            .ShouldBe("Ada shared the list \"Party\" with you");
+        message.GetProperty("From").GetProperty("Address").GetString().ShouldBe("noreply@app.test");
+        message.GetProperty("Text").GetString()!.ShouldContain("https://app.test/invite#t=token");
+        message.GetProperty("HTML").GetString()!.ShouldContain("Open the invitation</a>");
     }
 
     [Fact]
@@ -132,8 +160,25 @@ public class MimeKitEmailSenderSend
                     Password = password,
                     Security = security,
                 }
-            )
+            ),
+            InvitationRenderer()
         );
+
+    /// <summary>The real Liquid files, with the invitation's link built by a stand-in template.</summary>
+    private static LiquidEmailRenderer InvitationRenderer()
+    {
+        var template = Substitute.For<IEmailTemplate<InvitationEmail>>();
+        template.Name.Returns("Invitation");
+        template
+            .Values(Arg.Any<InvitationEmail>())
+            .Returns(call => new Dictionary<string, string>
+            {
+                ["link"] = $"https://app.test/invite#t={call.Arg<InvitationEmail>().Token}",
+            });
+        return new LiquidEmailRenderer(
+            new ServiceCollection().AddSingleton(template).BuildServiceProvider()
+        );
+    }
 
     private static HttpClient MailpitApi(IContainer mailpit) =>
         new()

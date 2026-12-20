@@ -1,12 +1,11 @@
 using Cartly.Core.Aggregates.UserAggregate;
-using Cartly.Core.ValueObjects;
-using Cartly.UseCases.Users.RegisterUser;
+using Cartly.UseCases.Users.Register;
 using Cartly.Web.Configurations;
 
 namespace Cartly.Web.Endpoints.Authentication.Register;
 
 /// <summary>
-/// Creates an account and emails its confirmation link. It signs in (<see cref="LoginEndpoint"/>)
+/// Creates an account and emails its confirmation link. It signs in (<see cref="Login.LoginEndpoint"/>)
 /// once the email is confirmed, so registration returns no tokens.
 /// </summary>
 public class RegisterEndpoint(IMediator mediator)
@@ -56,13 +55,13 @@ public class RegisterEndpoint(IMediator mediator)
     )
     {
         var result = await mediator.Send(
-            new RegisterUserCommand(
-                UserName.From(request.Name),
-                new EmailAddress(request.Email),
-                request.Password
-            ),
+            new RegisterUserCommand(UserName.From(request.Name), request.Email, request.Password),
             cancellationToken
         );
-        return result.IsSuccess ? TypedResults.Created("/users/me") : result.ToProblem();
+        return result switch
+        {
+            UserId => TypedResults.Created("/users/me"),
+            Error error => error.ToProblem(),
+        };
     }
 }

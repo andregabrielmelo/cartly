@@ -59,15 +59,15 @@ Every backend change: a change in observable behavior changes or adds tests in t
 5. **Run** the project you touched, then the whole solution before calling it done.
 
 ## What to cover
-- **Aggregate methods:** success, each refusal (`<Aggregate>Errors` value), limits at the boundary, idempotent repeats.
+- **Aggregate methods:** success, each refusal (`Should.Throw<TooManyItemsException>(...)`), limits at the boundary, idempotent repeats.
 - **Value objects:** valid, each invalid input, normalization (trimming), equality, rounding by currency.
-- **Handlers:** every `Result` they can return: success, `Unauthorized`, hidden `NotFound` for a caller not on the resource, `Forbidden` for a non-owner, the permission that overrides ownership, `Invalid` with its field, stale version.
+- **Handlers:** every result they can return, through `backend/tests/Shared/ResultAssertions.cs` (`ShouldSucceed()` returns the value, `ShouldFailWith(error or type)` the `Error`): success, `NotSignedIn`, hidden `NotFound` for a caller not on the resource, the named `Forbidden` for a non-owner, the permission that overrides ownership, the `Invalid` error for a value `TryCreate` refuses, stale version.
 - **Endpoints:** the success status and body, a 400 with the field name, each failure status, 401 signed out, and for a public route its entry in `EndpointAuthorization`.
 - **Persistence:** constraints, cascades, the concurrency token, a query service's paging, filtering and ordering.
 
 ## Rules
 - **`TestContext.Current.CancellationToken`** wherever something takes a token.
-- **`[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`** on every class that needs Postgres or Redis (integration, functional); CI's Windows and macOS jobs skip them.
+- **`[Trait(TestCategories.Name, TestCategories.RequiresDocker)]`** on every class that needs Postgres or Redis (integration, functional); a machine without Docker skips them with `--filter "Category!=RequiresDocker"`.
 - **Each test makes its own users and lists;** classes in a project share one database, and functional classes run one at a time (FastEndpoints' static state).
 - **Shouldly** for assertions, **NSubstitute** for doubles; no other assertion or mocking library.
 - **The clock:** a test that moves `factory.Time` gets its own factory (as `SessionStampValidation` does). A test expecting a cache hit right after a removal advances the clock first.

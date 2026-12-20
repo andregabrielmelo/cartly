@@ -1,7 +1,7 @@
 using Cartly.UseCases;
 using Cartly.UseCases.Sorting;
 using Cartly.UseCases.Users;
-using Cartly.UseCases.Users.ListUsers;
+using Cartly.UseCases.Users.List;
 
 namespace Cartly.Infrastructure.Data.Queries;
 
@@ -34,32 +34,16 @@ public class ListUsersQueryService(ApplicationDatabaseContext db) : IListUsersQu
                 """,
                 SearchPatterns.Literal(search)
             )
-            .AsNoTracking();
+            .AsNoTracking()
+            .ApplyOrdering(sort);
 
-        // Every order ends with the id, so pages never overlap or skip a user.
-        var ordered = (sort.Field, sort.Descending) switch
-        {
-            (UserSortField.Name, false) => users.OrderBy(user => user.Name).ThenBy(user => user.Id),
-            (UserSortField.Name, true) => users
-                .OrderByDescending(user => user.Name)
-                .ThenBy(user => user.Id),
-            (UserSortField.Id, false) => users.OrderBy(user => user.Id),
-            (UserSortField.Id, true) => users.OrderByDescending(user => user.Id),
-            // Only a bug reaches this: the endpoint accepts only the enum's names.
-            _ => throw new ArgumentOutOfRangeException(
-                nameof(sort),
-                sort.Field,
-                "Unknown sort field."
-            ),
-        };
-
-        var items = await ordered
+        var items = await users
             .Skip((page - 1) * perPage)
             .Take(perPage)
             .Select(user => new UserDto(user.Id, user.Name, user.PhoneNumber))
             .ToListAsync(cancellationToken);
 
-        // Counted with the same search as the page.
+        // Counted with the same search as the page. EF Core leaves the order out of a count.
         int totalCount = await users.CountAsync(cancellationToken);
         int totalPages = (int)Math.Ceiling(totalCount / (double)perPage);
         return new PagedResult<UserDto>(items, page, perPage, totalCount, totalPages);

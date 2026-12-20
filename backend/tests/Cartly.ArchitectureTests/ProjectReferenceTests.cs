@@ -13,24 +13,21 @@ public class ProjectReferenceTests
     /// <summary>Which projects each project may reference. Dependencies point inward (ADR 001).</summary>
     private static readonly Dictionary<string, string[]> AllowedReferences = new()
     {
-        ["Cartly.SharedKernel"] = [],
-        ["Cartly.Core"] = ["Cartly.SharedKernel"],
-        ["Cartly.UseCases"] = ["Cartly.Core", "Cartly.SharedKernel"],
-        ["Cartly.Infrastructure"] = ["Cartly.Core", "Cartly.UseCases", "Cartly.SharedKernel"],
+        ["Cartly.Core"] = [],
+        ["Cartly.UseCases"] = ["Cartly.Core"],
+        ["Cartly.Infrastructure"] = ["Cartly.Core", "Cartly.UseCases"],
         // The composition root wires everything together.
         ["Cartly.Web"] =
         [
             "Cartly.Core",
             "Cartly.UseCases",
             "Cartly.Infrastructure",
-            "Cartly.SharedKernel",
             "Cartly.ServiceDefaults",
         ],
         ["Cartly.ServiceDefaults"] = [],
         // Applies the migrations before the API starts: a host of its own, like Web.
-        ["Cartly.MigrationService"] = ["Cartly.Infrastructure", "Cartly.ServiceDefaults"],
-        // Aspire project resources, for local orchestration only (ADR 002).
-        ["Cartly.AppHost"] = ["Cartly.Web"],
+        // Local orchestration only (ADR 002): it adds the services by path (AddDotnetProject).
+        ["Cartly.AppHost"] = [],
     };
 
     public static TheoryData<string> SourceProjects()

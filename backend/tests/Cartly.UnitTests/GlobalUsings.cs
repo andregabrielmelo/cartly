@@ -1,8 +1,9 @@
-global using Ardalis.Result;
 global using Cartly.Core.Aggregates.UserAggregate;
 global using Cartly.Core.Enumerations;
 global using Cartly.Core.ValueObjects;
-global using Cartly.SharedKernel;
+global using Cartly.Tests;
 global using NSubstitute;
+global using Redakas.Results;
+global using Redakas.SharedKernel;
 global using Shouldly;
 global using Xunit;

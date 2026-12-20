@@ -16,19 +16,18 @@ public class AccountEmailHandlersHandle
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task ConfirmEmailNamesTheCodeOfAnInvalidCode()
+    public async Task ConfirmEmailPassesOnAnInvalidCode()
     {
         _identity
             .ConfirmEmailAsync(UserId.From(3), "code", Arg.Any<CancellationToken>())
-            .Returns(AccountErrors.InvalidCodeResult);
+            .Returns(AccountErrors.InvalidCode);
 
         var result = await new ConfirmEmailHandler(_identity).Handle(
             new ConfirmEmailCommand(UserId.From(3), "code"),
             Cancellation
         );
 
-        result.Status.ShouldBe(ResultStatus.Invalid);
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe("code");
+        result.ShouldFailWith(AccountErrors.InvalidCode);
     }
 
     [Fact]
@@ -37,9 +36,9 @@ public class AccountEmailHandlersHandle
         var result = await new ResendConfirmationHandler(
             _identity,
             NullLogger<ResendConfirmationHandler>.Instance
-        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email.Address), Cancellation);
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await _identity
             .Received(1)
             .SendEmailConfirmationAsync(TestUsers.Email, Arg.Any<CancellationToken>());
@@ -51,9 +50,9 @@ public class AccountEmailHandlersHandle
         var result = await new ForgotPasswordHandler(
             _identity,
             NullLogger<ForgotPasswordHandler>.Instance
-        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email.Address), Cancellation);
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
         await _identity
             .Received(1)
             .SendPasswordResetAsync(TestUsers.Email, Arg.Any<CancellationToken>());
@@ -69,9 +68,9 @@ public class AccountEmailHandlersHandle
         var result = await new ResendConfirmationHandler(
             _identity,
             NullLogger<ResendConfirmationHandler>.Instance
-        ).Handle(new ResendConfirmationCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ResendConfirmationCommand(TestUsers.Email.Address), Cancellation);
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
     }
 
     [Fact]
@@ -84,9 +83,9 @@ public class AccountEmailHandlersHandle
         var result = await new ForgotPasswordHandler(
             _identity,
             NullLogger<ForgotPasswordHandler>.Instance
-        ).Handle(new ForgotPasswordCommand(TestUsers.Email), Cancellation);
+        ).Handle(new ForgotPasswordCommand(TestUsers.Email.Address), Cancellation);
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
     }
 
     [Fact]
@@ -99,21 +98,20 @@ public class AccountEmailHandlersHandle
                 "new-password",
                 Arg.Any<CancellationToken>()
             )
-            .Returns(Result.Success());
+            .Returns(Result.Success);
 
         var result = await new ResetPasswordHandler(_identity).Handle(
-            new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),
+            new ResetPasswordCommand(TestUsers.Email.Address, "code", "new-password"),
             Cancellation
         );
 
-        result.IsSuccess.ShouldBeTrue();
+        result.ShouldSucceed();
     }
 
-    [Theory]
-    [InlineData(AccountErrors.InvalidCode, "code")]
-    [InlineData(AccountErrors.PasswordRejected, "newPassword")]
-    public async Task ResetPasswordNamesTheFieldOfARefusal(string errorCode, string field)
+    [Fact]
+    public async Task ResetPasswordPassesOnARefusal()
     {
+        var rejected = AccountErrors.PasswordRejected(["Too common."]);
         _identity
             .ResetPasswordAsync(
                 TestUsers.Email,
@@ -121,15 +119,13 @@ public class AccountEmailHandlersHandle
                 "new-password",
                 Arg.Any<CancellationToken>()
             )
-            .Returns(
-                Result.Invalid(new ValidationError { ErrorCode = errorCode, ErrorMessage = "x" })
-            );
+            .Returns(rejected);
 
         var result = await new ResetPasswordHandler(_identity).Handle(
-            new ResetPasswordCommand(TestUsers.Email, "code", "new-password"),
+            new ResetPasswordCommand(TestUsers.Email.Address, "code", "new-password"),
             Cancellation
         );
 
-        result.ValidationErrors.ShouldHaveSingleItem().Identifier.ShouldBe(field);
+        result.ShouldFailWith(rejected);
     }
 }

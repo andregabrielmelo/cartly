@@ -1,9 +1,8 @@
-using Ardalis.Result;
-using Cartly.Core.Aggregates.ListInvitationAggregate;
+using System.Security.Cryptography;
+using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.Enumerations;
-using Cartly.UseCases.Invitations;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Cartly.IntegrationTests.Data;
@@ -40,7 +39,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.Rename(ShoppingListName.From("Party"));
-            return Result.Success();
         });
 
         var renamed = await ReloadAsync(list.Id);
@@ -78,7 +76,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         await ChangeAsync(list.Id, loaded =>
         {
             loaded.RemoveItem(itemId);
-            return Result.Success();
         });
         var removed = await ReloadAsync(list.Id);
 
@@ -101,28 +98,25 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     }
 
     [Fact]
-    public async Task LeavesTheListAloneWhenItsInvitationChanges()
+    public async Task LeavesTheListAloneWhenItsInvitationIsRevoked()
     {
         var list = await SavedListAsync();
-        var invitation = ListInvitation
-            .Create(
-                InvitationTokens.New().Hash,
-                list.Id,
-                list.OwnerId,
-                null,
-                null,
-                null,
-                DateTimeOffset.UtcNow
-            )
-            .Value;
-        await GetRepository<ListInvitation>().AddAsync(invitation, CancellationToken);
+        var invitation = Invitation.Create(
+            "t0ken",
+            RandomNumberGenerator.GetBytes(32),
+            list.OwnerId,
+            null,
+            null,
+            null,
+            DateTimeOffset.UtcNow
+        );
+        await GetRepository<Invitation>().AddAsync(invitation, CancellationToken);
+        await ChangeAsync(list.Id, loaded => loaded.AddInvitation(invitation.Id));
         var original = await ReloadAsync(list.Id);
 
         using (var scope = NewScope())
         {
-            var invitations = scope.ServiceProvider.GetRequiredService<
-                IRepository<ListInvitation>
-            >();
+            var invitations = scope.ServiceProvider.GetRequiredService<IRepository<Invitation>>();
             var loaded = await invitations.GetByIdAsync(invitation.Id, CancellationToken);
             loaded!.Revoke(DateTimeOffset.UtcNow);
             await invitations.SaveChangesAsync(CancellationToken);
@@ -139,7 +133,6 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         );
         await using var services = await PostgresDatabaseFixture.ServicesForAsync(
             DbContext.Database.GetConnectionString()!,
-            new RecordingEmailSender(),
             services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(frozen))
         );
         var list = await SavedListAsync();
@@ -164,7 +157,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
         updates.Select(update => update.Version).ShouldBe([2, 3, 4]);
     }
 
-    private static Result AddMilk(ShoppingList list) =>
+    private static void AddMilk(ShoppingList list) =>
         list.AddItem(
             ShoppingListItemId.New(),
             ShoppingListItemName.From("Milk"),
@@ -190,7 +183,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
     }
 
     /// <summary>Loads the list in another scope (another request), changes it and saves.</summary>
-    private async Task ChangeAsync(ShoppingListId id, Func<ShoppingList, Result> change)
+    private async Task ChangeAsync(ShoppingListId id, Action<ShoppingList> change)
     {
         using var scope = NewScope();
         var lists = scope.ServiceProvider.GetRequiredService<IRepository<ShoppingList>>();
@@ -198,7 +191,7 @@ public class TimestampInterceptorSavingChanges(PostgresDatabaseFixture database)
             new ShoppingListByIdSpecification(id),
             CancellationToken
         );
-        change(loaded!).IsSuccess.ShouldBeTrue();
+        change(loaded!);
         await lists.SaveChangesAsync(CancellationToken);
     }
 

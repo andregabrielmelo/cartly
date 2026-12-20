@@ -17,7 +17,7 @@ public class CreateTokenHandlerHandle
     private Task<Result<AccessToken>> CreateToken() =>
         new CreateTokenHandler(_identity, _tokens)
             .Handle(
-                new CreateTokenCommand(TestUsers.Email, "a-password"),
+                new CreateTokenCommand(TestUsers.Email.Address, "a-password"),
                 TestContext.Current.CancellationToken
             )
             .AsTask();
@@ -31,29 +31,27 @@ public class CreateTokenHandlerHandle
 
         var result = await CreateToken();
 
-        result.IsSuccess.ShouldBeTrue();
-        result.Value.ShouldBe(token);
+        result.ShouldSucceed().ShouldBe(token);
         await _identity.DidNotReceiveWithAnyArgs().SignInAsync(UserId.From(1), default);
     }
 
     [Fact]
     public async Task ReturnsUnauthorizedWithoutATokenWhenTheCredentialsAreRefused()
     {
-        PasswordCheckReturns(Result.Unauthorized());
+        PasswordCheckReturns(AccountErrors.WrongCredentials);
 
-        (await CreateToken()).Status.ShouldBe(ResultStatus.Unauthorized);
+        (await CreateToken()).ShouldFailWith(ErrorType.Unauthorized);
         await _tokens.DidNotReceiveWithAnyArgs().GetTokenAsync(UserId.From(1), default);
     }
 
     [Fact]
     public async Task PassesOnForbiddenForAnUnconfirmedEmail()
     {
-        PasswordCheckReturns(Result.Forbidden("Confirm your email address before signing in."));
+        PasswordCheckReturns(AccountErrors.EmailNotConfirmed);
 
         var result = await CreateToken();
 
-        result.Status.ShouldBe(ResultStatus.Forbidden);
-        result.Errors.ShouldContain("Confirm your email address before signing in.");
+        result.ShouldFailWith(AccountErrors.EmailNotConfirmed);
         await _tokens.DidNotReceiveWithAnyArgs().GetTokenAsync(UserId.From(1), default);
     }
 }

@@ -207,30 +207,22 @@ public static class SeedData
                             * (product.MaxPrice - product.MinPrice)
                     ) * (currency == Currency.BRL ? 1m : 0.2m);
                 var unitPrice = Money.Create(Math.Max(currency.Round(price), 0.01m), currency);
-                if (!quantity.IsSuccess || !unitPrice.IsSuccess)
-                {
-                    throw new InvalidOperationException($"Seeding the item {product.Name} failed.");
-                }
 
                 var itemId = ShoppingListItemId.New();
-                var added = list.AddItem(
+                list.AddItem(
                     itemId,
                     ShoppingListItemName.From(product.Name),
                     Random.Shared.Next(5) == 0
                         ? ShoppingListItemNote.From(Notes[Random.Shared.Next(Notes.Length)])
                         : null,
-                    quantity.Value,
-                    Random.Shared.Next(10) < 7 ? unitPrice.Value : null,
+                    quantity,
+                    Random.Shared.Next(10) < 7 ? unitPrice : null,
                     owner.Id,
                     now
                 );
-                var checkedResult =
-                    added.IsSuccess && Random.Shared.Next(10) < 3
-                        ? list.SetItemChecked(itemId, true, owner.Id, now)
-                        : added;
-                if (!checkedResult.IsSuccess)
+                if (Random.Shared.Next(10) < 3)
                 {
-                    throw new InvalidOperationException($"Seeding the item {product.Name} failed.");
+                    list.SetItemChecked(itemId, true, owner.Id, now);
                 }
             }
 
@@ -247,10 +239,7 @@ public static class SeedData
             }
             foreach (var other in others)
             {
-                if (!list.AddMember(other.Id, now).IsSuccess)
-                {
-                    throw new InvalidOperationException($"Seeding a member of {list.Name} failed.");
-                }
+                list.AddMember(other.Id, now);
             }
 
             dbContext.ShoppingLists.Add(list);

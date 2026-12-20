@@ -6,7 +6,7 @@ weight: 300
 # ADR 030: Paged collections are sorted and searched by the API
 
 ## Status
-Accepted. It refines the data-table rules of [ADR 025]({{< relref "adr-025-spartan-ui-and-theming" >}}).
+Accepted. It refines the data-table rules of [ADR 025]({{< relref "architecture-decisions/adr-025-spartan-ui-and-theming" >}}).
 
 ## Context
 Cartly's two data tables each had their own problem:
@@ -25,6 +25,9 @@ Alternatives considered:
 - **Load the whole collection and keep everything in the browser.** It's simple, and it's right for a small, bounded collection, but neither the users nor the lists are bounded.
 - **Keep page-local sorting and filtering, and say so.** It's honest, but it doesn't help: the search people want is over everything.
 - **A search engine or Postgres full-text search.** That's more than a "contains" over a name and a store needs.
+- **Sorting by a property name from the request** (`System.Linq.Dynamic.Core`, as ABP does). It saves a `switch`, but it exposes every entity property unless each is checked, and a rename breaks it only at runtime.
+- **Ardalis.Specification for the lists' order.** The query services already hold each list's filter, order and projection together; a specification would split one query over two classes.
+- **Keyset pagination.** It's faster deep into a large collection, but it can't jump to a page, which the tables and their URLs do, and the measured queries don't need it.
 
 ## Decision
 - **A collection the API pages, it also sorts and searches,** before paging:
@@ -32,6 +35,7 @@ Alternatives considered:
   - Totals aren't sortable: lists can be in different currencies, and a total leaves unpriced items out. The open question is in `TODO.md`.
   - `q=<text>`, at most 100 characters: case- and accent-insensitive, and literal (`%` and `_` are escaped). The query services filter with `unaccent(column) ILIKE '%' || unaccent({0}) || '%' ESCAPE '\'` inside their `FromSqlRaw`, so the count matches the filter.
   - The use cases get a typed `SortOrder<TField>` over an enum of the sortable fields, and the search text.
+  - Each entity has its own `ApplyOrdering(SortOrder<TField>)` extension (`Data/Queries/UserQueryExtensions`, `ShoppingListQueryExtensions`), which the query services chain and other queries can reuse. It maps each field with a `switch` and adds the id once, after it. There's no generic sorting helper: which fields sort, and where missing values go, differs per entity.
   - [API design]({{< relref "guides/api-design#sorting-and-searching-collections" >}}) has the convention.
 - **The table shows the URL's state and asks to change it.**
   - Pages keep `page`, `size`, `sort` and `q` in the URL, bound as inputs.

@@ -7,7 +7,7 @@ namespace Cartly.UnitTests;
 public static class TestUsers
 {
     public static readonly UserName Name = UserName.From("Ada Lovelace");
-    public static readonly EmailAddress Email = new("ada@example.com");
+    public static readonly EmailAddress Email = EmailAddress.Create("ada@example.com");
 
     public static User Saved(int id = 1)
     {

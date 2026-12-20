@@ -1,6 +1,6 @@
 # Backend
 
-.NET 10 solution following Clean Architecture (`Core` / `UseCases` / `Infrastructure` / `Web`), orchestrated locally via Aspire.
+.NET 11 solution following Clean Architecture (`Core` / `UseCases` / `Infrastructure` / `Web`), orchestrated locally via Aspire.
 
 ```bash
 dotnet run --project src/Cartly.AppHost   # starts Postgres, the API, and the frontend together
@@ -18,4 +18,4 @@ dotnet ef migrations add YourMigrationName \
   -o Data/Migrations
 ```
 
-See the [docs site](https://andregabrielmelo.github.io/dotnet-angular-aspire-template-simple/) for the architecture, design decisions, and ADRs - start with [Getting Started](https://andregabrielmelo.github.io/dotnet-angular-aspire-template-simple/getting-started/).
+See the [docs site](https://andregabrielmelo.github.io/cartly/) for the architecture, design decisions, and ADRs - start with [Getting Started](https://andregabrielmelo.github.io/cartly/getting-started/).

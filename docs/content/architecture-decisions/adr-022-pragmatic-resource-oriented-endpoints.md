@@ -6,9 +6,7 @@ weight: 220
 # ADR 022: Pragmatic resource-oriented endpoints
 
 ## Status
-Accepted. It replaces the routes in ADRs 020 and 021, which stay as written.
-
-**Update (the simple list):** completing, reopening, archiving, restoring and copying a list are gone with the simple list, so of the routes below only `/shopping-lists`, the item `PATCH { checked }`, the members `POST`, `DELETE …/members/me` and `POST /invitations/preview` remain. The design order still holds for anything that comes back from the backlog.
+Accepted. It replaces the routes in ADRs 020 and 021, which stay as written. Superseded in part by [ADR 037]({{< relref "architecture-decisions/adr-037-simple-list-and-money-model" >}}): with the lifecycle gone, only `/shopping-lists`, the item `PATCH { checked }`, the members `POST`, `DELETE …/members/me` and `POST /invitations/preview` remain of the routes below. The design order still holds.
 
 ## Context
 The first shopping-list API had an action route for almost every operation that wasn't CRUD:
@@ -19,7 +17,7 @@ The first shopping-list API had an action route for almost every operation that 
 A client had to learn each verb instead of guessing from resources and HTTP methods. The [Zalando RESTful API guidelines](https://opensource.zalando.com/restful-api-guidelines/) require verb-free URLs [141] and resources instead of actions [138]. Vinay Sahni's [pragmatic guide](https://www.vinaysahni.com/best-practices-for-a-pragmatic-restful-api) agrees, but accepts an action route when nothing maps sensibly. Following every rule mechanically would invent nouns that help no one, and turn non-idempotent operations into PUTs.
 
 ## Decision
-- **API design follows [Designing the API]({{< relref "../guides/api-design" >}}).** Prefer resources. For an operation that isn't CRUD, try in order:
+- **API design follows [Designing the API]({{< relref "guides/api-design" >}}).** Prefer resources. For an operation that isn't CRUD, try in order:
   1. a field changed with PATCH;
   2. a sub-resource with PUT and DELETE;
   3. a new resource in a related collection;

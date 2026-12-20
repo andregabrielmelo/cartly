@@ -1,0 +1,29 @@
+using Cartly.UseCases.Authentication;
+
+namespace Cartly.UseCases.ShoppingLists.List;
+
+public class ListShoppingListsHandler(
+    IListShoppingListsQueryService query,
+    ICurrentUser currentUser
+) : IQueryHandler<ListShoppingListsQuery, Result<PagedResult<ShoppingListSummaryDto>>>
+{
+    public async ValueTask<Result<PagedResult<ShoppingListSummaryDto>>> Handle(
+        ListShoppingListsQuery request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (currentUser.Id is null)
+        {
+            return AuthenticationErrors.NotSignedIn;
+        }
+        var userId = currentUser.Id.Value;
+        return await query.ListAsync(
+            userId,
+            request.EffectivePage,
+            request.EffectivePerPage,
+            request.EffectiveSort,
+            request.EffectiveSearch,
+            cancellationToken
+        );
+    }
+}

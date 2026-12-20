@@ -17,7 +17,7 @@ public static class TestLists
             StoreName.From("Market")
         );
 
-    public static Money UnitPrice(decimal amount) => Money.Create(amount, Currency.BRL).Value;
+    public static Money UnitPrice(decimal amount) => Money.Create(amount, Currency.BRL);
 
     public static ShoppingListItem Add(
         ShoppingList list,
@@ -30,17 +30,16 @@ public static class TestLists
     {
         var itemId = id ?? ShoppingListItemId.New();
         list.AddItem(
-                itemId,
-                ShoppingListItemName.From(name),
-                null,
-                quantity is not null
-                    ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece).Value
-                    : null,
-                price is not null ? UnitPrice(price.Value) : null,
-                Owner,
-                Now
-            )
-            .IsSuccess.ShouldBeTrue();
+            itemId,
+            ShoppingListItemName.From(name),
+            null,
+            quantity is not null
+                ? Quantity.Create(quantity.Value, unit ?? MeasurementUnit.Piece)
+                : null,
+            price is not null ? UnitPrice(price.Value) : null,
+            Owner,
+            Now
+        );
         return list.Items.Single(item => item.Id == itemId);
     }
 }

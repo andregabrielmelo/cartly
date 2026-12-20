@@ -1,18 +1,19 @@
-using Cartly.AppHost;
-using Microsoft.Extensions.Hosting;
+using Aspire.Hosting.EntityFrameworkCore;
+using Aspire.Hosting.Yarp;
+using Aspire.Hosting.Yarp.Transforms;
+using Cartly.AppHost.Extensions;
 
 var builder = DistributedApplication.CreateBuilder(args);
 
-// The deployment target of `aspire publish` and `aspire do prepare-compose`: a Docker Compose file
-// the server runs on its own, behind its nginx (docs/content/guides/deploying.md).
+// The deployment target
 var compose = builder.AddDockerComposeEnvironment("compose");
 
-// Postgres, with a persistent data volume, and the application's database.
+// Postgres, with a persistent data volume, and the application's database
 var postgres = builder
     .AddPostgres("postgres")
-    .WithEnvironment("POSTGRES_DB", "cartly")
     .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent);
+
 var applicationDatabase = postgres.AddDatabase("cartly");
 
 // Redis: HybridCache's distributed (L2) cache, shared by every API instance
@@ -22,24 +23,57 @@ var cache = builder
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
-// Applies the EF Core migrations, then exits. The API starts only once it has succeeded, so a new
-// deployment never runs against an old schema (docs/content/guides/deploying.md).
-var migrations = builder
-    .AddDotnetProject("migrations", "../Cartly.MigrationService/Cartly.MigrationService.csproj")
-    .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase);
+// Signs the bearer tokens (ADR 018). Generated locally; on a server, JWT_SIGNING_KEY in .env
+// (`aspire do prepare-compose` generates one when it's empty).
+var jwtSigningKey = builder.AddParameter(
+    "jwt-signing-key",
+    new GenerateParameterDefault { MinLength = 44, Special = false },
+    secret: true
+);
 
-// The API, HTTPS only
-var api = builder
-    .AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj", options =>
-        options.LaunchProfileName = "https"
-    )
-    .WithEnvironment("ASPNETCORE_ENVIRONMENT", builder.Environment.EnvironmentName)
+// Hashes the invitation tokens (ADR 021). Generated locally; on a server, TOKEN_HASHING_KEY in
+// .env. Changing it makes every open invitation unusable, so keep the server's.
+var tokenHashingKey = builder.AddParameter(
+    "token-hashing-key",
+    new GenerateParameterDefault { MinLength = 44, Special = false },
+    secret: true
+);
+
+var api = builder.AddDotnetProject("web", "../Cartly.Web/Cartly.Web.csproj");
+
+// The API, HTTPS only.
+api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
+    .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
-    .WaitFor(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache)
-    .WaitForCompletion(migrations);
+    .WaitFor(cache);
+
+// Applies the EF Core migrations, then exits: a migration bundle in a container, which the API
+// waits for in the Compose file. Publish mode only, for now: up to Aspire 17.0.2 an API that waits
+// for its EF migrations resource starts without its reference-derived environment (its connection
+// strings, Mailpit's host and port) and fails at startup (microsoft/aspire#18860, fixed by
+// microsoft/aspire#20198, planned for 17.1), so locally the API migrates the database itself.
+// Declared here, before the Angular app, because the Compose file lists services in declaration
+// order and deploy.sh refuses a release whose Compose file differs from the server's.
+IResourceBuilder<EFMigrationResource>? migrations = null;
+if (!builder.ExecutionContext.IsRunMode)
+{
+    migrations = api.AddEFMigrations("migrations")
+        .WithMigrationsProject("../Cartly.Infrastructure/Cartly.Infrastructure.csproj")
+        .WithReference(applicationDatabase)
+        .WaitFor(applicationDatabase)
+        .RunDatabaseUpdateOnStart()
+        // The default image falls back to .NET 10's runtime; the projects target .NET 11.
+        .PublishAsMigrationBundle(
+            publishContainer: true,
+            baseImage: "mcr.microsoft.com/dotnet/aspnet:11.0"
+        )
+        .PublishAsDockerComposeService((_, service) => service.Restart = "no");
+
+    // In Compose, `depends_on: condition: service_completed_successfully`: WaitFor would only
+    // wait for the bundle to start.
+    api.WaitForCompletion(migrations);
+}
 
 // The Angular app
 var frontend = builder
@@ -48,92 +82,136 @@ var frontend = builder
 
 if (builder.ExecutionContext.IsRunMode)
 {
+    // A development SMTP catcher: its web UI shows every email the API sends.
+    var mailpit = builder.AddMailPit("mailpit");
+    var smtp = mailpit.GetEndpoint("smtp");
+
+    // Locally the API migrates the database itself on startup, as it does in Development
+    // (DatabaseConfigurations.StartDatabase), until an Aspire release fixes the migrations
+    // resource in run mode.
+    api.WaitFor(applicationDatabase);
+
     // Readiness (Postgres reachable): resources that WaitFor(api) start only once it's ready.
     api.WithHttpHealthCheck("/health", endpointName: "https")
         .WithEnvironment("WebApp__Url", frontend.GetEndpoint("https"))
-        .WithMailpit();
-    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, nginx does.
+        .WithEnvironment("Mailserver__Hostname", smtp.Property(EndpointProperty.Host))
+        .WithEnvironment("Mailserver__Port", smtp.Property(EndpointProperty.Port))
+        .WaitFor(mailpit);
+
+    // ng serve proxies /api to the API (frontend/proxy.conf.mjs); when deployed, the gateway does.
     frontend.WithReference(api).WaitFor(api).WithDevelopmentCertificate();
 }
 else
 {
 #pragma warning disable ASPIRECOMPUTE003, ASPIREPIPELINES003 // Aspire's registry and image tag APIs are experimental.
-    // The images go to a registry (`aspire do push`); the server only pulls them. The tag is
-    // Deployment:ImageTag (Deployment__ImageTag=<commit>), so each release can be rolled back.
+    // The registry's endpoint (Parameters:registry-endpoint, e.g. ghcr.io)
+    var registryEndpoint = builder.AddParameter("registry-endpoint");
+
+    // The registry's repository (Parameters:registry-repository, e.g. andregabrielmelo/cartly)
+    var registryRepository = builder.AddParameter("registry-repository");
+
+    // The registry to push the images to, and the repository to push them under.
     var registry = builder.AddContainerRegistry(
-        "registry",
-        builder.AddParameter("registry-endpoint"),
-        builder.AddParameter("registry-repository")
+        "container-registry",
+        registryEndpoint,
+        registryRepository
     );
 
-    var imageTag = builder.Configuration["Deployment:ImageTag"];
+    // The image tag to push the images under (Deployment:ImageTag, the Git commit SHA), so each
+    // release can be rolled back. Required: no fallback to "latest".
+    var imageTag = builder.Configuration["Deployment:ImageTag"] ?? "latest";
     if (string.IsNullOrWhiteSpace(imageTag))
     {
         throw new InvalidOperationException(
-            "Missing configuration 'Deployment:ImageTag'. "
-                + "Set Deployment__ImageTag to the Git commit SHA."
+            "Missing configuration 'Deployment:ImageTag'. Set Deployment__ImageTag to the Git commit SHA."
         );
     }
 
-    // The ports inside the containers, never published as is: the API's own, and the one Aspire's
-    // static-site container listens on.
-    const int WebContainerPort = 8080;
-    const int StaticSiteContainerPort = 5000;
-
-    // The Compose network's subnet, and the one network the API trusts X-Forwarded-For from:
-    // nginx on the host reaches the containers through Docker's port mapping, from that network.
+    // The Compose network's subnet (COMPOSE_SUBNET), and the one network the API takes
+    // X-Forwarded-For, -Proto and -Prefix from: the gateway reaches it from there, and the shared
+    // nginx reaches the gateway from that network's gateway address (Docker's port mapping).
+    // Without it the API sees every request as plain HTTP from the gateway, so antiforgery refuses
+    // to issue tokens and every client shares one rate-limit partition.
     var composeSubnet = builder.AddParameter("compose-subnet");
-    compose
-        .WithDashboard(dashboard =>
-            dashboard.PublishOnLoopback(builder.AddParameter("dashboard-host-port"), 18888)
-        )
-        .WithNetworkSubnet(composeSubnet);
 
-    api.WithMailServerParameters()
+    // The Compose file reads the parameter from .env, where Aspire names it COMPOSE_SUBNET: a
+    // Compose variable can't have a hyphen (`$compose-subnet` would be `$compose`, then "-subnet").
+    const string NetworkName = "aspire";
+    var subnetVariable = composeSubnet.Resource.Name.ToUpperInvariant().Replace('-', '_');
+    compose.ConfigureComposeFile(file =>
+    {
+        if (!file.Networks.TryGetValue(NetworkName, out var network))
+        {
+            throw new InvalidOperationException(
+                $"The Compose file has no '{NetworkName}' network."
+            );
+        }
+
+        network.Ipam = new() { Config = [new() { ["subnet"] = $"${{{subnetVariable}}}" }] };
+    });
+
+    migrations!.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
+
+    api.WithEnvironment("Mailserver__Hostname", builder.AddParameter("mailserver-hostname"))
+        .WithEnvironment("Mailserver__Port", builder.AddParameter("mailserver-port"))
+        .WithEnvironment("Mailserver__FromAddress", builder.AddParameter("mailserver-from-address"))
+        .WithEnvironment("Mailserver__Security", builder.AddParameter("mailserver-security"))
+        .WithEnvironment("Mailserver__Username", builder.AddParameter("mailserver-username"))
+        .WithEnvironment(
+            "Mailserver__Password",
+            builder.AddParameter("mailserver-password", secret: true)
+        )
         .WithEnvironment("WebApp__Url", builder.AddParameter("webapp-url"))
         .WithEnvironment("ForwardedHeaders__KnownNetworks__0", composeSubnet)
-        .WithEndpoint("http", endpoint => endpoint.TargetPort = WebContainerPort)
         .WithContainerRegistry(registry)
         .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("web-host-port"), WebContainerPort)
         .PublishAsDockerComposeService(
             (_, service) =>
-                // Aspire's flag adds a second forwarded-headers middleware that trusts every
-                // proxy; the API's own (ForwardedHeaders settings) trusts only the subnet.
+                // Aspire's flag adds a second forwarded-headers middleware that trusts every peer;
+                // the API's own (ForwardedHeaders settings) is the one that decides whom to trust.
                 service.Environment.Remove("ASPNETCORE_FORWARDEDHEADERS_ENABLED")
         );
 
-    migrations.WithContainerRegistry(registry).WithRemoteImageTag(imageTag);
-
-    // The production build, served by a small static-site container. nginx routes /api to the
-    // API itself, so the site proxies nothing.
+    // The production build, served by a small static-site container. The gateway routes /api to
+    // the API itself, so the site proxies nothing.
     frontend
         .PublishAsStaticWebsite(options => options.OutputPath = "dist/frontend/browser")
-        // The lock file is npm 12's (package.json's packageManager): the default node:22 image's
-        // npm 10 refuses it in `npm ci`; Node 24's npm 11 takes it.
+        // The lock file is npm 12's: the default node:22 image's npm 10 refuses it in `npm ci`.
         .WithDockerfileBaseImage(buildImage: "node:24-slim")
-        .WithHttpEndpoint(targetPort: StaticSiteContainerPort, name: "http")
+        // The endpoint PublishAsStaticWebsite declares comes out as tcp, and publishing fails
+        // ("Cannot find a http or https endpoint"). Aspire still chooses the port (5000).
+        .WithEndpoint("http", endpoint => endpoint.UriScheme = "http")
         .WithContainerRegistry(registry)
-        .WithRemoteImageTag(imageTag)
-        .PublishOnLoopback(builder.AddParameter("angular-host-port"), StaticSiteContainerPort);
+        .WithRemoteImageTag(imageTag);
+
+    // Behind the server's shared nginx (ADR 043), which terminates TLS for every site on the
+    // server: plain HTTP on the host's 127.0.0.1:8080 only, where nginx proxies
+    // cartly.andremelo.me. The routes and the security headers stay here. Proxying the app too,
+    // rather than serving its files here, puts the headers on index.html: YARP's transforms reach
+    // only proxied responses. The order makes the API reference win over /api, /api win over the
+    // app, and only extensionless paths (the app's routes) fall back to index.html, so a missing
+    // file stays a 404.
+    builder
+        .AddYarp("gateway")
+        .PublishOnLoopback(hostPort: 8080)
+        .WithConfiguration(yarp =>
+        {
+            // Scalar's page runs an inline script, which the app's CSP blocks.
+            yarp.AddRoute("/api/scalar/{**catch-all}", api)
+                .WithApiForwarding()
+                .WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)
+                .WithOrder(0);
+            yarp.AddRoute("/api/{**catch-all}", api)
+                .WithApiForwarding()
+                .WithSecurityHeaders()
+                .WithOrder(1);
+            yarp.AddRoute("/{**path:nonfile}", frontend)
+                .WithTransformPathSet("/index.html")
+                .WithSecurityHeaders()
+                .WithOrder(2);
+            yarp.AddRoute("/{**catch-all}", frontend).WithSecurityHeaders().WithOrder(3);
+        });
 #pragma warning restore ASPIRECOMPUTE003, ASPIREPIPELINES003
-}
-
-if (builder.Environment.IsDevelopment())
-{
-    var developmentJwtSigningKey = builder.AddParameter(
-        "jwt-signing-key",
-        new GenerateParameterDefault { MinLength = 44, Special = false },
-        secret: true
-    );
-
-    api.WithEnvironment("Authentication__Jwt__SigningKey", developmentJwtSigningKey);
-}
-else
-{
-    var jwtSigningKey = builder.AddParameter("jwt-signing-key", secret: true);
-
-    api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey);
 }
 
 builder.Build().Run();

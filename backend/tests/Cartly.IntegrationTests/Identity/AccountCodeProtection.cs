@@ -29,7 +29,7 @@ public class AccountCodeProtection(PostgresDatabaseFixture database)
 
         await Services
             .GetRequiredService<IIdentityService>()
-            .SendEmailConfirmationAsync(created.Value, cancellationToken);
+            .SendEmailConfirmationAsync(created.ShouldSucceed(), cancellationToken);
 
         (await DbContext.DataProtectionKeys.CountAsync(cancellationToken)).ShouldBeGreaterThan(0);
     }
@@ -47,21 +47,20 @@ public class AccountCodeProtection(PostgresDatabaseFixture database)
             "correct horse battery staple",
             cancellationToken
         );
-        await identity.SendEmailConfirmationAsync(created.Value, cancellationToken);
+        await identity.SendEmailConfirmationAsync(created.ShouldSucceed(), cancellationToken);
         var code = QueryHelpers
-            .ParseQuery(Emails.LastLinkTo(email.Value).Fragment.TrimStart('#'))["code"]
+            .ParseQuery(Emails.LastLinkTo(email.Address).Fragment.TrimStart('#'))["code"]
             .ToString();
 
         await using var otherInstance = await PostgresDatabaseFixture.ServicesForAsync(
-            DbContext.Database.GetConnectionString()!,
-            Emails
+            DbContext.Database.GetConnectionString()!
         );
         using var scope = otherInstance.CreateScope();
         var confirmed = await scope
             .ServiceProvider.GetRequiredService<IIdentityService>()
-            .ConfirmEmailAsync(created.Value, code, cancellationToken);
+            .ConfirmEmailAsync(created.ShouldSucceed(), code, cancellationToken);
 
-        confirmed.IsSuccess.ShouldBeTrue();
+        confirmed.ShouldSucceed();
     }
 
     [Fact]

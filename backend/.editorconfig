@@ -282,8 +282,8 @@ dotnet_diagnostic.CA1707.severity = error
 # (UserNameUpdatedEventHandler, IDomainEventHandler), and `Permission` is a domain name.
 dotnet_diagnostic.CA1711.severity = suggestion
 
-# CA1716: names that are keywords in other .NET languages (the `Get` use-case namespaces,
-# IEmailSender's `to`). The template is C# only.
+# CA1716: names that are keywords in other .NET languages (the `Get` use-case namespaces).
+# The template is C# only.
 dotnet_diagnostic.CA1716.severity = suggestion
 
 # CA1720: identifiers containing type names. CacheProfile.Short and Long name lifetimes.
@@ -313,3 +313,9 @@ generated_code = true
 # Test method names may read `Subject_Behavior` (ArchitectureTests), so CA1707 is off there.
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# ToProblem switches on ErrorType with no discard arm, so a member without an HTTP status is CS8509,
+# a build error in Web (Cartly.Web.csproj). CS8524 is about unnamed values such as (ErrorType)42,
+# which only a cast can make and nothing writes, so it's off in this one file (ADR 040).
+[src/Cartly.Web/Extensions/ResultExtensions.cs]
+dotnet_diagnostic.CS8524.severity = none

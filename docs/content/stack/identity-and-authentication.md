@@ -1,6 +1,6 @@
 ---
 title: "Identity and authentication"
-weight: 50
+weight: 35
 ---
 
 # Identity and authentication
@@ -37,6 +37,8 @@ options.Cookie.SameSite = SameSiteMode.Strict;
 // Every request is HTTPS, development included (ADR 016).
 options.Cookie.SecurePolicy = CookieSecurePolicy.Always;
 ```
+
+Its path is set to `/` explicitly (`options.Cookie.Path`), as the antiforgery cookie's is: behind the `/api` prefix the API's `PathBase` is `/api`, and a cookie scoped to it would never reach the app's own pages.
 
 ### 2. Cookies are sent automatically, so unsafe requests need an antiforgery token
 A cookie proves which browser sent a request, not that the user meant to send it. That's the opening for cross-site request forgery. Cartly closes it in three layers:
@@ -99,7 +101,8 @@ Bearer tokens aren't checked against the stamp. They stay valid until they expir
 
 ### 7. Guessing is slowed and capped
 - **Lockout:** after 5 failed passwords an account locks for 5 minutes (Identity's defaults). A locked account and bad credentials get the same 401.
-- **Rate limits:** login, registration, the token endpoint and the anonymous account endpoints share the `authentication` policy, 5 requests a minute per address.
+- **Rate limits:** login, registration, the token endpoint and the anonymous account endpoints share the `authentication` policy, 5 requests a minute per address. Creating, previewing and accepting invitations share the `invitations` policy, 20 a minute per signed-in user, so tokens can't be guessed at speed.
+- **Timing:** an unknown email is refused at once, without hashing a password, so a sign-in's timing can reveal whether an account exists; the rate limit is what slows anyone trying. Hash a dummy password on that path if this matters to you.
 - **Unconfirmed accounts:** a right password on an unconfirmed email is a 403, told only to someone who knows the password.
 
 ### 8. Authorization happens in two places
@@ -132,4 +135,4 @@ The frontend hides what a user can't do, but the API always enforces it itself.
 ## Further reading
 - [Introduction to Identity](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/identity), [Data Protection](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/introduction), [antiforgery](https://learn.microsoft.com/en-us/aspnet/core/security/anti-request-forgery), [policy schemes](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/policyschemes), [rate limiting](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit) on Microsoft Learn.
 - [OWASP Cross-Site Request Forgery Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html).
-- [CORS and the single origin]({{< relref "notes/cors-and-proxy" >}}) and [Best practices]({{< relref "best-practices" >}}).
+- [CORS and the single origin]({{< relref "guides/frontend#reaching-the-api" >}}) and [Best practices]({{< relref "architecture/best-practices" >}}).

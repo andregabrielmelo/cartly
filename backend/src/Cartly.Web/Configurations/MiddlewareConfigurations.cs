@@ -9,7 +9,7 @@ public static class MiddlewareConfigurations
 
     public static async Task<IApplicationBuilder> UseAppMiddleware(this WebApplication app)
     {
-        // First: the client address, scheme and path prefix (/api behind nginx and the Angular
+        // First: the client address, scheme and path prefix (/api behind the gateway and the Angular
         // proxy) from a known proxy (ForwardedHeadersSettings), before anything reads them.
         app.UseForwardedHeaders();
 
@@ -39,6 +39,9 @@ public static class MiddlewareConfigurations
 
         // A write that lost a race to another write is 409 (ADR 020), not a 500.
         app.UseMiddleware<ConcurrencyConflictMiddleware>();
+
+        // A business rule an aggregate refused is 409, or 404 for something not in it (ADR 032).
+        app.UseMiddleware<DomainExceptionMiddleware>();
 
         app.UseFastEndpoints();
 

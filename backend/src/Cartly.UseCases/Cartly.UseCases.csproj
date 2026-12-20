@@ -6,9 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="Ardalis.Result" />
     <PackageReference Include="Ardalis.SmartEnum" />
     <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+    <!-- The results (ADR 040, 041). Core doesn't use them: it throws (ADR 032, 045). -->
+    <PackageReference Include="Redakas.Results" />
   </ItemGroup>
 
   <ItemGroup>

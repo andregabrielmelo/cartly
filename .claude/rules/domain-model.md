@@ -1,7 +1,6 @@
 ---
 paths:
   - "backend/src/Cartly.Core/**"
-  - "backend/src/Cartly.SharedKernel/**"
 ---
 
 # Domain model: aggregates, value objects, relations, domain services
@@ -24,7 +23,7 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    {
        public static ShoppingListId New() => From(Guid.CreateVersion7());
    ```
-3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot`, plus `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
+3. **The root:** `EntityBase<TSelf, TId>` and `IAggregateRoot` (from the `Redakas.SharedKernel` package, ADR 041), plus Core's own `IHasTimestamps` (`CreatedAtUtc`/`UpdatedAtUtc` with private setters, set only by the interceptor) and `IHasOptimisticLock` (`Core/Interfaces`; `int Version { get; private set; } = 1`) when it's edited concurrently. Limits are `public const int Max...`.
 
    `backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/ShoppingList.cs`:
    ```csharp
@@ -50,21 +49,21 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
    // ...
    public IReadOnlyCollection<ShoppingListItem> Items => _items.AsReadOnly();
    ```
-6. **Behavior:** one public method per thing the business does (`AddItem`, `RemoveMember`, `Rename`). A method that can be refused returns `Result` (a ready-made `<Name>Errors` value); one that can't returns `void`. Never return `this` (CQS). Time comes in as `DateTimeOffset now`, the acting user as a `UserId`. Make repeats harmless where a client may retry (adding an existing id succeeds and changes nothing).
+6. **Behavior:** one public method per thing the business does (`AddItem`, `RemoveMember`, `Rename`). Actions return `void`; one that can be refused throws its rule's exception (ADR 032). Never return `this` (CQS). Time comes in as `DateTimeOffset now`, the acting user as a `UserId`. Make repeats harmless where a client may retry (adding an existing id succeeds and changes nothing).
 
    `backend/src/Cartly.Core/Aggregates/ShoppingListAggregate/ShoppingList.cs`:
    ```csharp
    if (FindItem(id) is not null)
    {
-       return Result.Success();
+       return;
    }
    if (_items.Count >= MaxItems)
    {
-       return ShoppingListErrors.TooManyItems;
+       throw new TooManyItemsException();
    }
    ```
-7. **Errors:** `Errors/<Name>Errors.cs`, a static class of `public static readonly Result` values with a status and a message written for the user ([results and exceptions](results-and-exceptions.md)).
-8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child; read-only ones end with `.AsNoTracking()`.
+7. **Exceptions:** `Exceptions/<Rule>Exception.cs`, one sealed class per rule deriving from `DomainException` (Redakas.SharedKernel's, ADR 044), with a `public const string DefaultMessage` written for the user ([results and exceptions](results-and-exceptions.md)). The `Result`s handlers return go in `UseCases/<Aggregate>/<Name>Errors.cs`, not here.
+8. **Specifications:** `Specifications/<Name>By<What>Specification.cs`. The one a write loads with includes every child it may change (a child most writes don't need gets a specification of its own, as `ShoppingListWithInvitationsSpecification`); read-only ones end with `.AsNoTracking()`.
 9. **Persistence and tests:** a configuration, a migration and the Vogen converter ([persistence](persistence.md)); unit tests per method, `<Root><Method>` ([testing](testing.md)).
 
 ## Child entities
@@ -78,10 +77,10 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - A child belongs to exactly one root and is never loaded, saved or referenced on its own: no repository, specification or endpoint of its own outside the root's routes.
 
 ## Relations between aggregates
-- **Reference another aggregate by its id only** (`ShoppingList.OwnerId : UserId`, `ShoppingListMember.UserId`, `ListInvitation.ShoppingListId`), never by a navigation property or a collection of the other root. Each aggregate is loaded and saved on its own, and a save never changes two aggregates.
+- **Reference another aggregate by its id only** (`ShoppingList.OwnerId : UserId`, `ShoppingListMember.UserId`, `ShoppingListInvitation.InvitationId`), never by a navigation property or a collection of the other root. Each aggregate is loaded and saved on its own, and a save never changes two aggregates, except where half of the change would be wrong: creating an invitation with its list's link, and accepting one, which adds a member (ADR 045).
 - **A rule across aggregates** ("the invitation's list must still exist", "fill in the members' names") goes in the use case, which loads each through its own specification (`UsersByIdsSpecification`), or, when it's a real domain rule over several objects, in a domain service.
 - **What happens on delete** is chosen per reference and written in the configuration with a comment (cascade from the owner, or keep a plain id that may dangle, as `ShoppingListItem.AddedBy` does) ([persistence](persistence.md#relations)).
-- **A child that represents a relation** (a person on a list) is a child entity of the root that owns the relation (`ShoppingListMember` inside `ShoppingList`), with an idempotent add and a limit.
+- **A child that represents a relation** (a person on a list) is a child entity of the root that owns the relation (`ShoppingListMember` inside `ShoppingList`), with an idempotent add and a limit. So is a link to another aggregate that has its own life (`ShoppingListInvitation`, two ids and nothing else).
 
 ## Value objects
 - **One primitive with an invariant** (a name, a note, an id) → a Vogen `readonly partial struct` with `public const int MaxLength`, a `Validate` that returns `Validation.Invalid("<message for the user>")`, and a `NormalizeInput` when input is trimmed. The converter goes in `VogenEfCoreConverters` ([persistence](persistence.md)).
@@ -97,15 +96,16 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
   // ...
       private static string NormalizeInput(string input) => input?.Trim() ?? string.Empty;
   ```
-- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that returns `Result<T>` for input from the outside world, naming no request field.
+- **Several values that belong together** (an amount and its currency) → an immutable `sealed class : ValueObject` with a private constructor, behavior (`Add`, `Times`) and a `Create` that throws an `ArgumentException` for an invalid value (ADR 045). Never a `Result`: Core doesn't reference them.
 
   `backend/src/Cartly.Core/ValueObjects/Money.cs`:
   ```csharp
   public sealed class Money : ValueObject
   // ...
-  public static Result<Money> Create(decimal amount, Currency currency)
+  public static Money Create(decimal amount, Currency currency)
   ```
-- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`. Don't wrap a plain string with no rule.
+- **A value a user gives that the request validator can't fully check** → a `TryCreate` beside `Create`: a `bool` with the value as an `out` parameter (`[NotNullWhen(true)]`), which builds the value and turns the constructor's `ArgumentException` into `false`, and no message; the handler returns the `Error`. Add it only when a handler needs it (`ExchangeRate` has none). `Create` is for values already known to be valid: stored ones, seed data, tests.
+- Value objects used by one aggregate live in its folder; shared ones in `Core/ValueObjects/`, one file each (namespace `Cartly.Core.ValueObjects`). Don't wrap a plain string with no rule.
 
 ## Enumerations (ADR 019)
 - **A plain `enum` by default** (`ShoppingListRole`), next to its aggregate.
@@ -113,8 +113,8 @@ Adding or changing an aggregate, a child entity, a value object, an enum, an err
 - Renaming a value is a data migration and an API change.
 
 ## Domain events
-- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data it doesn't need). Register it in the method that makes the fact true (`this.RegisterDomainEvent(new UserNameUpdatedEvent(Id, newName))`); it's published after `SaveChanges` succeeds.
-- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
+- `Events/<Fact>Event.cs`: a record of a past fact that something else reacts to, carrying ids (not whole entities, not personal data or secrets it doesn't need; never log one that carries them), declared `: DomainEventBase` (Redakas.SharedKernel's, a Mediator `INotification`; ADR 041). Register it in the method that makes the fact true (`Invitation.Create` registers `InvitationCreatedEvent`); it's published after `SaveChanges` succeeds.
+- Handlers: `Handlers/<Fact>EventHandler.cs`, in Core only, using only repositories, Core ports and `ILogger<T>` (`ConventionTests.DomainEventHandlers_LiveInCore`). An email that follows a change is sent here (`InvitationCreatedEventHandler`, ADR 046). Best-effort: a failing handler is logged and never fails the request. Work that must happen isn't an event handler's job.
 - Add an event only when something reacts to it.
 
 ## Domain services
@@ -126,7 +126,7 @@ Follow this order, and stop at the first that fits (ADR 029):
 When one is warranted:
 - **Place and name:** `Core/Services/` in `backend/src/Cartly.Core` (create the folder with the first one), `<Name>.cs`, named for the operation in the domain's language (a policy or a calculation, `ListMergePolicy`), not `<Aggregate>Service` or `<Aggregate>Manager`.
 - **Shape:** stateless; domain objects come in as arguments; a value or a `Result` comes out. It may change the aggregates it's given only through their public methods.
-- **Dependencies:** preferably none, which makes it a `static` class or one created with `new`. A Core or SharedKernel abstraction (`IRepository<T>`, a port in `Core/Interfaces`) only when the operation genuinely needs data beyond its arguments. Never `DbContext`, HTTP, email, Identity or anything from Infrastructure (`LayerDependencyTests`).
+- **Dependencies:** preferably none, which makes it a `static` class or one created with `new`. A Core abstraction (`IRepository<T>`, from Redakas.SharedKernel, or a port in `Core/Interfaces`) only when the operation genuinely needs data beyond its arguments. Never `DbContext`, HTTP, email, Identity or anything from Infrastructure (`LayerDependencyTests`).
 - **No interface by default.** Add `I<Name>` only for a real second implementation or a dependency that must be inverted; substituting it in tests isn't a reason when it's pure.
 - **With dependencies:** kept in `private readonly` fields, registered as scoped in `InfrastructureServiceExtensions`.
 - **Not a domain service:**
@@ -135,7 +135,7 @@ When one is warranted:
   - Ardalis's `DeleteContributorService` style, which mixes orchestration into a "domain" service; Cartly keeps that in UseCases.
 
 ## Rules
-- Core references only SharedKernel and the libraries the two declare (Ardalis.Result, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
+- Core references no other project, only the libraries it declares (Redakas.SharedKernel, GuardClauses, SmartEnum, Specification, Vogen, `Mediator.Abstractions` for events, the logging abstractions). Never EF Core, ASP.NET Core or UseCases.
 - No public setter, public constructor of a child, or public collection that bypasses the root.
 - The domain checks its own invariants even when a request validator repeats them.
 - `User` is the profile; credentials belong to the Identity account, never to the aggregate.
@@ -144,6 +144,6 @@ When one is warranted:
 ## Checklist
 - [ ] The behavior is in the first place that fits: root, value object, then (rarely) a domain service.
 - [ ] Private setters, `internal` child mutators, a private EF constructor and a static `Create`.
-- [ ] Methods return `Result` or `void`, with refusals from `<Name>Errors`.
+- [ ] Methods return `void`, and refusals throw a `DomainException` from `Exceptions/`.
 - [ ] Other aggregates referenced by id only.
 - [ ] Unit tests for each method's success and each refusal; `dotnet test tests/Cartly.UnitTests` and `tests/Cartly.ArchitectureTests`.

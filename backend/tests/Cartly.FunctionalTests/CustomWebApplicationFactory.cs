@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
+using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
 using Cartly.UseCases.Interfaces;
 using Microsoft.AspNetCore.Identity;
@@ -34,6 +36,11 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
         RandomNumberGenerator.GetBytes(JwtSettings.MinimumKeyBytes)
     );
 
+    /// <summary>The invitation tokens' hashing key (TokenHashing:Key), random per run.</summary>
+    public static readonly string TokenHashingKey = Convert.ToBase64String(
+        RandomNumberGenerator.GetBytes(TokenHashingSettings.MinimumKeyBytes)
+    );
+
     protected string? ConnectionString { get; set; }
 
     /// <summary>HybridCache's L2: the shared Redis, unless a factory brings its own.</summary>
@@ -42,7 +49,8 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     // This host's prefix for its keys in the shared Redis (RedisTestCache).
     private readonly string _cacheInstanceName = $"tests-{Guid.NewGuid():N}:";
 
-    public FakeEmailSender EmailSender { get; } = new();
+    /// <summary>Where emails go instead of SMTP, templated ones rendered for real.</summary>
+    public FakeEmailSender EmailSender => Services.GetRequiredService<FakeEmailSender>();
 
     /// <summary>Starts at the real time; only moves when a test advances it.</summary>
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.UtcNow);
@@ -72,6 +80,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
         builder.UseSetting("Mailserver:FromAddress", "noreply@app.test");
         builder.UseSetting("WebApp:Url", ClientUrl);
         builder.UseSetting("Authentication:Jwt:SigningKey", JwtSigningKey);
+        builder.UseSetting("TokenHashing:Key", TokenHashingKey);
         // Tests sign in many times from one address; RateLimitingTests set their own limits.
         builder.UseSetting("RateLimiting:AnonymousPermitLimit", "100000");
         builder.UseSetting("RateLimiting:AuthenticatedPermitLimit", "100000");
@@ -79,8 +88,11 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
 
         builder.ConfigureServices(services =>
         {
-            services.RemoveAll<Core.Interfaces.IEmailSender>();
-            services.AddSingleton<Core.Interfaces.IEmailSender>(EmailSender);
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<FakeEmailSender>();
+            services.AddSingleton<IEmailSender>(provider =>
+                provider.GetRequiredService<FakeEmailSender>()
+            );
 
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Time);
@@ -103,7 +115,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     public async Task<TestUser> CreateUserAsync(Role? role = null, string? email = null)
     {
         using var scope = Services.CreateScope();
-        var address = new EmailAddress(email ?? $"user-{Guid.NewGuid():N}@example.com");
+        var address = EmailAddress.Create(email ?? $"user-{Guid.NewGuid():N}@example.com");
         var name = UserName.From("Ada Lovelace");
         var identity = scope.ServiceProvider.GetRequiredService<IIdentityService>();
         var created = await identity.CreateUserAsync(
@@ -112,25 +124,21 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
             Password,
             CancellationToken.None
         );
-        created.IsSuccess.ShouldBeTrue(string.Join("; ", created.Errors));
+        var userId = created.ShouldSucceed();
         (
-            await identity.AddToRolesAsync(
-                created.Value,
-                [role ?? Role.Member],
-                CancellationToken.None
-            )
-        ).IsSuccess.ShouldBeTrue();
+            await identity.AddToRolesAsync(userId, [role ?? Role.Member], CancellationToken.None)
+        ).ShouldSucceed();
         // Confirmed directly, as the development seed does: no code, no email.
         var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
         var account = await userManager.Users.SingleAsync(candidate =>
-            candidate.ProfileId == created.Value
+            candidate.ProfileId == userId
         );
         account.EmailConfirmed = true;
         (await userManager.UpdateAsync(account)).Succeeded.ShouldBeTrue();
         await scope
             .ServiceProvider.GetRequiredService<HybridCache>()
             .RemoveByTagAsync(CacheTags.UserList, CancellationToken.None);
-        return new TestUser(created.Value, name, address);
+        return new TestUser(userId, name, address);
     }
 
     /// <summary>Gives the user's account another role, as an administrator would.</summary>
@@ -141,7 +149,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
             await scope
                 .ServiceProvider.GetRequiredService<IIdentityService>()
                 .AddToRolesAsync(user.Id, [role], CancellationToken.None)
-        ).IsSuccess.ShouldBeTrue();
+        ).ShouldSucceed();
     }
 }
 
@@ -158,7 +166,7 @@ public static class CustomWebApplicationFactoryExtensions
     {
         var user = await factory.CreateUserAsync(role);
         var session = new TestSession(factory);
-        (await session.LoginAsync(user.Email.Value)).EnsureSuccessStatusCode();
+        (await session.LoginAsync(user.Email.Address)).EnsureSuccessStatusCode();
         return (user, session);
     }
 }

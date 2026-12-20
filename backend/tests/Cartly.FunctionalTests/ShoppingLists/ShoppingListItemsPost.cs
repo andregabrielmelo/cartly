@@ -86,9 +86,10 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
 
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         await session.Client.PostAndEnsureBadRequestAsync(
             $"/shopping-lists/{list.Id}/items",
-            new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+            content
         );
     }
 
@@ -110,18 +111,47 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
     [InlineData("""{ "name": "Milk", "quantity": 1.5 }""", "quantity")]
     [InlineData("""{ "name": "Milk", "quantity": 1.5, "unit": "Pack" }""", "quantity")]
     [InlineData("""{ "name": "Ham", "quantity": 0.1234, "unit": "Kilogram" }""", "quantity")]
-    [InlineData("""{ "name": "Ham", "unit": "Kilogram" }""", "quantity")]
     public async Task NamesTheFieldOfAnInvalidAmountOrQuantity(string json, string field)
     {
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
 
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await session.Client.PostAsync(
             $"/shopping-lists/{list.Id}/items",
-            new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            content,
             TestContext.Current.CancellationToken
         );
 
         (await ErrorFields.OfAsync(response)).ShouldBe([field]);
+    }
+
+    /// <summary>
+    /// The handler's own check, past the validator: a domain validation error has no field
+    /// (result union types), so it's a 400 whose detail says what's wrong.
+    /// </summary>
+    [Fact]
+    public async Task RefusesAUnitWithoutAQuantity()
+    {
+        var (_, session) = await factory.CreateSignedInSessionAsync();
+        var list = await CreateAsync(session);
+
+        using var body = new StringContent(
+            """{ "name": "Ham", "unit": "Kilogram" }""",
+            System.Text.Encoding.UTF8,
+            "application/json"
+        );
+
+        var response = await session.Client.PostAsync(
+            $"/shopping-lists/{list.Id}/items",
+            body,
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>())
+            .GetProperty("detail")
+            .GetString()
+            .ShouldBe("A unit needs a quantity.");
     }
 }

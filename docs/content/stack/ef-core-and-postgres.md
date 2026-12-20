@@ -19,19 +19,19 @@ weight: 30
 - **Registration:** `backend/src/Cartly.Infrastructure/InfrastructureServiceExtensions.cs`, with `AddDbContext` and `UseNpgsql(...).UseSnakeCaseNamingConvention()`, then Aspire's `EnrichNpgsqlDbContext`. That adds health checks, traces and metrics, and a retrying execution strategy.
 - **The context:** `Infrastructure/Data/ApplicationDatabaseContext.cs`, an `IdentityDbContext`, so Identity's tables, Data Protection's keys and the domain's tables share one database and one migration history.
 - **The model:** one `IEntityTypeConfiguration<T>` per entity in `Infrastructure/Data/Configurations/`, and converters registered once for the whole model in `Infrastructure/Data/Converters/`: `VogenEfCoreConverters` for the Vogen ids and primitives, and `EnumEfCoreConverters` for the SmartEnums, stored by name.
-- **Migrations:** `Infrastructure/Data/Migrations/`. Under the AppHost, locally and in the Compose deployment, the `migrations` resource (`Cartly.MigrationService`) applies them and the API waits for it to finish (`WaitForCompletion`). The API also applies them on startup in Development, which covers running it without the AppHost and the functional tests, or where `Database:ApplyMigrationsOnStartup` is set (`Web/Configurations/DatabaseConfigurations.cs`). Both register the context with Infrastructure's `AddApplicationDatabase`, so they build the same model. Seed data only ever goes into a Development database, from the API.
+- **Migrations:** `Infrastructure/Data/Migrations/`. In the Compose deployment, the `migrations` resource (Aspire's `AddEFMigrations()`, a migration bundle) applies them and the API waits for it to finish (`WaitForCompletion`); locally the AppHost doesn't declare it yet ([Aspire]({{< relref "stack/aspire" >}}), the gotcha under the migrations resource). EF's tools build the context with `ApplicationDatabaseContextFactory` (`Infrastructure/Data`), never the API's `Program.cs`; keep it in step with `AddApplicationDatabase`. The API applies them itself on startup in Development, with or without the AppHost, or where `Database:ApplyMigrationsOnStartup` is set (`Web/Configurations/DatabaseConfigurations.cs`). The functional tests run the API in the `Testing` environment and migrate each test database themselves (`CustomWebApplicationFactory`), and the integration tests do the same per class (`BaseEfRepoTestFixture`). Both register the context with Infrastructure's `AddApplicationDatabase`, so they build the same model. Seed data only ever goes into a Development database, from the API.
 - **The connection string** `cartly` comes from the AppHost in development and from the environment elsewhere.
 
 ## Usage in Cartly
 **The repository.** Use cases never see EF Core. They use `IRepository<T>`, an [Ardalis.Specification]({{< relref "stack/domain-toolkit#ardalisspecification" >}}) repository over the context, and load aggregates with specifications that include their children.
 
-`EntityFrameworkRepository` also turns EF's save failures into SharedKernel exceptions, so UseCases never depends on EF or Npgsql.
+A save that loses a race throws EF Core's `DbUpdateConcurrencyException`. UseCases never names it: it propagates, and Web answers it with a 409.
 
-`backend/src/Cartly.Infrastructure/Data/EntityFrameworkRepository.cs`:
+`backend/src/Cartly.Web/Middleware/ConcurrencyConflictMiddleware.cs`:
 ```csharp
-catch (DbUpdateConcurrencyException exception)
+catch (DbUpdateConcurrencyException) when (!context.Response.HasStarted)
 {
-    throw new ConcurrencyConflictException(exception);
+    await ConcurrencyErrors.Changed.ToProblem().ExecuteAsync(context);
 }
 ```
 
@@ -64,7 +64,7 @@ var version = entry.Property(nameof(IHasOptimisticLock.Version));
 version.CurrentValue = (int)version.OriginalValue! + 1;
 ```
 
-A losing write is a `ConcurrencyConflictException`, which `ConcurrencyConflictMiddleware` answers with a 409. The client reloads and decides again, and nothing retries.
+A losing write is a `DbUpdateConcurrencyException`, which `ConcurrencyConflictMiddleware` answers with a 409. The client reloads and decides again, and nothing retries.
 
 **List reads with raw SQL.** Query services for list pages start from `FromSqlRaw`: every mapped column in snake_case, the filter and the search in its `WHERE`, and input only as `{n}` parameters. The search ignores case and accents with Postgres's `unaccent` extension (added by a migration, `HasPostgresExtension("unaccent")`) and `ILIKE`, its wildcards escaped by `SearchPatterns.Literal` ([ADR 030]({{< relref "architecture-decisions/adr-030-server-side-table-operations" >}})). Ordering, paging and projection are composed in LINQ on top, so EF still translates them, and totals are summed in the database.
 

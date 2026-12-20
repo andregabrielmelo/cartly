@@ -16,7 +16,7 @@ Mapping a new aggregate, entity or value object; adding a relation, column, inde
 3. **One configuration per entity,** `Data/Configurations/<Entity>Configuration.cs`, `IEntityTypeConfiguration<T>`:
    - **The table:** `builder.ToTable("<snake_case_plural>")`, always explicit; a child's table is prefixed with its root (`shopping_list_items`, `shopping_list_members`). Columns are snake_case by convention (`EFCore.NamingConventions`); name them only for complex types (`unit_price_amount`) or when the convention's name is wrong.
    - **The id:** `ValueGeneratedNever().HasVogenConversion()` for an id the app makes (UUIDv7: lists, items, invitations), `ValueGeneratedOnAdd().HasVogenConversion()` for a database identity (`users`). A comment says which and why.
-   - **Lengths from the domain:** `HasMaxLength(ShoppingListName.MaxLength)`, never a literal. Constants with no domain home live in `DataSchemaConstants` (`EmailMaxLength`).
+   - **Lengths from the domain:** `HasMaxLength(ShoppingListName.MaxLength)`, never a literal. Constants with no domain home live in `DataSchemaConstants` (`DefaultEnumNameLength`).
    - **Nullable Vogen properties** use the named converter, since `HasVogenConversion()` is for non-null ones: `.HasConversion<VogenEfCoreConverters.StoreNameEfCoreValueConverter>()`.
    - **Value objects with several values** are complex types (`ComplexProperty`, columns named `<property>_<part>`); `OwnsOne` only where EF needs it (`User.PhoneNumber`).
    - **Computed properties** are ignored (`builder.Ignore(list => list.Totals)`) or stored on purpose for SQL (`line_total`), with a comment.
@@ -58,7 +58,7 @@ builder
     .OnDelete(DeleteBehavior.Cascade);
 ```
 
-- **Cascade** when the row means nothing without the other aggregate (a list without its owner, a membership without its user, an invitation without its list).
+- **Cascade** when the row means nothing without the other aggregate (a list without its owner, a membership without its user, a list's link without its invitation). A cascade only reaches rows that hold the key: deleting a list deletes its links, and the use case deletes the invitations.
 - **No foreign key, a plain id** when the row must outlive the other aggregate (`ShoppingListItem.AddedBy`/`CheckedBy`: an item stays when its author leaves, shown as a former member), with a comment.
 - **A join entity** (a person on a list) is a child of the aggregate that owns the relation, with a composite key (`HasKey(member => new { member.ShoppingListId, member.UserId })`), not a many-to-many skip navigation.
 - Never a navigation from one root to another, and never `Include` across aggregates.
@@ -66,7 +66,7 @@ builder
 ## Query services
 For lists, pages and read models that don't need the aggregate (AGENTS.md §4):
 - The interface is in the use case's folder (`IListShoppingListsQueryService`); the class is `Data/Queries/<Name>QueryService.cs`, registered as scoped in `InfrastructureServiceExtensions`, keeping the context in `private readonly ApplicationDatabaseContext _db = db;`.
-- `FromSqlRaw` selects **every mapped column** by its snake_case name and filters with `WHERE`; input goes only through `{0}` placeholders, never interpolated. Ordering, paging, the DTO projection and the count are LINQ on top, with a stable order.
+- `FromSqlRaw` selects **every mapped column** by its snake_case name and filters with `WHERE`; input goes only through `{0}` placeholders, never interpolated. Ordering, paging, the DTO projection and the count are LINQ on top, with a stable order: the entity's `ApplyOrdering(sort)` extension (`Data/Queries/UserQueryExtensions.cs`), which ends with the id.
 - `AsNoTracking()`, the request's `CancellationToken`, and a bounded page size.
 
 ## Migrations
@@ -82,7 +82,7 @@ Never edit an applied migration; add a new one. Never rename a table or column w
 
 ## The save pipeline
 - Interceptors run in their registration order: `TimestampInterceptor` (timestamps, and the root's `UpdatedAtUtc` when only a child changed), `OptimisticLockInterceptor` (raises `Version` on every save that changes the aggregate), `EventDispatchInterceptor` (publishes domain events after the save). Keep that order when adding one.
-- `EntityFrameworkRepository<T>.SaveChangesAsync` translates `DbUpdateConcurrencyException` into `ConcurrencyConflictException` and a unique violation into `UniqueConstraintViolationException` ([results and exceptions](results-and-exceptions.md)). Never let an EF or Npgsql exception type leak into UseCases.
+- A save that loses a race throws EF Core's `DbUpdateConcurrencyException`, which `ConcurrencyConflictMiddleware` (Web) answers with 409 ([results and exceptions](results-and-exceptions.md)). Never name an EF or Npgsql exception type in UseCases.
 - Code that opens its own transaction runs it inside `Database.CreateExecutionStrategy().ExecuteAsync(...)` (Aspire's retrying strategy); a single `SaveChanges` needs nothing.
 
 ## Other adapters
