@@ -191,7 +191,7 @@ public partial class ConventionTests
         && type.GetInterfaces()
             .Any(i =>
                 i.IsGenericType
-                && i.GetGenericTypeDefinition().FullName == "Mediator.INotificationHandler`1"
+                && i.GetGenericTypeDefinition() == typeof(Mediator.INotificationHandler<>)
                 && typeof(Redakas.SharedKernel.IDomainEvent).IsAssignableFrom(
                     i.GetGenericArguments()[0]
                 )

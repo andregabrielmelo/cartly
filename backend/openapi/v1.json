@@ -2268,6 +2268,7 @@
       },
       "CurrentUserResponse": {
         "type": "object",
+        "description": "The signed-in caller's profile and permissions.",
         "additionalProperties": false,
         "required": [
           "id",
