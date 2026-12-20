@@ -43,10 +43,11 @@ It runs on pushes to `main`/`develop`, on PRs into them that touch `frontend/**`
 
 It runs on every push to `main`, which happens when a `release/*` or `hotfix/*` PR merges. It follows [Aspire's app lifecycle](https://aspire.dev/deployment/app-lifecycle/): CI builds and pushes, and the server only pulls and runs. The first job, **`Publish`**:
 1. Restores the Aspire CLI from the tool manifest (`backend/.config/dotnet-tools.json`, pinned, kept current by Dependabot), instead of `curl | bash`.
-2. Logs in to `ghcr.io` with the workflow's `GITHUB_TOKEN` (`packages: write`).
-3. Runs `aspire do push`. It builds `web`, `migrations` and `angular` and pushes them as `ghcr.io/<owner>/<repo>/<name>:<commit SHA>`. The AppHost reads the tag from `Deployment__ImageTag` and the registry from the `registry-endpoint` and `registry-repository` parameters (`Parameters__registry_endpoint`, `Parameters__registry_repository`, lowercased for GHCR).
-4. Runs `aspire publish` and uploads `docker-compose.yaml` with `env.template` as the `deployment-<sha>` artifact, kept 90 days. The template is the `.env` it writes with every variable blank. The step fails rather than upload a `.env` with values in it, since anyone signed in to GitHub can download a public repository's artifacts.
-5. Writes the image references and the deploy commands to the run's summary.
+2. Restores the solution (`dotnet restore Cartly.slnx --locked-mode`). The `migrations` image is an EF migration bundle, which `aspire do push` makes by running `dotnet ef` on the API and Infrastructure projects, and that needs their NuGet assets (NETSDK1004 without them).
+3. Logs in to `ghcr.io` with the workflow's `GITHUB_TOKEN` (`packages: write`). A package that already exists, such as one first pushed by hand, also has to list this repository with the Write role under its Package settings, Manage Actions access, or the push fails with `permission_denied: write_package`.
+4. Runs `aspire do push`. It builds `web`, `migrations` and `angular` and pushes them as `ghcr.io/<owner>/<repo>/<name>:<commit SHA>`. The AppHost reads the tag from `Deployment__ImageTag` and the registry from the `registry-endpoint` and `registry-repository` parameters (`Parameters__registry_endpoint`, `Parameters__registry_repository`, lowercased for GHCR).
+5. Runs `aspire publish` and uploads `docker-compose.yaml` with `env.template` as the `deployment-<sha>` artifact, kept 90 days. The template is the `.env` it writes with every variable blank. The step fails rather than upload a `.env` with values in it, since anyone signed in to GitHub can download a public repository's artifacts.
+6. Writes the image references and the deploy commands to the run's summary.
 
 Then **`Deploy`**, which skips until the repository variable `DEPLOY_HOST` is set:
 1. Downloads the run's `deployment-<sha>` artifact. The job has no token (`permissions: {}`): an artifact of the same run needs none.
