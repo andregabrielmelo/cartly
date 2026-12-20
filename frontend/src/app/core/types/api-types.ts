@@ -555,6 +555,7 @@ export interface components {
       totalPages: number;
     };
     ListUsersRequest: Record<string, never>;
+    /** @description The signed-in caller's profile and permissions. */
     CurrentUserResponse: {
       /** Format: int32 */
       id: number;

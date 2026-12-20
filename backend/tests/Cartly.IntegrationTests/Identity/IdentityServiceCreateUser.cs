@@ -197,7 +197,7 @@ public class IdentityServiceCreateUser(PostgresDatabaseFixture database)
             .ToListAsync(TestContext.Current.CancellationToken);
 
         roles.ShouldBe(
-            Role.List.Select(role => new { Id = role.Value, Name = (string?)role.Name }),
+            Role.List.Select(role => new { Id = role.Value, Name = role.Name }),
             ignoreOrder: true
         );
     }

@@ -73,7 +73,7 @@ public class InvitationCreatedEventHandlerHandle
                 Arg.Any<ISingleResultSpecification<ShoppingList>>(),
                 Arg.Any<CancellationToken>()
             )
-            .Returns((ShoppingList?)null);
+            .Returns(default(ShoppingList));
 
         await Handle(EmailAddress.Create("bea@example.com"));
 
