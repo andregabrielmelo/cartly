@@ -31,6 +31,9 @@ public class ValueObjectCompareTo
     [Fact]
     public void IsZeroForEqualComponents()
     {
-        new Tagged("a").CompareTo(new Tagged("a")).ShouldBe(0);
+        var a = new Tagged("a");
+        var b = new Tagged("a");
+
+        a.CompareTo(b).ShouldBe(0);
     }
 }

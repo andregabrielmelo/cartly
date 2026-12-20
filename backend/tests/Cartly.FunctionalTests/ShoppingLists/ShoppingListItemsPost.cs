@@ -86,9 +86,10 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
 
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         await session.Client.PostAndEnsureBadRequestAsync(
             $"/shopping-lists/{list.Id}/items",
-            new StringContent(json, System.Text.Encoding.UTF8, "application/json")
+            content
         );
     }
 
@@ -115,9 +116,10 @@ public class ShoppingListItemsPost(CustomWebApplicationFactory<Program> factory)
         var (_, session) = await factory.CreateSignedInSessionAsync();
         var list = await CreateAsync(session);
 
+        using var content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
         var response = await session.Client.PostAsync(
             $"/shopping-lists/{list.Id}/items",
-            new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            content,
             TestContext.Current.CancellationToken
         );
 

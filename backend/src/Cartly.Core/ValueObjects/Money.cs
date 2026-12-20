@@ -199,6 +199,12 @@ public sealed class Money : ValueObject, IComparable<Money>
     public override string ToString() =>
         $"{Currency.Code} {Amount.ToString("F" + Currency.MinorUnits, System.Globalization.CultureInfo.InvariantCulture)}";
 
+    // Value equality is ValueObject's (GetEqualityComponents); declared here too so tools that
+    // don't read the package's source, such as CodeQL without a build, see it.
+    public override bool Equals(object? obj) => base.Equals(obj);
+
+    public override int GetHashCode() => base.GetHashCode();
+
     protected override IEnumerable<object> GetEqualityComponents()
     {
         yield return Amount;
