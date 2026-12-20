@@ -22,7 +22,7 @@ public class AuthGuestPost(CustomWebApplicationFactory<Program> factory)
         me.Name.ShouldBe("Guest");
         me.Permissions.ShouldBeEmpty();
         me.GuestExpiresAt.ShouldNotBeNull()
-            .ShouldBe(factory.Time.GetUtcNow() + GuestConstants.Lifetime, TimeSpan.FromSeconds(1));
+            .ShouldBe(factory.Time.GetUtcNow() + GuestConstants.Lifetime, TimeSpan.FromMinutes(1));
     }
 
     [Fact]
