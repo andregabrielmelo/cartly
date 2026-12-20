@@ -36,6 +36,10 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 
 ## Screenshots
 
+<p align="center">
+  <img src="docs/static/hero/cartly-flow.gif" alt="Trying Cartly as a guest: adding half a kilogram of strawberries at R$19.90/kg, which raises the list's total; checking off the eggs, which raises the cart total; and creating an invite link in the share dialog" width="800">
+</p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/static/screenshots/lists.png" alt="The lists page: a table of your lists and the ones shared with you, with their store, items in the cart, total, owner and when they changed"></td>
