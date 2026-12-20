@@ -55,7 +55,7 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 
 ## Try it
 
-Create an account at **[cartly.andremelo.me](https://cartly.andremelo.me)**, confirm your email, make a list, and share it with someone you shop with. To run your own copy, see [Running it locally](#running-it-locally).
+Open **[cartly.andremelo.me](https://cartly.andremelo.me)** and choose **Try it as a guest**: no sign-up, and you start with two sample lists, one of yours shared with a friend and one they share with you. The guest account and its lists are deleted after 24 hours, and guests invite people by link only. To keep your lists, create an account and confirm your email. To run your own copy, see [Running it locally](#running-it-locally).
 
 ## How it's built
 
