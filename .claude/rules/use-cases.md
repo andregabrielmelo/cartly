@@ -75,7 +75,7 @@ Adding or changing what the application does for one request. Model on `backend/
   ```csharp
   public record GetCurrentUserQuery(UserId UserId) : IQuery<Result<CurrentUserDto>>, ICacheable
   {
-      public string CacheKey => $"{nameof(GetCurrentUserQuery)}-v2-{UserId.Value}";
+      public string CacheKey => $"{nameof(GetCurrentUserQuery)}-v3-{UserId.Value}";
   ```
 - **Never cache a query whose handler authorizes per caller** (any shopping-list or invitation query): a hit skips the handler. Never cache a caller-dependent result under a key without the caller's id.
 - **Every write that changes a cached result removes its tags** after saving, with `HybridCache.RemoveByTagAsync`:

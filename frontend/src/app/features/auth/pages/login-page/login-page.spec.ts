@@ -12,6 +12,7 @@ describe('LoginPage', () => {
     const authService = {
       ensureSession: () => of(signedIn),
       login: vi.fn().mockReturnValue(of(undefined)),
+      signInAsGuest: vi.fn().mockReturnValue(of(undefined)),
     };
     const account = { resendConfirmation: vi.fn().mockReturnValue(of(undefined)) };
     TestBed.configureTestingModule({
@@ -40,6 +41,55 @@ describe('LoginPage', () => {
   ) {
     authService.login.mockReturnValue(throwError(() => response));
   }
+
+  function guestButton(element: HTMLElement): HTMLButtonElement {
+    return [...element.querySelectorAll('button')].find(
+      (button) => button.textContent.trim() === 'Try it as a guest',
+    )!;
+  }
+
+  it('signs in as a guest and opens the sample lists', async () => {
+    const { element, authService, navigateByUrl } = setup();
+
+    guestButton(element).click();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(authService.signInAsGuest).toHaveBeenCalled();
+    expect(navigateByUrl).toHaveBeenCalledWith('/lists');
+  });
+
+  it('signs in as a guest and goes back to the page the user came from', async () => {
+    const { page, navigateByUrl } = setup(false, '/invite');
+
+    await page.tryAsGuest();
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/invite');
+  });
+
+  it("shows the API's message when no guest can be made", async () => {
+    const { page, authService, fixture, text } = setup();
+    authService.signInAsGuest.mockReturnValue(
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 503,
+            error: { detail: 'The service is temporarily unavailable. Please try again later.' },
+          }),
+      ),
+    );
+
+    await page.tryAsGuest();
+    fixture.detectChanges();
+
+    expect(text()).toContain('The service is temporarily unavailable. Please try again later.');
+  });
+
+  it('describes what a guest gets', () => {
+    const { element } = setup();
+
+    const hint = element.querySelector(`#${guestButton(element).getAttribute('aria-describedby')}`);
+    expect(hint?.textContent).toContain('deleted after 24 hours');
+  });
 
   it('sends an already signed-in user on to /home', () => {
     const { navigateByUrl } = setup(true);

@@ -36,6 +36,10 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 
 ## Screenshots
 
+<p align="center">
+  <img src="docs/static/hero/cartly-flow.gif" alt="Trying Cartly as a guest: adding half a kilogram of strawberries at R$19.90/kg, which raises the list's total; checking off the eggs, which raises the cart total; and creating an invite link in the share dialog" width="800">
+</p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/static/screenshots/lists.png" alt="The lists page: a table of your lists and the ones shared with you, with their store, items in the cart, total, owner and when they changed"></td>
@@ -55,7 +59,7 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 
 ## Try it
 
-Create an account at **[cartly.andremelo.me](https://cartly.andremelo.me)**, confirm your email, make a list, and share it with someone you shop with. To run your own copy, see [Running it locally](#running-it-locally).
+Open **[cartly.andremelo.me](https://cartly.andremelo.me)** and choose **Try it as a guest**: no sign-up, and you start with two sample lists, one of yours shared with a friend and one they share with you. The guest account and its lists are deleted after 24 hours, and guests invite people by link only. To keep your lists, create an account and confirm your email. To run your own copy, see [Running it locally](#running-it-locally).
 
 ## How it's built
 

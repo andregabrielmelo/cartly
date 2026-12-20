@@ -10,8 +10,12 @@ public class RolePermissionsFor
         Role.PermissionsFor([Role.Admin.Name]).ShouldBe(Permission.List, ignoreOrder: true);
 
     [Fact]
-    public void GivesAMemberNoPermissionsAsOwnershipIsCheckedByHandlers() =>
-        Role.PermissionsFor([Role.Member.Name]).ShouldBeEmpty();
+    public void GivesAMemberOnlyEmailInvitationsAsOwnershipIsCheckedByHandlers() =>
+        Role.PermissionsFor([Role.Member.Name]).ShouldBe([Permission.InvitationsEmail]);
+
+    [Fact]
+    public void GivesAGuestNoPermissions() =>
+        Role.PermissionsFor([Role.Guest.Name]).ShouldBeEmpty();
 
     [Fact]
     public void CombinesTheRolesWithoutDuplicates() =>

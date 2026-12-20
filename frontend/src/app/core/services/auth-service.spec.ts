@@ -9,7 +9,13 @@ import { ANTIFORGERY_TOKEN_PATH, AuthService } from './auth-service';
 import type { CurrentUser } from './current-user-service';
 import { CurrentUserService } from './current-user-service';
 
-const ada: CurrentUser = { id: 1, name: 'Ada', email: 'ada@example.com', permissions: [] };
+const ada: CurrentUser = {
+  id: 1,
+  name: 'Ada',
+  email: 'ada@example.com',
+  permissions: [],
+  guestExpiresAt: null,
+};
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -135,6 +141,29 @@ describe('AuthService', () => {
 
     expect(clear).toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith(['/auth/login']);
+  });
+
+  it('logout() can go on to another page, such as registration', () => {
+    service.logout('/auth/register');
+
+    httpMock.expectOne('api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
+
+    expect(navigate).toHaveBeenCalledWith(['/auth/register']);
+  });
+
+  it('signInAsGuest() signs in a new guest, forgets the old profile and fetches an antiforgery token', () => {
+    let done = false;
+    service.signInAsGuest().subscribe(() => (done = true));
+
+    const guest = httpMock.expectOne('api/auth/guest');
+    expect(guest.request.method).toBe('POST');
+    guest.flush(null, { status: 204, statusText: 'No Content' });
+    expect(clear).toHaveBeenCalled();
+
+    httpMock
+      .expectOne(ANTIFORGERY_TOKEN_PATH)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    expect(done).toBe(true);
   });
 
   it('logout() forgets the user even if the API fails', () => {

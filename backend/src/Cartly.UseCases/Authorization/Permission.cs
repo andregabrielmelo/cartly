@@ -21,6 +21,15 @@ public sealed class Permission : SmartEnum<Permission, string>
     /// <summary>Delete users.</summary>
     public static readonly Permission UsersDelete = new(nameof(UsersDelete), "users:delete");
 
+    /// <summary>
+    /// Invite someone to a list by email, which sends them an email. Every registered account
+    /// has it; guests don't, so a throwaway account can't make Cartly email any address (ADR 048).
+    /// </summary>
+    public static readonly Permission InvitationsEmail = new(
+        nameof(InvitationsEmail),
+        "invitations:email"
+    );
+
     private Permission(string name, string value)
         : base(name, value) { }
 }

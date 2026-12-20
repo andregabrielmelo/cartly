@@ -1,3 +1,4 @@
+using Cartly.UseCases.ShoppingLists;
 using Cartly.Web.Endpoints.Invitations;
 using static Cartly.FunctionalTests.Invitations.SharingApi;
 using static Cartly.FunctionalTests.ShoppingLists.ShoppingListApi;
@@ -41,6 +42,39 @@ public class InvitationsPost(CustomWebApplicationFactory<Program> factory)
         var session = new TestSession(factory);
         (await session.LoginAsync(bea.Email.Address)).EnsureSuccessStatusCode();
         (await AcceptAsync(session, list.Id, created.Token)).EnsureSuccessStatusCode();
+    }
+
+    [Fact]
+    public async Task RefusesAGuestsEmailInvitationWithoutSendingIt()
+    {
+        var guest = new TestSession(factory);
+        (await guest.SignInAsGuestAsync()).EnsureSuccessStatusCode();
+        var list = await CreateAsync(guest);
+        var email = $"bea-{Guid.NewGuid():N}@example.com";
+
+        var response = await guest.Client.PostAsJsonAsync(
+            $"/shopping-lists/{list.Id}/invitations",
+            new { email },
+            TestContext.Current.CancellationToken
+        );
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await ProblemDetail.OfAsync(response)).ShouldBe(
+            ShoppingListErrors.EmailInviteNotAllowed.Description
+        );
+        factory.EmailSender.Sent.ShouldNotContain(message => message.To == email);
+    }
+
+    [Fact]
+    public async Task LetsAGuestCreateAnInviteLink()
+    {
+        var guest = new TestSession(factory);
+        (await guest.SignInAsGuestAsync()).EnsureSuccessStatusCode();
+        var list = await CreateAsync(guest);
+
+        var created = await InviteAsync(guest, list.Id, new { });
+
+        created.Token.ShouldNotBeNullOrEmpty();
     }
 
     [Theory]

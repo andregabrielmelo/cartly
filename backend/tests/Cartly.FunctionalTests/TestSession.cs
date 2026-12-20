@@ -63,6 +63,18 @@ public sealed class TestSession
         return response;
     }
 
+    /// <summary>Signs in as a new guest ("Try it as a guest"), then fetches an antiforgery token.</summary>
+    public async Task<HttpResponseMessage> SignInAsGuestAsync()
+    {
+        var response = await Client.PostAsync("/auth/guest", null);
+        if (response.IsSuccessStatusCode)
+        {
+            await FetchAntiforgeryTokenAsync();
+        }
+
+        return response;
+    }
+
     public async Task FetchAntiforgeryTokenAsync() =>
         (await Client.GetAsync("/auth/antiforgery-token")).EnsureSuccessStatusCode();
 

@@ -1,9 +1,17 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
 using Cartly.Core.ValueObjects;
+using Cartly.UseCases.Authorization;
+using Cartly.UseCases.Constants;
 
 namespace Cartly.UseCases.Users.GetCurrent;
 
-public record CurrentUserDto(UserId Id, UserName Name, EmailAddress Email);
+/// <param name="GuestExpiresAtUtc">When a guest account is deleted with its lists; <c>null</c> for a registered account (ADR 048).</param>
+public record CurrentUserDto(
+    UserId Id,
+    UserName Name,
+    EmailAddress Email,
+    DateTimeOffset? GuestExpiresAtUtc
+);
 
 /// <summary>
 /// The caller's own profile, with their account's email. <c>NotFound</c> when the user was
@@ -28,6 +36,12 @@ public class GetCurrentUserHandler(IRepository<User> repository, IIdentityServic
         if (account is null)
             return UserErrors.NotFound;
 
-        return new CurrentUserDto(user.Id, user.Name, account.Email);
+        var isGuest = account.Roles.Contains(Role.Guest.Name, StringComparer.Ordinal);
+        return new CurrentUserDto(
+            user.Id,
+            user.Name,
+            account.Email,
+            isGuest ? user.CreatedAtUtc + GuestConstants.Lifetime : null
+        );
     }
 }

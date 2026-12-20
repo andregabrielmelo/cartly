@@ -16,59 +16,66 @@
           <p class="text-destructive" role="alert">{{ message }}</p>
         }
 
-        <section aria-labelledby="invite-email-heading" class="grid grid-cols-1 gap-2">
-          <h3 id="invite-email-heading" class="font-medium">Invite by email</h3>
-          <form
-            novalidate
-            (submit)="inviteByEmail($event)"
-            aria-label="Invite by email"
-            class="grid grid-cols-1 gap-1"
-          >
-            <div class="flex gap-2">
-              <input
-                hlmInput
-                id="invite-email"
-                type="email"
-                autocomplete="off"
-                aria-label="Email address"
-                placeholder="name@example.com"
-                class="min-w-0 flex-1"
-                [formField]="emailForm.email"
-                aria-describedby="invite-email-errors"
-              />
-              <button hlmBtn type="submit" [disabled]="emailForm().submitting()">
-                <ng-icon name="lucideMail" aria-hidden="true" />
-                Invite
-              </button>
-            </div>
-            <app-field-errors [field]="emailForm.email" for="invite-email" />
-          </form>
-          <p class="text-muted-foreground text-xs">
-            They get an email with a link; only their account can use it. It expires in 7 days.
-          </p>
-
-          @if (emailed(); as invite) {
-            <div class="bg-muted grid grid-cols-1 gap-2 rounded-lg p-3" role="status">
-              <p class="break-words">
-                If the email doesn't reach {{ invite.address }}, send them this link yourself:
-              </p>
+        @if (canInviteByEmail()) {
+          <section aria-labelledby="invite-email-heading" class="grid grid-cols-1 gap-2">
+            <h3 id="invite-email-heading" class="font-medium">Invite by email</h3>
+            <form
+              novalidate
+              (submit)="inviteByEmail($event)"
+              aria-label="Invite by email"
+              class="grid grid-cols-1 gap-1"
+            >
               <div class="flex gap-2">
-                <label class="sr-only" for="emailed-link">Invite link</label>
                 <input
                   hlmInput
-                  id="emailed-link"
-                  readonly
-                  [value]="invite.link"
+                  id="invite-email"
+                  type="email"
+                  autocomplete="off"
+                  aria-label="Email address"
+                  placeholder="name@example.com"
                   class="min-w-0 flex-1"
+                  [formField]="emailForm.email"
+                  aria-describedby="invite-email-errors"
                 />
-                <button hlmBtn variant="outline" type="button" (click)="copy(invite.link)">
-                  <ng-icon name="lucideCopy" aria-hidden="true" />
-                  Copy invite link
+                <button hlmBtn type="submit" [disabled]="emailForm().submitting()">
+                  <ng-icon name="lucideMail" aria-hidden="true" />
+                  Invite
                 </button>
               </div>
-            </div>
-          }
-        </section>
+              <app-field-errors [field]="emailForm.email" for="invite-email" />
+            </form>
+            <p class="text-muted-foreground text-xs">
+              They get an email with a link; only their account can use it. It expires in 7 days.
+            </p>
+
+            @if (emailed(); as invite) {
+              <div class="bg-muted grid grid-cols-1 gap-2 rounded-lg p-3" role="status">
+                <p class="break-words">
+                  If the email doesn't reach {{ invite.address }}, send them this link yourself:
+                </p>
+                <div class="flex gap-2">
+                  <label class="sr-only" for="emailed-link">Invite link</label>
+                  <input
+                    hlmInput
+                    id="emailed-link"
+                    readonly
+                    [value]="invite.link"
+                    class="min-w-0 flex-1"
+                  />
+                  <button hlmBtn variant="outline" type="button" (click)="copy(invite.link)">
+                    <ng-icon name="lucideCopy" aria-hidden="true" />
+                    Copy invite link
+                  </button>
+                </div>
+              </div>
+            }
+          </section>
+        } @else {
+          <p class="text-muted-foreground">
+            Guest accounts can't invite people by email. Create an invite link below and send it
+            yourself.
+          </p>
+        }
 
         <section aria-labelledby="people-heading" class="grid grid-cols-1 gap-2">
           <h3 id="people-heading" class="font-medium">People with access</h3>

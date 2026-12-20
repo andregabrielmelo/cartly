@@ -17,7 +17,7 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217012141_SplitInvitationsFromLists";
+    public override string LastMigrationId => "20261220151627_AddGuestRole";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -448,6 +448,13 @@ partial class ApplicationDatabaseContextModelSnapshot : ModelSnapshot
                         ConcurrencyStamp = "8d9a5c5e-3f71-4b0e-9c5a-0a6e2f0c1a01",
                         Name = "Admin",
                         NormalizedName = "ADMIN"
+                    },
+                    new
+                    {
+                        Id = 3,
+                        ConcurrencyStamp = "5e0c7a93-1b4f-4d2e-a6c8-9f3b2d1e0c03",
+                        Name = "Guest",
+                        NormalizedName = "GUEST"
                     },
                     new
                     {

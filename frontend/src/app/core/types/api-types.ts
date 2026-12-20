@@ -292,6 +292,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/auth/guest': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Sign in as a guest
+     * @description Creates a guest account with two sample lists, one shared with a made-up friend and one they share back, and sets the session cookie. The account and its lists are deleted after 24 hours. Guests can't invite people by email.
+     */
+    post: operations['CartlyWebEndpointsGuestsCreateCreateGuestEndpoint'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/auth/reset-password': {
     parameters: {
       query?: never;
@@ -563,6 +583,11 @@ export interface components {
       email: string;
       /** @description What the caller may do - lets clients show or hide actions. The API still enforces every permission itself. */
       permissions: string[];
+      /**
+       * Format: date-time
+       * @description For a guest account, when it is deleted with its lists; null for a registered account.
+       */
+      guestExpiresAt?: string | null;
     };
     GetUserByIdRequest: Record<string, never>;
     DeleteUserRequest: Record<string, never>;
@@ -1354,7 +1379,8 @@ export interface operations {
            *       "email": "sample@example.com",
            *       "permissions": [
            *         "users:read"
-           *       ]
+           *       ],
+           *       "guestExpiresAt": null
            *     }
            */
           'application/json': components['schemas']['CurrentUserResponse'];
@@ -2282,6 +2308,42 @@ export interface operations {
       };
       /** @description Too many invitations; try again later */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+    };
+  };
+  CartlyWebEndpointsGuestsCreateCreateGuestEndpoint: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Signed in as a new guest; the response sets the session cookie */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too many guests from this address */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['ProblemDetails'];
+        };
+      };
+      /** @description Too many guest accounts exist right now */
+      503: {
         headers: {
           [name: string]: unknown;
         };

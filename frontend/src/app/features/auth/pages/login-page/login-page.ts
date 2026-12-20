@@ -8,6 +8,7 @@ import { HlmCardImports } from '@spartan-ng/helm/card';
 import { HlmInput } from '@spartan-ng/helm/input';
 import { HlmInputGroupImports } from '@spartan-ng/helm/input-group';
 import { HlmLabel } from '@spartan-ng/helm/label';
+import { HlmSeparator } from '@spartan-ng/helm/separator';
 import { firstValueFrom } from 'rxjs';
 import { problemMessage } from '../../../../core/types/problem';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -19,7 +20,8 @@ import { ResendConfirmation } from '../../components/resend-confirmation/resend-
 
 /**
  * Sign-in. Goes on to `returnUrl` (set by authGuard), or /home. Signing in with an unconfirmed
- * email offers to send the confirmation link again.
+ * email offers to send the confirmation link again. "Try it as a guest" signs in a throwaway
+ * account with sample lists instead, and opens them (or `returnUrl`).
  */
 @Component({
   selector: 'app-login-page',
@@ -33,6 +35,7 @@ import { ResendConfirmation } from '../../components/resend-confirmation/resend-
     HlmInput,
     HlmLabel,
     HlmInputGroupImports,
+    HlmSeparator,
     RevealToggle,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,6 +53,8 @@ export class LoginPage implements OnInit {
   readonly errorMessage = signal<string | null>(null);
   /** Signing in was refused until the email is confirmed. */
   readonly needsConfirmation = signal(false);
+  /** A guest account is being made. */
+  protected readonly startingGuest = signal(false);
 
   readonly model = signal({ email: '', password: '' });
   readonly form = form(this.model, (path) => {
@@ -96,6 +101,24 @@ export class LoginPage implements OnInit {
         return fieldErrors;
       }
     });
+  }
+
+  async tryAsGuest(): Promise<void> {
+    this.errorMessage.set(null);
+    this.needsConfirmation.set(false);
+    this.startingGuest.set(true);
+    try {
+      await firstValueFrom(this.authService.signInAsGuest(), { defaultValue: undefined });
+      const returnUrl = this.returnUrl();
+      await this.router.navigateByUrl(returnUrl ? safeReturnUrl(returnUrl) : '/lists');
+    } catch (error) {
+      if (!(error instanceof HttpErrorResponse)) {
+        throw error;
+      }
+      this.errorMessage.set(problemMessage(error, 'Could not start a guest session. Try again.'));
+    } finally {
+      this.startingGuest.set(false);
+    }
   }
 
   private goOn(): void {
