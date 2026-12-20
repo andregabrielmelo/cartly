@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ShoppingListShareDialog } from './shopping-list-share-dialog';
+import { Permission } from '../../../../core/enums/permissions';
+import { CurrentUserService } from '../../../../core/services/current-user-service';
 import type { Invitation, ShoppingList } from '../../types/shopping-lists-model';
 import { aList } from '../../testing/shopping-lists-testing';
 import { button, dialog, option } from '../../../../shared/testing/overlay';
@@ -30,10 +32,21 @@ describe('ShoppingListShareDialog', () => {
 
   const invitationsUrl = 'api/shopping-lists/list-1/invitations';
 
-  async function setup(list: ShoppingList, invitations: Invitation[] = []) {
+  async function setup(
+    list: ShoppingList,
+    invitations: Invitation[] = [],
+    permissions: string[] = [Permission.InvitationsEmail],
+  ) {
     TestBed.configureTestingModule({
       imports: [ShoppingListShareDialog],
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: CurrentUserService,
+          useValue: { hasPermission: (permission: string) => permissions.includes(permission) },
+        },
+      ],
     });
     const fixture = TestBed.createComponent(ShoppingListShareDialog);
     const httpMock = TestBed.inject(HttpTestingController);
@@ -253,6 +266,14 @@ describe('ShoppingListShareDialog', () => {
       expect(toastTitles()).toEqual(['Revoked the link']);
       expect(element.querySelector('ul[aria-label="Open invite links"]')).toBeNull();
     });
+  });
+
+  it('offers a guest only an invite link, since guests cannot send email', async () => {
+    const { element } = await setup(aList(), [], []);
+
+    expect(element.querySelector('form[aria-label="Invite by email"]')).toBeNull();
+    expect(element.textContent).toContain("Guest accounts can't invite people by email.");
+    expect(button(element, 'Create link')).toBeDefined();
   });
 
   it('removes a member once confirmed and hands the changed list back', async () => {

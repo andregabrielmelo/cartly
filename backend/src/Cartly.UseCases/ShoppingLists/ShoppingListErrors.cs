@@ -69,6 +69,11 @@ public static class ShoppingListErrors
         "Only the list's owner can invite people."
     );
 
+    /// <summary>A caller without <c>invitations:email</c>, which only guests lack (ADR 048).</summary>
+    public static readonly Error EmailInviteNotAllowed = Result.Forbidden(
+        "Guest accounts can't invite people by email. Create an invite link instead."
+    );
+
     public static readonly Error OwnerOnlyListInvitations = Result.Forbidden(
         "Only the list's owner can see its invitations."
     );

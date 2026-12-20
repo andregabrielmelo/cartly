@@ -71,8 +71,10 @@ public static class OptionConfigurations
                     && limits.AuthenticatedPermitLimit > 0
                     && limits.AnonymousPermitLimit > 0
                     && limits.AuthenticationPermitLimit > 0
-                    && limits.InvitationPermitLimit > 0,
-                "RateLimiting needs a positive Window and permit limits."
+                    && limits.InvitationPermitLimit > 0
+                    && limits.GuestPermitLimit > 0
+                    && limits.GuestWindow > TimeSpan.Zero,
+                "RateLimiting needs positive windows and permit limits."
             )
             .ValidateOnStart();
 

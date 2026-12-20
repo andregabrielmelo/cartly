@@ -12,6 +12,8 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { FormField, email, form, required, submit } from '@angular/forms/signals';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideCopy, lucideLink, lucideMail, lucideUserMinus } from '@ng-icons/lucide';
+import { Permission } from '../../../../core/enums/permissions';
+import { CurrentUserService } from '../../../../core/services/current-user-service';
 import { toast } from '@spartan-ng/brain/sonner';
 import type { HlmAlertDialog } from '@spartan-ng/helm/alert-dialog';
 import { HlmAlertDialogImports } from '@spartan-ng/helm/alert-dialog';
@@ -69,6 +71,7 @@ export const LinkDays = [1, 7, 30] as const;
 })
 export class ShoppingListShareDialog {
   private readonly service = inject(ShoppingListsService);
+  private readonly currentUser = inject(CurrentUserService);
 
   private readonly dialog = viewChild.required(HlmDialog);
 
@@ -107,6 +110,11 @@ export class ShoppingListShareDialog {
   /** Invite links still usable. */
   protected readonly openLinks = computed(() =>
     this.openInvitations().filter((invitation) => !invitation.inviteeEmail),
+  );
+
+  /** Guests can't make Cartly send email, so they invite by link only (the API refuses too). */
+  protected readonly canInviteByEmail = computed(() =>
+    this.currentUser.hasPermission(Permission.InvitationsEmail),
   );
 
   protected readonly error = signal<string | null>(null);

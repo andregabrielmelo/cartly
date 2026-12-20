@@ -30,6 +30,20 @@ public interface IIdentityService
     );
 
     /// <summary>
+    /// Creates a guest's profile and account (ADR 048), in <see cref="Role.Guest"/>, in one
+    /// transaction, so no guest exists outside the role that gets it deleted. The account has a
+    /// made-up address at <see cref="Constants.GuestConstants.EmailDomain"/>, counts as confirmed,
+    /// and has no password: it can only ever be signed in with <see cref="SignInAsync"/>.
+    /// </summary>
+    Task<Result<UserId>> CreateGuestAsync(UserName name, CancellationToken cancellationToken);
+
+    /// <summary>The profiles of every account in <paramref name="role"/>.</summary>
+    Task<IReadOnlyList<UserId>> ListUserIdsInRoleAsync(
+        Role role,
+        CancellationToken cancellationToken
+    );
+
+    /// <summary>
     /// Adds the account to <paramref name="roles"/>, skipping those it already has. A role listed
     /// twice is a caller's mistake, refused with <c>Error</c> before anything changes;
     /// <see cref="Users.UserErrors.NotFound"/> for an unknown user. The other sessions get the new permissions at their

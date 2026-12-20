@@ -4,10 +4,16 @@ namespace Cartly.FunctionalTests.User;
 public class UserMe(CustomWebApplicationFactory<Program> factory)
     : IClassFixture<CustomWebApplicationFactory<Program>>
 {
-    public sealed record MeBody(int Id, string Name, string Email, List<string> Permissions);
+    public sealed record MeBody(
+        int Id,
+        string Name,
+        string Email,
+        List<string> Permissions,
+        DateTimeOffset? GuestExpiresAt
+    );
 
     [Fact]
-    public async Task ReturnsTheSignedInUserWithoutPermissionsForAMember()
+    public async Task ReturnsTheSignedInMemberWhoMayOnlyInviteByEmail()
     {
         var (user, session) = await factory.CreateSignedInSessionAsync();
 
@@ -15,7 +21,8 @@ public class UserMe(CustomWebApplicationFactory<Program> factory)
 
         me.Id.ShouldBe(user.Id.Value);
         me.Email.ShouldBe(user.Email.Address);
-        me.Permissions.ShouldBeEmpty();
+        me.Permissions.ShouldBe([Permission.InvitationsEmail.Value]);
+        me.GuestExpiresAt.ShouldBeNull();
     }
 
     [Fact]

@@ -357,7 +357,8 @@
                   "email": "sample@example.com",
                   "permissions": [
                     "users:read"
-                  ]
+                  ],
+                  "guestExpiresAt": null
                 }
               }
             }
@@ -1620,6 +1621,41 @@
         ]
       }
     },
+    "/auth/guest": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Sign in as a guest",
+        "description": "Creates a guest account with two sample lists, one shared with a made-up friend and one they share back, and sets the session cookie. The account and its lists are deleted after 24 hours. Guests can't invite people by email.",
+        "operationId": "CartlyWebEndpointsGuestsCreateCreateGuestEndpoint",
+        "responses": {
+          "204": {
+            "description": "Signed in as a new guest; the response sets the session cookie"
+          },
+          "429": {
+            "description": "Too many guests from this address",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Too many guest accounts exist right now",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/reset-password": {
       "post": {
         "tags": [
@@ -2293,6 +2329,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "guestExpiresAt": {
+            "type": "string",
+            "description": "For a guest account, when it is deleted with its lists; null for a registered account.",
+            "format": "date-time",
+            "nullable": true
           }
         }
       },

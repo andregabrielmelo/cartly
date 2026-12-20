@@ -6,7 +6,7 @@ weight: 140
 # ADR 014: Rate limiting
 
 ## Status
-Accepted. The file name still says "security headers": an earlier version of this decision also had the API send response headers, and that part was dropped (see Consequences).
+Accepted. The file name still says "security headers": an earlier version of this decision also had the API send response headers, and that part was dropped (see Consequences). Amended by [ADR 048]({{< relref "architecture-decisions/adr-048-guest-accounts" >}}): a `guests` policy limits guest accounts per client address and hour.
 
 **Update (2026-12-07, FastEndpoints 9.0):** `/_test_url_cache_`, listed under Consequences, is no longer mapped: FastEndpoints 9.0 maps it only when `FastEndpoints:ExposeTestUrlCache` is `true`, which Cartly never sets ([ADR 012]({{< relref "adr-012-jwt-authentication-fastendpoints" >}})'s update).
 

@@ -8,6 +8,7 @@ import { ShoppingListDetailPage } from './shopping-list-detail-page';
 import type { ShoppingList } from '../../types/shopping-lists-model';
 import { aList, anItem } from '../../testing/shopping-lists-testing';
 import { CurrentUserService } from '../../../../core/services/current-user-service';
+import { Permission } from '../../../../core/enums/permissions';
 import {
   button,
   dialog,
@@ -32,7 +33,13 @@ describe('ShoppingListDetailPage', () => {
         {
           provide: CurrentUserService,
           useValue: {
-            profile: signal({ id: userId, name: 'Someone', email: '', permissions: [] }),
+            profile: signal({
+              id: userId,
+              name: 'Someone',
+              email: '',
+              permissions: [Permission.InvitationsEmail],
+            }),
+            hasPermission: (permission: string) => permission === Permission.InvitationsEmail,
           },
         },
       ],

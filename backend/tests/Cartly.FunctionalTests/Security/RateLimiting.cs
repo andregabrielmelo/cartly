@@ -7,6 +7,7 @@ public sealed class LowRateLimitsFactory : CustomWebApplicationFactory<Program>
 {
     public const int AuthenticationPermitLimit = 3;
     public const int AuthenticatedPermitLimit = 3;
+    public const int GuestPermitLimit = 2;
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -19,6 +20,32 @@ public sealed class LowRateLimitsFactory : CustomWebApplicationFactory<Program>
             "RateLimiting:AuthenticatedPermitLimit",
             AuthenticatedPermitLimit.ToString(CultureInfo.InvariantCulture)
         );
+        builder.UseSetting(
+            "RateLimiting:GuestPermitLimit",
+            GuestPermitLimit.ToString(CultureInfo.InvariantCulture)
+        );
+    }
+}
+
+/// <summary>The <c>guests</c> policy: a few guest accounts per client address and hour (ADR 048).</summary>
+[Trait(TestCategories.Name, TestCategories.RequiresDocker)]
+public class RateLimitingGuestsPolicy(LowRateLimitsFactory factory)
+    : IClassFixture<LowRateLimitsFactory>
+{
+    [Fact]
+    public async Task AnswersTooManyRequestsOnceTheLimitIsReached()
+    {
+        HttpResponseMessage? last = null;
+        for (var attempt = 0; attempt <= LowRateLimitsFactory.GuestPermitLimit; attempt++)
+        {
+            last = await factory
+                .CreateClient()
+                .PostAsync("/auth/guest", null, TestContext.Current.CancellationToken);
+        }
+
+        last.ShouldNotBeNull();
+        last.StatusCode.ShouldBe(HttpStatusCode.TooManyRequests);
+        last.Headers.RetryAfter.ShouldNotBeNull();
     }
 }
 

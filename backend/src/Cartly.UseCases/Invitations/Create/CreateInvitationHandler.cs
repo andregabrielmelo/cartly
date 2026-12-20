@@ -6,6 +6,7 @@ using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.Core.Aggregates.ShoppingListAggregate.Specifications;
 using Cartly.Core.ValueObjects;
 using Cartly.UseCases.Authentication;
+using Cartly.UseCases.Authorization;
 using Cartly.UseCases.ShoppingLists;
 
 namespace Cartly.UseCases.Invitations.Create;
@@ -48,6 +49,15 @@ public class CreateInvitationHandler(
         if (!list.IsOwnedBy(userId))
         {
             return ShoppingListErrors.OwnerOnlyInvite;
+        }
+        // An email invitation makes Cartly email any address the caller types; a guest, who
+        // anyone can become in one click, may only make links (ADR 048).
+        if (
+            command.InviteeEmail is not null
+            && !currentUser.HasPermission(Permission.InvitationsEmail)
+        )
+        {
+            return ShoppingListErrors.EmailInviteNotAllowed;
         }
 
         EmailAddress? inviteeEmail = null;

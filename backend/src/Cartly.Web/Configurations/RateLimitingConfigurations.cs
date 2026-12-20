@@ -25,6 +25,9 @@ public static class RateLimitingConfigurations
     /// <summary>Creating, previewing and accepting list invitations, per signed-in user (ADR 021).</summary>
     public const string InvitationsPolicy = "invitations";
 
+    /// <summary>Creating a guest account, per client address and hour (ADR 048).</summary>
+    public const string GuestsPolicy = "guests";
+
     /// <summary>The length of the IPv6 prefix a client is counted by.</summary>
     public const int IPv6PrefixLength = 64;
 
@@ -98,6 +101,14 @@ public static class RateLimitingConfigurations
                         )
                     );
 
+                    options.AddPolicy(GuestsPolicy, context =>
+                        FixedWindow(
+                            $"guests:{AddressPartition(context.Connection.RemoteIpAddress)}",
+                            settings.Value.GuestPermitLimit,
+                            settings.Value.GuestWindow
+                        )
+                    );
+
                     options.OnRejected = async (rejected, cancellationToken) =>
                     {
                         if (
@@ -120,13 +131,17 @@ public static class RateLimitingConfigurations
                             .ExecuteAsync(rejected.HttpContext);
                     };
 
-                    RateLimitPartition<string> FixedWindow(string partition, int permitLimit) =>
+                    RateLimitPartition<string> FixedWindow(
+                        string partition,
+                        int permitLimit,
+                        TimeSpan? window = null
+                    ) =>
                         RateLimitPartition.GetFixedWindowLimiter(
                             partition,
                             _ => new FixedWindowRateLimiterOptions
                             {
                                 PermitLimit = permitLimit,
-                                Window = settings.Value.Window,
+                                Window = window ?? settings.Value.Window,
                                 QueueLimit = 0,
                             }
                         );
