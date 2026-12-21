@@ -18,7 +18,7 @@
 # release .env still names again, and exits non-zero.
 set -euo pipefail
 
-deployment="${CARTLY_DEPLOYMENT:-/home/deploy/cartly}"
+deployment="${CARTLY_DEPLOYMENT:-/opt/cartly}"
 images=(WEB_IMAGE MIGRATIONS_IMAGE ANGULAR_IMAGE)
 
 fail() {
