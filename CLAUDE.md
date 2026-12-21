@@ -29,12 +29,12 @@ To run every CI check locally (restore, csharpier, build, each test project, the
 ```bash
 dotnet run --project src/Cartly.AppHost      # runs Postgres + API + frontend together via Aspire
 dotnet build Cartly.slnx
-dotnet test Cartly.slnx                      # functional tests need Docker (or Podman)
+dotnet test Cartly.slnx --max-parallel-test-modules 1  # one project at a time; functional tests need Docker (or Podman)
 dotnet test tests/Cartly.UnitTests/Cartly.UnitTests.csproj --filter "FullyQualifiedName~UserCreate"  # single class/test
 dotnet csharpier check .                          # format check (CI-enforced); `format .` to fix
 ```
 
-`dotnet test` runs on Microsoft.Testing.Platform, not VSTest (`global.json`'s `"test": { "runner": "Microsoft.Testing.Platform" }`; Microsoft.Testing.Platform 2.x no longer runs under VSTest on the .NET 10+ SDK). Its options differ: `--output Detailed` lists every test (VSTest's `--logger`), `--filter` still takes the VSTest syntax (xUnit's own are `--filter-not-trait` and the like), and a test project that runs no tests fails with exit code 8, so a filter that leaves a project empty (`--filter "Category!=RequiresDocker"` leaves `Cartly.AspireTests` none) needs `--ignore-exit-code 8`.
+`dotnet test` runs on Microsoft.Testing.Platform, not VSTest (`global.json`'s `"test": { "runner": "Microsoft.Testing.Platform" }`; Microsoft.Testing.Platform 2.x no longer runs under VSTest on the .NET 10+ SDK). Its options differ: `--output Detailed` lists every test (VSTest's `--logger`), `--filter` still takes the VSTest syntax (xUnit's own are `--filter-not-trait` and the like), `--max-parallel-test-modules 1` runs the projects one at a time (a container another project starts would make Chromium abandon a browser test's request, `net::ERR_NETWORK_CHANGED`), and a test project that runs no tests fails with exit code 8, so a filter that leaves a project empty (`--filter "Category!=RequiresDocker"` leaves `Cartly.AspireTests` none) needs `--ignore-exit-code 8`.
 
 New EF Core migration:
 

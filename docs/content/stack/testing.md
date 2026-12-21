@@ -28,7 +28,7 @@ The layering of [ADR 006]({{< relref "architecture-decisions/adr-006-testing-str
 Cartly never uses EF Core's in-memory provider. It doesn't enforce unique indexes, cascades or raw SQL the way Postgres does, so tests against it can pass while production fails.
 
 ## Configuration
-- **The runner:** `global.json` (repository root) sets `"test": { "runner": "Microsoft.Testing.Platform" }`, so `dotnet test` runs on Microsoft.Testing.Platform, not VSTest ([ADR 035]({{< relref "architecture-decisions/adr-035-microsoft-testing-platform" >}})). Its options differ: `--output Detailed` lists every test, `--filter` still takes the VSTest syntax, and a project that runs no tests exits with code 8, so a filter that empties one needs `--ignore-exit-code 8`.
+- **The runner:** `global.json` (repository root) sets `"test": { "runner": "Microsoft.Testing.Platform" }`, so `dotnet test` runs on Microsoft.Testing.Platform, not VSTest ([ADR 035]({{< relref "architecture-decisions/adr-035-microsoft-testing-platform" >}})). Its options differ: `--output Detailed` lists every test, `--filter` still takes the VSTest syntax, `--max-parallel-test-modules 1` runs the projects one at a time (CI does, so no container starts while the browser test signs in), and a project that runs no tests exits with code 8, so a filter that empties one needs `--ignore-exit-code 8`.
 - **Shared code:** `backend/tests/Shared/`, linked into the projects that need it:
   - `PostgresTestDatabase` (integration and functional) starts one Postgres container per test run, with a fresh database per test host;
   - `RedisTestCache` (functional only) starts one Redis container, and each host gets its own key prefix;
