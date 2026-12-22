@@ -16,8 +16,18 @@ public sealed class Role : SmartEnum<Role>
     /// <summary>May manage every user.</summary>
     public static readonly Role Admin = new(nameof(Admin), 1, [.. Permission.List]);
 
-    /// <summary>A registered user: may read and update their own profile. Every new account.</summary>
-    public static readonly Role Member = new(nameof(Member), 2, []);
+    /// <summary>
+    /// A registered user: may read and update their own profile, and invite people by email.
+    /// Every account made by registering.
+    /// </summary>
+    public static readonly Role Member = new(nameof(Member), 2, [Permission.InvitationsEmail]);
+
+    /// <summary>
+    /// A throwaway account made by "Try it as a guest", deleted with its lists after
+    /// <c>GuestConstants.Lifetime</c>. It may do what a member does on lists, but send no email
+    /// (ADR 048).
+    /// </summary>
+    public static readonly Role Guest = new(nameof(Guest), 3, []);
 
     private Role(string name, int value, IReadOnlyList<Permission> permissions)
         : base(name, value) => Permissions = permissions;

@@ -12,6 +12,7 @@ using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
 using Cartly.Infrastructure.Email.Templates.Invitation;
 using Cartly.Infrastructure.Email.Templates.PasswordReset;
 using Cartly.Infrastructure.Identity;
+using Cartly.Infrastructure.Jobs;
 using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
@@ -103,6 +104,9 @@ public static class InfrastructureServiceExtensions
             .Services.AddScoped(typeof(IRepository<>), typeof(EntityFrameworkRepository<>))
             .AddScoped<IListUsersQueryService, ListUsersQueryService>()
             .AddScoped<IListShoppingListsQueryService, ListShoppingListsQueryService>();
+
+        // Deletes guest accounts once they expire (ADR 048).
+        builder.Services.AddHostedService<DeleteExpiredGuestsJob>();
 
         // HybridCache, with Redis (the "cache" connection string) as its L2 (ADR 017)
         builder.AddRedisDistributedCache(

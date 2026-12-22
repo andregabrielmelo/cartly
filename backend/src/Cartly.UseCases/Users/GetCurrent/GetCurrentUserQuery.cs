@@ -8,9 +8,9 @@ namespace Cartly.UseCases.Users.GetCurrent;
 /// </summary>
 public record GetCurrentUserQuery(UserId UserId) : IQuery<Result<CurrentUserDto>>, ICacheable
 {
-    // v2: the email is cached as a string. Entries from before that don't deserialize, so a
-    // release that changes a cached shape needs a new key.
-    public string CacheKey => $"{nameof(GetCurrentUserQuery)}-v2-{UserId.Value}";
+    // v3: GuestExpiresAtUtc (v2: the email is cached as a string). Entries from before don't
+    // deserialize, so a release that changes a cached shape needs a new key.
+    public string CacheKey => $"{nameof(GetCurrentUserQuery)}-v3-{UserId.Value}";
 
     public IReadOnlyCollection<string> CacheTags => [Caching.CacheTags.User(UserId)];
 }

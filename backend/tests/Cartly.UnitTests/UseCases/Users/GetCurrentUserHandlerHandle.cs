@@ -1,4 +1,6 @@
 using Cartly.Core.Aggregates.UserAggregate.Specifications;
+using Cartly.UseCases.Authorization;
+using Cartly.UseCases.Constants;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Users.GetCurrent;
 
@@ -29,7 +31,25 @@ public class GetCurrentUserHandlerHandle
 
         var result = await Get();
 
-        result.Value.ShouldBe(new CurrentUserDto(UserId.From(1), TestUsers.Name, TestUsers.Email));
+        result.Value.ShouldBe(
+            new CurrentUserDto(UserId.From(1), TestUsers.Name, TestUsers.Email, null)
+        );
+    }
+
+    [Fact]
+    public async Task SaysWhenAGuestAccountExpires()
+    {
+        var profile = TestUsers.Saved();
+        ProfileIs(profile);
+        _identity
+            .GetUserAsync(UserId.From(1), Arg.Any<CancellationToken>())
+            .Returns(TestUsers.Account(role: Role.Guest));
+
+        var result = await Get();
+
+        result
+            .ShouldSucceed()
+            .GuestExpiresAtUtc.ShouldBe(profile.CreatedAtUtc + GuestConstants.Lifetime);
     }
 
     [Fact]

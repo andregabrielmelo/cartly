@@ -22,7 +22,8 @@ public class GetCurrentUserEndpoint(IMediator mediator, ICurrentUser currentUser
                 1,
                 "Sample User",
                 "sample@example.com",
-                [Permission.UsersRead.Value]
+                [Permission.UsersRead.Value],
+                null
             );
 
             s.Responses[200] = "Current user returned successfully";
@@ -56,7 +57,8 @@ public class GetCurrentUserEndpoint(IMediator mediator, ICurrentUser currentUser
             user.Id.Value,
             user.Name.Value,
             user.Email.Address,
-            currentUser.Permissions.Order(StringComparer.Ordinal).ToList()
+            currentUser.Permissions.Order(StringComparer.Ordinal).ToList(),
+            user.GuestExpiresAtUtc
         ));
     }
 }

@@ -14,7 +14,7 @@ public class QueryCacheKeys
     public void NamesAUserByQueryAndId()
     {
         new GetUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetUserQuery-5");
-        new GetCurrentUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetCurrentUserQuery-v2-5");
+        new GetCurrentUserQuery(UserId.From(5)).CacheKey.ShouldBe("GetCurrentUserQuery-v3-5");
     }
 
     [Fact]

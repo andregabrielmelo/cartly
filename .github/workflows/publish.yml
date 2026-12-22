@@ -58,6 +58,11 @@ jobs:
       - name: Restore the Aspire CLI
         run: dotnet tool restore
 
+      # The migration bundle (AddEFMigrations) runs `dotnet ef` on the API and Infrastructure
+      # projects, which needs their NuGet assets; nothing else restores them before the push.
+      - name: Restore dependencies
+        run: dotnet restore Cartly.slnx --locked-mode
+
       - name: Log in to GitHub's container registry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

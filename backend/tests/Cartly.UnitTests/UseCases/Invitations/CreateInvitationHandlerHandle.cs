@@ -5,9 +5,11 @@ using Cartly.Core.Aggregates.InvitationAggregate;
 using Cartly.Core.Aggregates.InvitationAggregate.Events;
 using Cartly.Core.Aggregates.ShoppingListAggregate;
 using Cartly.UseCases.Authentication;
+using Cartly.UseCases.Authorization;
 using Cartly.UseCases.Interfaces;
 using Cartly.UseCases.Invitations;
 using Cartly.UseCases.Invitations.Create;
+using Cartly.UseCases.ShoppingLists;
 using static Cartly.UnitTests.Core.ShoppingListAggregate.TestLists;
 
 namespace Cartly.UnitTests.UseCases.Invitations;
@@ -25,6 +27,7 @@ public class CreateInvitationHandlerHandle
     public CreateInvitationHandlerHandle()
     {
         _currentUser.Id.Returns(Owner);
+        _currentUser.HasPermission(Permission.InvitationsEmail.Value).Returns(true);
         _lists
             .FirstOrDefaultAsync(
                 Arg.Any<ISingleResultSpecification<ShoppingList>>(),
@@ -109,6 +112,27 @@ public class CreateInvitationHandlerHandle
                 ),
                 Arg.Any<CancellationToken>()
             );
+    }
+
+    [Fact]
+    public async Task RefusesAnEmailInvitationWithoutThePermissionToSendOne()
+    {
+        _currentUser.HasPermission(Permission.InvitationsEmail.Value).Returns(false);
+
+        var created = await Create("bea@example.com");
+
+        created.ShouldFailWith(ShoppingListErrors.EmailInviteNotAllowed);
+        await _invitations
+            .DidNotReceive()
+            .AddAsync(Arg.Any<Invitation>(), Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task LetsACallerWithoutThePermissionCreateALink()
+    {
+        _currentUser.HasPermission(Permission.InvitationsEmail.Value).Returns(false);
+
+        (await Create(null)).ShouldSucceed();
     }
 
     [Fact]
