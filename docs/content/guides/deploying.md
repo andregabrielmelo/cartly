@@ -62,7 +62,7 @@ The AppHost writes this shape as a Docker Compose deployment. Aspire runs only w
 
 ### Release (where you build)
 
-Merging a release or hotfix into `main` does this in CI: [`publish.yml`](https://github.com/andregabrielmelo/cartly/blob/main/.github/workflows/publish.yml) pushes the three images to `ghcr.io/<owner>/cartly/<name>:<commit SHA>`, attaches the Compose file and a blank `env.template` to the run (`deployment-<sha>`), and lists the image references in the run's summary. Its `Deploy` job then puts the release on the server, once [automatic deploys](#automatic-deploys) are set up; until then, run `~/cartly/deploy.sh <commit SHA>` on the server. By hand, from the repository's `backend/` (the Aspire CLI comes from the tool manifest, `dotnet tool restore`):
+Merging a release or hotfix into `main` does this in CI: [`publish.yml`](https://github.com/andregabrielmelo/cartly/blob/main/.github/workflows/publish.yml) pushes the three images to `ghcr.io/<owner>/cartly/<name>:<commit SHA>`, attaches the Compose file and a blank `env.template` to the run (`deployment-<sha>`), and lists the image references in the run's summary. Its `Deploy` job then puts the release on the server, once [automatic deploys](#automatic-deploys) are set up; until then, run `/opt/cartly/deploy.sh <commit SHA>` on the server. By hand, from the repository's `backend/` (the Aspire CLI comes from the tool manifest, `dotnet tool restore`):
 
 ```bash
 docker login ghcr.io                                         # or your registry
@@ -96,8 +96,8 @@ nginx sets `X-Forwarded-For` to the client's address (overwriting whatever the c
 Setting one up from scratch, or moving to another: see [A new server, step by step](#a-new-server-step-by-step). Day to day:
 
 - **Start or update:** `docker compose pull && docker compose up -d`. Compose starts `postgres`, runs `migrations` to completion, then starts `web`. If a migration fails, `web` isn't started: read `docker compose logs migrations`.
-- **Deploy a release:** `~/cartly/deploy.sh <commit SHA>` sets the three `*_IMAGE` lines in `.env` to that commit's images, pulls and starts them. `.env` changes only once the release is up; if it fails, the script starts the previous release again. The `Deploy` job runs the same script ([Automatic deploys](#automatic-deploys)).
-- **Roll back:** `~/cartly/deploy.sh <an older commit SHA>`, as long as the schema still suits the older version (section 4: add before you remove). Each release's SHA is in its Publish run.
+- **Deploy a release:** `/opt/cartly/deploy.sh <commit SHA>` sets the three `*_IMAGE` lines in `.env` to that commit's images, pulls and starts them. `.env` changes only once the release is up; if it fails, the script starts the previous release again. The `Deploy` job runs the same script ([Automatic deploys](#automatic-deploys)).
+- **Roll back:** `/opt/cartly/deploy.sh <an older commit SHA>`, as long as the schema still suits the older version (section 4: add before you remove). Each release's SHA is in its Publish run.
 - **The dashboard:** `docker compose port compose-dashboard 18888` prints its host port; then `ssh -L 18888:127.0.0.1:<that port> <server>`, and open `http://localhost:18888`. Its login token is in `docker compose logs compose-dashboard`. The port changes when the container is recreated.
 - **The certificate** is certbot's: its timer renews it and reloads nginx. `sudo certbot certificates` shows when it expires, and `sudo certbot renew --dry-run` tests the renewal.
 - **Check** what listens: `sudo ss -tlnp` shows nginx on 80 and 443, `docker-proxy` on `127.0.0.1:8080` and on the dashboard's port, and nothing else of the deployment's.
@@ -107,11 +107,11 @@ Setting one up from scratch, or moving to another: see [A new server, step by st
 
 After `Publish` pushes a release, its `Deploy` job connects to the server over SSH and runs [`deploy/server/deploy.sh`](https://github.com/andregabrielmelo/cartly/blob/main/deploy/server/deploy.sh) with the commit's SHA, sending the release's `docker-compose.yaml` on standard input. The job's key is good for nothing else: `authorized_keys` gives it the script as its forced command, with `restrict` (no shell, no forwarding, no terminal), and the script accepts only a commit SHA. The `deploy` user can run Docker, which is as good as root, so a CI key that could open a shell would put the server in the hands of anyone who reads the secret.
 
-The script deploys only a release whose Compose file is the server's: when the AppHost's topology changes (a new service, a new variable), it prints the difference and fails the job. Put the new `docker-compose.yaml` from the run's `deployment-<sha>` artifact on the server, add any new variable from its `env.template` to `.env`, and run `~/cartly/deploy.sh <sha>` by hand. A release that changes the schema is migrated as it's deployed, so every migration must suit the release still running (section 4: add before you remove).
+The script deploys only a release whose Compose file is the server's: when the AppHost's topology changes (a new service, a new variable), it prints the difference and fails the job. Put the new `docker-compose.yaml` from the run's `deployment-<sha>` artifact on the server, add any new variable from its `env.template` to `.env`, and run `/opt/cartly/deploy.sh <sha>` by hand. A release that changes the schema is migrated as it's deployed, so every migration must suit the release still running (section 4: add before you remove).
 
 To set it up, once the server runs ([step 9](#9-start-the-data-and-the-api)):
 
-1. **The script.** From the repository, copy it to the server and make it executable: `scp deploy/server/deploy.sh deploy@<server-ip>:~/cartly/`, then `chmod 755 ~/cartly/deploy.sh` there. Try it with the release that's running: `~/cartly/deploy.sh <its SHA>`.
+1. **The script.** From the repository, copy it to the server and make it executable: `scp deploy/server/deploy.sh deploy@<server-ip>:/opt/cartly/`, then `chmod 755 /opt/cartly/deploy.sh` there. Try it with the release that's running: `/opt/cartly/deploy.sh <its SHA>`.
 2. **The Compose file.** The server's `docker-compose.yaml` must be the one CI writes: if you published it yourself, replace it with the one in the latest Publish run's `deployment-<sha>` artifact.
 3. **A key for CI.** On your machine, make a key without a passphrase, used for nothing else:
 
@@ -122,7 +122,7 @@ To set it up, once the server runs ([step 9](#9-start-the-data-and-the-api)):
    On the server, add its public half to `~/.ssh/authorized_keys` as one line, with the forced command in front:
 
    ```text
-   restrict,command="/home/deploy/cartly/deploy.sh" ssh-ed25519 AAAA… cartly-deploy
+   restrict,command="/opt/cartly/deploy.sh" ssh-ed25519 AAAA… cartly-deploy
    ```
 
 4. **The host key**, so the job trusts only your server. On the server, over your own SSH session:
@@ -140,26 +140,26 @@ Check it by running the Publish workflow on `main` (Actions → Publish → Run 
 
 Until December 2026 the gateway held port 443 itself, with a certificate from certbot in standalone mode (port 80) copied in by a deploy hook. A server set up that way moves once, by hand: the release's Compose file changes, so the Publish run's `Deploy` job fails, printing the difference, and the old gateway keeps serving. Cartly is down from the moment its gateway leaves 443 until nginx takes it, so prepare first and then run steps 3 and 4 back to back:
 
-1. **Prepare the release.** Back up Postgres (section 7). Download the `deployment-<sha>` artifact of the first Publish run with this change, and compare its `env.template` with `~/cartly/.env`: add what's new, and delete the `GATEWAY_BINDMOUNT_0` line. Keep a copy of the old `docker-compose.yaml` and `.env`, for going back.
+1. **Prepare the release.** Back up Postgres (section 7). Download the `deployment-<sha>` artifact of the first Publish run with this change, and compare its `env.template` with `/opt/cartly/.env`: add what's new, and delete the `GATEWAY_BINDMOUNT_0` line. Keep a copy of the old `docker-compose.yaml` and `.env`, for going back.
 2. **Prepare nginx.** Check that the firewalls allow port 80. Install the packages, remove Ubuntu's default site, and copy both files of [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) to `/etc/nginx/sites-available`, as its README says, but don't link them into `sites-enabled` yet: nginx can't take 443 while the gateway holds it. Remove the old deploy hook, `sudo rm /etc/letsencrypt/renewal-hooks/deploy/cartly.sh`.
-3. **Deploy the release:** copy its `docker-compose.yaml` over `~/cartly/docker-compose.yaml` and run `~/cartly/deploy.sh <sha>`. The gateway now listens on `127.0.0.1:8080` only, and 443 is free.
+3. **Deploy the release:** copy its `docker-compose.yaml` over `/opt/cartly/docker-compose.yaml` and run `/opt/cartly/deploy.sh <sha>`. The gateway now listens on `127.0.0.1:8080` only, and 443 is free.
 4. **Enable the sites at once:** link `00-default` and `cartly.andremelo.me` into `sites-enabled`, then `sudo nginx -t && sudo systemctl reload nginx`. The certificate certbot already has keeps working.
 5. **Check** `curl -I https://cartly.andremelo.me/` (200, with the CSP and HSTS) and `curl -i https://cartly.andremelo.me/api/auth/antiforgery-token` (204 with `Set-Cookie`).
-6. **Move the renewals to nginx,** since standalone mode can't use port 80 any more: `sudo certbot certonly --nginx --force-renewal -d cartly.andremelo.me`, then `sudo certbot renew --dry-run`. Remove the old copy of the certificate: `rm -r ~/cartly/certs`.
+6. **Move the renewals to nginx,** since standalone mode can't use port 80 any more: `sudo certbot certonly --nginx --force-renewal -d cartly.andremelo.me`, then `sudo certbot renew --dry-run`. Remove the old copy of the certificate: `rm -r /opt/cartly/certs`.
 
 Other sites, such as the portfolio, can be added before or after.
 
 ### A new server, step by step
 
-For an Ubuntu server, the domain `cartly.example.com` and a `deploy` user, with the deployment in `/home/deploy/cartly`. The project's own server is `cartly.andremelo.me`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before nginx loads Cartly's site.
+For an Ubuntu server, the domain `cartly.example.com` and a `deploy` user, with the deployment in `/opt/cartly`, owned by `deploy` (step 8 creates it). The project's own server is `cartly.andremelo.me`. Run the steps in order: DNS must point at the server before certbot runs, and the certificate must exist before nginx loads Cartly's site.
 
 #### 0. Moving from an old server
 
 Skip this for a fresh start. On the old server, dump the database, then copy the dump to your machine:
 
 ```bash
-cd ~/cartly && docker compose exec -T postgres pg_dump -U postgres -Fc cartly > cartly.dump
-scp deploy@<old-server-ip>:~/cartly/cartly.dump .
+cd /opt/cartly && docker compose exec -T postgres pg_dump -U postgres -Fc cartly > cartly.dump
+scp deploy@<old-server-ip>:/opt/cartly/cartly.dump .
 ```
 
 The dump includes the `data_protection_keys` table, so sessions and emailed links keep working after the move. Redis needs no copy: it only holds cache entries. A day before, lower the DNS record's TTL to 300 seconds, so the switch is quick.
@@ -243,11 +243,11 @@ Point the `A` record (and `AAAA`, with IPv6) at the server. Wait until `dig +sho
 From the folder where you ran `aspire publish -o deploy`:
 
 ```bash
-ssh deploy@<server-ip> 'mkdir -p ~/cartly'
-scp deploy/docker-compose.yaml deploy/.env deploy@<server-ip>:~/cartly/
+ssh -t deploy@<server-ip> 'sudo install -d -o deploy -g deploy -m 0750 /opt/cartly'
+scp deploy/docker-compose.yaml deploy/.env deploy@<server-ip>:/opt/cartly/
 ```
 
-Adjust the paths if you published elsewhere. On the server, `chmod 600 ~/cartly/.env`, then check it:
+Adjust the paths if you published elsewhere. On the server, `chmod 600 /opt/cartly/.env`, then check it:
 
 - `WEB_PORT` is `8080`.
 - `COMPOSE_SUBNET` is a private subnet no other Docker network on the server uses, such as `172.30.0.0/24` (`docker network inspect $(docker network ls -q) --format '{{.Name}} {{range .IPAM.Config}}{{.Subnet}}{{end}}'` lists the taken ones).
@@ -260,7 +260,7 @@ Adjust the paths if you published elsewhere. On the server, `chmod 600 ~/cartly/
 With a dump from step 0, start Postgres alone and restore it before the migrations and the API run:
 
 ```bash
-cd ~/cartly && docker compose pull && docker compose up -d postgres
+cd /opt/cartly && docker compose pull && docker compose up -d postgres
 docker compose exec -T postgres pg_restore -U postgres -d cartly --clean --if-exists < ~/cartly.dump
 ```
 
@@ -400,5 +400,5 @@ The probes (`/alive`, `/health`) are mapped only in Development. To use them for
 - [ ] The hosting provider's firewall allows only 22, 80 and 443.
 - [ ] Nothing but the proxy is reachable from the internet; the API has no published port, and the provider's firewall drops the dashboard's.
 - [ ] Migrations ran before the API started.
-- [ ] With automatic deploys, the CI key's line in `authorized_keys` starts with `restrict,command="/home/deploy/cartly/deploy.sh"`, and its secrets are in the `production` environment.
+- [ ] With automatic deploys, the CI key's line in `authorized_keys` starts with `restrict,command="/opt/cartly/deploy.sh"`, and its secrets are in the `production` environment.
 - [ ] Postgres backups run, and a restore has been tested.

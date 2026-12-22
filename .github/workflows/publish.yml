@@ -109,7 +109,7 @@ jobs:
               echo "| \`$image\` | \`$repository/$image:$Deployment__ImageTag\` |"
             done
             echo
-            echo "The Deploy job deploys it when the \`DEPLOY_HOST\` variable is set. By hand, on the server: \`~/cartly/deploy.sh $GITHUB_SHA\`."
+            echo "The Deploy job deploys it when the \`DEPLOY_HOST\` variable is set. By hand, on the server: \`/opt/cartly/deploy.sh $GITHUB_SHA\`."
             echo "If the AppHost's topology changed, replace \`docker-compose.yaml\` with the one in this run's \`deployment-$GITHUB_SHA\` artifact first, and add any new variable from its \`env.template\`: the Deploy job refuses a release whose Compose file differs from the server's."
           } >> "$GITHUB_STEP_SUMMARY"
 

@@ -55,7 +55,7 @@ Then **`Deploy`**, which skips until the repository variable `DEPLOY_HOST` is se
 
 Both secrets live in the `production` environment, so only `Deploy` can read them, not the `Publish` job, which runs the build's NuGet and npm packages; required reviewers on that environment make each deploy wait for approval. The job-level `if` reads `vars.DEPLOY_HOST`, so it must be a repository variable: environment variables aren't known yet when the `if` is evaluated.
 
-It doesn't run the tests again: a PR merges into `main` only once `Backend` and `Frontend` pass. To deploy or roll back by hand, run `~/cartly/deploy.sh <commit SHA>` on the server. Run the workflow again from the Actions tab (Publish → Run workflow, on `main`) if a push failed. If the images' GHCR packages were first pushed by hand, give this repository write access in each package's settings (Manage Actions access), or the push is refused.
+It doesn't run the tests again: a PR merges into `main` only once `Backend` and `Frontend` pass. To deploy or roll back by hand, run `/opt/cartly/deploy.sh <commit SHA>` on the server. Run the workflow again from the Actions tab (Publish → Run workflow, on `main`) if a push failed. If the images' GHCR packages were first pushed by hand, give this repository write access in each package's settings (Manage Actions access), or the push is refused.
 
 ## `codeql.yml`
 
