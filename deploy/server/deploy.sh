@@ -6,8 +6,8 @@
 # to deploy or roll back to any published commit.
 #
 # On the server:
-#   install -m 0755 deploy.sh ~/cartly/deploy.sh
-#   ~/cartly/deploy.sh <commit SHA>
+#   install -m 0755 deploy.sh /opt/cartly/deploy.sh
+#   /opt/cartly/deploy.sh <commit SHA>
 #
 # Over SSH the commit is the command the client asked for (SSH_ORIGINAL_COMMAND). When the release's
 # docker-compose.yaml arrives on standard input, as CI sends it, the script refuses a release whose
@@ -40,7 +40,7 @@ if [[ ! -t 0 ]]; then
     cat > "$incoming"
     if [[ -s $incoming ]] && ! cmp -s "$incoming" docker-compose.yaml; then
         diff -u docker-compose.yaml "$incoming" >&2 || true
-        fail "this release's docker-compose.yaml differs from the server's (diff above). Replace it with the one in the release's deployment-$tag artifact, add any new variable from its env.template to .env, then run: ~/cartly/deploy.sh $tag"
+        fail "this release's docker-compose.yaml differs from the server's (diff above). Replace it with the one in the release's deployment-$tag artifact, add any new variable from its env.template to .env, then run: /opt/cartly/deploy.sh $tag"
     fi
 fi
 
