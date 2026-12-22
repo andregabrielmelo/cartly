@@ -13,4 +13,9 @@ All notable changes to Cartly are documented here. Format follows [Keep a Change
 - One email sender with a template per kind of email, links from `WebApp:Url`, and design principles (KISS, YAGNI, DRY, SOLID, CQS) in `AGENTS.md` and `docs/content/architecture/principles.md`.
 - Project started from [dotnet-angular-aspire-template-simple](https://github.com/andregabrielmelo/dotnet-angular-aspire-template-simple) at `e7d6364`.
 
+### Changed
+
+- The toaster loads once the browser is idle (`@defer`), which takes the initial bundle from 551 kB to 490 kB, under its 500 kB budget.
+- Test projects run one at a time (`--max-parallel-test-modules 1`), so no container starts while the browser test signs in, and `BuildTestFormat.cs` prints each failed test.
+
 [Unreleased]: https://github.com/andregabrielmelo/cartly/commits/main

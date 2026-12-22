@@ -5,7 +5,7 @@
 ```bash
 dotnet run --project src/Cartly.AppHost   # starts Postgres, the API, and the frontend together
 dotnet build Cartly.slnx
-dotnet test Cartly.slnx                   # xUnit: Cartly.UnitTests + Cartly.FunctionalTests
+dotnet test Cartly.slnx --max-parallel-test-modules 1  # every test project, one at a time (Docker for most)
 dotnet csharpier check .                       # formatting, enforced in CI
 ```
 
