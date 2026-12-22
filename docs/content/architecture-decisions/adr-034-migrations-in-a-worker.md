@@ -6,7 +6,7 @@ weight: 340
 # ADR 034: Migrations run in a worker the API waits for
 
 ## Status
-Accepted. Recorded after the fact; decided on 2026-12-06.
+Superseded by [ADR 039]({{< relref "architecture-decisions/adr-039-migrations-through-aspire-ef-core" >}}): Aspire's EF Core integration publishes a migration bundle, and `Cartly.MigrationService` is gone. Recorded after the fact; decided on 2026-12-06.
 
 ## Context
 The API applied EF Core migrations itself on startup in Development. That's convenient for one developer, but in a deployment it means a bad migration stops the API from starting, two instances race to migrate, and the API needs permission to change the schema. With the Compose deployment ([ADR 033]({{< relref "architecture-decisions/adr-033-compose-deployment" >}})), migrations needed a step of their own that finishes before the new API starts.
