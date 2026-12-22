@@ -10,7 +10,7 @@ Add what you need, see what it'll cost, check it off as it goes in the cart, and
 [**Open the app**](https://cartly.andremelo.me) ·
 [API reference](https://cartly.andremelo.me/api/scalar/v1) ·
 [Docs](https://andregabrielmelo.github.io/cartly/) ·
-[Roadmap](docs/content/roadmap.md)
+[Roadmap](docs/content/product/roadmap.md)
 
 [![Backend](https://github.com/andregabrielmelo/cartly/actions/workflows/backend.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/backend.yml)
 [![Frontend](https://github.com/andregabrielmelo/cartly/actions/workflows/frontend.yml/badge.svg)](https://github.com/andregabrielmelo/cartly/actions/workflows/frontend.yml)
@@ -84,7 +84,7 @@ flowchart LR
   api --> smtp[SMTP]
 ```
 
-Why it's built this way is written down: [Goals & Design Decisions](docs/content/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/).
+Why it's built this way is written down: [Goals & Design Decisions](docs/content/architecture/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/).
 
 ## Running it locally
 
@@ -127,10 +127,10 @@ Aspire publishes the app as container images and a Docker Compose file. The serv
 
 The [docs site](https://andregabrielmelo.github.io/cartly/) is built from [`docs/content`](docs/content/):
 
-- [Roadmap](docs/content/roadmap.md) and [backlog](docs/content/backlog.md): what's built, what's next, and ideas for later
+- [Roadmap](docs/content/product/roadmap.md) and [backlog](docs/content/product/backlog.md): what's built, what's next, and ideas for later
 - [Guides](docs/content/guides/): how the project fits together, designing the API, adding a feature step by step, common tasks, the frontend, and deploying
 - [The stack](docs/content/stack/): a page per major tool (FastEndpoints, Mediator, EF Core and Postgres, Aspire, the gateway, Identity, HybridCache and Redis, the tests) and how Cartly uses it
-- [Goals & Design Decisions](docs/content/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/)
+- [Goals & Design Decisions](docs/content/architecture/design-decisions.md) and the [Architecture Decisions (ADRs)](docs/content/architecture-decisions/)
 
 ## License
 
