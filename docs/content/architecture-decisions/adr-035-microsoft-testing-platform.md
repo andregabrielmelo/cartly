@@ -20,5 +20,6 @@ Alternatives considered:
 
 ## Consequences
 - `dotnet test Cartly.slnx` runs every test project again, with Microsoft.Testing.Platform's own options: `--output Detailed` lists every test (VSTest's `--logger`), and `--filter` still takes the VSTest syntax.
+- **Test projects run in parallel by default,** and a container one of them starts adds a network interface, which makes Chromium abandon the browser test's request in flight (`net::ERR_NETWORK_CHANGED`). A solution-wide run passes `--max-parallel-test-modules 1`, as CI does; `BuildTestFormat.cs` already runs one project at a time.
 - **A test project that runs no tests fails with exit code 8.** A filter that empties one, such as `--filter "Category!=RequiresDocker"` for the Aspire tests, needs `--ignore-exit-code 8`; `BuildTestFormat.cs --no-docker` passes it.
 - Guides and scripts written for VSTest (`--logger trx`, `-- RunConfiguration`) don't apply; the [Testing]({{< relref "stack/testing" >}}) page has the current commands.

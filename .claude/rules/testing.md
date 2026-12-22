@@ -73,10 +73,11 @@ Every backend change: a change in observable behavior changes or adds tests in t
 - **The clock:** a test that moves `factory.Time` gets its own factory (as `SessionStampValidation` does). A test expecting a cache hit right after a removal advances the clock first.
 - **Writes outside a use case** (helpers creating users) drop the cache tags the use case would.
 - **Never use EF Core's in-memory provider,** and no test authentication handler.
+- **A solution-wide run passes `--max-parallel-test-modules 1`:** a container another project starts would make Chromium abandon the browser test's request (`net::ERR_NETWORK_CHANGED`).
 - Underscores are allowed in test method names (CA1707 is off in `tests/`), but sentence names without them are the norm.
 
 ## Checklist
 - [ ] Every new `Result` path and every new status code has a test.
 - [ ] Classes named `<Type><Member>`, methods as sentences, AAA.
 - [ ] `RequiresDocker` on container-backed classes.
-- [ ] From `backend/`: `dotnet test Cartly.slnx` (Podman: `DOCKER_HOST` and `TESTCONTAINERS_RYUK_DISABLED=true`), and report the actual results.
+- [ ] From `backend/`: `dotnet test Cartly.slnx --max-parallel-test-modules 1` (Podman: `DOCKER_HOST` and `TESTCONTAINERS_RYUK_DISABLED=true`), and report the actual results.

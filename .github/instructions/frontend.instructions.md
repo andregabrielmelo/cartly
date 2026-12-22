@@ -105,7 +105,7 @@ The UI is built from [Spartan](https://www.spartan.ng): its Brain primitives (`@
 
   It sends its own request, shows a refusal in place and closes only on success, handing the page the API's answer through an output (`saved`). A dialog with its own trigger holds the button (`hlmDialogTrigger`); one opened from a menu or a row exposes `open…()` methods that the page calls through `viewChild`. Pages hold no inline edit forms.
 - **Destructive or irreversible actions are confirmed in an alert dialog** that names the thing ("Delete Groceries?"), with a `destructive` button. No two-click buttons, no `window.confirm`.
-- **Success is a toast** (`toast.success` from `@spartan-ng/brain/sonner`, shown by the one `<hlm-toaster>` in `App`).
+- **Success is a toast** (`toast.success` from `@spartan-ng/brain/sonner`, shown by the one `<hlm-toaster>` in `App`, inside `@defer (on idle)` so the toaster stays out of the initial bundle). Anything else `App` renders on every page that isn't needed for the first paint is deferred the same way: the initial bundle has a 500 kB warning budget (`angular.json`).
   - Errors are shown inline (`role="alert"`, in the dialog or at the top of the page), never only as a toast.
   - A toast never carries a secret: an invitation link stays in its dialog.
 

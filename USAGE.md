@@ -29,7 +29,7 @@ For smaller tasks (a permission, a public endpoint, sending email, a new setting
 |---|---|
 | Run everything | `dotnet run --project backend/src/Cartly.AppHost` |
 | Every CI check, locally | `dotnet scripts/BuildTestFormat.cs` (from the repository root; `--no-docker`, `--backend`, `--frontend`) |
-| Backend tests | `dotnet test backend/Cartly.slnx` (functional tests need Docker or Podman) |
+| Backend tests | `dotnet test backend/Cartly.slnx --max-parallel-test-modules 1` (functional tests need Docker or Podman) |
 | Backend format check | `dotnet csharpier check .` (from `backend/`) |
 | New migration | see [backend/README.md](backend/README.md) |
 | API contract after an endpoint change | `scripts/export-openapi.sh`, then `npm run api:generate` (from `frontend/`) |

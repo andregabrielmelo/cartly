@@ -163,7 +163,7 @@ Before calling a change finished, run what applies and report the actual results
 # backend/
 dotnet csharpier check .
 dotnet build Cartly.slnx
-dotnet test Cartly.slnx   # needs Docker (or Podman via DOCKER_HOST)
+dotnet test Cartly.slnx --max-parallel-test-modules 1   # one project at a time; needs Docker (or Podman via DOCKER_HOST)
 
 # frontend/
 npm run format:check               # npm run format to fix

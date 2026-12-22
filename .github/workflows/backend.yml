@@ -107,9 +107,12 @@ jobs:
             # Redis through Testcontainers), and the Aspire smoke and browser tests.
             # `dotnet test` runs on Microsoft.Testing.Platform (global.json): `--output Detailed`
             # lists every test, as VSTest's `--logger "console;verbosity=normal"` did.
+            # `--max-parallel-test-modules 1` runs the projects one at a time: a container starting
+            # for another project adds a network interface, and Chromium then abandons the browser
+            # test's request in flight (net::ERR_NETWORK_CHANGED).
             - name: Test
               working-directory: backend
-              run: dotnet test Cartly.slnx --configuration Release --no-build --output Detailed
+              run: dotnet test Cartly.slnx --configuration Release --no-build --output Detailed --max-parallel-test-modules 1
 
             # A failed end-to-end test saves a Playwright trace (open it with `playwright.ps1
             # show-trace` or trace.playwright.dev) and a screenshot.

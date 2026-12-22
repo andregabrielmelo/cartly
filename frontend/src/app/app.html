@@ -1,3 +1,9 @@
 <router-outlet />
-<!-- The one toaster: success messages after an action (ADR 025). -->
-<hlm-toaster [theme]="theme()" />
+<!--
+  The one toaster: success messages after an action (ADR 025). Deferred until the browser is
+  idle, so Spartan's toaster and its icons stay out of the initial bundle; a toast comes after an
+  action, long after that, and one raised earlier waits in the toast state.
+-->
+@defer (on idle) {
+  <hlm-toaster [theme]="theme()" />
+}

@@ -10,7 +10,8 @@
 // Docker-backed tests use your environment as they are (on Podman: DOCKER_HOST and
 // TESTCONTAINERS_RYUK_DISABLED=true, see CLAUDE.md). A stale backend/openapi/v1.json or
 // frontend/src/app/core/types/api-types.ts is regenerated and reported: review it and commit it.
-// Output of a step is shown only when it fails.
+// Output of a step is shown only when it fails; for a test project, each failed test with its
+// message and first stack frames.
 
 using System.Diagnostics;
 using System.Security.Cryptography;
@@ -177,7 +178,7 @@ async Task TestStep(string project, string arguments)
     );
     if (!passed)
     {
-        WriteFailure(run);
+        WriteTestFailures(run);
     }
     results.Add(new StepResult("backend", name, passed, run.Elapsed, counts));
 }
@@ -310,6 +311,52 @@ static void WriteFailure(RunResult run)
     foreach (var line in lines.TakeLast(60))
     {
         Console.WriteLine($"    {line.TrimEnd('\r')}");
+    }
+}
+
+// Each failed test as Microsoft.Testing.Platform reports it: a "failed <test> (<duration>)" line
+// at the start of a line, then its message and stack trace indented below it. The tail of the
+// output isn't enough: the Aspire tests keep logging (health checks, resources) after a failure.
+// Without such a line (the test app crashed or didn't start), the tail as for any other step.
+static void WriteTestFailures(RunResult run)
+{
+    const int MaxLinesPerTest = 40;
+    const int MaxStackFrames = 4;
+    var lines = run.Output.Split('\n').Select(line => line.TrimEnd('\r')).ToArray();
+    var found = false;
+    for (var index = 0; index < lines.Length; index++)
+    {
+        if (!Regex.IsMatch(lines[index], @"^failed \S+ \(.+\)$"))
+        {
+            continue;
+        }
+        found = true;
+        Console.WriteLine($"    {lines[index]}");
+        var written = 0;
+        var frames = 0;
+        for (
+            var next = index + 1;
+            next < lines.Length && (lines[next].Length == 0 || char.IsWhiteSpace(lines[next][0]));
+            next++
+        )
+        {
+            var detail = lines[next].TrimStart();
+            var isFrame = detail.StartsWith("at ", StringComparison.Ordinal);
+            if (
+                detail.StartsWith("from ", StringComparison.Ordinal)
+                || (isFrame && ++frames > MaxStackFrames)
+                || written >= MaxLinesPerTest
+            )
+            {
+                continue;
+            }
+            Console.WriteLine($"    {lines[next]}");
+            written++;
+        }
+    }
+    if (!found)
+    {
+        WriteFailure(run);
     }
 }
 
