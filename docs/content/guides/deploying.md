@@ -300,6 +300,35 @@ If nginx is already running for other sites, only steps 3 and 4 are Cartly's.
 - Retire the old server once the new one has served for a few days.
 - Update anything that still points at the old address, such as CI secrets or SSH configs.
 
+## With Azure Container Apps, from the AppHost {#with-azure-container-apps}
+
+The same AppHost can deploy to Azure instead ([ADR 050]({{< relref "architecture-decisions/adr-050-azure-container-apps" >}})): the five containers in Azure Container Apps, the database in Azure Database for PostgreSQL. It creates its own, empty database; the server's deployment isn't touched.
+
+You need an Azure subscription, the [Azure CLI](https://learn.microsoft.com/cli/azure/install-azure-cli), Docker and an SMTP account. **It costs money while it exists:** Redis, RabbitMQ, the database, the image registry and the logs are billed even with no visitors. Check the [pricing calculator](https://azure.microsoft.com/pricing/calculator/) for your region and set a budget alert first.
+
+From `backend/`, after `dotnet tool restore`:
+
+```bash
+az login
+export Deployment__Target=azure
+export Azure__SubscriptionId=<subscription id> Azure__Location=brazilsouth Azure__ResourceGroup=cartly
+
+dotnet aspire publish -o /tmp/cartly-azure   # writes the Bicep files only: creates nothing, costs nothing
+dotnet aspire deploy                         # creates everything and starts the app
+```
+
+- `aspire deploy` asks for the `mailserver-*` values, or reads them as `Parameters__mailserver_hostname` and so on. They mean the same as [on the server](#env).
+- Aspire saves its answers and the passwords and keys it generated in `~/.aspire/deployments/`, in plain text, and reads them on the next deployment. Deploy from the same machine, keep that folder private and back it up: new keys would sign everyone's bearer tokens out and void open invitations.
+- The app's address is `https://gateway.<environment>.<region>.azurecontainerapps.io`. The API uses it for the links in emails, so a custom domain needs `WebApp__Url` changed in `AppHost.cs` too.
+- `dotnet aspire destroy` deletes the resource group with everything in it, the database included.
+
+**Check after the first deployment**, since this target hasn't run on a real subscription yet:
+
+1. The app opens at the gateway's address, and signing in as a guest works. If signing in fails, compare the addresses in the API's logs with `ForwardedHeaders__KnownNetworks__0` (`AzureExtensions.ContainerAppsNetwork`): the API must trust the network the gateway connects from.
+2. `web`'s log shows the migrations applied.
+3. Registering an account delivers the confirmation email.
+4. A request to `web` from outside is refused: only `gateway` has a public address.
+
 ## Rules for any production host
 
 The Compose deployment above follows these; sections 1 to 7 below apply them step by step on another platform.

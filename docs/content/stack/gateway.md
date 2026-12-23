@@ -21,7 +21,7 @@ The deployment used to do all of this in nginx on the server, with every contain
 
 ## Configuration
 - **The gateway:** the publish-mode block of `backend/src/Cartly.AppHost/AppHost.cs` (its routes and port).
-- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithApiForwarding` (the `/api` routes' prefix and forwarded headers), `WithSecurityHeaders` (the headers, per route, with the app's CSP or the one given) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
+- **The helpers:** `backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`, with `WithCartlyRoutes` (the routes), `WithApiForwarding` (the `/api` routes' prefix and forwarded headers), `WithSecurityHeaders` (the headers, per route, with the app's CSP or the one given) and `PublishOnLoopback` (the host port, on `127.0.0.1` only).
 - **The edge:** the shared nginx, installed on the server itself, with a file per site in `/etc/nginx/sites-available` and certificates from certbot. [`deploy/nginx/`](https://github.com/andregabrielmelo/cartly/tree/main/deploy/nginx) has Cartly's site, `cartly.andremelo.me.conf`, the default site, and how to install them.
 - **In `.env`:** `WEB_PORT`, the API's container port, which the gateway's route to `web` uses.
 
@@ -30,11 +30,11 @@ The deployment used to do all of this in nginx on the server, with every contain
 ### Routing
 Four routes, tried in their `Order`. `/api/scalar/` (the API reference's page) and `/api` go to the API with the prefix removed, the first with a CSP of its own ([Security headers](#security-headers)); a path without a file extension is one of the app's routes and gets `index.html`; anything else (`/main-….js`, `/favicon.ico`) is a file of the static site, so a missing one stays a 404:
 
-`backend/src/Cartly.AppHost/AppHost.cs`:
+`backend/src/Cartly.AppHost/Extensions/GatewayExtensions.cs`:
 ```csharp
 yarp.AddRoute("/api/scalar/{**catch-all}", api)
     .WithApiForwarding()
-    .WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)
+    .WithSecurityHeaders(ApiReferenceContentSecurityPolicy)
     .WithOrder(0);
 yarp.AddRoute("/api/{**catch-all}", api)
     .WithApiForwarding()
@@ -104,7 +104,7 @@ The published file has `ports: ["127.0.0.1:8080:5000"]` for `gateway`. nginx's c
 
 ## Project conventions
 - **Change the gateway in the AppHost,** then publish and copy the Compose file. The server's `docker-compose.yaml` is never edited by hand.
-- **Every route gets `WithSecurityHeaders()`,** or `WithSecurityHeaders(GatewayExtensions.ApiReferenceContentSecurityPolicy)` for the API reference's page. A route without it serves responses without the CSP or HSTS. Never loosen the app's CSP for one page: give that page a route of its own.
+- **Every route gets `WithSecurityHeaders()`,** or `WithSecurityHeaders(ApiReferenceContentSecurityPolicy)` for the API reference's page. A route without it serves responses without the CSP or HSTS. Never loosen the app's CSP for one page: give that page a route of its own.
 - **New public routes** under `/api` need nothing in the gateway. A route that must not be public is refused by the API itself, not hidden at the edge.
 - **Codes and tokens go in link fragments** (`/invite#t=…`, `/auth/reset-password#email=…&code=…`). Browsers never send the fragment, so no proxy or server log records it.
 

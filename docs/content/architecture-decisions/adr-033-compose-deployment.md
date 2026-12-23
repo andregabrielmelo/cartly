@@ -6,7 +6,7 @@ weight: 330
 # ADR 033: Production is an Aspire-published Docker Compose file behind a YARP gateway
 
 ## Status
-Accepted. Recorded after the fact; the decision took its current form on 2026-12-07. Supersedes in part [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}}), which used Aspire for local orchestration only. Amended by [ADR 043]({{< relref "architecture-decisions/adr-043-shared-nginx-edge" >}}) (the edge: an nginx the server shares terminates TLS and owns ports 80 and 443; the gateway serves HTTP on loopback).
+Accepted. Recorded after the fact; the decision took its current form on 2026-12-07. Supersedes in part [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orchestration" >}}), which used Aspire for local orchestration only. Amended by [ADR 043]({{< relref "architecture-decisions/adr-043-shared-nginx-edge" >}}) (the edge: an nginx the server shares terminates TLS and owns ports 80 and 443; the gateway serves HTTP on loopback) and [ADR 050]({{< relref "architecture-decisions/adr-050-azure-container-apps" >}}) (Azure Container Apps as a second target).
 
 ## Context
 ADR 002 adopted Aspire for running Cartly locally and left production to "however you'd normally deploy". Cartly then went live, on one server, and needed a deployment that:

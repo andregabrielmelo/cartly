@@ -122,7 +122,7 @@ To release, merge a `release/*` branch into `main`. Publish then pushes the imag
 
 ## Deploying
 
-Aspire publishes the app as container images and a Docker Compose file. The server runs Docker Compose behind an nginx it shares with other sites, which terminates TLS. The Compose file's one published service is a YARP gateway, declared in the AppHost and published on the server's loopback only, which sets the security headers and routes `/api` and the app. See [Deploying to production](docs/content/guides/deploying.md) and the [gateway page](docs/content/stack/gateway.md).
+Aspire publishes the app as container images and a Docker Compose file. The server runs Docker Compose behind an nginx it shares with other sites, which terminates TLS. The Compose file's one published service is a YARP gateway, declared in the AppHost and published on the server's loopback only, which sets the security headers and routes `/api` and the app. The same AppHost can also publish to Azure Container Apps (`Deployment:Target=azure`). See [Deploying to production](docs/content/guides/deploying.md) and the [gateway page](docs/content/stack/gateway.md).
 
 ## Docs
 

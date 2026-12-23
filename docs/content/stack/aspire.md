@@ -109,12 +109,11 @@ The API gets only what it reads and what depends on the composition: the signing
 ```csharp
 var messaging = builder
     .AddRabbitMQ("messaging")
-    .WithDataVolume()
     .WithLifetime(ContainerLifetime.Persistent)
     .WithEnvironment("RABBITMQ_NODENAME", "messaging@localhost");
 ```
 
-The queue the API sends its emails through ([Email]({{< relref "stack/email" >}})). RabbitMQ keeps its data in a folder named after its node, and the default name is the container's host name, which changes each time Compose recreates the container. The fixed name keeps the queued emails. Run mode adds the management plugin: its web page, linked from the dashboard, shows the queues.
+The queue the API sends its emails through ([Email]({{< relref "stack/email" >}})). RabbitMQ keeps its data in a folder named after its node, and the default name is the container's host name, which changes each time Compose recreates the container. The fixed name keeps the queued emails, in a data volume added right after, everywhere but on Azure. Run mode adds the management plugin: its web page, linked from the dashboard, shows the queues.
 
 ### The migrations resource
 `backend/src/Cartly.AppHost/AppHost.cs`:
@@ -155,6 +154,8 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 
 The output has those, Postgres, Redis, RabbitMQ and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
 
+With `Deployment:Target=azure`, publishing writes Bicep for Azure Container Apps and a managed Postgres instead (`AzureExtensions`, [ADR 050]({{< relref "architecture-decisions/adr-050-azure-container-apps" >}})). [Deploying to Azure]({{< relref "guides/deploying#with-azure-container-apps" >}}) has the steps.
+
 ### Tests
 `Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).
 
@@ -162,7 +163,7 @@ The output has those, Postgres, Redis, RabbitMQ and the dashboard, with `web` st
 - **Pass the API only what depends on the composition,** each value explicitly: connection strings (`WithReference`), the Angular app's address, and Mailpit's host and port. The API's own defaults live in its `appsettings*.json`. Never forward a whole configuration section.
 - **A new backing service is a resource with a reference,** never a hard-coded address: add it in `AppHost.cs`, then `WithReference` and `WaitFor` it from the API.
 - **Code that differs between running and publishing** goes behind `IsRunMode`, in an extension method in `Extensions/` when it's more than a line: in the class for its concern, or a new `<Concern>Extensions`.
-- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, or your own setup, behind a reverse proxy.
+- **The AppHost is for development and publishing,** not a production runtime. Production is the Compose output, the Azure one, or your own setup, behind a reverse proxy.
 
 ## Gotchas and limitations
 > [!WARNING]
