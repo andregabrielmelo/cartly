@@ -68,7 +68,7 @@ Cartly started from [dotnet-angular-aspire-template-simple](https://github.com/a
 |                          |                                                                                                                                                                                                                                                                                                                                 |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Backend**              | .NET 11 and ASP.NET Core in **Clean Architecture** layers (Core, UseCases, Infrastructure, Web), checked by architecture tests; **FastEndpoints** (one class per endpoint, REPR) and source-generated **Mediator** (CQRS); a domain model with value objects (`Money`, `Quantity`) and strongly-typed ids (Vogen) |
-| **Data**                 | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis**                                                                                                                                                                                                               |
+| **Data**                 | **EF Core** on **PostgreSQL**, with optimistic concurrency (ETags and `If-Match`); **HybridCache** with **Redis**; emails queued in **RabbitMQ**, with retries                                                                                                                                                                                                               |
 | **Accounts**             | **ASP.NET Core Identity**: cookie sessions with antiforgery tokens, email confirmation and password reset, roles and permissions, short-lived bearer tokens for non-browser clients, rate limiting                                                                                                                              |
 | **Frontend**             | **Angular** 22 with signals and Signal Forms, **Tailwind CSS** 4 and **Spartan** UI components, TypeScript types generated from the API's OpenAPI document                                                                                                                                                                      |
 | **Running and shipping** | **.NET Aspire** runs everything locally and publishes container images and a **Docker Compose** file; a **YARP** gateway routes and sets the security headers in production, behind a shared nginx that terminates TLS                                                                                                          |
@@ -81,6 +81,7 @@ flowchart LR
   gateway -->|everything else| app[Angular app]
   api --> postgres[(PostgreSQL)]
   api --> redis[(Redis)]
+  api --> rabbitmq[(RabbitMQ)]
   api --> smtp[SMTP]
 ```
 

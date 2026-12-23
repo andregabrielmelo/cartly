@@ -1,6 +1,7 @@
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Queue;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
 using Cartly.Web.Configurations;
@@ -25,6 +26,7 @@ public class OptionsRegistration(CustomWebApplicationFactory<Program> factory)
     public static TheoryData<Type> WebOptions() =>
         [
             typeof(MailserverConfiguration),
+            typeof(EmailQueueSettings),
             typeof(WebAppSettings),
             typeof(RateLimitSettings),
             typeof(ForwardedHeadersSettings),
@@ -59,6 +61,8 @@ public class OptionsValidationAtStartup
     [InlineData("Mailserver:FromAddress", "", "FromAddress")]
     [InlineData("Mailserver:Username", "resend", "Mailserver:Password")]
     [InlineData("Mailserver:Password", "re_test", "Mailserver:Username")]
+    [InlineData("EmailQueue:RetryDelay", "00:00:00", "EmailQueue")]
+    [InlineData("EmailQueue:MaxAttempts", "0", "EmailQueue")]
     [InlineData("WebApp:Url", "", "WebApp:Url")]
     [InlineData("WebApp:Url", "/relative", "WebApp:Url")]
     [InlineData("RateLimiting:AuthenticationPermitLimit", "0", "RateLimiting")]

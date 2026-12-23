@@ -23,6 +23,15 @@ var cache = builder
     .WithLifetime(ContainerLifetime.Persistent)
     .WithRedisInsight();
 
+// RabbitMQ: the queue the API sends its emails through (ADR 049). RabbitMQ keeps its data in a
+// folder named after its node, by default the container's host name, which changes whenever Compose
+// recreates the container: a fixed node name keeps the queued emails.
+var messaging = builder
+    .AddRabbitMQ("messaging")
+    .WithDataVolume()
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithEnvironment("RABBITMQ_NODENAME", "messaging@localhost");
+
 // Signs the bearer tokens (ADR 018). Generated locally; on a server, JWT_SIGNING_KEY in .env
 // (`aspire do prepare-compose` generates one when it's empty).
 var jwtSigningKey = builder.AddParameter(
@@ -46,7 +55,9 @@ api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache);
+    .WaitFor(cache)
+    .WithReference(messaging)
+    .WaitFor(messaging);
 
 // Applies the EF Core migrations, then exits: a migration bundle in a container, which the API
 // waits for in the Compose file. Publish mode only, for now: up to Aspire 17.0.2 an API that waits
@@ -82,6 +93,9 @@ var frontend = builder
 
 if (builder.ExecutionContext.IsRunMode)
 {
+    // RabbitMQ's web page, to look into the queues.
+    messaging.WithManagementPlugin();
+
     // A development SMTP catcher: its web UI shows every email the API sends.
     var mailpit = builder.AddMailPit("mailpit");
     var smtp = mailpit.GetEndpoint("smtp");

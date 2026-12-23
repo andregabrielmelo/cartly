@@ -54,7 +54,7 @@ Log.Logger = new LoggerConfiguration()
 
 `Log.Logger` also writes the startup lines, before the host exists: `Program.cs` wraps it in a logger factory and passes an `ILogger<Program>` to each `Add...Configurations` method.
 
-**Ordinary logging** is a message template with PascalCase placeholders, never interpolation, so each value becomes a field the dashboard can filter on: `_logger.LogInformation("Sent an email via {Host}", _mailserver.Hostname)` (`MimeKitEmailSender`).
+**Ordinary logging** is a message template with PascalCase placeholders, never interpolation, so each value becomes a field the dashboard can filter on: `_logger.LogInformation("Queued an email {EmailId}", id)` (`QueuedEmailSender`).
 
 **Hot paths,** what runs on every request or query, use source-generated messages, grouped per project in an `internal static partial class LogMessages`. Each has an event id from its project's range: Core 2000s, UseCases 3000s, Infrastructure 4000s, Web 5000s.
 

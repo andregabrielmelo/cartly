@@ -16,7 +16,7 @@ cd cartly
 
 - [.NET 11 SDK](https://dotnet.microsoft.com/download), 11.0.100 or a later 11.0 feature band (`global.json` pins it; every project targets `net11.0`)
 - [Node.js](https://nodejs.org/) 24 and npm 11 or later. `frontend/package-lock.json` is npm 12's (the `packageManager` in `package.json`): Node 24's npm 11 reads it, Node 22's npm 10 rejects it. CI and the dev container use Node 24
-- [Docker](https://www.docker.com/) or Podman: Aspire runs Postgres, Redis, Redis Insight and Mailpit in containers, and the integration and functional tests start their own
+- [Docker](https://www.docker.com/) or Podman: Aspire runs Postgres, Redis, Redis Insight, RabbitMQ and Mailpit in containers, and the integration and functional tests start their own
 - A trusted ASP.NET Core development certificate: every request is HTTPS, development included ([ADR 016]({{< relref "architecture-decisions/adr-016-https-in-development" >}})). Run once, then restart the browser:
 
     ```bash

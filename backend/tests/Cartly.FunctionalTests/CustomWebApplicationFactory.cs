@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Cartly.Core.Interfaces;
 using Cartly.Core.ValueObjects;
 using Cartly.Infrastructure.Data;
+using Cartly.Infrastructure.Email.Queue;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
@@ -49,7 +50,7 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
     // This host's prefix for its keys in the shared Redis (RedisTestCache).
     private readonly string _cacheInstanceName = $"tests-{Guid.NewGuid():N}:";
 
-    /// <summary>Where emails go instead of SMTP, templated ones rendered for real.</summary>
+    /// <summary>Where emails go instead of the queue, templated ones rendered for real.</summary>
     public FakeEmailSender EmailSender => Services.GetRequiredService<FakeEmailSender>();
 
     /// <summary>Starts at the real time; only moves when a test advances it.</summary>
@@ -77,6 +78,8 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
                 )
         );
         builder.UseSetting("ConnectionStrings:cache", RedisConnectionString);
+        // Never connected to: emails go to FakeEmailSender, and the queue's consumer is removed.
+        builder.UseSetting("ConnectionStrings:messaging", "amqp://messaging.invalid");
         builder.UseSetting("Mailserver:FromAddress", "noreply@app.test");
         builder.UseSetting("WebApp:Url", ClientUrl);
         builder.UseSetting("Authentication:Jwt:SigningKey", JwtSigningKey);
@@ -93,6 +96,10 @@ public class CustomWebApplicationFactory<TProgram> : WebApplicationFactory<TProg
             services.AddSingleton<FakeEmailSender>();
             services.AddSingleton<IEmailSender>(provider =>
                 provider.GetRequiredService<FakeEmailSender>()
+            );
+
+            services.Remove(
+                services.Single(service => service.ImplementationType == typeof(EmailQueueConsumer))
             );
 
             services.RemoveAll<TimeProvider>();

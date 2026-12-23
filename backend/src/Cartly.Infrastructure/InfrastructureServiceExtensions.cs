@@ -7,6 +7,7 @@ using Cartly.Infrastructure.Data;
 using Cartly.Infrastructure.Data.Interceptors;
 using Cartly.Infrastructure.Data.Queries;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Queue;
 using Cartly.Infrastructure.Email.Templates;
 using Cartly.Infrastructure.Email.Templates.EmailConfirmation;
 using Cartly.Infrastructure.Email.Templates.Invitation;
@@ -226,9 +227,33 @@ public static class InfrastructureServiceExtensions
                 }
             );
 
+        // Emails wait in RabbitMQ (the "messaging" connection string) and are sent from there
+        // (ADR 049). EmailQueue opens the connection, on first use, so the client's own connection
+        // and health check stay off: the API starts and serves while RabbitMQ is down.
+        Guard.Against.NullOrEmpty(
+            config.GetConnectionString("messaging"),
+            "ConnectionStrings:messaging"
+        );
+        builder.AddRabbitMQClient(
+            "messaging",
+            settings =>
+            {
+                settings.DisableHealthChecks = true;
+                settings.DisableAutoActivation = true;
+            },
+            factory =>
+            {
+                // EmailQueue connects again itself.
+                factory.AutomaticRecoveryEnabled = false;
+                factory.RequestedConnectionTimeout = TimeSpan.FromSeconds(5);
+            }
+        );
+        builder.Services.AddSingleton<EmailQueue>().AddHostedService<EmailQueueConsumer>();
+
         builder
             .Services.AddSingleton<LiquidEmailRenderer>()
-            .AddScoped<IEmailSender, MimeKitEmailSender>()
+            .AddSingleton<SmtpEmailSender>()
+            .AddScoped<IEmailSender, QueuedEmailSender>()
             .AddSingleton<IEmailTemplate<EmailConfirmationEmail>, EmailConfirmationEmailTemplate>()
             .AddSingleton<IEmailTemplate<PasswordResetEmail>, PasswordResetEmailTemplate>()
             .AddSingleton<IEmailTemplate<InvitationEmail>, InvitationEmailTemplate>()

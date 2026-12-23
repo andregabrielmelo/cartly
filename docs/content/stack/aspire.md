@@ -20,7 +20,7 @@ The decision is [ADR 002]({{< relref "architecture-decisions/adr-002-aspire-orch
 - **The helpers:** `backend/src/Cartly.AppHost/Extensions/`, one class per concern: `FrontendExtensions` (`WithDevelopmentCertificate`) and `GatewayExtensions` (`WithSecurityHeaders`, `PublishOnLoopback`).
 - **Service defaults:** `backend/src/Cartly.ServiceDefaults/Extensions.cs`. `AddServiceDefaults()` in the API's `Program.cs` adds OpenTelemetry (logs, traces, metrics, exported over OTLP to the dashboard), the default health checks, service discovery, and a standard resilience handler on every `HttpClient`. `MapDefaultEndpoints()` maps `/health` and `/alive`, in Development only.
 - **The Aspire CLI:** a local tool in `backend/.config/dotnet-tools.json` (`dotnet tool restore`, then `dotnet aspire ...` from `backend/`), so `aspire do push` and `aspire publish` run the same version everywhere, `publish.yml` included. Running locally needs only `dotnet run --project src/Cartly.AppHost`.
-- **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `WebApp:Url`, `Mailserver:*`, `Authentication:Jwt:SigningKey` and `TokenHashing:Key`. Run outside Aspire, the same settings come from environment variables.
+- **The API's side:** it reads what the AppHost passes as ordinary configuration: `ConnectionStrings:cartly`, `ConnectionStrings:cache`, `ConnectionStrings:messaging`, `WebApp:Url`, `Mailserver:*`, `Authentication:Jwt:SigningKey` and `TokenHashing:Key`. Run outside Aspire, the same settings come from environment variables.
 
 ## Usage in Cartly
 
@@ -33,6 +33,7 @@ flowchart LR
         postgres[("postgres<br/>persistent container, data volume")]
         cartly[("cartly<br/>the application's database")]
         cache[("cache: Redis<br/>persistent container, data volume")]
+        messaging[("messaging: RabbitMQ<br/>persistent container, data volume")]
     end
 
     migrations["migrations: AddEFMigrations on web<br/>a migration bundle, publish mode only"]
@@ -59,6 +60,7 @@ flowchart LR
     web ==>|"WaitFor (run mode)"| cartly
     web ==>|"WithReference"| cartly
     web ==>|"WithReference + WaitFor"| cache
+    web ==>|"WithReference + WaitFor"| messaging
     angular ==>|"WithReference + WaitFor"| web
     angular -->|"its https endpoint is<br/>WebApp__Url (run mode)"| web
     jwt -->|"Authentication__Jwt__SigningKey"| web
@@ -89,7 +91,9 @@ api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
     .WithEnvironment("TokenHashing__Key", tokenHashingKey)
     .WithReference(applicationDatabase)
     .WithReference(cache)
-    .WaitFor(cache);
+    .WaitFor(cache)
+    .WithReference(messaging)
+    .WaitFor(messaging);
 // ...
     api.WaitForCompletion(migrations);
 // ...
@@ -98,7 +102,19 @@ api.WithEnvironment("Authentication__Jwt__SigningKey", jwtSigningKey)
 
 The project is declared first, because `AddEFMigrations()` hangs the migrations off it. How the API waits for its schema depends on the mode: when published it waits for the `migrations` resource, and locally it waits for the database and migrates it itself.
 
-The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the invitation tokens' hashing key, the two connection strings, and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty. `token-hashing-key` (`TOKEN_HASHING_KEY`) works the same way.
+The API gets only what it reads and what depends on the composition: the signing key for its bearer tokens, the invitation tokens' hashing key, the three connection strings (Postgres, Redis and RabbitMQ), and, depending on the mode, `WebApp__Url` and the `Mailserver__*` settings. Its environment isn't passed: locally its one launch profile sets `Development`, and in a container ASP.NET Core defaults to `Production`. `jwt-signing-key` is a secret parameter with a generated default (44 characters, no symbols): Aspire generates it when running, and `aspire do prepare-compose` writes one into `.env` as `JWT_SIGNING_KEY` when it's empty. `token-hashing-key` (`TOKEN_HASHING_KEY`) works the same way.
+
+### The RabbitMQ resource
+`backend/src/Cartly.AppHost/AppHost.cs`:
+```csharp
+var messaging = builder
+    .AddRabbitMQ("messaging")
+    .WithDataVolume()
+    .WithLifetime(ContainerLifetime.Persistent)
+    .WithEnvironment("RABBITMQ_NODENAME", "messaging@localhost");
+```
+
+The queue the API sends its emails through ([Email]({{< relref "stack/email" >}})). RabbitMQ keeps its data in a folder named after its node, and the default name is the container's host name, which changes each time Compose recreates the container. The fixed name keeps the queued emails. Run mode adds the management plugin: its web page, linked from the dashboard, shows the queues.
 
 ### The migrations resource
 `backend/src/Cartly.AppHost/AppHost.cs`:
@@ -137,7 +153,7 @@ Open the app from the dashboard: the `angular` resource's URL. Each resource's c
 - **`angular`** is the `ng build` output in Aspire's static-site container (`PublishAsStaticWebsite`), built on `node:24-slim`.
 - **`gateway`** is Aspire's YARP container (`AddYarp`), the only service with a fixed host port: plain HTTP on the server's `127.0.0.1:8080` (`PublishOnLoopback`), behind the server's shared nginx, which terminates TLS. It routes `/api` to the API and everything else to the static site, and sets the security headers ([The gateway]({{< relref "stack/gateway" >}})).
 
-The output has those, Postgres, Redis and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
+The output has those, Postgres, Redis, RabbitMQ and the dashboard, with `web` starting only once `migrations` has completed successfully. [Deploying to production]({{< relref "guides/deploying" >}}) covers the rest: the server, settings, migrations and backups.
 
 ### Tests
 `Cartly.AspireTests` starts the real AppHost through `Aspire.Hosting.Testing`, once per test run (`AppHostFixture`). `ThrowawayContainers` gives every container a session lifetime and no volumes, so a test run never touches your local data. See [Testing]({{< relref "stack/testing" >}}).
@@ -150,7 +166,7 @@ The output has those, Postgres, Redis and the dashboard, with `web` starting onl
 
 ## Gotchas and limitations
 > [!WARNING]
-> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key`, `token-hashing-key` and `mailserver-password` parameters, and the generated Postgres and Redis passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the keys the server already has: a new signing key invalidates every bearer token, and a new hashing key every open invitation.
+> **The publish output holds secrets.** `aspire do prepare-compose` writes the `jwt-signing-key`, `token-hashing-key` and `mailserver-password` parameters, and the generated Postgres, Redis and RabbitMQ passwords, into `.env` files under `aspire-output/`, which is gitignored. Copy them to the server, and never commit them. Keep the keys the server already has: a new signing key invalidates every bearer token, and a new hashing key every open invitation.
 
 - **Persistent containers outlive the AppHost.** Postgres and Redis keep running, with their data, between runs. After pulling a change that rewrote the `InitialCreate` migration, delete the Postgres data volume.
 - **Health probes are mapped only in Development,** so the AppHost adds the API's `WithHttpHealthCheck("/health")` in run mode only. Map probes deliberately before relying on them elsewhere ([Best practices]({{< relref "architecture/best-practices" >}})).
