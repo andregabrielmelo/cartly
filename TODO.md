@@ -11,4 +11,3 @@ Open questions and follow-ups to review. Check an item off, or remove it, once i
 - **Improve the project tests, like frontend tests with playwright, and load tests**
 - **Analyze more result pattern X throwing exceptions. Result pattern should be for users and exceptions for developers mostly**
 - **There is no reason to return the whole DTO during Create and Delete use cases, save some exceptions. But currently the DTO is returned because the version is needed**
-- **Implement Jobs for things like e-mail sending. A job is good to queue things and making sure some action is taken, like sending an e-mail again if it failed somehow**

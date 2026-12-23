@@ -81,7 +81,7 @@ The AppHost is for local development ([ADR 002]({{< relref "architecture-decisio
 
 ## Health checks
 
-- **Policy: Postgres is required.** Without it an instance can't serve anything. Redis isn't checked: an outage only slows reads down (ADR 017).
+- **Policy: Postgres is required.** Without it an instance can't serve anything. Redis isn't checked: an outage only slows reads down (ADR 017). Neither is RabbitMQ: an outage only stops emails (ADR 049).
 - **Two probes**, mapped by `MapDefaultEndpoints()` in **Development only**, as Aspire's template does (the AppHost's `WithHttpHealthCheck("/health")` uses `/health`). They answer only with `Healthy`/`Unhealthy`:
 
     | Probe     | Checks (tag)                                    | Fails with | Use it for                      |

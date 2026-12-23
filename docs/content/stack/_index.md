@@ -27,7 +27,7 @@ Security points are called out wherever they come up.
 | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) | Persistence: the model, interceptors, concurrency, migrations, raw SQL reads |
 | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) | Accounts, the session cookie, bearer tokens, CSRF and permissions, as one design |
 | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) | Caching query results, invalidating them, and what's safe to cache |
-| [Email]({{< relref "stack/email" >}}) | MailKit, the templates, Mailpit locally and an SMTP provider in production |
+| [Email]({{< relref "stack/email" >}}) | The RabbitMQ queue, MailKit, the templates, Mailpit locally and an SMTP provider in production |
 | [Observability]({{< relref "stack/observability" >}}) | Logs, traces and metrics: `ILogger<T>`, Serilog, OpenTelemetry and the Aspire dashboard |
 | [.NET Aspire]({{< relref "stack/aspire" >}}) | Running everything locally, and publishing to Docker Compose |
 | [The gateway (YARP)]({{< relref "stack/gateway" >}}) | Cartly's entry point behind the shared nginx: routing `/api` and the SPA, security headers |
@@ -46,10 +46,10 @@ The versions live in `backend/Directory.Packages.props` (central package managem
 | Data | Microsoft.EntityFrameworkCore (and .Relational, .Design), Npgsql.EntityFrameworkCore.PostgreSQL, EFCore.NamingConventions, Ardalis.Specification.EntityFrameworkCore, Aspire.Npgsql.EntityFrameworkCore.PostgreSQL | [EF Core and PostgreSQL]({{< relref "stack/ef-core-and-postgres" >}}) |
 | Security | Microsoft.AspNetCore.Identity.EntityFrameworkCore, Microsoft.AspNetCore.Authentication.JwtBearer, plus ASP.NET Core's Data Protection, antiforgery and rate limiting | [Identity and authentication]({{< relref "stack/identity-and-authentication" >}}) |
 | Caching | Microsoft.Extensions.Caching.Hybrid, Aspire.StackExchange.Redis.DistributedCaching | [HybridCache and Redis]({{< relref "stack/hybridcache-and-redis" >}}) |
-| Email | MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email]({{< relref "stack/email" >}}) |
+| Email | Aspire.RabbitMQ.Client, Aspire.Hosting.RabbitMQ, MailKit, CommunityToolkit.Aspire.Hosting.MailPit | [Email]({{< relref "stack/email" >}}) |
 | Observability | Microsoft.Extensions.Logging.Abstractions, Serilog.AspNetCore, OpenTelemetry (Extensions.Hosting, Exporter.OpenTelemetryProtocol, Instrumentation.AspNetCore, .Http, .Runtime) | [Observability]({{< relref "stack/observability" >}}) |
 | Hosting | Aspire.Hosting.* (PostgreSQL, Redis, JavaScript, Dotnet, Docker, Yarp), Microsoft.Extensions.ServiceDiscovery, Microsoft.Extensions.Http.Resilience | [.NET Aspire]({{< relref "stack/aspire" >}}), [The gateway]({{< relref "stack/gateway" >}}) |
-| Tests | xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk, coverlet.collector, Shouldly, NSubstitute, Testcontainers.PostgreSql, Testcontainers.Redis, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
+| Tests | xunit.v3, xunit.runner.visualstudio, Microsoft.NET.Test.Sdk, coverlet.collector, Shouldly, NSubstitute, Testcontainers.PostgreSql, Testcontainers.Redis, Testcontainers.RabbitMq, Microsoft.AspNetCore.Mvc.Testing, Ardalis.HttpClientTestExtensions, Microsoft.Extensions.TimeProvider.Testing, Microsoft.Extensions.Diagnostics.Testing, NetArchTest.Rules, Aspire.Hosting.Testing, Microsoft.Playwright | [Testing]({{< relref "stack/testing" >}}) |
 | Frontend | Angular 22 (and its CDK), Spartan (`@spartan-ng/brain`, the CLI), Tailwind CSS 4, TanStack Table, ng-icons (lucide), class-variance-authority, Vitest with jsdom, openapi-typescript, ESLint with angular-eslint and typescript-eslint, Prettier | [The frontend]({{< relref "stack/frontend" >}}) |
 | Tooling | The .NET SDK (pinned in `global.json`), CSharpier, dotnet-ef and the Aspire CLI as local tools, Node 24 with npm 12 | [CI and tooling]({{< relref "stack/ci-and-tooling" >}}) |
 

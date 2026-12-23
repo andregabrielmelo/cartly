@@ -6,7 +6,7 @@ weight: 460
 # ADR 046: Domain event handlers send the emails that follow a change
 
 ## Status
-Accepted. Decided on 2026-12-16. Amends [ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}}) (who emails an invitation, and what its response says) and [ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}}) (where `InvitationEmail` lives).
+Accepted. Decided on 2026-12-16. Amends [ADR 021]({{< relref "architecture-decisions/adr-021-list-sharing-and-invitations" >}}) (who emails an invitation, and what its response says) and [ADR 040]({{< relref "architecture-decisions/adr-040-liquid-email-templates-and-one-sender" >}}) (where `InvitationEmail` lives). Amended by [ADR 049]({{< relref "architecture-decisions/adr-049-emails-through-rabbitmq" >}}) (the email is queued, and its link is stored encrypted while it waits).
 
 ## Context
 `CreateInvitationHandler` did two jobs. It created the invitation, then loaded the inviter, sent the email, caught a failed send, logged it and reported it as `emailSent`. Half of its dependencies and half of its tests were about the email, and an inviter it couldn't find was a 404 for an invitation already saved. Meanwhile the domain events had no real work: their handlers only logged.

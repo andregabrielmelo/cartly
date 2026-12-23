@@ -6,6 +6,7 @@ All notable changes to Cartly are documented here. Format follows [Keep a Change
 
 ### Added
 
+- Emails go through a RabbitMQ queue: requests no longer wait for SMTP, and a failed email is tried again for about half an hour before it's set aside. Messages are encrypted (ADR 049). The Compose file has a new `messaging` service and `.env` a new `MESSAGING_PASSWORD`.
 - Shopping lists (roadmap Phase 1), kept simple: lists with an optional store, items with an optional note, quantity and unit, and a price per unit with the line total calculated as on a receipt; checking items as they go in the cart; the list's total and cart total. Budgets, completed trips and their history, archiving, "shop again", currencies, categories and reordering are in the backlog. API under `/shopping-lists`, designed around resources with a few deliberate action routes (ADR 022), one folder per endpoint (ADR 023); pages at `/lists` and `/lists/:id`.
 - Optimistic concurrency for lists: the row's `xmin` as a strong ETag, `If-Match` on list changes (412 when stale), retries for item changes, and a lost race answered with 409 by one middleware (ADR 020).
 - Domain enums stored by name, SmartEnums for the currency and units, application-made UUIDv7 ids (ADR 019), and an item's quantity and price stored whole as EF Core complex types.

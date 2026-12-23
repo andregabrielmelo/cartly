@@ -26,7 +26,7 @@ It started from [dotnet-angular-aspire-template-simple](https://github.com/andre
 - **FastEndpoints**, one class per endpoint (REPR), and **Mediator** (source-generated) for commands and queries.
 - **EF Core** on **PostgreSQL**, with a separate worker that applies the migrations.
 - **ASP.NET Core Identity**: HttpOnly cookie sessions with antiforgery tokens for the app, short-lived bearer tokens for other clients, and permissions granted by role.
-- **HybridCache** with **Redis**, **MailKit** for email, **Serilog** and **OpenTelemetry** for logs, traces and metrics.
+- **HybridCache** with **Redis**, **RabbitMQ** and **MailKit** for email, **Serilog** and **OpenTelemetry** for logs, traces and metrics.
 - **Angular 22** with **Spartan** components, **Tailwind CSS 4**, **Signal Forms** and **TanStack Table**.
 - **.NET Aspire** to run everything locally and to publish the production **Docker Compose** deployment, with a **YARP** gateway at its edge.
 
