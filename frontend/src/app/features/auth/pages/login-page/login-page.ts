@@ -20,8 +20,9 @@ import { ResendConfirmation } from '../../components/resend-confirmation/resend-
 
 /**
  * Sign-in. Goes on to `returnUrl` (set by authGuard), or /home. Signing in with an unconfirmed
- * email offers to send the confirmation link again. "Try it as a guest" signs in a throwaway
- * account with sample lists instead, and opens them (or `returnUrl`).
+ * email offers to send the confirmation link again. "Try it as a guest", above the form so a
+ * first-time visitor sees it first, signs in a throwaway account with sample lists instead, and
+ * opens them (or `returnUrl`).
  */
 @Component({
   selector: 'app-login-page',

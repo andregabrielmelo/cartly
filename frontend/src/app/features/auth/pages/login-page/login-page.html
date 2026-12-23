@@ -12,6 +12,27 @@
       </a>
     </p>
 
+    <button
+      type="button"
+      hlmBtn
+      variant="outline"
+      class="w-full"
+      aria-describedby="guest-hint"
+      [disabled]="startingGuest()"
+      (click)="tryAsGuest()"
+    >
+      Try it as a guest
+    </button>
+    <p id="guest-hint" class="text-muted-foreground mt-2 text-center text-xs">
+      No sign-up: you get sample lists to play with. The guest account is deleted after 24 hours.
+    </p>
+
+    <div class="my-6 flex items-center gap-3" aria-hidden="true">
+      <hlm-separator class="flex-1" />
+      <span class="text-muted-foreground text-xs uppercase">or</span>
+      <hlm-separator class="flex-1" />
+    </div>
+
     <form novalidate (submit)="onSubmit($event)" class="space-y-4">
       <div>
         <label for="email" hlmLabel>Email</label>
@@ -54,27 +75,6 @@
 
       <button type="submit" [disabled]="form().submitting()" hlmBtn class="w-full">Sign in</button>
     </form>
-
-    <div class="my-6 flex items-center gap-3" aria-hidden="true">
-      <hlm-separator class="flex-1" />
-      <span class="text-muted-foreground text-xs uppercase">or</span>
-      <hlm-separator class="flex-1" />
-    </div>
-
-    <button
-      type="button"
-      hlmBtn
-      variant="outline"
-      class="w-full"
-      aria-describedby="guest-hint"
-      [disabled]="startingGuest()"
-      (click)="tryAsGuest()"
-    >
-      Try it as a guest
-    </button>
-    <p id="guest-hint" class="text-muted-foreground mt-2 text-center text-xs">
-      No sign-up: you get sample lists to play with. The guest account is deleted after 24 hours.
-    </p>
 
     <p class="mt-4 text-sm">
       <a routerLink="/auth/forgot-password" class="font-medium underline underline-offset-4">
