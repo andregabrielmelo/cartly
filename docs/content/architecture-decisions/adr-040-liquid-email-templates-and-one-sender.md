@@ -6,7 +6,7 @@ weight: 400
 # ADR 040: Liquid email templates and one email sender
 
 ## Status
-Accepted. Supersedes [ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}).
+Accepted. Supersedes [ADR 031]({{< relref "architecture-decisions/adr-031-email-templates-without-an-engine" >}}). Amended by [ADR 049]({{< relref "architecture-decisions/adr-049-emails-through-rabbitmq" >}}) (`IEmailSender` puts emails in a queue).
 
 **Update:** since [ADR 046]({{< relref "architecture-decisions/adr-046-emails-from-domain-event-handlers" >}}), `InvitationEmail` lives in Core and is sent by a domain event handler.
 

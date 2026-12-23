@@ -7,8 +7,8 @@
 #
 # The API starts briefly on a loopback port to build the document, using FastEndpoints'
 # ExportSwaggerDocsAndExitAsync (Program.cs; the output folder is SwaggerExportPath in the Web
-# csproj). It never connects to Postgres, signs a token or hashes one, so the values below only satisfy
-# startup validation and must never be real credentials.
+# csproj). It never connects to Postgres or RabbitMQ, signs a token or hashes one, so the
+# values below only satisfy startup validation and must never be real credentials.
 set -euo pipefail
 
 cd "$(dirname "$0")/../backend"
@@ -19,6 +19,7 @@ dotnet run --project src/Cartly.Web --configuration Release --no-launch-profile 
   --export-swagger-docs true \
   --urls=http://127.0.0.1:0 \
   "--ConnectionStrings:cartly=Host=openapi-export-unused" \
+  "--ConnectionStrings:messaging=amqp://openapi-export.invalid" \
   --Mailserver:FromAddress=openapi-export@example.invalid \
   --WebApp:Url=https://openapi-export.invalid \
   "--Authentication:Jwt:SigningKey=$(head -c 32 /dev/urandom | base64)" \

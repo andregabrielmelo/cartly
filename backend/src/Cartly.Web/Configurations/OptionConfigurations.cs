@@ -2,6 +2,7 @@ using System.Net;
 using Cartly.Infrastructure;
 using Cartly.Infrastructure.Caching;
 using Cartly.Infrastructure.Email;
+using Cartly.Infrastructure.Email.Queue;
 using Cartly.Infrastructure.Identity;
 using Cartly.Infrastructure.Security;
 using Cartly.UseCases.Caching;
@@ -47,6 +48,15 @@ public static class OptionConfigurations
                         is SecureSocketOptions.SslOnConnect
                             or SecureSocketOptions.StartTls,
                 "Mailserver:Security is SslOnConnect or StartTls when Mailserver:Username and Mailserver:Password are set, so the password only travels over TLS."
+            )
+            .ValidateOnStart();
+
+        services
+            .AddOptions<EmailQueueSettings>()
+            .Bind(configuration.GetSection(EmailQueueSettings.SectionName))
+            .Validate(
+                queue => queue.RetryDelay > TimeSpan.Zero && queue.MaxAttempts > 0,
+                "EmailQueue needs a positive RetryDelay and MaxAttempts."
             )
             .ValidateOnStart();
 

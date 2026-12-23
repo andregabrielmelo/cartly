@@ -9,7 +9,7 @@
   "features": {
     // The Node version CI uses (frontend.yml).
     "ghcr.io/devcontainers/features/node:1": { "version": "24" },
-    // Aspire starts Postgres, Redis and Mailpit as containers; the tests use Testcontainers.
+    // Aspire starts Postgres, Redis, RabbitMQ and Mailpit as containers; the tests use Testcontainers.
     "ghcr.io/devcontainers/features/docker-in-docker:2": {},
     // playwright.ps1, for the browser tests' Chromium (backend/tests/Cartly.AspireTests).
     "ghcr.io/devcontainers/features/powershell:1": {}

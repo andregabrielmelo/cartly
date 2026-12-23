@@ -9,7 +9,7 @@ namespace Cartly.FunctionalTests;
 public sealed record SentEmail(string To, string From, string Subject, string Body, string? Html);
 
 /// <summary>
-/// Stands in for SMTP: records each email instead of sending it. A templated email is rendered by
+/// Stands in for the email queue: records each email instead of sending it. A templated email is rendered by
 /// the real <see cref="LiquidEmailRenderer"/> first, so tests read its real subject, bodies and link.
 /// </summary>
 public sealed class FakeEmailSender(
@@ -22,7 +22,7 @@ public sealed class FakeEmailSender(
 
     public ConcurrentQueue<SentEmail> Sent { get; } = new();
 
-    /// <summary>When set, every send throws this, like an SMTP outage.</summary>
+    /// <summary>When set, every send throws this, like a RabbitMQ outage.</summary>
     public Exception? FailWith { get; set; }
 
     public async Task SendAsync<TEmail>(TEmail email, CancellationToken cancellationToken)
