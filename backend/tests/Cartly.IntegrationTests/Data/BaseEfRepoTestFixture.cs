@@ -51,6 +51,8 @@ public sealed class PostgresDatabaseFixture : IAsyncLifetime
     {
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Configuration["ConnectionStrings:cartly"] = connectionString;
+        // Never connected to: emails go to RecordingEmailSender.
+        builder.Configuration["ConnectionStrings:messaging"] = "amqp://messaging.invalid";
         builder.Services.AddLogging();
         builder.AddInfrastructureServices(builder.Configuration, NullLogger.Instance);
 
@@ -128,7 +130,7 @@ public abstract class BaseEfRepoTestFixture(PostgresDatabaseFixture database)
 }
 
 /// <summary>
-/// Stands in for SMTP: records each email instead of sending it, a templated one rendered by the
+/// Stands in for the email queue: records each email instead of sending it, a templated one rendered by the
 /// real <see cref="LiquidEmailRenderer"/>, so tests can read it and follow its links. <c>Body</c>
 /// is the plain-text part.
 /// </summary>
