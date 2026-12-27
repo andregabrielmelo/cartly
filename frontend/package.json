@@ -27,7 +27,7 @@
     "@angular/forms": "^22.3.3",
     "@angular/platform-browser": "^22.3.3",
     "@angular/router": "^22.3.3",
-    "@ng-icons/core": "^36.1.0",
+    "@ng-icons/core": "^36.2.1",
     "@ng-icons/lucide": "^36.1.0",
     "@spartan-ng/brain": "^1.11.3",
     "@tanstack/angular-table": "^9.3.2",
